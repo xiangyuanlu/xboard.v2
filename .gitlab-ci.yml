@@ -1,11 +1,14 @@
 stages:
+  - build
   - analysis
-analysis-job:
-  stage: analysis
+  
+build-job:
+  stage: build
   tags:
-    - cppcheck-runner
+    - analysis_and_build_runner
   script:
-    - echo "analysis code....."
+    - echo "build code....."
+    - cd /root
     - if [ -d "/root/xboard.v2" ];then
     -    cd /root/xboard.v2
     - else
@@ -13,4 +16,21 @@ analysis-job:
     -    cd /root/xboard.v2
     - fi
     - git pull origin master
-    - cppcheck drivers/ internal/ north/ cmd/ --verbose --enable=all --inconclusive --language=c++
+    - cd KE_BUILD
+    - build-wrapper-linux-x86-64 --out-dir bw-outputs make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
+    
+analysis-job:
+  stage: analysis
+  tags:
+    - analysis_and_build_runner
+  script:
+    - echo "analysis code....."
+    - cd /root
+    - if [ -d "/root/xboard.v2" ];then
+    -    cd /root/xboard.v2
+    - else
+    -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
+    -    cd /root/xboard.v2
+    - fi
+    - git pull origin master
+    - sonar-scanner
