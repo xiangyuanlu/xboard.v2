@@ -9,11 +9,11 @@ build-job:
   script:
     - echo "build code....."
     - cd /root
-    - if [ -d "./xboard.v2" ];then
-    -    cd ./xboard.v2
+    - if [ -d "/root/xboard.v2" ];then
+    -    cd xboard.v2
     - else
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd ./xboard.v2
+    -    cd xboard.v2
     - fi
     - git pull origin master
     - cd KE_BUILD
@@ -26,11 +26,11 @@ analysis-job:
   script:
     - echo "analysis code....."
     - cd /root
-    - if [ -d "./xboard.v2" ];then
-    -    cd ./xboard.v2
+    - if [ -d "/root/xboard.v2" ];then
+    -    cd xboard.v2
     - else
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd ./xboard.v2
+    -    cd xboard.v2
     - fi
     - git pull origin master
     - sonar-scanner
