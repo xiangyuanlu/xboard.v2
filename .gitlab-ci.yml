@@ -5,7 +5,7 @@ stages:
 build-job:
   stage: build
   tags:
-    - analysis_and_build_runner
+    - check_build_runner
   script:
     - echo "build code....."
     - cd /root
@@ -24,7 +24,7 @@ build-job:
 analysis-job:
   stage: analysis
   tags:
-    - analysis_and_build_runner
+    - check_build_runner
   script:
     - echo "analysis code....."
     - cd /root
