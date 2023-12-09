@@ -8,6 +8,8 @@ build-job:
     - check_build_runner
   script:
     - echo "build code....."
+    - pwd
+    - git branch
     
 analysis-job:
   stage: analysis
