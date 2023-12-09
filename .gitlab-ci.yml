@@ -8,14 +8,13 @@ build-job:
     - check_build_runner
   script:
     - echo "build code....."
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
+    - if [ -d /root/xboard.v2 ];then
     -    echo "xboard has existed."
-    -    cd xboard.v2
+    -    cd /root/xboard.v2
     - else
     -    echo "xboard has not existed."
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd xboard.v2
+    -    cd /root/xboard.v2
     - fi
     - git pull origin master
     - cd KE_BUILD
@@ -27,12 +26,11 @@ analysis-job:
     - check_build_runner
   script:
     - echo "analysis code....."
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd xboard.v2
+    - if [ -d /root/xboard.v2 ];then
+    -    cd /root/xboard.v2
     - else
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd xboard.v2
+    -    cd /root/xboard.v2
     - fi
     - git pull origin master
     - sonar-scanner
