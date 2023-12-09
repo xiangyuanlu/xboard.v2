@@ -10,8 +10,10 @@ build-job:
     - echo "build code....."
     - cd /root
     - if [ -d "/root/xboard.v2" ];then
+    -    echo "xboard has existed."
     -    cd xboard.v2
     - else
+    -    echo "xboard has not existed."
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
     -    cd xboard.v2
     - fi
