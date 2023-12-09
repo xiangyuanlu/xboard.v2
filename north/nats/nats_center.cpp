@@ -1,13 +1,28 @@
 #include "nats_center.h"
 
+#include "nlohmann/json.hpp"
 #include "north/common/blob_file_mgr.h"
 
 namespace xbrother {
 namespace xboard {
 
+thread_local ValpkgBundle4Nats NatsCenter::valbd;
+thread_local uint64_t NatsCenter::spotCount_ = 0;
+thread_local uint64_t NatsCenter::timestamp = 0;
+thread_local uint64_t NatsCenter::timestamp_ms = 0;
+thread_local uint64_t NatsCenter::buffSize_ = 0;
+thread_local uint64_t NatsCenter::lastBuffSize_ = 0;
+
 NatsCenter::NatsCenter() {
   m_clientMgr = std::make_shared<NatsClientMgr>();
   logger = std::make_shared<DebugLogger>();
+
+  // todo 需要读配置文件获取以下数据
+  m_pool = nullptr;
+  m_isNewVersion = false;
+  m_topicCount = 10;
+  m_timeInterval = 10;
+  m_maxThread = 20;
 }
 NatsCenter::~NatsCenter() { FreeNorth(); }
 
@@ -57,8 +72,9 @@ int NatsCenter::FreeNorth() {
 void NatsCenter::RecvSpotValue() {
   Info("{} running", __FUNCTION__);
   bool hasValue = false;
-  int recvCount = 0;
+  int64_t recvCount = 0;
   int listsize = 0;
+  int indexCount = 0;
 #ifdef PUSHDIRECT
   // uintptr_t bvPtr;
   // uintptr_t svsPtr;
@@ -105,8 +121,30 @@ void NatsCenter::RecvSpotValue() {
             "size:{}，recvCount:{}",
             listsize, wrapper->boardinfo->resource_id, wrapper->spotvalues->size(), recvCount);
       }
-
-      PushValue(wrapper->boardinfo, wrapper->spotvalues);
+      if (m_isNewVersion) {
+        //丢到线程池区处理
+        int index = (indexCount % m_topicCount);
+        if (++indexCount > m_topicCount) indexCount = 0;
+        auto it = m_reid2ValIndex.find(wrapper->boardinfo->resource_id);
+        if (it == m_reid2ValIndex.end()) {
+          m_reid2ValIndex[wrapper->boardinfo->resource_id] = index;
+        } else {
+          index = it->second;
+        }
+        // if (m_setPrintId.find(wrapper->boardinfo->resource_id) != m_setPrintId.end()) {
+        //   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())
+        //                     .time_since_epoch()
+        //                     .count();
+        //   OpError("pop deviceID = {}, time(ms) = {}", wrapper->boardinfo->resource_id, now_ms);
+        // }
+        if (m_pool) {
+          m_pool->enqueue(&NatsCenter::ProcessSpotVaule, this, wrapper->boardinfo, wrapper->spotvalues, index);
+        } else {
+          Error("thread pool create error");
+        }
+      } else {
+        PushValue(wrapper->boardinfo, wrapper->spotvalues);
+      }
 #else
       PushValue(boardInfo, spotValues);
 #endif
@@ -118,7 +156,7 @@ void NatsCenter::RecvSpotValue() {
 #endif
 
     if (!hasValue) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
   }
   //退订
@@ -130,6 +168,44 @@ void NatsCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
   for (auto client : m_clientMgr->GetAllClient()) {
     client.second->PushValue(data);
     logger->LogPrint(client.first, header, body);
+  }
+}
+
+void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body,
+                                  int index) {
+  if (m_vecNatsClient.empty() || index >= m_vecNatsClient.size()) {
+    Error("nats send spot value error. m_vecNatsClient size={},index={}", m_vecNatsClient.size(), index);
+    return;
+  }
+  std::lock_guard<std::mutex> lock(*m_vecValLock[index]);
+  AppendSpot(header, body, index);
+  m_threadSpotCount[index] += body->size() + 1;
+  // spotCount_ += body->size();
+
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())
+                    .time_since_epoch()
+                    .count();
+  auto now = std::time(nullptr);
+  if (now - timestamp >= 10) {
+    timestamp = now;
+    OpError("1 s push {} spot add to buff index:{}, buff size:{} M , {} b.", m_threadSpotCount[index], index,
+            (buffSize_ - lastBuffSize_) / (1024 * 1024), (buffSize_ - lastBuffSize_));
+
+    lastBuffSize_ = buffSize_;
+    m_threadSpotCount[index] = 0;
+  }
+  auto curSpotCount = body->size();
+  if (now_ms - timestamp_ms > m_timeInterval) {
+    timestamp_ms = now_ms;
+    // auto data = Encode2PB();
+    auto data = m_vecVal[index].SerializeAsString();
+    m_vecVal[index].Clear();
+    m_vecNatsClient[index]->PushValueNew(data);
+    buffSize_ += data.size();
+
+    // OpError("deviceID:{} push {} spots, cur buf size ={} M,{} b ,total size={} M,{} b to index:{} nats.",
+    //         header->resource_id, curSpotCount, data.size() / (1024 * 1024), data.size(), buffSize_ / (1024 * 1024),
+    //         buffSize_, index);
   }
 }
 
@@ -173,6 +249,27 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
+    if (m_isNewVersion) {
+      for (int i = 0; i < m_topicCount; i++) {
+        auto option_cp = option;
+        auto id_new = option_cp.id();
+        id_new.append(std::to_string(i));
+        // option_cp.set_id(std::to_string(std::stoi(id_new) + i));
+        option_cp.set_id(id_new);
+        AddOption(option_cp);
+        auto mqttOpt_cp = TransterOption(option_cp);
+        m_vecNatsClient.emplace_back(m_clientMgr->GetClient(mqttOpt_cp));
+        m_vecNatsClient.back()->SetSubject("xboard.slots." + std::to_string(i));
+        m_vecVal.emplace_back(ValpkgBundle4Nats());
+        m_vecValLock.emplace_back(std::make_unique<std::mutex>());
+        m_threadSpotCount.emplace_back(0);
+      }
+      if (m_pool == nullptr) {
+        m_pool = std::make_shared<ThreadPool>(m_maxThread);
+        Info("nats create {} thread for push value", m_maxThread);
+      }
+      return 0;
+    }
     return AddOption(option);
   } else {
     Error("UpdateOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
@@ -205,7 +302,8 @@ int NatsCenter::StopOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   return 0;
 }
-int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params, std::string& result) {
+int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
+                                std::string& result) {
   // Info("{} option:{}", __FUNCTION__, option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
@@ -229,6 +327,34 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
     rc = BlobFlieMgr::Instance().close(params, ip);
   } else if (url.find("write") != string::npos) {
     rc = BlobFlieMgr::Instance().write(url, params, ip);
+  } else if (url.find("config") != string::npos) {
+    //
+    nlohmann::json js;
+    js = nlohmann::json::parse(params);
+    if (js.contains("topicCount")) {
+      m_topicCount = js["topicCount"].get<int>();
+    }
+    if (js.contains("maxThread")) {
+      m_maxThread = js["maxThread"].get<int>();
+    }
+    if (js.contains("timeInterval")) {
+      m_timeInterval = js["timeInterval"].get<int>();
+    }
+    //旧版本采用json格式，新版本采用pb格式
+    if (js.contains("format")) {
+      m_isNewVersion = js["format"].get<std::string>() == "pb";
+      Info("nats data format = {} , isNewVersion = {}.", js["format"].get<std::string>(), m_isNewVersion);
+    }
+    if (js.contains("reserved")) {
+      std::string reIDs = js["reserved"].get<std::string>();
+      std::stringstream ss(reIDs);
+      std::string item;
+      while (std::getline(ss, item, ';')) {
+        if (!item.empty()) m_setPrintId.emplace(item);
+        Info("nats Print id = {}", item);
+      }
+    }
+    Info("set nats parms:{} sucess.", params);
   }
 
   return rc;
@@ -257,5 +383,54 @@ int NatsCenter::DebugConnectionNorth(std::string& params) {
   logger->StartDebug(rid, tsInt);
   return 0;
 }
+void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body,
+                            int index) {
+  // auto brdVal = valbd.add_spots();
+  auto brdVal = m_vecVal[index].add_spots();
+  brdVal->set_resource_id(header->resource_id);
+  brdVal->set_timestamp(header->timestamp);
+
+  if (header->status == XbrotherStatus::Normal) {
+    brdVal->set_val_is_nan(false);
+    brdVal->set_val(static_cast<int>(header->status));
+    brdVal->set_is_str(false);
+  } else {
+    brdVal->set_val_is_nan(true);
+  }
+
+  brdVal->set_status(static_cast<ResourceStatus>(header->status));
+  brdVal->set_quality(header->quality);
+
+  for (const auto& spot : *body) {
+    // auto sp = valbd.add_spots();
+    auto sp = m_vecVal[index].add_spots();
+    sp->set_resource_id(spot.resource_id);
+    sp->set_timestamp(spot.timestamp);
+    sp->set_timestamp_ms(spot.time_ms);
+
+    if (spot.status == XbrotherStatus::Normal) {
+      sp->set_val_is_nan(false);
+      try {
+        sp->set_val(std::stod(spot.value));
+        sp->set_is_str(false);
+      } catch (const std::exception& e) {
+        sp->set_is_str(true);
+        sp->set_str(spot.value);
+      }
+
+    } else {
+      sp->set_val_is_nan(true);
+    }
+    sp->set_status(static_cast<ResourceStatus>(spot.status));
+    sp->set_quality(spot.quality);
+  }
+}
+
+std::string NatsCenter::Encode2PB() {
+  auto buff = valbd.SerializeAsString();
+  valbd.Clear();
+  return buff;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

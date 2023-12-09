@@ -42,6 +42,10 @@ class NatsClient {
   void ProccessSpotValue();
   //获取连接状态
   std::string GetConnectStatus();
+  //提供设置topic的接口，新版本不用默认的topic,为了兼容老版本用默认的topic
+  void SetSubject(const std::string& subject);
+  //新版本的测点数据推送测(数据格式为pb)
+  void PushValueNew(const std::string& spotvalue);
 
  private:
   std::string m_url;

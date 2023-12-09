@@ -288,6 +288,9 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/listSetPoints", std::bind(&ApiApp::ListSetPoints, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/batchUpdateSetPoints",
                            std::bind(&ApiApp::BatchUpdateSetPoints, this, std::placeholders::_1));
+
+    //系统正常退出
+    api_server_->onRequest("POST", "/exit", std::bind(&ApiApp::PostSystemExit, this, std::placeholders::_1));
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
     std::thread tm([&] { api_base_->loop(); });
@@ -3474,6 +3477,19 @@ void ApiApp::PostCompressRule(const handy::HttpConnPtr &conn) {
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
+}
+
+void ApiApp::PostSystemExit(const handy::HttpConnPtr &conn) {
+  pid_t pid = getpid();
+  int ret = kill(pid, SIGTERM);
+  if (ret != 0) {
+    sendERROR(conn, SYSTEM_EXIT_ERROR, getErrMsg(SYSTEM_EXIT_ERROR));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  sendOK(conn, json);
 }
 
 IApp *CreateApp() { return ApiApp::GetInstance(); }

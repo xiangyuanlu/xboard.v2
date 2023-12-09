@@ -1,54 +1,59 @@
 {
-	"plugin_manager" : {
-		"norths": "/home/vagrant/cpp/xboard/build/config/norths.json",
-		"protocol_path": "/home/vagrant/cpp/xboard/build/protocol",
-		"plugin_path": "/home/vagrant/cpp/xboard/build/northor"
-	},
+    "plugin_manager": {
+        "norths": "/home/vagrant/cpp/xboard/build/config/norths.json",
+        "protocol_path": "/home/vagrant/cpp/xboard/build/protocol",
+        "plugin_path": "/home/vagrant/cpp/xboard/build/northor"
+    },
 
-	"threadPool": {
-		"maxCoroutineCount": 1024,
-		"minThreadNumber": 1,
-		"maxThreadNumber": 1
-	},
+    "threadPool": {
+        "maxCoroutineCount": 1024,
+        "minThreadNumber": 1,
+        "maxThreadNumber": 1
+    },
 
-	"optionDB": {
-		"name": "sqlite",
-		"conf": "/home/vagrant/cpp/xboard/build/config/sqlite.json"
-	},
+    "optionDB": {
+        "name": "sqlite",
+        "conf": "/home/vagrant/cpp/xboard/build/config/sqlite.json"
+    },
 
-	"datatransit": {
-		"local": {
-			"capacity": 1000
-		},
-		"remote": {
-			"ip": "127.0.0.1",
-			"port": 6101,
-			"maxConnection": 100,
-			"maxIdleConnection": 10,
-			"reserveConnection": 5,
-			"getConnectionTimeout": 100,
-			"checkAliveOnGet": false,
-			"checkAliveOnPut": false 
-		}
-	},
+    "datatransit": {
+        "local": {
+            "capacity": 1000
+        },
+        "remote": {
+            "ip": "127.0.0.1",
+            "port": 6101,
+            "maxConnection": 100,
+            "maxIdleConnection": 10,
+            "reserveConnection": 5,
+            "getConnectionTimeout": 100,
+            "checkAliveOnGet": false,
+            "checkAliveOnPut": false
+        }
+    },
 
-	"subscribe": {
-		"valueQueue": {
-			"topic": "value",
-			"queue": "north.value",
-			"type": "chan",
-			"capacity": 10000,
-			"processors": [
-			]
-		},
-		"eventQueue": {
-			"topic": "event",
-			"queue": "north.event",
-			"type": "chan",
-			"capacity": 1000,
-			"processors": [
-			]
-		},
-		"sleepInterval": 1000
-	}
+    "subscribe": {
+        "valueQueue": {
+            "topic": "value",
+            "queue": "north.value",
+            "type": "chan",
+            "capacity": 10000,
+            "processors": []
+        },
+        "eventQueue": {
+            "topic": "event",
+            "queue": "north.event",
+            "type": "chan",
+            "capacity": 1000,
+            "processors": []
+        },
+        "sleepInterval": 1000
+    },
+    "northPlugin": {
+        "topicCount": 10,
+        "maxThread": 20,
+        "timeInterval": 10,
+        "format": "json",
+        "reserved": ""
+    }
 }

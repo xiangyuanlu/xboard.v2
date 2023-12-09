@@ -24,6 +24,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
 
     {CONFIG_ERROR, "配置错误"},
     {CONFIG_FILE_NOT_FOUND, "未找到配置文件"},
+    {SYSTEM_EXIT_ERROR, "系统退出异常"},
 
     {AGENT_ERROR, "agent error"},
     {AGENT_BOARD_ERROR, "device not load or load failed"},
