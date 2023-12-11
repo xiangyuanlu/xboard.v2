@@ -47,8 +47,6 @@ bool IEC61850reader::readoperate() {
       continue;
     }
 
-    char buffer[500];
-    uint32_t bufferSize = 500;
     if (read_result != nullptr) {
       std::variant<int64_t, double, std::string> result;
       MmsvalueToString(temBoard, *(par->second), read_result, result);

@@ -53,8 +53,6 @@ IEC104_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   auto res = IEC104BoardManager::Instance().AddBoard(boardInfo, board);
   if (res < 0) return res;
   return AgentManager::Instance().AddBoard<Iec104Agent>(board);
-
-  return 0;
 }
 
 IEC104_EXPORT int UpdateBoard(const BoardInfo &board_info) {
