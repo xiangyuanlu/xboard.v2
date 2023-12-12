@@ -15,7 +15,8 @@ build-job:
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git --quiet
     -    cd /root/xboard.v2
     - fi
-    - git pull origin master
+    - git checkout feature/V3R4/ci_cd
+    - git pull origin feature/V3R4/ci_cd
     - cd KE_BUILD
     - make clean && make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
     
@@ -32,7 +33,8 @@ analysis-job:
          git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git --quiet
     -    cd /root/xboard.v2
     - fi
-    - git pull origin master
+    - git checkout feature/V3R4/ci_cd
+    - git pull origin feature/V3R4/ci_cd
     - cd KE_BUILD
     - make clean && build-wrapper-linux-x86-64 --out-dir bw-outputs make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
     - cd ..
