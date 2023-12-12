@@ -82,16 +82,16 @@ define compile_by_platform
 	if [ "$(1)" = "arm32" ]; then \
 		echo "arm32 call";  \
 		cp -rf libsystem_embedded lib/linux_$(1); \
+		cp -f libsystem_embedded/libatomic.so.1 lib/linux_$(1)/libs; \
 	elif [ "$(1)" = "amd64" ]; then \
 		echo "amd64 call"; \
 		cp -rf libsystem_centos lib/linux_$(1); \
 	else \
 		echo "arm64 call"; \
-		cp -rf libsystem_$(1) lib/linux_$(1); \
+		cp -rf libsystem_arm64 lib/linux_$(1); \
+		cp -f libsystem_arm64/libatomic.so.1 lib/linux_$(1)/libs; \
 	fi
 
-	cp -f $(code_path)/init/xboardConsole bin/linux_$(1)
-	chmod 777 bin/linux_$(1)/xboardConsole
 endef
 
 #创建etc目录，生成相应的配置文件
