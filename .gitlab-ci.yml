@@ -35,6 +35,10 @@ analysis-job:
     -    cd /root/xboard.v2
     - fi
     - git checkout .
+    - rm -f ./doc/doc/*.docx
+    - rm -f ./syswatch/doc/*.docx
+    - rm -f doc/doc/*md
+    - rm -rf north/*.md
     - git checkout feature/V3R4/ci_cd
     - git pull origin feature/V3R4/ci_cd
     - cd KE_BUILD
