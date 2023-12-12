@@ -15,6 +15,7 @@ build-job:
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git --quiet
     -    cd /root/xboard.v2
     - fi
+    - git checkout .
     - git checkout feature/V3R4/ci_cd
     - git pull origin feature/V3R4/ci_cd
     - cd KE_BUILD
@@ -30,9 +31,10 @@ analysis-job:
     - if [ -d "/root/xboard.v2" ];then
     -    cd /root/xboard.v2
     - else
-         git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git --quiet
+    -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git --quiet
     -    cd /root/xboard.v2
     - fi
+    - git checkout .
     - git checkout feature/V3R4/ci_cd
     - git pull origin feature/V3R4/ci_cd
     - cd KE_BUILD
