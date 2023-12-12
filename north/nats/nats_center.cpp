@@ -320,7 +320,6 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
   } catch (const std::exception& e) {
     Error("Blob port format is wrong :{}  {}", mqttOpt->sGuid, sp.back());
   }
-  Info("Blob-ip:{},Blob-port:{} ,params:{}", ip, port, params);
   if (url == "open") {
     rc = BlobFlieMgr::Instance().open(ip, port, mqttOpt->sGuid, params);
   } else if (url == "close") {
