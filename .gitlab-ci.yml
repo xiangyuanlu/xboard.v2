@@ -8,6 +8,7 @@ build-job:
     - build-check-runner
   script:
     - echo "build code....."
+    - echo "current branch is $CI_COMMIT_BRANCH"
     - cd /root
     - if [ -d "/root/xboard.v2" ];then
     -    cd /root/xboard.v2
@@ -16,8 +17,8 @@ build-job:
     -    cd /root/xboard.v2
     - fi
     - git checkout .
-    - git checkout feature/V3R4/ci_cd
-    - git pull origin feature/V3R4/ci_cd
+    - git checkout $CI_COMMIT_BRANCH
+    - git pull origin $CI_COMMIT_BRANCH
     - cd KE_BUILD
     - make clean && make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
     
