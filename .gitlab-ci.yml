@@ -40,8 +40,8 @@ analysis-job:
     - rm -f ./syswatch/doc/*.docx
     - rm -f ./doc/doc/*md
     - rm -rf ./north/*.md
-    - git checkout feature/V3R4/ci_cd
-    - git pull origin feature/V3R4/ci_cd
+    - git checkout $CI_COMMIT_BRANCH
+    - git pull origin $CI_COMMIT_BRANCH
     - cd KE_BUILD
     - make clean && build-wrapper-linux-x86-64 --out-dir bw-outputs make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
     - cd ..
