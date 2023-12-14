@@ -134,6 +134,9 @@ message TaskInfo {
 	int32 status = 5;
 	string commands = 6;
 	int32 file_size = 7;
+	int32 only_abnormal = 8;
+	int32 recycle_capture = 9;
+	int32 mode = 10;
 }
 
 //GetTaskExport 请求

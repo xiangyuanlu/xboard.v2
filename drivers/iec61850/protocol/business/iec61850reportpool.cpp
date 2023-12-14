@@ -625,6 +625,7 @@ void setSpotQuality(SpotValue& spot, Quality& quality) {
     case QUALITY_VALIDITY_INVALID:
     case QUALITY_VALIDITY_QUESTIONABLE:
       spot.quality = XbrotherValueQuality::Invaild;
+      break;
 
     default:
       break;

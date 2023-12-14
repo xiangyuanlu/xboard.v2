@@ -52,23 +52,27 @@ if(output_var MATCHES "armv5")
 elseif(output_var MATCHES "armv7")
     message( "-- this is armv7")
     target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_embedded/ld-linux-armhf.so.3,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_embedded")
+    target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
 elseif(output_var MATCHES "arm64")
     message( "-- this is arm64")
     target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_arm64/ld-linux-aarch64.so.1,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_arm64")
+    target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
 elseif(output_var MATCHES "x86_64")
   #--no-as-needed不忽略没有用到的链接库，用高版本的GCC默认是as-needed的
   if(CMAKE_BUILD_TYPE)
     if(CMAKE_BUILD_TYPE MATCHES "Debug")
       message( "-- this is x86 in debug")
+      target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
     else()
       message( "-- this is x86 in release")
       target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_centos/ld-linux-x86-64.so.2,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_centos")
+      target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
     endif()
   else()
     #默认不忽略
     message( "-- this is x86")
-
     target_link_options(${TARGET_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_centos/ld-linux-x86-64.so.2,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_centos")
+    target_link_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
   endif()
 
 else()
@@ -79,16 +83,13 @@ target_include_directories(${TARGET_NAME} PUBLIC
         "./"
         "../")
 
-target_link_directories(${TARGET_NAME} PUBLIC
-  "${CMAKE_CURRENT_LIST_DIR}/../dist/libsys")
-
 target_link_libraries(${TARGET_NAME} PRIVATE 
 appmgr 
 c 
 z 
 pthread
-iconv
 dl
+iconv
 )
 
 set(EXECUTABLE_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../dist/bin")

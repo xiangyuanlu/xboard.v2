@@ -25,6 +25,7 @@
 
 #define CONFIG_ERROR 30
 #define CONFIG_FILE_NOT_FOUND 31
+#define SYSTEM_EXIT_ERROR 32
 
 // xboard  100-199
 #define XBOARD_AGENT_ERROR 101

@@ -89,8 +89,7 @@ using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 namespace xbrother {
 namespace xboard {
 
-enum DeviceChangeTaskType { DEVICE_UPDATE,
-                            DEVICE_DEL };
+enum DeviceChangeTaskType { DEVICE_UPDATE, DEVICE_DEL };
 
 class CollectApp : public IApp, public ISouthPlatform {
  public:
@@ -164,8 +163,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   //定值服务接口实现
   int ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response);
   int GetSettingGroupPreset(const GetSettingGroupPresetRequest* request, SettingGroupPreset* response);
-  int GetEnableSettingGroupPreset(const GetEnableSettingGroupPresetRequest* request, GetEnableSettingGroupPresetResponse* response);
-  int BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request, BeginUpdateSettingGroupPresetResponse* response);
+  int GetEnableSettingGroupPreset(const GetEnableSettingGroupPresetRequest* request,
+                                  GetEnableSettingGroupPresetResponse* response);
+  int BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request,
+                                    BeginUpdateSettingGroupPresetResponse* response);
   int CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPresetRequest* request, Empty* response);
   int EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request, Empty* response);
 
@@ -222,6 +223,13 @@ class CollectApp : public IApp, public ISouthPlatform {
   bool isSubstituted(const SpotValue& sv);
   bool substitute(SpotValue& sv);
 
+  // 初始化加载抓包配置
+  void initCapCmdConfig();
+  bool SaveCapCmdConfig(const TaskInfo* request);
+  void SetCapParamFromHttp(std::string& params, const TaskInfo* request);
+  void SetCapParamFromLoad(std::string& params, const std::shared_ptr<CapCmdConfig>& cfg);
+  // 根据抓包配置参数决定启动抓包
+  void InvokeCapture();
   // int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
 
  private:
@@ -231,16 +239,19 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::shared_ptr<CollectConf> cfg_;  //服务配置
   bool isV3_;                         // KE版本号
   bool hasEventModule;
+  std::atomic_bool isReadyCollect_;
 
-  std::shared_ptr<AgentPluginManager> pluginMgr_;                                        //采集插件管理器
-  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;                  //代理名与代理映射
-  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;                  //代理与代理名映射
-  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;                   //设备与代理映射
-  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;       //测点resource_id缓存快照
-  std::unordered_map<std::string, std::unordered_set<std::string>> devToSpots_;          //设备与测点映射
-  std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;                       //测点状态，主要存储告警类型。
+  std::shared_ptr<AgentPluginManager> pluginMgr_;                                   //采集插件管理器
+  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;             //代理名与代理映射
+  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;             //代理与代理名映射
+  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;              //设备与代理映射
+  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;  //测点resource_id缓存快照
+  std::unordered_map<std::string, std::unordered_set<std::string>> devToSpots_;     //设备与测点映射
+  std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;  //测点状态，主要存储告警类型。
   std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;  //测点与取代配置映射
-  std::unordered_map<std::string, std::string> standIdToResourceId_;                     //测点stand_id,resource_id配置映射
+  std::unordered_map<std::string, std::string> standIdToResourceId_;  //测点stand_id,resource_id配置映射
+  std::set<std::string> m_setPrintIds;
+  std::unordered_map<std::string, std::shared_ptr<CapCmdConfig>> capCmdConfig_;  //抓取命令配置
 
  private:
 #ifdef LIBGO

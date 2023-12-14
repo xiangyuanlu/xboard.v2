@@ -2,6 +2,12 @@
 
 // #include <prometheus/counter.h>
 // #include <prometheus/text_serializer.h>
+#include <dirent.h>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 #include <zlib.h>
 
@@ -10,6 +16,7 @@
 #include <streambuf>
 
 #include "configs/config_json.h"
+#include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
 #include "internal/pkg/proto/event/event.pb.h"
@@ -33,10 +40,6 @@ using google::protobuf::Empty;
 using google::protobuf::stringpiece_internal::StringPiece;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
-using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
-using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 using internal::pkg::proto::collect::BoardList;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
@@ -94,6 +97,10 @@ using internal::pkg::proto::setting_group::ListSettingGroupsRequest;
 using internal::pkg::proto::setting_group::ListSettingGroupsResponse;
 using internal::pkg::proto::setting_group::SettingGroup;
 using internal::pkg::proto::setting_group::SettingGroupPreset;
+using internal::pkg::proto::substitute::BatchDisableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchEnableSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesRequest;
+using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 
 using internal::pkg::proto::strategy::GetStrategyListReq;
 using internal::pkg::proto::strategy::GetStrategyListResp;
@@ -131,6 +138,9 @@ int ApiApp::Init(IAppContext *context) {
     Error("dynamic_cast AppManager failed");
     return PARAMS_ERROR;
   }
+
+  logPath_ = appmgr->GetLogPath();
+
   AppConf *appConf = appmgr->GetAppConfByName("api");
   if (!appConf) {
     Error("GetAppConfByName api return null");
@@ -166,6 +176,7 @@ int ApiApp::Start() {
     api_server_->onGet("/task", std::bind(&ApiApp::GetTask, this, std::placeholders::_1));
     api_server_->onGet("/task/export", std::bind(&ApiApp::GetTaskExport, this, std::placeholders::_1));
     api_server_->onGet("/task/command", std::bind(&ApiApp::GetTaskCommand, this, std::placeholders::_1));
+    api_server_->onGet("/local_storage", std::bind(&ApiApp::GetLocalStorage, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/value", std::bind(&ApiApp::PostValue, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/collect/value", std::bind(&ApiApp::PostValueKE, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/status", std::bind(&ApiApp::PostStatus, this, std::placeholders::_1));
@@ -277,6 +288,9 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/listSetPoints", std::bind(&ApiApp::ListSetPoints, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/batchUpdateSetPoints",
                            std::bind(&ApiApp::BatchUpdateSetPoints, this, std::placeholders::_1));
+
+    //系统正常退出
+    api_server_->onRequest("POST", "/exit", std::bind(&ApiApp::PostSystemExit, this, std::placeholders::_1));
     //以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
     std::thread tm([&] { api_base_->loop(); });
@@ -649,7 +663,209 @@ void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
   sendOK3(conn, response.data());
 }
 
+bool WriteTarData(const std::string &fileName, mtar_t *tar) {
+  int fd;
+  int ret = 0, tarRet = 0;
+  char buffer[4096];
+
+  struct stat st;
+  if (stat(fileName.c_str(), &st) < 0) {
+    Error("fail to get file size {}, error {}", fileName, strerror(errno));
+    return false;
+  }
+
+  fd = open(fileName.c_str(), O_RDONLY);
+  if (fd < 0) {
+    Error("open capture file {} failed {}", fileName, strerror(errno));
+    return false;
+  }
+
+  std::string shardingName = fileName.substr(fileName.find_last_of("/") + 1);
+  ret = mtar_write_file_header(tar, shardingName.c_str(), st.st_size);
+  if (ret != MTAR_ESUCCESS) {
+    Error("mtar_write_file_header {} failed:{}", shardingName, mtar_strerror(ret));
+    close(fd);
+    return false;
+  }
+
+  do {
+    ret = read(fd, buffer, 4096);
+    if (ret < 0) {
+      Error("read capture file {} failed {}", fileName, strerror(errno));
+      close(fd);
+      return false;
+    }
+
+    if (ret > 0) {
+      tarRet = mtar_write_data(tar, buffer, ret);
+      if (tarRet != MTAR_ESUCCESS) {
+        close(fd);
+        Error("mtar_write_data failed:{}", mtar_strerror(tarRet));
+        return false;
+      }
+    }
+  } while (ret > 0);
+  close(fd);
+  return true;
+}
+
+bool WriteTgzData(const std::string &fileName, gzFile fp) {
+  int fd;
+  int ret = 0;
+  char buffer[4096];
+  fd = open(fileName.c_str(), O_RDONLY);
+  if (fd < 0) {
+    Error("open capture file {} failed {}", fileName, strerror(errno));
+    return false;
+  }
+
+  do {
+    ret = read(fd, buffer, 4096);
+    if (ret < 0) {
+      Error("read capture file {} failed {}", fileName, strerror(errno));
+      close(fd);
+      return false;
+    }
+
+    if (ret > 0) {
+      if (gzwrite(fp, buffer, ret) == 0) {
+        Error("gzwrite failed");
+        close(fd);
+        return false;
+      }
+    }
+  } while (ret > 0);
+  close(fd);
+  return true;
+}
+
+bool MakeTarFile(const std::string &captureDir, const std::string &resFileTar) {
+  struct dirent *fileName;
+  DIR *dir;
+  dir = opendir(captureDir.c_str());
+  if (dir == NULL) {
+    return false;
+  }
+  int ret = 0;
+  mtar_t tar;
+
+  if (access(resFileTar.c_str(), F_OK) == 0) {
+    ret = remove(resFileTar.c_str());
+    if (ret < 0) {
+      Error("fail remove tar file {}, error msg: {}", resFileTar, strerror(errno));
+    }
+  }
+
+  ret = mtar_open(&tar, resFileTar.c_str(), "w");
+  if (ret != MTAR_ESUCCESS) {
+    Error("mtar_open {} failed:{}", resFileTar, mtar_strerror(ret));
+    closedir(dir);
+    return false;
+  }
+  //遍历当天工作日的抓包文件
+  while ((fileName = readdir(dir)) != NULL) {
+    if ((strcmp(fileName->d_name, ".") == 0) || (strcmp(fileName->d_name, "..") == 0)) {
+      continue;
+    }
+    //判断抓包文件是否存在
+    std::string resFile = std::string(captureDir.c_str()) + "/" + fileName->d_name;
+    if (access(resFile.c_str(), F_OK) != 0) {
+      Error("capture file {} not exists", resFile);
+      mtar_close(&tar);
+      closedir(dir);
+      return false;
+    }
+
+    //读取抓包原文件
+    if (!WriteTarData(resFile, &tar)) {
+      mtar_close(&tar);
+      closedir(dir);
+      return false;
+    }
+  }
+  closedir(dir);
+
+  ret = mtar_finalize(&tar);
+  if (ret != MTAR_ESUCCESS) {
+    mtar_close(&tar);
+    Error("mtar_finalize failed:{}", mtar_strerror(ret));
+    return false;
+  }
+  mtar_close(&tar);
+  return true;
+}
+
+bool MakeTgzFile(const std::string &resFileTGZ, const std::string &resFileTar) {
+  int ret;
+  if (access(resFileTGZ.c_str(), F_OK) == 0) {
+    ret = remove(resFileTGZ.c_str());
+    if (ret < 0) {
+      Error("fail remove tgz file {}, error msg: {}", resFileTGZ, strerror(errno));
+    }
+  }
+
+  gzFile fp = gzopen(resFileTGZ.c_str(), "wb");
+  if (fp == NULL) {
+    Error("gzopen {} failed", resFileTGZ);
+    return false;
+  }
+
+  if (!WriteTgzData(resFileTar, fp)) {
+    gzclose(fp);
+    return false;
+  }
+  gzclose(fp);
+
+  // 删除 ta 包
+  ret = remove(resFileTar.c_str());
+  if (ret < 0) {
+    Error("fail remove tar file {}, error msg: {}", resFileTar, strerror(errno));
+  }
+
+  return true;
+}
+
+struct FileInfo {
+  std::string fileName;
+  time_t mTime;
+};
+
+bool compareLastModified(const FileInfo &first, const FileInfo &second) { return first.mTime > second.mTime; }
+
+std::string FindLatestShareding(const std::string &captureDir) {
+  struct dirent *fileEntry;
+  DIR *dir = opendir(captureDir.c_str());
+  if (dir == NULL) {
+    return "";
+  }
+
+  std::vector<FileInfo> files;
+  while ((fileEntry = readdir(dir)) != NULL) {
+    if ((strcmp(fileEntry->d_name, ".") == 0) || (strcmp(fileEntry->d_name, "..") == 0)) {
+      continue;
+    }
+    std::string fileName = captureDir + "/" + fileEntry->d_name;
+    struct stat st;
+    if (stat(fileName.c_str(), &st) == 0) {
+      FileInfo fileInfo;
+      fileInfo.fileName = fileName;
+      fileInfo.mTime = st.st_mtime;
+      files.push_back(fileInfo);
+    } else {
+      Error("fail to stat file {}, error msg: {}", fileName, strerror(errno));
+    }
+  }
+  closedir(dir);
+
+  if (!files.empty()) {
+    sort(files.begin(), files.end(), compareLastModified);
+    return files.at(0).fileName;
+  }
+  return "";
+}
+
 void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
+  std::lock_guard<std::mutex> lock(task_mutex_);
   //检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
@@ -658,106 +874,81 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     return;
   }
   auto it2 = req.args.find("path");
-  if (it2 == req.args.end()) {
-    sendERROR(conn, PARAMS_ERROR, "");
-    return;
+  if (tfMountPath_.empty()) {
+    if (it2 == req.args.end()) {
+      sendERROR(conn, PARAMS_ERROR, "");
+      Error("download path is empty");
+      return;
+    }
   }
 
-  //获取抓包目录
-  char debugDir[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
-  memset(debugDir, 0, sizeof(debugDir));
-  if (realpath("/tmp/PacketCapture", debugDir) == NULL) {
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
+  auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+  auto lt = *std::localtime(&timeT);
+  char tmpTime[128];
+  memset(tmpTime, 0, sizeof(tmpTime));
+  snprintf(tmpTime, sizeof(tmpTime), "%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
+  std::string captureDir;
+  if (tfMountPath_.empty()) {
+    // 存储在本地磁盘
+    captureDir = std::string(logPath_ + "/PacketCapture") + "/" + it->second + "/" + tmpTime;
+  } else {
+    // 存储在 tf 卡
+    captureDir = std::string(tfMountPath_ + "/PacketCapture") + "/" + it->second + "/" + tmpTime;
   }
 
-  //判断抓包文件是否存在
-  std::string resFile = std::string(debugDir) + "/" + it->second;
-  if (access(resFile.c_str(), F_OK) != 0) {
+  if (access(captureDir.c_str(), F_OK) != 0) {
     sendERROR(conn, NOT_EXIST_ERROR, "");
     return;
   }
 
-  //读取抓包原文件
-  std::ifstream t1(resFile);
-  std::string fcontent1((std::istreambuf_iterator<char>(t1)), std::istreambuf_iterator<char>());
+  struct stat st;
+  if (lstat(captureDir.c_str(), &st) < 0 || !S_ISDIR(st.st_mode)) {
+    sendERROR(conn, NOT_EXIST_ERROR, "");
+    return;
+  }
 
-  //对抓包原文件进行tar打包
-  int ret = 0;
-  mtar_t tar;
-  std::string resFileTar = resFile + ".tar";
-  ret = mtar_open(&tar, resFileTar.c_str(), "w");
-  if (ret != MTAR_ESUCCESS) {
-    Error("mtar_open {} failed:{}", resFileTar, mtar_strerror(ret));
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
-  }
-  ret = mtar_write_file_header(&tar, it->second.c_str(), fcontent1.size());
-  if (ret != MTAR_ESUCCESS) {
-    mtar_close(&tar);
-    Error("mtar_write_file_header {} failed:{}", it->second, mtar_strerror(ret));
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
-  }
-  ret = mtar_write_data(&tar, fcontent1.c_str(), fcontent1.size());
-  if (ret != MTAR_ESUCCESS) {
-    mtar_close(&tar);
-    Error("mtar_write_data failed:{}", mtar_strerror(ret));
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
-  }
-  ret = mtar_finalize(&tar);
-  if (ret != MTAR_ESUCCESS) {
-    mtar_close(&tar);
-    Error("mtar_finalize failed:{}", mtar_strerror(ret));
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
-  }
-  mtar_close(&tar);
+  if (tfMountPath_.empty()) {
+    int ret;
+    //对抓包原文件进行tar打包
+    std::string resFileTar = std::string(captureDir.c_str()) + ".tar";
+    if (!MakeTarFile(captureDir, resFileTar)) {
+      sendERROR(conn, UNKNOW_ERROR, "");
+      return;
+    }
+    //对tar打包文件进行zlib压缩
+    std::string resFileTGZ;
+    //如果下载目录不存在则创建
+    if (access(it2->second.c_str(), F_OK) != 0) {
+      if (createDir(it2->second.c_str(), 0644) != 0) {
+        Error("createDir {} failed", it2->second);
+        sendERROR(conn, UNKNOW_ERROR, "");
+        return;
+      }
+    }
 
-  //对tar打包文件进行zlib压缩
-  std::string resFileTGZ = resFile + ".tgz";
-  std::ifstream t2(resFileTar);
-  std::string fcontent2((std::istreambuf_iterator<char>(t2)), std::istreambuf_iterator<char>());
-  gzFile fp = gzopen(resFileTGZ.c_str(), "wb");
-  if (fp == NULL) {
-    Error("gzopen {} failed", resFileTGZ);
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
-  }
-  if (gzwrite(fp, fcontent2.c_str(), fcontent2.size()) == 0) {
-    gzclose(fp);
-    Error("gzwrite failed");
-    sendERROR(conn, UNKNOW_ERROR, "");
-    return;
-  }
-  gzclose(fp);
+    resFileTGZ = it2->second + "/" + it->second + ".tgz";
 
-  //如果下载目录不存在则创建
-  if (access(it2->second.c_str(), F_OK) != 0) {
-    if (createDir(it2->second.c_str(), 0755) != 0) {
-      Error("createDir {} failed", it2->second);
+    // 对 tar 包压缩
+    if (!MakeTgzFile(resFileTGZ, resFileTar)) {
       sendERROR(conn, UNKNOW_ERROR, "");
       return;
     }
   }
 
-  //压缩文件移动到下载目录
-
-  std::string newFilePath = it2->second + "/" + it->second + ".tgz";
-  std::string cmd = "mv " + resFileTGZ + " " + newFilePath;
-  system(cmd.c_str());
-  // Error("newFilePath:{}\nresFileTGZ:{}", newFilePath, resFileTGZ);
-  // if (rename(newFilePath.c_str(), resFileTGZ.c_str()) != 0) {
-  //   Error("rename {}->{} failed", resFileTGZ, newFilePath);
-  //   sendERROR(conn, UNKNOW_ERROR, "");
-  //   return;
-  // }
-
   //成功则构造返回值
   std::string json;
   GetTaskExportResp response;
-  response.set_filename(it->second + ".tgz");
+  if (tfMountPath_.empty()) {
+    response.set_filename(it->second + ".tgz");
+  } else {
+    std::string latestFile = FindLatestShareding(captureDir);
+    if (latestFile.empty()) {
+      sendERROR(conn, UNKNOW_ERROR, "");
+      return;
+    } else {
+      response.set_filename(latestFile);
+    }
+  }
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
@@ -1031,6 +1222,7 @@ void ApiApp::SynPostDevice(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
+  std::lock_guard<std::mutex> lock(task_mutex_);
   //检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
@@ -1041,6 +1233,7 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
   //检查HTTP请求合法性
   TaskInfo request;
   auto body = conn.getRequest().getBody();
+  Info("receive request from xweb, body {}", body.data());
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (!sts.ok()) {
     Error("{} Json format error :{}", __FUNCTION__, body.toString());
@@ -1051,21 +1244,36 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  //获取抓包目录
-  char debugDir[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
-  memset(debugDir, 0, sizeof(debugDir));
-  realpath("/tmp/PacketCapture", debugDir);
+
+  std::string capPath;
+  if (tfMountPath_.empty()) {
+    // 存储在本地磁盘
+    capPath = logPath_ + "/" + "PacketCapture";
+  } else {
+    // 存储在 tf 卡
+    capPath = tfMountPath_ + "/" + "PacketCapture";
+  }
 
   //如果抓包目录不存在则创建
-  if (access(debugDir, F_OK) != 0) {
-    if (createDir(debugDir, 0755) != 0) {
-      Error("createDir {} failed", debugDir);
+  if (access(capPath.c_str(), F_OK) != 0) {
+    if (createDir(capPath.c_str(), 0644) != 0) {
+      Error("createDir {} failed", capPath.c_str());
       sendERROR(conn, UNKNOW_ERROR, "");
       return;
     }
   }
 
-  request.set_file_path(std::string(debugDir) + "/" + request.resource_id());
+  // 检查存储空间
+  if (request.mode() == CaptureMode::CAPTURE_LOCAL_STORAGE) {
+    struct stat statbuf;
+    if ((lstat(capPath.c_str(), &statbuf) < 0) && (errno == ENOMEM)) {
+      Error("memory is full", capPath.c_str());
+      sendERROR(conn, MEMORY_FULL_ERROR, "存储空间不足");
+      return;
+    }
+  }
+
+  request.set_file_path(std::string(capPath.c_str()) + "/" + request.resource_id());
   std::string raw = body.data();
   //调用业务接口
   Empty response;
@@ -2374,6 +2582,48 @@ void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
   sendOK4(conn, json);
 }
 
+void ApiApp::GetLocalStorage(const handy::HttpConnPtr &conn) {
+  //检查HTTP请求合法性
+  char json_resp[128] = {0};
+  auto req = conn.getRequest();
+  auto it = req.args.find("resource_id");
+  if (it == req.args.end()) {
+    sendERROR2(conn, json_resp, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    return;
+  }
+
+  snprintf(json_resp, sizeof(json_resp) - 1, "{\"resource_id\":\"%s\",\"local_storage\":\"0\"}", it->second.c_str());
+  //检查业务服务是否正常起来
+  auto app = getTsdbApp();
+  if (app == nullptr) {
+    sendERROR2(conn, json_resp, AGENT_BOARD_ERROR, getErrMsg(AGENT_BOARD_ERROR));
+    return;
+  }
+  std::string tfMountPath;
+  int ret = app->IsTsdbMount(tfMountPath);
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR2(conn, json_resp, ret, getErrMsg(ret));
+    return;
+  }
+
+  // 获取 tf 卡挂载的绝对路径
+  char realMountPath[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
+  memset(realMountPath, 0, sizeof(realMountPath));
+  if (realpath(tfMountPath.c_str(), realMountPath) == NULL) {
+    Error("realpath failed, path {}", tfMountPath);
+    sendERROR2(conn, json_resp, NOT_EXIST_ERROR, getErrMsg(NOT_EXIST_ERROR));
+    return;
+  }
+
+  tfMountPath_ = realMountPath;
+  Info("capture data will be stored in tf card, mount path {}", tfMountPath_);
+
+  //成功则构造返回值
+  snprintf(json_resp, sizeof(json_resp) - 1, "{\"resource_id\":\"%s\",\"local_storage\":\"1\"}", it->second.c_str());
+  sendOK4(conn, json_resp);
+}
+
 void ApiApp::PostTsdbConfig(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getTsdbApp();
@@ -2659,7 +2909,7 @@ void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
   }
 
   //成功则返回请求值
-  sendOK(conn,body.toString());
+  sendOK(conn, body.toString());
 }
 
 void ApiApp::PostEnableSubtitute(const handy::HttpConnPtr &conn) {
@@ -3227,6 +3477,19 @@ void ApiApp::PostCompressRule(const handy::HttpConnPtr &conn) {
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
+}
+
+void ApiApp::PostSystemExit(const handy::HttpConnPtr &conn) {
+  pid_t pid = getpid();
+  int ret = kill(pid, SIGTERM);
+  if (ret != 0) {
+    sendERROR(conn, SYSTEM_EXIT_ERROR, getErrMsg(SYSTEM_EXIT_ERROR));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  sendOK(conn, json);
 }
 
 IApp *CreateApp() { return ApiApp::GetInstance(); }

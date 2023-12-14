@@ -3,8 +3,8 @@
 PLATFORM=x86_64
 OUTPUT_PATH=../../dist/libsys
 
- if [ -n "$1" ];then
-   PLATFORM=$1
+if [ -n "$1" ];then
+  PLATFORM=$1
 fi
 
 if [ -n "$2" ];then
@@ -13,7 +13,7 @@ fi
 
 echo "==> build libiconv start current:$PWD,arch:$PLATFORM,output:$OUTPUT_PATH"
 
-make clean && make distclean 
+make clean && make distclean > /dev/null 2>&1
 
 if [ -d ${OUTPUT_PATH} ];then
     rm -rf ${OUTPUT_PATH} 
@@ -25,8 +25,12 @@ if [ "$PLATFORM" == "x86_64" ]; then
 elif [ "$PLATFORM" == "arm64" ]; then
    echo "build libiconv for arm64" 
   ./configure --host=aarch64-linux CC=/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc --enable-shared --enable-static
+elif [ "$PLATFORM" == "armv5" ]; then
+  echo "build libiconv for armv5"
+	./configure  --host=arm-linux CC=/usr/local/sdk-xbm/bin/arm-linux-gcc --enable-shared --enable-static
+  OUTPUT_PATH=../../dist/libs
 else
-   echo "build libiconv for armv5/v7" 
+   echo "build libiconv for armv7" 
   ./configure --host=arm-linux CC=/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc --enable-shared --enable-static
 fi
 
@@ -34,8 +38,14 @@ make
 if [ ! -d  "${OUTPUT_PATH}" ];then
   mkdir -p  ${OUTPUT_PATH}
 fi
-cp -f lib/.libs/libiconv.so ${OUTPUT_PATH}/libiconv.so
 
-make clean && make distclean
+
+if [ "$PLATFORM" == "armv5" ]; then
+  cp -rf lib/.libs/libiconv.so.2.6.1 ${OUTPUT_PATH}/libiconv.so.2
+else 
+  cp -rf lib/.libs/libiconv.so.2.6.1 ${OUTPUT_PATH}/libiconv.so
+fi
+
+make clean && make distclean > /dev/null 2>&1
 
 echo "==> build libiconv end"

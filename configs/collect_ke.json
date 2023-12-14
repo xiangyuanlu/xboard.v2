@@ -65,11 +65,16 @@
         "path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/substitute/substitute.json",
         "persist": false
     },
+    "capCmd": {
+        "path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/capCmd/capCmd.json",
+        "persist": true
+    },
     "north_nats": {
         "target": "nats://127.0.0.1:6882",
         "guid": "blob-port:6950",
         "id": "nats-id-conf",
         "name": "nats-name-conf",
-        "protocol": "nats"
+        "protocol": "nats",
+        "format": "json"
     }
 }

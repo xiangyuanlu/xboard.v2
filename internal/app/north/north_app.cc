@@ -896,6 +896,9 @@ int NorthApp::createNorths() {
                                       // bug：53609
       }
     }
+    //设置北向插件配置,需要在北向插件update之前把参数刷过去
+    std::string optionResult;
+    northor->AdvanceRPCNorth(it.second, "config", makeNorthPluginParam(it.second.option()), optionResult);
 
     //北向代理添加代理选项并自动启动推送
     ret = northor->UpdateOption(it.second);
@@ -907,6 +910,7 @@ int NorthApp::createNorths() {
     Info("add north option id:{} of northor:{} success", it.first, conf->name);
     //完全创建成功，才添加到map中
     setNorthByName(conf->name, northor);
+
   }
 
   return SUCCESS_X;
@@ -1041,6 +1045,16 @@ int NorthApp::advancedRPC(const CommonReqMsg* request, std::string& northorName,
     }
   }
   return northor->AdvanceRPCNorth(XnorthOption(), request->action(), request->option(), result);
+}
+
+std::string NorthApp::makeNorthPluginParam(const std::string& format) {
+  NorthPlugin cfg;
+  cfg.topicCount = cfg_->northPlugin.topicCount;
+  cfg.timeInterval = cfg_->northPlugin.timeInterval;
+  cfg.maxThread = cfg_->northPlugin.maxThread;
+  cfg.format = format;
+  cfg.reserved = cfg_->northPlugin.reserved;
+  return xpack::json::encode(cfg);
 }
 
 IApp* CreateApp() { return NorthApp::GetInstance(); }
