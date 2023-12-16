@@ -35,7 +35,7 @@ analysis-job:
     - if [ -d "/root/xboard.v2" ];then
     -    cd /root/xboard.v2
     - else
-    -    git clone --no-verify-ssl git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git --quiet
+    -    git clone --no-verify-ssl git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
     -    cd /root/xboard.v2
     - fi
     - git checkout .
