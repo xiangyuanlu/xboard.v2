@@ -16,7 +16,8 @@ build-job:
     - if [ -d "/root/xboard.v2" ];then
     -    cd /root/xboard.v2
     - else
-    -    yes | git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
+    -    ssh-keyscan -t rsa gitlab.yanfa.xbrother.com >> /root/.ssh/known_hosts
+    -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
     -    cd /root/xboard.v2
     - fi
     - git checkout .
@@ -35,7 +36,8 @@ analysis-job:
     - if [ -d "/root/xboard.v2" ];then
     -    cd /root/xboard.v2
     - else
-    -    yes | git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
+    -    ssh-keyscan -t rsa gitlab.yanfa.xbrother.com >> /root/.ssh/known_hosts
+    -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
     -    cd /root/xboard.v2
     - fi
     - git checkout .
