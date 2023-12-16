@@ -12,13 +12,7 @@ build-job:
   script:
     - echo "build code....."
     - echo "current branch is ${CI_COMMIT_BRANCH}"
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd /root/xboard.v2
-    - else
-    -    yes | git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd /root/xboard.v2
-    - fi
+    - cd /root/xboard.v2
     - git checkout .
     - git checkout $CI_COMMIT_BRANCH
     - git pull origin $CI_COMMIT_BRANCH
@@ -31,13 +25,7 @@ analysis-job:
     - build-check-runner
   script:
     - echo "analysis code....."
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd /root/xboard.v2
-    - else
-    -    yes | git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd /root/xboard.v2
-    - fi
+    - cd /root/xboard.v2
     - git checkout .
     - rm -f ./doc/doc/*.docx
     - rm -f ./syswatch/doc/*.docx
