@@ -12,12 +12,11 @@ build-job:
   script:
     - echo "build code....."
     - echo "current branch is ${CI_COMMIT_BRANCH}"
+    - whoami
     - cd /root
     - if [ -d "/root/xboard.v2" ];then
     -    cd /root/xboard.v2
     - else
-    -    cat /root/.ssh/known_hosts
-    -    ssh-keyscan -t rsa gitlab.yanfa.xbrother.com >> /root/.ssh/known_hosts
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
     -    cd /root/xboard.v2
     - fi
@@ -37,7 +36,6 @@ analysis-job:
     - if [ -d "/root/xboard.v2" ];then
     -    cd /root/xboard.v2
     - else
-    -    ssh-keyscan -t rsa gitlab.yanfa.xbrother.com >> /root/.ssh/known_hosts
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
     -    cd /root/xboard.v2
     - fi
