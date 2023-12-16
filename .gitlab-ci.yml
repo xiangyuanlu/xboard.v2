@@ -14,6 +14,7 @@ build-job:
     - echo "current branch is ${CI_COMMIT_BRANCH}"
     - whoami
     - cd /root
+    - ls -l
     - if [ -d "/root/xboard.v2" ];then
     -    cd /root/xboard.v2
     - else
