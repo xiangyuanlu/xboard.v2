@@ -13,6 +13,8 @@ build-job:
     - echo "build code....."
     - echo "current branch is ${CI_COMMIT_BRANCH}"
     - whoami
+    - ls -a ~/.ssh
+    - cat ~/.ssh/known_hosts 
     - cd /root
     - ls -l
     - if [ -d "/root/xboard.v2" ];then
