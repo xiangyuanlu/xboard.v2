@@ -15,16 +15,14 @@ build-job:
     - whoami
     - ls -a ~/.ssh
     - cat ~/.ssh/known_hosts 
-    - cd /root
+    - cd /etc/gitlab-runner
     - pwd
     - ls -al
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd /root/xboard.v2
+    - if [ -d "/etc/gitlab-runner/xboard.v2" ];then
+    -    cd xboard.v2
     - else
-    -    echo "gitlab.yanfa.xbrother.com,192.168.1.202 ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBAhKTr4lCToPGzSInCW+AOqonTYioIBRsZeRYw4N9tksMhiMKqCxKvS5xGdSiKrqwOyP6bN97auu9OCnFIbJlcw=" >  ~/.ssh/known_hosts
-    -    cat ~/.ssh/known_hosts
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd /root/xboard.v2
+    -    cd xboard.v2
     - fi
     - git checkout .
     - git checkout $CI_COMMIT_BRANCH
@@ -38,12 +36,12 @@ analysis-job:
     - build-check-runner
   script:
     - echo "analysis code....."
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd /root/xboard.v2
+    - cd /etc/gitlab-runner
+    - if [ -d "/etc/gitlab-runner/xboard.v2" ];then
+    -    cd xboard.v2
     - else
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd /root/xboard.v2
+    -    cd xboard.v2
     - fi
     - git checkout .
     - rm -f ./doc/doc/*.docx
