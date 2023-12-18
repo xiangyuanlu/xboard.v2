@@ -15,10 +15,10 @@ build-job:
     - whoami
     - ls -a ~/.ssh
     - cat ~/.ssh/known_hosts 
-    - cd /etc/gitlab-runner
+    - cd /root
     - pwd
     - ls -al
-    - if [ -d "/etc/gitlab-runner/xboard.v2" ];then
+    - if [ -d "/root/xboard.v2" ];then
     -    cd xboard.v2
     - else
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
@@ -36,8 +36,8 @@ analysis-job:
     - build-check-runner
   script:
     - echo "analysis code....."
-    - cd /etc/gitlab-runner
-    - if [ -d "/etc/gitlab-runner/xboard.v2" ];then
+    - cd /root
+    - if [ -d "/root/xboard.v2" ];then
     -    cd xboard.v2
     - else
     -    git clone git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
