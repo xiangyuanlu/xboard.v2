@@ -521,9 +521,9 @@ void TsdbEngineFile::WriteDataToFile() {
     //根据起始时间计算年月日
     struct tm tm = *localtime((time_t *)&startTs);
 
-    char dateC[10];
-    memset(dateC, 0, 10);
-    strftime(dateC, 29, "%Y%m%d", &tm);
+    char dateC[64];
+    memset(dateC, 0, sizeof(dateC));
+    strftime(dateC, sizeof(dateC), "%Y%m%d", &tm);
     //将测点数据置换出来
     std::map<uint16_t, std::list<SpotUnit>> dataMap;
     int maxSportId = spotMap_.size();
@@ -690,9 +690,9 @@ bool TsdbEngineFile::ScanDir(uint64_t begin, uint64_t end, std::vector<std::stri
 
   auto getIntTime = [](time_t ts) {
     struct tm tm = *localtime((time_t *)&ts);
-    char dateC[10];
-    memset(dateC, 0, 10);
-    strftime(dateC, 29, "%Y%m%d", &tm);
+    char dateC[64];
+    memset(dateC, 0, sizeof(dateC));
+    strftime(dateC, sizeof(dateC), "%Y%m%d", &tm);
     return atol(dateC);
   };
 

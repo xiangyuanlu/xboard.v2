@@ -4,7 +4,7 @@
 #include "Encrypt.h"
 #include "EncryptPrivate.h"
 
-int GetPubKey(unsigned char *pucPubKeyData, unsigned long KeyDataLen, RSA* *pubRsa){
+int GetPubKey(const unsigned char *pucPubKeyData, unsigned long KeyDataLen, RSA* *pubRsa){
 	const unsigned char *Pt = pucPubKeyData;
 	*pubRsa = d2i_RSAPublicKey(NULL, &Pt, KeyDataLen);
 	if(pubRsa == NULL){
@@ -15,7 +15,9 @@ int GetPubKey(unsigned char *pucPubKeyData, unsigned long KeyDataLen, RSA* *pubR
 
 int DecUserKeyByRsaPubKey(RSA *rsa, unsigned char *InData, unsigned long ulDataLen,
         unsigned char *ucKey, unsigned long *pulKeyLen){
-	return (*pulKeyLen = RSA_public_decrypt(ulDataLen, InData, ucKey, rsa, RSA_PKCS1_PADDING));
+	// 使用 RSP_PKCS1_OAEP_PADDING 替代 RSA_PKCS1_PADDING 可以避免安全告警，但是不兼容
+	// 使用场景是 eeprom， 暂时不修改，也允许其他场景使用
+	return (*pulKeyLen = RSA_public_decrypt(ulDataLen, InData, ucKey, rsa, RSA_PKCS1_PADDING));//NOSONAR
 }
 
 int DeCrypt(ENCRYPT_RSLT_STRU *pEncryptRslt, DECRYPT_RSLT_STRU *pDecryptRslt){
