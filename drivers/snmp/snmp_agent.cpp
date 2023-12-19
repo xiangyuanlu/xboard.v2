@@ -403,7 +403,8 @@ void SnmpAgent::StartSnmpTrap(std::string params) {
       cName = std::string(pm["cName"]).c_str();
     }
 
-    const char* ptr = std::string(pm["authPROTO"]).c_str();
+    std::string authStr = std::string(pm["authPROTO"]);
+    const char *ptr = authStr.c_str();
     if(0 == strcmp(ptr, "MD5")){
       authPROTO = SNMP_AUTHPROTOCOL_HMACMD5;
     }else if(0 == strcmp(ptr, "SHA")){
