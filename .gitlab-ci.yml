@@ -20,6 +20,7 @@ build-job:
     -    cd /root/xboard.v2
     - fi
     - git checkout .
+    - git pull origin
     - git checkout $CI_COMMIT_BRANCH
     - git pull origin $CI_COMMIT_BRANCH
     - cd KE_BUILD
@@ -39,6 +40,7 @@ analysis-job:
     -    cd /root/xboard.v2
     - fi
     - git checkout .
+    - git pull origin
     - rm -f ./doc/doc/*.docx
     - rm -f ./syswatch/doc/*.docx
     - rm -f ./doc/doc/*md
