@@ -18,7 +18,7 @@ sol::optional<sol::table> UniverseFlow::DO(RuntimeLua& runtime) {
 
   int res = runtime.Call(flowId_, nodeId_);
   if (res < 0) {
-    throw "lua call failed!";
+    throw std::runtime_error("lua call failed!");
   }
 
   return runtime.Result();

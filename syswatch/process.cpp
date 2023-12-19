@@ -154,6 +154,7 @@ bool process::processKill() {
     setStoped();
     return true;
   }
+  return false;
 }
 
 string processes::reload() {

@@ -11,7 +11,7 @@ build-job:
     - build-check-runner
   script:
     - echo "build code....."
-    - echo "current branch is ${CI_COMMIT_BRANCH}"
+    - echo "current branch is ${CI_COMMIT_REF_NAME}"
     - cd /root
     - if [ -d "/root/xboard.v2" ];then
     -    cd /root/xboard.v2
@@ -20,8 +20,9 @@ build-job:
     -    cd /root/xboard.v2
     - fi
     - git checkout .
-    - git checkout $CI_COMMIT_BRANCH
-    - git pull origin $CI_COMMIT_BRANCH
+    - git pull origin
+    - git checkout $CI_COMMIT_REF_NAME
+    - git pull origin $CI_COMMIT_REF_NAME
     - cd KE_BUILD
     - make clean && make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
     
@@ -39,12 +40,13 @@ analysis-job:
     -    cd /root/xboard.v2
     - fi
     - git checkout .
+    - git pull origin
     - rm -f ./doc/doc/*.docx
     - rm -f ./syswatch/doc/*.docx
     - rm -f ./doc/doc/*md
     - rm -rf ./north/*.md
-    - git checkout $CI_COMMIT_BRANCH
-    - git pull origin $CI_COMMIT_BRANCH
+    - git checkout $CI_COMMIT_REF_NAME
+    - git pull origin $CI_COMMIT_REF_NAME
     - cd KE_BUILD
     - make clean && build-wrapper-linux-x86-64 --out-dir bw-outputs make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
     - cd ..
