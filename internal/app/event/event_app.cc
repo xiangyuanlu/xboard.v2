@@ -710,14 +710,14 @@ int EventApp::Event2Xlsx(const EventExportReq* request, EventExportResp* respons
       tmp = localtime(&rt);
       strftime(recoverbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
     } else {
-      memcpy(recoverbuf, "未恢复", 64);
+      memcpy(recoverbuf, "未恢复", sizeof("未恢复"));
     }
     if (eventInfo.state.confrimtime > 0) {
       time_t ft(eventInfo.state.confrimtime);
       tmp = localtime(&ft);
       strftime(comfrimbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
     } else {
-      memcpy(comfrimbuf, "未确认", 64);
+      memcpy(comfrimbuf, "未确认", sizeof("未确认"));
     }
 
     std::string colSuffix = std::to_string(++index);

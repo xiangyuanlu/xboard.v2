@@ -151,7 +151,7 @@ void ThresholdEventProcesss::PreRecoverStatus(float value) {
 }
 
 bool ThresholdEventProcesss::Compare(const CompareType& type, float value) {
-  ThresholdOperator curOp;
+  ThresholdOperator curOp = ThresholdOperator::Gt;
   float threshold{0.f};
   if (type == CompareType::AlarmCompare) {
     curOp = m_valueRule.op;
