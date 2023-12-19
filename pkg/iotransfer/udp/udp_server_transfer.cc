@@ -37,7 +37,7 @@ int UdpServerTransfer::Flush() {
   }
 
   char buf[1024];
-  int len;
+  int len = 1024;
   struct sockaddr_in client_addr;
   socklen_t socklen = sizeof(client_addr);
 
@@ -164,7 +164,7 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
     if (pfd.revents & POLLIN) {
       int recv_l = recvfrom(server_fd_, buf + 6, buf_len - 6, 0, (struct sockaddr *)&client_addr, &socklen);
       //返回数据包来源
-      uint32_t c_ip = client_addr.sin_addr.s_addr;
+      uint32_t c_ip = client_addr.sin_addr.s_addr;  // NOSONAR，client_addr是函数出参，不用检查初始化
       buf[0] = (c_ip >> 24) & 0xff;
       buf[1] = (c_ip >> 16) & 0xff;
       buf[2] = (c_ip >> 8) & 0xff;

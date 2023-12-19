@@ -203,7 +203,8 @@ int SnmpRequestPacket::prewrap(){
   }
   cEngineID = "snmpGet";
 
-  const char* ptr = std::string(pm["authPROTO"]).c_str();
+  std::string authStr = std::string(pm["authPROTO"]);
+  const char* ptr = authStr.c_str();
   if(0 == strcmp(ptr, "MD5")){
     authPROTO = SNMP_AUTHPROTOCOL_HMACMD5;
   }else if(0 == strcmp(ptr, "SHA")){
@@ -253,7 +254,7 @@ int SnmpRequestPacket::prewrap(){
   pdu.set_context_name (cName);
   pdu.set_context_engine_id(cEngineID);
 
-  target = *(&utarget);
+  target = *(dynamic_cast<SnmpTarget*>(&utarget));
 
   Vb vb;                                 // construct a Vb object
   if (CommandType::ReadCommand == mode_) {
