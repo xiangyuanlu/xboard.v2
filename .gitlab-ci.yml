@@ -1,0 +1,51 @@
+variables:
+  GIT_STRATEGY: none
+
+stages:
+  - build
+  - analysis
+  
+build-job:
+  stage: build
+  tags:
+    - build-check-runner
+  script:
+    - echo "build code....."
+    - echo "current branch is ${CI_COMMIT_BRANCH}"
+    - cd /root
+    - if [ -d "/root/xboard.v2" ];then
+    -    cd /root/xboard.v2
+    - else
+    -    git clone --no-verify-ssl git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
+    -    cd /root/xboard.v2
+    - fi
+    - git checkout .
+    - git checkout $CI_COMMIT_BRANCH
+    - git pull origin $CI_COMMIT_BRANCH
+    - cd KE_BUILD
+    - make clean && make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
+    
+analysis-job:
+  stage: analysis
+  tags:
+    - build-check-runner
+  script:
+    - echo "analysis code....."
+    - cd /root
+    - if [ -d "/root/xboard.v2" ];then
+    -    cd /root/xboard.v2
+    - else
+    -    git clone --no-verify-ssl git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git --quiet
+    -    cd /root/xboard.v2
+    - fi
+    - git checkout .
+    - rm -f ./doc/doc/*.docx
+    - rm -f ./syswatch/doc/*.docx
+    - rm -f ./doc/doc/*md
+    - rm -rf ./north/*.md
+    - git checkout $CI_COMMIT_BRANCH
+    - git pull origin $CI_COMMIT_BRANCH
+    - cd KE_BUILD
+    - make clean && build-wrapper-linux-x86-64 --out-dir bw-outputs make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
+    - cd ..
+    - sonar-scanner
