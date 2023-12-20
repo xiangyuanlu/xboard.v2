@@ -110,7 +110,7 @@ int TsdbConfDBSqlite::GetConf(StorageDynamicConf &dynamicConf) {
   }
 
   //全量查询
-  while (sqlite3_step(stmt_get_) == SQLITE_ROW) {
+  if (sqlite3_step(stmt_get_) == SQLITE_ROW) {
     std::string res = (char *)sqlite3_column_text(stmt_get_, 0);
     sqlite3_reset(stmt_get_);
     if (res.empty()) return NOT_EXIST_ERROR;
