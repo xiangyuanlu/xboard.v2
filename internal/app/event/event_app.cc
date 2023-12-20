@@ -325,7 +325,7 @@ int EventApp::ParseCompressFile(const std::string& fileName) {
         JSRule rule;
         RuleFormatConversion::Json2SingleObj(ruleItem, rule);
         vecComRule.push_back(rule);
-        break;  //一个测点只有一个压缩方案
+        // break;  //一个测点只有一个压缩方案
       }
       if (!vecComRule.empty()) m_mapCompressRule[reId] = vecComRule;
     }
@@ -793,14 +793,14 @@ int EventApp::Event2Csv(const EventExportReq* request, EventExportResp* response
       tmp = localtime(&rt);
       strftime(recoverbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
     } else {
-      memcpy(recoverbuf, "未恢复", 64);
+      memcpy(recoverbuf, "未恢复", sizeof("未恢复"));
     }
     if (eventInfo.state.confrimtime > 0) {
       time_t ft(eventInfo.state.confrimtime);
       tmp = localtime(&ft);
       strftime(comfrimbuf, 64, "%Y-%m-%d %H:%M:%S", tmp);
     } else {
-      memcpy(comfrimbuf, "未确认", 64);
+      memcpy(comfrimbuf, "未确认", sizeof("未确认"));
     }
 
     file << m_mapAlarmLevel[eventInfo.level] << "," << eventInfo.description << "," << eventInfo.resourceInfo.location
