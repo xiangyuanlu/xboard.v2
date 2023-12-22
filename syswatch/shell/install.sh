@@ -158,8 +158,15 @@ uninstallSyswatchAndXboard(){
 	fi
 	tsdbFile=`find /media -name spot.csv | sed -e 's/spot.csv//g'`
 	rm -rf "$tsdbFile" 
-	
+}
 
+postInstall(){
+	cpu_info=$(cat /proc/cpuinfo | grep Intel)
+	if [[ "" != $cpu_info ]];then
+	    echo " au02 amd64 platform, pathelf interpreter and rpath"
+		patchelf --set-interpreter /lib/x86_64-linux-gnu/ld-linux-x86-64.so.2  /home/xbrother/app/xboard.v2/bin/xboard.v2
+		patchelf --set-rpath       /home/xbrothe/app/xboard.v2/libs /home/xbrother/app/xboard.v2/bin/xboard.v2
+	fi
 }
 
 install(){
@@ -171,6 +178,7 @@ install(){
 	proInstallSyswatchAndXboard
 	fi
 	installXweb
+	postInstall
 	echo "安装完成开机重启倒计时5秒......"
     i=5
     while [ $i -ge 0 ]
@@ -240,15 +248,12 @@ versionMsg(){
 }
 
 getHardware(){
-	if [ -e /dev/i2c-5 ]                                                                           
-        then                                                                                                           
+	if [ -e /dev/i2c-5 ];then                                                                                                           
         hardware=rainbowC02-PRO                                                                                                 
-	elif [ -e /dev/i2c-2  ]
-	then
-	hardware=rainbowC02-PHX
-	elif [ -e /dev/i2c-1  ] && [ ! -e /dev/i2c-0 ]
-	then 
-	hardware=FSU-AGO1
+	elif [ -e /dev/i2c-2  ];then 
+		hardware=rainbowC02-PHX
+	elif [ -e /dev/i2c-1  ] && [ ! -e /dev/i2c-0 ];then 
+		hardware=FSU-AGO1
 	else                      
         hardware=rainbowC02-RJ45
 	fi
