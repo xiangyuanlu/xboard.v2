@@ -1,0 +1,62 @@
+apiVersion: app.xbrother.com/v1
+kind: SimpleApp
+metadata:
+  name: {{ include "helper.fullname" . }}
+  labels:
+    {{- include "helper.labels" . | nindent 4 }}
+spec:
+  ## 是否自动生成deployment、hpa、service
+  enable: true
+  ## 打包过程中会将manifest的runtime部分覆盖到values.yaml中
+  ## 【注意！！！】要修改生效是以manifest为准的
+  cmd: "{{ .Values.runtime.workspace }}/bin/xboard.v2 -f {{ .Values.runtime.workspace }}/config/xboard.json -e {{ .Values.runtime.workspace }}/config/env.json"
+  # 挂载路径,共享挂载，xlog启动的时候要的挂载一个upload目录，共享目录
+  volumeMounts:
+    ## 默认引入etc/chart/templates/config/config.yaml中注册的文件.
+    - name: {{ include "helper.fullname" . }}
+      mountPath: "{{ .Values.runtime.workspace }}/config"
+
+    - name: driver-pv-storage@xboard@plugins
+      mountPath: "{{ .Values.runtime.workspace }}/opt/data/glusterfsdata/mount/"
+
+    - name: driver-pv-storage@xboard@libsystem_centos
+      mountPath: "{{ .Values.runtime.workspace }}/opt/data/glusterfsdata/mount/"
+
+    - name: driver-pv-storage@xboard@config
+      mountPath: "{{ .Values.runtime.workspace }}"
+
+    - name: driver-pv-storage@xboard@libs
+      mountPath: "{{ .Values.runtime.workspace }}"
+    ## upload-pv-storage/download-pv-storage/backup-pv-storage/xtemplate-pv-storage
+    #- name: upload-pv-storage
+    #  mountPath: "{{ .Values.runtime.workspace }}/data/upload"
+
+  env:
+    {{- if .Values.global.runtime.env }}
+      {{- toYaml .Values.global.runtime.env | nindent 12 }}
+    {{- end }}
+    - LD_LIBRARY_PATH=/$WORKSPACE/libs/:$LD_LIBRARY_PATH
+
+  ports:
+  {{- range $name, $info := .Values.exports.services }}
+    - name: {{ $name }}
+      containerPort: {{ $info.port }}
+      protocol: TCP
+  {{- end }}
+  ## 存活探针
+  livenessProbe:
+    httpGet:
+      path: /keep_alive
+      port: {{ .Values.exports.services.xboard_http }}
+
+  ## 就绪探针
+  readinessProbe:
+    httpGet:
+      path: /keep_alive
+      port: {{ .Values.exports.services.xboard_http }}
+
+  ## 启动探针
+  startupProbe:
+    httpGet:
+      path: /keep_alive
+      port: {{ .Values.exports.services.xboard_http }}

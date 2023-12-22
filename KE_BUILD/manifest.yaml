@@ -1,9 +1,12 @@
-# 元信息
+# 命名法说明！！！！
+# 所有字段都是使用【小驼峰命名法】
+# 只有下划线后面跟随的_arm、_amd64、_arm64是用来区分指令集的
+#
 
 # 服务名称
 name: xboard
 # 版本号，打包的时候会填充真实的
-version: 2.3.0
+version: 2.3.3
 # 显示名称
 displayName:
   zh-cn: "采集模块"
@@ -16,6 +19,46 @@ description:
   en-us: "collect module"
   ru: "недопустимый аргумент"
   zh-TW: "采集模塊"
+# 注解
+annotations:
+  ##是kv形态的
+  # sample-key: sample-value
+
+features:
+  - hangang
+
+# 不同平台依赖可能不同,version符合SemVer版本规范语法
+# ^1.0.0: 表示允许大于等于1.0.0版本且在1.x.x范围内的任何版本。
+# ~1.2.3: 表示允许大于等于1.2.3版本且在1.2.x范围内的任何版本。
+# >=2.0.0 <3.0.0: 表示允许大于等于2.0.0版本且小于3.0.0版本的任何版本。
+# 1.x: 表示允许在1.x.x范围内的任何版本。
+# 定制版本 2.0.1-项目定制名称-rc 以-隔开， rc是这个定制的迭代，如rc1，rc2
+# eg: 2.0.1-hanggang-rc7 杭钢定制版本迭代7
+# 公有依赖，意思是如果环境里面有，那就不创建了，用环境公有的，
+# 【安装时用于校验避免现场乱安装了不兼容的补丁】
+# peerDependencies:
+#   - name: mongo
+#     version: ">=4.4.0"
+#   # 表达的语义是mariadb、opengauss、kingbase、dameng环境中有任意一个即可
+#   - name: mariadb
+#     version: "^10.3.0"
+#     candidate:
+#       - name: opengassus
+#         version: ">=3.0.3"
+#       - name: kingbase
+#         version: ^8.6.0
+#       - name: dameng
+#         version: ^8.1.0
+
+## 私有依赖，这种绝大部分模块不会用到的特性
+## 意思是不管环境有没有，给我这个模块创建一个私有依赖的模块，给我这个模块专用
+# dependencies:
+#   - name: redis
+#     version: ">=2.0.0 <3.0.0"
+# 表示arm的时候才依赖私有依赖
+# dependencies_arm:
+#   - name: redis
+#     version: ">=2.0.0 <3.0.0"  ##表示大于等于2.0.0 小于3.0.0
 
 # 打包信息
 pack:
@@ -33,21 +76,28 @@ pack:
     # 此处可以写整个etc，也可以写具体的文件，
     etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
-      - ./etc/*
-      ## 写./etc 会把./etc整个目录塞到安装包的etc目录下，如etc/etc/chart
-    # 将本镜像的$WORKSPACE/lib/t.so扔到xanole的$WORKSPACE/lib中，例：丢到/opt/xbrother/xanole/lib/xboard.v2.so
+      - etc/*
+    ## 写./etc 会把./etc整个目录塞到安装包的etc目录下，如etc/etc/chart
+    # 将本镜像的$WORKSPACE/lib/t.so扔到xanole的$WORKSPACE/lib中，例：丢到/opt/xbrother/xanole/lib/xlog.so
     # crd类型无需使用others，如权限的menu，ingress-nginx，数据初始化的sql等，
-    # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
+    #目前支持的PVC有一下几种(以下只是临时说明，一切以crds.yaml文件定义为主)：
+    #upload-pv-storage --> 对应之前upload目录，为上传文件数据卷
+    #download-pv-storage --> 对应之前download目录,为下载文件数据卷
+    #backup-pv-storage --> 对应之前备份还原路径,为备份还原数据卷
+    #driver-pv-storage --> 对应之前xtemplate，为存放驱动点表，设备模板等等文件数据卷
+    #tomcat-pv-storage --> 对应之前tomcat路径，为tomcat保留的数据卷
+    #web-pv-storage  --> 对应之前web文件的路径，为前端静态文件保留的数据卷
     others:
-      "/xbrother/xboard/":
-        - ./lib/linux_arm32/plugins
-        - ./lib/linux_arm32/libs
-        - ./etc/config
+      # "driver-pv-storage":
+      #   - ./lib/linux_arm32/libs
+      #   - ./etc/config
 
-      "/data/glusterfsdata/mount/xboard/":
-        - ./VERSION
+      "driver-pv-storage@xboard":
         - ./lib/linux_arm32/plugins
         - ./lib/linux_arm32/libsystem_embedded
+
+        - ./lib/linux_arm32/libs
+        - ./etc/config
 
   arm64:
     # 包相关信息
@@ -60,20 +110,28 @@ pack:
     # 此处可以写整个etc，也可以写具体的文件，
     etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
-      - ./etc/*
-    # 将本镜像的$WORKSPACE/lib/t.so扔到xanole的$WORKSPACE/lib中，例：丢到/opt/xbrother/xanole/lib/xboard.v2.so
+      - etc/*
+    ## 写./etc 会把./etc整个目录塞到安装包的etc目录下，如etc/etc/chart
+    # 将本镜像的$WORKSPACE/lib/t.so扔到xanole的$WORKSPACE/lib中，例：丢到/opt/xbrother/xanole/lib/xlog.so
     # crd类型无需使用others，如权限的menu，ingress-nginx，数据初始化的sql等，
-    # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
+    #目前支持的PVC有一下几种(以下只是临时说明，一切以crds.yaml文件定义为主)：
+    #upload-pv-storage --> 对应之前upload目录，为上传文件数据卷
+    #download-pv-storage --> 对应之前download目录,为下载文件数据卷
+    #backup-pv-storage --> 对应之前备份还原路径,为备份还原数据卷
+    #driver-pv-storage --> 对应之前xtemplate，为存放驱动点表，设备模板等等文件数据卷
+    #tomcat-pv-storage --> 对应之前tomcat路径，为tomcat保留的数据卷
+    #web-pv-storage  --> 对应之前web文件的路径，为前端静态文件保留的数据卷
     others:
-      "/xbrother/xboard/":
-        - ./lib/linux_arm64/plugins
-        - ./lib/linux_arm64/libs
-        - ./etc/config
+      # "driver-pv-storage":
+      #   - ./lib/linux_arm64/libs
+      #   - ./etc/config
 
-      "/data/glusterfsdata/mount/xboard/":
-        - ./VERSION
+      "driver-pv-storage@xboard":
         - ./lib/linux_arm64/plugins
         - ./lib/linux_arm64/libsystem_arm64
+
+        - ./lib/linux_arm64/libs
+        - ./etc/config
 
   amd64:
     # 包相关信息
@@ -86,50 +144,25 @@ pack:
     # 此处可以写整个etc，也可以写具体的文件，
     etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
-      - ./etc/*
-    # 将本镜像的$WORKSPACE/lib/t.so扔到xanole的$WORKSPACE/lib中，例：丢到/opt/xbrother/xanole/lib/xboard.v2.so
+      - etc/*
+    ## 写./etc 会把./etc整个目录塞到安装包的etc目录下，如etc/etc/chart
+    # 将本镜像的$WORKSPACE/lib/t.so扔到xanole的$WORKSPACE/lib中，例：丢到/opt/xbrother/xanole/lib/xlog.so
     # crd类型无需使用others，如权限的menu，ingress-nginx，数据初始化的sql等，
-    # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
+    #目前支持的PVC有一下几种(以下只是临时说明，一切以crds.yaml文件定义为主)：
+    #upload-pv-storage --> 对应之前upload目录，为上传文件数据卷
+    #download-pv-storage --> 对应之前download目录,为下载文件数据卷
+    #backup-pv-storage --> 对应之前备份还原路径,为备份还原数据卷
+    #driver-pv-storage --> 对应之前xtemplate，为存放驱动点表，设备模板等等文件数据卷
+    #tomcat-pv-storage --> 对应之前tomcat路径，为tomcat保留的数据卷
+    #web-pv-storage  --> 对应之前web文件的路径，为前端静态文件保留的数据卷
     others:
-      "/xbrother/xboard/":
-        - ./lib/linux_amd64/plugins
-        - ./lib/linux_amd64/libs
-        - ./etc/config
+      # "driver-pv-storage":
+      #   - ./lib/linux_amd64/libs
+      #   - ./etc/config
 
-      "/data/glusterfsdata/mount/xboard/":
-        - ./VERSION
+      "driver-pv-storage@xboard":
         - ./lib/linux_amd64/plugins
         - ./lib/linux_amd64/libsystem_centos
 
-# 运行时信息
-runtime:
-  # 服务启动命令，v2会用来生成console,以及monit,这里的WORKSPACE就是相对目录，这个二进制的工作目录，不要写绝对路径
-  ## 注意，此处不要写绝对路径哦，保留WORKSPACE
-  cmd: "$WORKSPACE/bin/xboard.v2 -f $WORKSPACE/config/xboard.json -e $WORKSPACE/config/env.json"
-  # 挂载路径,共享挂载，xboard.v2启动的时候要的挂载一个upload目录，共享目录
-  ## upload-pv-storage/download-pv-storage/backup-pv-storeage/(xbreport/xboard/xtemplate)
-  volumeMounts:
-    - mountPath: "$WORKSPACE/data/upload"
-      name: upload-pv-storage
-
-  ## 存活探针
-  livenessProbe:
-    httpGet:
-      port: http # 注意这里是用的变量，就是ports段里面指定的name
-      path: keep_alive
-    initialDelaySeconds: 3
-
-  # 启动环境要求，如加载私有的LD_LIBRARY_PATH，v2会追加到console里面
-  env:
-    - LD_LIBRARY_PATH=/$WORKSPACE/libs/:$LD_LIBRARY_PATH
-  # 只用于声明服务本身的端口的用途，
-  # 默认生成到values.yaml里面，默认让服务的端口是可以被修改的，
-  # 同时，服务自身的端口监听配置文件也应引用values.yaml中指定的端口值。
-  # 会用来生成modules.yaml里面的端口
-  ports:
-    - containerPort: 6100
-      name: "http"
-      desciption: "xboard.v2的http端口"
-    - containerPort: 36100
-      name: "proxy"
-      desciption: "xboard.v2的代理端口"
+        - ./lib/linux_arm64/libs
+        - ./etc/config
