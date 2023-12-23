@@ -160,15 +160,6 @@ uninstallSyswatchAndXboard(){
 	rm -rf "$tsdbFile" 
 }
 
-postInstall(){
-	cpu_info=$(cat /proc/cpuinfo | grep Intel)
-	if [[ "" != $cpu_info ]];then
-	    echo " au02 amd64 platform, pathelf interpreter and rpath"
-		patchelf --set-interpreter /lib/x86_64-linux-gnu/ld-linux-x86-64.so.2  /home/xbrother/app/xboard.v2/bin/xboard.v2
-		patchelf --set-rpath       /home/xbrothe/app/xboard.v2/libs /home/xbrother/app/xboard.v2/bin/xboard.v2
-	fi
-}
-
 install(){
 	echo "安装开始......."
 	getHardware
@@ -178,7 +169,6 @@ install(){
 	proInstallSyswatchAndXboard
 	fi
 	installXweb
-	postInstall
 	echo "安装完成开机重启倒计时5秒......"
     i=5
     while [ $i -ge 0 ]
