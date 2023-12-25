@@ -1,0 +1,19 @@
+# apiVersion: networking.k8s.io/v1
+# kind: Ingress
+# metadata:
+#   name: {{ include "helper.fullname" . }}
+#   labels:
+#     {{- include "helper.labels" . | nindent 4 }}
+# spec:
+#   tls: ## k8s的处理方法是将证书和私钥存储到Secret里，在这个地方读取
+#   rules: ## 定义独立的路由规则，如果是nginx里面的话，对标server
+#   - host: {{ .Values.global.deployment.host }} #生效的域名或者ip
+#     http:
+#       paths: ## 定义内部的规则，类似于location
+#       - path: /api/v3/hello #类似于location的匹配规则
+#         pathType: Prefix  #路径匹配类型，精确匹配或者前缀匹配
+#         backend: ## 后端服务的配置
+#           service:
+#             name: {{ include "helper.fullname" . }} ## 后端service是xapigo
+#             port:
+#               number: {{ .Values.exports.services.web }}

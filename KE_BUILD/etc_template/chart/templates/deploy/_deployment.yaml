@@ -34,6 +34,15 @@ spec:
       {{- else if .Values.global.runtime.podSecurityContext }}
         {{- toYaml .Values.global.runtime.podSecurityContext | nindent 8 }}
       {{- end }}
+
+      volumes:
+      {{- if .Values.global.runtime.volumes }}
+        {{- toYaml .Values.global.runtime.volumes | nindent 8 }}
+      {{- end }}
+        - name: config-volume
+          configMap:
+            name: {{ include "helper.fullname" . }}
+
       containers:
         - name: {{ .Chart.Name }}
           securityContext:
@@ -51,7 +60,7 @@ spec:
             ## 默认引入etc/chart/templates/config/config.yaml中注册的文件.
             - name: config-volume
               mountPath: "{{ .Values.runtime.workspace }}/config"
-            ## upload-pv-storage/download-pv-storage/backup-pv-storage/xtemplate-pv-storage
+            ## upload-pv-storage/download-pv-storage/backup-pv-storage/driver-pv-storage
             #- name: upload-pv-storage
             #  mountPath: "{{ .Values.runtime.workspace }}/data/upload"
 
@@ -70,7 +79,7 @@ spec:
           livenessProbe:
             httpGet:
               path: /metrics
-              port: {{ .Values.exports.services.debug }}
+              port: {{ .Values.exports.services.debug.port }}
             initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.runtime.healthProbe.timeoutSeconds | default .Values.global.runtime.healthProbe.timeoutSeconds }}
@@ -80,7 +89,7 @@ spec:
           readinessProbe:
             httpGet:
               path: /metrics
-              port: {{ .Values.exports.services.debug }}
+              port: {{ .Values.exports.services.debug.port }}
             initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.runtime.healthProbe.timeoutSeconds | default .Values.global.runtime.healthProbe.timeoutSeconds }}
@@ -90,7 +99,7 @@ spec:
           startupProbe:
             httpGet:
               path: /metrics
-              port: {{ .Values.exports.services.debug }}
+              port: {{ .Values.exports.services.debug.port }}
             initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.runtime.healthProbe.timeoutSeconds | default .Values.global.runtime.healthProbe.timeoutSeconds }}
@@ -98,31 +107,37 @@ spec:
             successThreshold: {{ .Values.runtime.healthProbe.successThreshold | default .Values.global.runtime.healthProbe.successThreshold }}
 
           resources:
-          {{- if .Values.resources }}
-            {{- toYaml .Values.resources | nindent 12 }}
-          {{- else if .Values.global.resources }}
-            {{- toYaml .Values.global.resources | nindent 12 }}
+          {{- if .Values.runtime.resources }}
+            {{- toYaml .Values.runtime.resources | nindent 12 }}
+          {{- else if .Values.global.runtime.resources }}
+            {{- toYaml .Values.global.runtime.resources | nindent 12 }}
           {{- end }}
 
       ## 节点选择器
       nodeSelector:
-      {{- if .Values.nodeSelector }}
-        {{- toYaml .Values.nodeSelector | nindent 8 }}
-      {{- else if .Values.global.nodeSelector }}
-        {{- toYaml .Values.global.nodeSelector | nindent 8 }}
+      {{- if .Values.runtime.nodeSelector }}
+        {{- toYaml .Values.runtime.nodeSelector | nindent 8 }}
+      {{- else if .Values.global.runtime.nodeSelector }}
+        {{- toYaml .Values.global.runtime.nodeSelector | nindent 8 }}
       {{- end }}
       ## 亲和性
       affinity:
-      {{- if .Values.affinity }}
-        {{- toYaml .Values.affinity | nindent 8 }}
-      {{- else if .Values.global.affinity }}
-        {{- toYaml .Values.global.affinity | nindent 8 }}
-      {{- end }}
-      {{- if not .Values.affinity.podAntiAffinity }}
-        {{- include "helper.podAntiAffinity" . | nindent 8 }}
-      {{- else if not .Values.global.affinity.podAntiAffinity }}
+      {{- if .Values.runtime.affinity }}
+        {{- toYaml .Values.runtime.affinity | nindent 8 }}
+      {{- if not .Values.runtime.affinity.podAntiAffinity }}
         {{- include "helper.podAntiAffinity" . | nindent 8 }}
       {{- end }}
+
+      {{- else if .Values.global.runtime.affinity }}
+        {{- toYaml .Values.global.runtime.affinity | nindent 8 }}
+      {{- if not .Values.global.runtime.affinity.podAntiAffinity }}
+        {{- include "helper.podAntiAffinity" . | nindent 8 }}
+      {{- end }}
+
+      {{- else }}
+        {{- include "helper.podAntiAffinity" . | nindent 8 }}
+      {{- end }}
+
       ## 污点调度
       tolerations:
       {{- if .Values.tolerations }}

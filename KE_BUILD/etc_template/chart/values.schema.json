@@ -1,0 +1,498 @@
+{
+    "$schema": "http://json-schema.org/schema#",
+    "type": "object",
+    "properties": {
+        "exports": {
+            "type": "object",
+            "properties": {
+                "services": {
+                    "type": "object"
+                },
+                "sql": {
+                    "type": "object",
+                    "properties": {
+                        "database": {
+                            "type": "string"
+                        },
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "global": {
+            "type": "object",
+            "properties": {
+                "deployment": {
+                    "type": "object",
+                    "properties": {
+                        "haMode": {
+                            "type": "string",
+                            "enum": [ "no", "warm-standby", "hot-standby", "cluster" ]
+                        },
+                        "host": {
+                            "type": "string"
+                        },
+                        "language": {
+                            "type": "string"
+                        },
+                        "solution": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "imports": {
+                    "type": "object",
+                    "properties": {
+                        "opengauss": {
+                            "type": "object",
+                            "properties": {
+                                "address": {
+                                    "type": "string"
+                                },
+                                "host": {
+                                    "type": "string"
+                                },
+                                "port": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "mariadb": {
+                            "type": "object",
+                            "properties": {
+                                "address": {
+                                    "type": "string"
+                                },
+                                "host": {
+                                    "type": "string"
+                                },
+                                "port": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "redis": {
+                            "type": "object",
+                            "properties": {
+                                "address": {
+                                    "type": "string"
+                                },
+                                "host": {
+                                    "type": "string"
+                                },
+                                "port": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "nats-js": {
+                            "type": "object",
+                            "properties": {
+                                "address": {
+                                    "type": "string"
+                                },
+                                "host": {
+                                    "type": "string"
+                                },
+                                "port": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "clickhouse": {
+                            "type": "object",
+                            "properties": {
+                                "address": {
+                                    "type": "string"
+                                },
+                                "host": {
+                                    "type": "string"
+                                },
+                                "port": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "dameng": {
+                            "type": "object",
+                            "properties": {
+                                "address": {
+                                    "type": "string"
+                                },
+                                "host": {
+                                    "type": "string"
+                                },
+                                "port": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "kingbase": {
+                            "type": "object",
+                            "properties": {
+                                "address": {
+                                    "type": "string"
+                                },
+                                "host": {
+                                    "type": "string"
+                                },
+                                "port": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
+                        "mongodb": {
+                            "type": "object",
+                            "properties": {
+                                "address": {
+                                    "type": "string"
+                                },
+                                "host": {
+                                    "type": "string"
+                                },
+                                "port": {
+                                    "type": "string"
+                                }
+                            },
+                            "additionalProperties": false
+                        }
+                    },
+                    "patternProperties": {
+                        "^x[A-Za-z0-9_-]+$": {
+                            "type": "object",
+                            "properties": {
+                                "sql": {
+                                    "type": "object",
+                                    "properties": {
+                                        "database": {
+                                            "type": "string"
+                                        },
+                                        "schema": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "database",
+                                        "schema"
+                                    ]
+                                },
+                                "services": {
+                                    "type": "object",
+                                    "properties": {
+                                        "debug": {
+                                            "type": "object",
+                                            "properties": {
+                                                "host": {
+                                                    "type": "string"
+                                                },
+                                                "port": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "host",
+                                                "port"
+                                            ]
+                                        }
+                                    },
+                                    "patternProperties": {
+                                        "^.+$": {
+                                            "type": "object",
+                                            "properties": {
+                                                "host": {
+                                                    "type": "string"
+                                                },
+                                                "port": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "host",
+                                                "port"
+                                            ]
+                                        }
+                                    }
+                                }
+                            },
+                            "required": [
+                                "services"
+                            ]
+                        }
+                    }
+                },
+                "kv": {
+                    "type": "object",
+                    "properties": {
+                        "provider": {
+                            "type": "string",
+                            "const": "redis"
+                        },
+                        "variant": {
+                            "type": "string",
+                            "enum": [
+                                "redis"
+                            ]
+                        }
+                    }
+                },
+                "log": {
+                    "type": "object",
+                    "properties": {
+                        "count": {
+                            "type": "integer"
+                        },
+                        "level": {
+                            "type": "string"
+                        },
+                        "path": {
+                            "type": "string"
+                        },
+                        "sizeKB": {
+                            "type": "integer"
+                        },
+                        "totalKB": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "mq": {
+                    "type": "object",
+                    "properties": {
+                        "provider": {
+                            "type": "string",
+                            "enum": [
+                                "amqp",
+                                "rocketmq"
+                            ]
+                        },
+                        "variant": {
+                            "type": "string",
+                            "enum": [
+                                "rabbitmq",
+                                "rocketmq"
+                            ]
+                        }
+                    }
+                },
+                "optimize": {
+                    "type": "object",
+                    "properties": {
+                        "deviceQuantity": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "runtime": {
+                    "type": "object",
+                    "properties": {
+                        "affinity": {
+                            "type": "null"
+                        },
+                        "arch": {
+                            "type": "string"
+                        },
+                        "autoscaling": {
+                            "type": "object",
+                            "properties": {
+                                "enabled": {
+                                    "type": "boolean"
+                                },
+                                "maxReplicas": {
+                                    "type": "integer"
+                                },
+                                "minReplicas": {
+                                    "type": "integer"
+                                },
+                                "targetCPUUtilizationPercentage": {
+                                    "type": "integer"
+                                },
+                                "targetMemoryUtilizationPercentage": {
+                                    "type": "integer"
+                                }
+                            }
+                        },
+                        "env": {
+                            "type": "array"
+                        },
+                        "healthProbe": {
+                            "type": "object",
+                            "properties": {
+                                "failureThreshold": {
+                                    "type": "integer"
+                                },
+                                "initialDelaySeconds": {
+                                    "type": "integer"
+                                },
+                                "periodSeconds": {
+                                    "type": "integer"
+                                },
+                                "successThreshold": {
+                                    "type": "integer"
+                                },
+                                "timeoutSeconds": {
+                                    "type": "integer"
+                                }
+                            }
+                        },
+                        "image": {
+                            "type": "object",
+                            "properties": {
+                                "pullPolicy": {
+                                    "type": "string"
+                                },
+                                "registry": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "imagePullSecrets": {
+                            "type": "array"
+                        },
+                        "os": {
+                            "type": "string"
+                        },
+                        "osVariant": {
+                            "type": "string"
+                        },
+                        "podAnnotations": {
+                            "type": "array"
+                        },
+                        "podSecurityContext": {
+                            "type": "object"
+                        },
+                        "resources": {
+                            "type": "array"
+                        },
+                        "rootfs": {
+                            "type": "string"
+                        },
+                        "rootless": {
+                            "type": "boolean"
+                        },
+                        "securityContext": {
+                            "type": "object"
+                        }
+                    }
+                },
+                "sql": {
+                    "type": "object",
+                    "properties": {
+                        "provider": {
+                            "type": "string",
+                            "enum": [
+                                "mysql",
+                                "pg",
+                                "oracle"
+                            ]
+                        },
+                        "variant": {
+                            "type": "string",
+                            "enum": [
+                                "mariadb",
+                                "opengauss",
+                                "dameng",
+                                "kingbase"
+                            ]
+                        }
+                    }
+                },
+                "tsdb": {
+                    "type": "object",
+                    "properties": {
+                        "provider": {
+                            "type": "string",
+                            "enum": [
+                                "victoria",
+                                "clickhouse",
+                                "ssdb"
+                            ]
+                        },
+                        "variant": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
+        "runtime": {
+            "type": "object",
+            "properties": {
+                "autoscaling": {
+                    "type": "object",
+                    "properties": {
+                        "enabled": {
+                            "type": "boolean"
+                        },
+                        "maxReplicas": {
+                            "type": "integer"
+                        },
+                        "minReplicas": {
+                            "type": "integer"
+                        },
+                        "targetCPUUtilizationPercentage": {
+                            "type": "integer"
+                        },
+                        "targetMemoryUtilizationPercentage": {
+                            "type": "integer"
+                        }
+                    }
+                },
+                "image": {
+                    "type": "object",
+                    "properties": {
+                        "pullPolicy": {
+                            "type": "string"
+                        },
+                        "repository": {
+                            "type": "string"
+                        },
+                        "tag": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "imagePullSecrets": {
+                    "type": "array"
+                },
+                "podAnnotations": {
+                    "type": "array"
+                },
+                "podSecurityContext": {
+                    "type": "object"
+                },
+                "securityContext": {
+                    "type": "object"
+                },
+                "workspace": {
+                    "type": "string"
+                }
+            }
+        },
+        "sql": {
+            "type": "object",
+            "properties": {
+                "database": {
+                    "type": "string"
+                },
+                "password": {
+                    "type": "string"
+                },
+                "schema": {
+                    "type": "string"
+                },
+                "user": {
+                    "type": "string"
+                }
+            }
+        }
+    }
+}
