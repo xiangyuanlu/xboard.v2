@@ -220,7 +220,6 @@ bool SettingGroupManager::mmsValueToString(MmsValue* value, std::string& result)
       Debug("board {},MmstoString undefined settingValue Type: {}",
             temModel->board.lock()->board_info_->resource_id, MmsValue_getType(value));
       return false;
-      break;
   }
   return true;
 }
@@ -546,7 +545,7 @@ void SettingGroupManager::getDataByFC(const std::string& doRef, FunctionalConstr
             unitName = getUnit(unitCode);
             if (mmsUnit != nullptr) {
               MmsValue_delete(mmsUnit);
-              mmsUnit == nullptr;
+              mmsUnit = nullptr;
             }
             break;
           } else

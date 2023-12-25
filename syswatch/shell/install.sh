@@ -158,8 +158,6 @@ uninstallSyswatchAndXboard(){
 	fi
 	tsdbFile=`find /media -name spot.csv | sed -e 's/spot.csv//g'`
 	rm -rf "$tsdbFile" 
-	
-
 }
 
 install(){
@@ -240,15 +238,12 @@ versionMsg(){
 }
 
 getHardware(){
-	if [ -e /dev/i2c-5 ]                                                                           
-        then                                                                                                           
+	if [ -e /dev/i2c-5 ];then                                                                                                           
         hardware=rainbowC02-PRO                                                                                                 
-	elif [ -e /dev/i2c-2  ]
-	then
-	hardware=rainbowC02-PHX
-	elif [ -e /dev/i2c-1  ] && [ ! -e /dev/i2c-0 ]
-	then 
-	hardware=FSU-AGO1
+	elif [ -e /dev/i2c-2  ];then 
+		hardware=rainbowC02-PHX
+	elif [ -e /dev/i2c-1  ] && [ ! -e /dev/i2c-0 ];then 
+		hardware=FSU-AGO1
 	else                      
         hardware=rainbowC02-RJ45
 	fi

@@ -255,7 +255,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
             break;
         }
         SpotValue temSpot(spotinfo->standard_id, spotinfo->id, spotinfo->resource_id, val_str,
-                          XbrotherStatus::Normal, unixTime / 1000, 0, unixTime);
+                          XbrotherStatus::Normal, timeNow / 1000, 0, unixTime);
         temSpot.collect_ms = timeNow;
         //设置品质和标签
         setSpotQuality(temSpot, valueQuality);
@@ -265,7 +265,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         if (id < iec61850_board->reportValues.size()) {
           iec61850_board->reportValues[id]->value = val_str;
           iec61850_board->reportValues[id]->status = XbrotherStatus::Normal;
-          iec61850_board->reportValues[id]->timestamp = unixTime / 1000;
+          iec61850_board->reportValues[id]->timestamp = timeNow / 1000;
           iec61850_board->reportValues[id]->time_ms = unixTime;
           iec61850_board->reportValues[id]->collect_ms = timeNow;
         }
@@ -625,6 +625,7 @@ void setSpotQuality(SpotValue& spot, Quality& quality) {
     case QUALITY_VALIDITY_INVALID:
     case QUALITY_VALIDITY_QUESTIONABLE:
       spot.quality = XbrotherValueQuality::Invaild;
+      break;
 
     default:
       break;

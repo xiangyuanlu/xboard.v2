@@ -133,11 +133,15 @@ class ApiApp : public IApp {
   void PostEnableSubtitute(const handy::HttpConnPtr &conn);
   void PostDisableSubtitute(const handy::HttpConnPtr &conn);
 
+  //系统接口
+  void PostSystemExit(const handy::HttpConnPtr &conn);
+
  private:
   static ApiApp *g_pApiApp;  // API服务单例
   AppManager *appmgr;        //服务总管
   std::string logPath_;      // 日志路径
   std::string tfMountPath_;  // tf 卡挂载路径
+  std::mutex task_mutex_;
 #if defined(ARCH_ARMV5)
   resource::ResourcePublisher resourcePublisher;  // cmdb资源事件发布者
 #endif
@@ -146,9 +150,9 @@ class ApiApp : public IApp {
   std::unique_ptr<handy::MultiBase> api_base_;     // api事件管理器
   std::unique_ptr<handy::HttpServer> api_server_;  // api服务实例
   std::thread api_main_thread_;                    // api服务主线程
-  //=================================================================
-  //std::shared_ptr<prometheus::Registry> registry_;  //参数指标注册器
-  //std::unordered_map<std::string, std::shared_ptr<prometheus::Counter>> counter_map_;
+                                                   //=================================================================
+  // std::shared_ptr<prometheus::Registry> registry_;  //参数指标注册器
+  // std::unordered_map<std::string, std::shared_ptr<prometheus::Counter>> counter_map_;
   //=================================================================
  private:
   CollectApp *getCollectApp();    //获取采集应用
@@ -162,10 +166,8 @@ class ApiApp : public IApp {
   void sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_data);
   void sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_data);
   void sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_data);
-  void sendERROR(const handy::HttpConnPtr &conn, int ret,
-                 const std::string &err_msg);
-  void sendERROR1(const handy::HttpConnPtr &conn, int ret,
-                  const std::string &err_msg);
+  void sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
+  void sendERROR1(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg);
   void sendERROR2(const handy::HttpConnPtr &conn, const std::string &resp_data, int ret, const std::string &err_msg);
 };
 

@@ -572,6 +572,19 @@
                             "value_type": "edit"
                         },
                         {
+                            "default": "%yyyy%mm%dd_%hh%MM%ss_%SSS",
+                            "encrypt": "false",
+                            "key": "blobFileNameRule",
+                            "mandatory": "false",
+                            "public": "true",
+                            "tip": "\u66ff\u6362\u5f55\u6ce2\u6587\u4ef6\u540d\u4e2d\u7684\u65f6\u95f4\u6570\u5b57\u4e3a\u5bf9\u5e94\u5b57\u6bcd,\u5e74\u6708\u65e5\u65f6\u5206\u79d2\u6beb\u79d2\u5bf9\u5e94ymdhMsS",
+                            "title": "\u5f55\u6ce2\u6587\u4ef6\u547d\u540d\u89c4\u5219",
+                            "validate": "",
+                            "validate_info": "\u5fc5\u987b\u4e3a\u6b63\u6574\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
                             "default": "false",
                             "encrypt": "false",
                             "key": "createDefaultRCB",

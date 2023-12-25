@@ -88,8 +88,8 @@ int EventApp::Init(IAppContext* context) {
 
   //订阅上游处理器的测点队列
   QueueConf conf = m_cfg->subscribe.valueQueue;
-  conf.queue = conf.queue;
-  conf.topic = "preValue";
+  // conf.queue = conf.queue;
+  // conf.topic = "preValue";
   ret = m_processApp->Subscribe(&conf, m_valueQueue);
   if (ret != SUCCESS_X) {
     Error("Subscribe queue:{} failed:{}", conf.queue, getErrMsg(ret));

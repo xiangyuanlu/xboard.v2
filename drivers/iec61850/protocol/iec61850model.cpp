@@ -52,7 +52,7 @@ void IEC61850Model::startAll() {
   auto temBoard = board.lock();
   if (temBoard == nullptr) return;
   Info("IEC61850 client start,board: {}", temBoard->board_info_->resource_id);
-  IedClientError err;
+  IedClientError err = IED_ERROR_OK;
   if (conn->available() == false) {
     err = conn->Connect();
   }

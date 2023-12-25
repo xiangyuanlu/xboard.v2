@@ -42,10 +42,13 @@ IEC61850_EXPORT int InitDrv(ISouthPlatform *pl) {
     IEC61850BlobManager::Instance().blobDestroy = [pl](IBlobPusher *bp) {
       return pl->BlobPusherDestory(bp);
     };
+    std::unordered_map<std::string, std::string> config;
+    pl->GetCollectConfig(config);
+    CollectConfig::Instance().ConfigSet(config);
+  } else {
+    Error("load iec61850driver failed ,parm ISouthPlatform is nullptr !");
+    return -1;
   }
-  std::unordered_map<std::string, std::string> config;
-  pl->GetCollectConfig(config);
-  CollectConfig::Instance().ConfigSet(config);
 
   return 0;
 }
@@ -63,8 +66,6 @@ IEC61850_EXPORT int AddBoard(const BoardInfo &boardInfo) {
   auto res = IEC61850BoardManager::Instance().AddBoard(boardInfo, board);
   if (res < 0) return res;
   return AgentManager::Instance().AddBoard<IEC61850Agent>(board);
-
-  return 0;
 }
 
 IEC61850_EXPORT int UpdateBoard(const BoardInfo &board_info) {

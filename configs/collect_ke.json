@@ -74,6 +74,7 @@
         "guid": "blob-port:6950",
         "id": "nats-id-conf",
         "name": "nats-name-conf",
-        "protocol": "nats"
+        "protocol": "nats",
+        "format": "json"
     }
 }

@@ -10,10 +10,12 @@
 
 #include <algorithm>
 #include <cstring>
+#include <regex>
 
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
 #include "iec61850model.h"
+std::vector<std::string> times = {"%y", "%m", "%d", "%h", "%M", "%s", "%S"};
 
 IEC61850FileControllor::IEC61850FileControllor(std::shared_ptr<IEC61850Model> model) {
   this->model = model;
@@ -131,15 +133,18 @@ bool IEC61850FileControllor::collect() {
     FileDirectoryEntry entry = (FileDirectoryEntry)directoryEntry->data;
 
     std::string filename = FileDirectoryEntry_getFileName(entry);
-    std::string timestamp =
-        filename.substr(filename.size() - 23, 19);  // filename包括了时间戳
+    // std::string timestamp =
+    //     filename.substr(filename.size() - 23, 19);  // filename包括了时间戳
 
     auto rallfilename =
         filename.substr(filename.find_last_of("/") + 1, filename.size());
-    //重复的代码，但不能去掉
-    timestamp = timestamp.erase(timestamp.find("_"), 1);
-    timestamp = timestamp.erase(timestamp.find("_"), 1);
-    auto thisRoundTimestamp = std::atoll(timestamp.data());
+
+    int64_t timestamp = getTimestampOfFile(rallfilename);
+
+    // //重复的代码，但不能去掉
+    // timestamp = timestamp.erase(timestamp.find("_"), 1);
+    // timestamp = timestamp.erase(timestamp.find("_"), 1);
+    auto thisRoundTimestamp = timestamp;
 
     if (this->maxTimestamp < thisRoundTimestamp) {
       if (roundMaxtimestamp < thisRoundTimestamp) {  //本轮采集的最大值
@@ -221,6 +226,13 @@ bool IEC61850FileControllor::collect() {
 
     directoryEntry = LinkedList_getNext(directoryEntry);
   }
+  for (auto it = comtradePool.begin(); it != comtradePool.end();) {
+    if (pushBlob(it->first, it->second)) {
+      it = comtradePool.erase(it);
+    } else {
+      it++;
+    }
+  }
   // 6.退出目录的资源释放
   LinkedList_destroyDeep(
       remoteDirectory,
@@ -231,6 +243,10 @@ bool IEC61850FileControllor::collect() {
 
 bool IEC61850FileControllor::start() {
   run = true;
+  //预处理录波文件规则
+  // originFileRules.emplace_back("vamp_%dd-%mm-%yyyy_%hh-%MM-%ss");
+  // originFileRules.emplace_back("%yyyy%mm%dd_%hh%MM%ss_%SSS");
+  preprocess();
   return true;
 }
 
@@ -240,8 +256,7 @@ bool IEC61850FileControllor::exit() {
 }
 
 bool IEC61850FileControllor::restart() {
-  run = true;
-  return true;
+  return start();
 }
 
 long long IEC61850FileControllor::GetLastBlobTime(std::string& board_id) {
@@ -250,14 +265,6 @@ long long IEC61850FileControllor::GetLastBlobTime(std::string& board_id) {
   std::ifstream fin(blobBoardTimefile);
   long long blobLast = 0;
   if (!fin) {
-    // time_t timep;
-    // struct tm* tmNow;
-    // time(&timep);
-    // tmNow = localtime(&timep);
-    // char timestamp[255] = "\0";
-    // strftime(timestamp, sizeof(timestamp), "%Y%m%d%H%M%S", tmNow);
-    // blobLast = std::atoll(timestamp);
-    // blobLast = blobLast * 1000;
     std::ofstream fout(blobBoardTimefile);
     if (fout) {
       fout << blobLast;
@@ -291,15 +298,170 @@ int64_t IEC61850FileControllor::getMillisecondTimeNow() {
   return tmp.count();
 }
 
+bool IEC61850FileControllor::pushBlob(const std::string& key, const iec61850comtrade& comtrade) {
+  auto temModel = model.lock();
+  if (temModel == nullptr) {
+    Error("model is null");
+    return false;
+  }
+  auto temBoard = temModel->board.lock();
+  if (temBoard == nullptr) {
+    Error("board is null");
+    return false;
+  }
+  auto abstract_agent = temBoard->agent_.lock();
+  auto iec61850_agent = std::dynamic_pointer_cast<IEC61850Agent>(abstract_agent);
+  IedClientError error;
+
+  if (comtrade.count == 4 ||
+      (comtrade.key_path.find("dat") != comtrade.key_path.end() && comtrade.key_path.find("cfg") != comtrade.key_path.end())) {
+    auto filename = key.substr(key.find_last_of("|") + 1, key.size());
+    int64_t timestamp = getTimestampOfFile(filename);
+    // auto rallfilename =
+    //     filename.substr(filename.find_last_of("/") + 1, filename.size());
+    // std::string suffix =
+    //     rallfilename.substr(rallfilename.find_last_of(".") + 1,
+    //                         rallfilename.size());  //录播文件的拓展名，后缀
+    // std::string filename_without_suffix =
+    //     rallfilename.substr(0, rallfilename.size() - suffix.size());
+    // std::string key = temBoard->board_info_->resource_id + "|" +
+    //                   filename_without_suffix + "tar";
+    BlobInfo info;
+    info.Key = key;
+    info.Mime = "application/x-tar";
+    info.prvParam = "/buckets/comtrade/objects/";
+    int retOpen = -1, retWrite = -1, retClose = -1;
+    {
+      std::lock_guard<std::mutex> mu(iec61850_agent->mu_blobpusher);
+      retOpen = iec61850_agent->iblobpusher->Open(info);
+      Info("open blob  {} ", retOpen);
+      if (retOpen == 0) {
+        struct dlparam param;
+        for (auto& iter : comtrade.key_path) {
+          param.agent = iec61850_agent.get();
+          param.path = iter.second;
+
+          dlbuffer* dlbuf = new dlbuffer;
+          IedConnection_getFile(temModel->conn->GetRunningConn(), &error,
+                                param.path.c_str(), downloadRecallback,
+                                dlbuf);
+
+          tarHandler(&param, &(dlbuf->buffer[0]), dlbuf->len);
+          delete dlbuf;
+          // IedConnection_getFile(this->model->conn->GetRunningConn(),
+          // &error, param.path.c_str(), downloadHandler, &param);
+        }
+
+        PosixTarHeader header;
+        //初始化结构体header
+        std::memset((void*)&header, 0, sizeof(PosixTarHeader));
+        Info("录波打包完成 board :{}", temBoard->board_info_->resource_id);
+
+        iec61850_agent->iblobpusher->Write(&header, sizeof(PosixTarHeader));
+        retWrite = iec61850_agent->iblobpusher->Write(
+            &header, sizeof(PosixTarHeader));
+        retClose = iec61850_agent->iblobpusher->Close();
+
+        Info("IEC61850录波:  ResourceID: {}  filename : {}   result :{}",
+             temBoard->board_info_->resource_id, key, retWrite);
+      }
+    }
+    // 录波推送失败上次录波时间还不能刷新
+    if (retOpen == 0 && retWrite == 0 && retClose == 0) {
+      if (timestamp > this->maxTimestamp) {
+        this->maxTimestamp = timestamp;
+        SetLastBlobTime(temBoard->board_info_->resource_id,
+                        timestamp);
+      }
+      return true;
+    }
+  }
+  Info("pushblob failed: {}", key);
+  return false;
+}
+
+void IEC61850FileControllor::preprocess() {
+  fileRulesAndOrders.clear();
+  for (auto& originrule : originFileRules) {
+    fileRulesAndOrders.emplace_back(preprocessFileNameRule(originrule));
+  }
+}
+
+int64_t IEC61850FileControllor::getTimestampOfFile(const std::string& fileName) {
+  for (auto& pair : fileRulesAndOrders) {
+    auto resTime = getTimestampFromName(fileName, pair.first, pair.second);
+    if (resTime > 0) {
+      return resTime;
+    }
+  }
+  return 0;
+}
+
+int64_t IEC61850FileControllor::getTimestampFromName(const std::string& fileName, const std::string& nameRule, std::vector<std::pair<std::string_view, size_t>>& timeOrder) {
+  //获取映射
+  std::unordered_map<std::string_view, size_t> timeOrderMap;
+  for (size_t i = 0; i < timeOrder.size(); i++) {
+    timeOrderMap[timeOrder[i].first] = timeOrder[i].second;
+  }
+  //提取文件名中的时间
+  std::regex pattern(nameRule);
+  std::smatch match;
+  try {
+    if (!std::regex_search(fileName, match, pattern)) {
+      return 0;
+    }
+  } catch (const std::exception& e) {
+    Error("board {} get time from blobfile error : {}", model.lock()->board.lock()->board_info_->resource_id, e.what());
+    return 0;
+  }
+
+  int64_t resTime = 0;
+  for (uint i = 0; i < timeOrder.size(); i++) {
+    int64_t conrrectVal = std::pow(10, 13) / std::pow(10, i * 2);
+    if (i == 6) {
+      conrrectVal = std::pow(10, 13) / std::pow(10, i * 2 + 1);
+    }
+    resTime += std::stoi(match.str(timeOrderMap[times[i]] + 1)) * conrrectVal;
+  }
+  return resTime;
+}
+
+std::pair<std::string, std::vector<std::pair<std::string_view, size_t>>>
+IEC61850FileControllor::preprocessFileNameRule(const std::string& nameRule) {
+  std::string ruleCopy = nameRule;
+  std::vector<std::pair<std::string_view, size_t>> timeOrders;
+  //字符串替换
+  for (auto& singleTime : times) {
+    size_t pos = nameRule.find(singleTime);
+    if (pos == std::string::npos)
+      continue;
+    int nums = 1;
+    int i = 2;
+    while (1) {
+      if (pos + i < nameRule.length() && singleTime[1] == nameRule[pos + i]) {
+        nums++;
+      } else {
+        ruleCopy.replace(ruleCopy.find(singleTime), size_t(nums + 1), "(\\d{" + std::to_string(nums) + "})");
+        break;
+      }
+      i++;
+    }
+    timeOrders.emplace_back(std::pair<std::string_view, size_t>(singleTime, pos));
+  }
+  ////获取时间次序
+  std::sort(timeOrders.begin(), timeOrders.end(), [](const auto& left, const auto& right) {
+    return left.second < right.second;
+  });
+  for (size_t i = 0; i < timeOrders.size(); i++) {
+    timeOrders[i].second = i;
+  }
+  return std::make_pair(ruleCopy, timeOrders);
+}
+
 std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850FileControllor::build(
     std::shared_ptr<IEC61850Board> iec61850Board) {
   auto filecontrollor =
       std::make_shared<IEC61850FileControllor>(iec61850Board->model);
-
-  // if (iec61850Board->model->GetConnection() == nullptr) {
-  //   return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
-  //       "filecontrollor", filecontrollor);
-  // }
 
   std::map<std::string_view, std::string_view> p_params = absl::StrSplit(
       iec61850Board->board_info_->protocol_param, absl::ByAnyChar(";="));
@@ -308,16 +470,21 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850FileControl
 
   std::string localpath = std::string(p_params["localpath"]);
   std::string remotepath = std::string(p_params["remotepath"]);
+  std::string blobFileNameRule = std::string(p_params["blobFileNameRule"]);
   std::string comtrade_interval = std::string(p_params["comtrade_interval"]);
   if (localpath.empty()) localpath = std::string(t_params["localpath"]);
   if (remotepath.empty()) remotepath = std::string(t_params["remotepath"]);
   if (comtrade_interval.empty()) comtrade_interval = std::string(t_params["comtrade_interval"]);
+  if (blobFileNameRule.empty()) blobFileNameRule = std::string(t_params["blobFileNameRule"]);
 
   if (remotepath.length() != 0 && comtrade_interval.length() != 0) {
     filecontrollor->limit_interval = std::stoi(comtrade_interval);
     filecontrollor->localDirectoryPath = localpath;
     filecontrollor->destiDirectoryPath = remotepath;
   }
+
+  //获取录波命名规则
+  filecontrollor->originFileRules = absl::StrSplit(blobFileNameRule, absl::ByAnyChar("|"));
 
   return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
       "filecontrollor", filecontrollor);
