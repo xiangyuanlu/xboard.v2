@@ -3708,35 +3708,33 @@ void codecmanager::Init() {
         case 2:
           for (auto i = 0; i < 1; i++) {
             uint8_t a = uint8_t(
+                // 数组大小为运行时确定，由该函数的调用者保证数组大小
                 TwoHexCharToChar(valBuffer[2 * i],
-                                 valBuffer[2 * i + 1]));  // NOSONAR, 数组大小为运行时确定，由该函数的调用者保证数组大小
+                                 valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = buf_temp[0];
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
-            uint8_t a = uint8_t(
-                TwoHexCharToChar(valBuffer[2 * i],
-                                 valBuffer[2 * i + 1]));  // NOSONAR, 数组大小为运行时确定，由该函数的调用者保证数组大小
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i],
+                                                 valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int)buf_temp[0] << 8 | (int)buf_temp[1]);
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
-            uint8_t a = uint8_t(
-                TwoHexCharToChar(valBuffer[2 * i],
-                                 valBuffer[2 * i + 1]));  // NOSONAR, 数组大小为运行时确定，由该函数的调用者保证数组大小
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i],
+                                                 valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int64_t)buf_temp[0] << 24 | (int)buf_temp[1] << 16 | (int)buf_temp[2] << 8 | (int)buf_temp[3]);
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
-            uint8_t a = uint8_t(
-                TwoHexCharToChar(valBuffer[2 * i],
-                                 valBuffer[2 * i + 1]));  // NOSONAR, 数组大小为运行时确定，由该函数的调用者保证数组大小
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i],
+                                                 valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int64_t)buf_temp[0] << 56 | (int64_t)buf_temp[1] << 48 | (int64_t)buf_temp[2] << 40 | (int64_t)buf_temp[3] << 32 |
