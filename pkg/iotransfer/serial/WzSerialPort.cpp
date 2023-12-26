@@ -436,7 +436,7 @@ int WzSerialPort::open(char synchronizeflag) {
 #else
   // struct serial_rs485 rs485conf;
   struct serial_rs485
-      rs485conf_bak;  // NOSONA
+      rs485conf_bak;  // NOSONAR
 #endif
   if (ioctl(pHandle, TIOCGRS485, &rs485conf) < 0) {
     close();
