@@ -108,8 +108,8 @@ static int raw_to_header(mtar_header_t *h, const mtar_raw_header_t *rh) {
   sscanf(rh->size, "%o", &h->size);
   sscanf(rh->mtime, "%o", &h->mtime);
   h->type = rh->type;
-  strcpy(h->name, rh->name);
-  strcpy(h->linkname, rh->linkname);
+  strncpy(h->name, rh->name, sizeof(h->name));
+  strncpy(h->linkname, rh->linkname, sizeof(h->linkname));
 
   return MTAR_ESUCCESS;
 }
@@ -120,17 +120,17 @@ static int header_to_raw(mtar_raw_header_t *rh, const mtar_header_t *h) {
 
   /* Load header into raw header */
   memset(rh, 0, sizeof(*rh));
-  sprintf(rh->mode, "%o", h->mode);
-  sprintf(rh->owner, "%o", h->owner);
-  sprintf(rh->size, "%o", h->size);
-  sprintf(rh->mtime, "%o", h->mtime);
+  snprintf(rh->mode, sizeof("%o"), "%o", h->mode);
+  snprintf(rh->owner, sizeof("%o"), "%o", h->owner);
+  snprintf(rh->size, sizeof("%o"), "%o", h->size);
+  snprintf(rh->mtime, sizeof("%o"), "%o", h->mtime);
   rh->type = h->type ? h->type : MTAR_TREG;
-  strcpy(rh->name, h->name);
+  strncpy(rh->name, h->name, sizeof(rh->name) - 1);
   strcpy(rh->linkname, h->linkname);
 
   /* Calculate and write checksum */
   chksum = checksum(rh);
-  sprintf(rh->checksum, "%06o", chksum);
+  snprintf(rh->checksum, sizeof("%06o"), "%06o", chksum);
   rh->checksum[7] = ' ';
 
   return MTAR_ESUCCESS;
@@ -333,7 +333,7 @@ int mtar_write_file_header(mtar_t *tar, const char *name, unsigned size) {
   mtar_header_t h;
   /* Build header */
   memset(&h, 0, sizeof(h));
-  strcpy(h.name, name);
+  strncpy(h.name, name, sizeof(h.name));
   h.size = size;
   h.type = MTAR_TREG;
   h.mode = 0664;

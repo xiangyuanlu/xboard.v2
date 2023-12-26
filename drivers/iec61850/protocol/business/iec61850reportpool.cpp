@@ -180,7 +180,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
     auto datasetIndex = std::stoi(spotinfo->valueIndex[0]);
 
     char valBuffer[500];
-    sprintf(valBuffer, "no value");
+    snprintf(valBuffer, sizeof(valBuffer), "no value");
     MmsValue* rawValue = MmsValue_getElement(dataSetValues, datasetIndex);
     if (rawValue) {
       std::string val_str = "";

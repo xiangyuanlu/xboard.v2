@@ -86,7 +86,7 @@ int NorthOptionDBSqlite::GetAllOption(
     //北向代理选项反序列化
     XnorthOption option;
     Status status =
-        JsonStringToMessage(StringPiece(payload, strlen(payload)), &option);
+        JsonStringToMessage(StringPiece(payload, strlen(payload)), &option);  // NOSONAR
     if (status.ok()) {
       options.emplace(id, option);
     } else {

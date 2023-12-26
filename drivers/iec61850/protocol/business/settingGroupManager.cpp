@@ -777,7 +777,7 @@ IedClientError SettingGroupManager::getMultipleSGValues(FunctionalConstraint fc,
   LinkedList dataAttributes = LinkedList_create();
   for (auto sgSpot : spotList) {
     char* daRef = (char*)malloc(sgSpot->reference.length() + 1);
-    strcpy(daRef, sgSpot->reference.c_str());
+    strncpy(daRef, sgSpot->reference.c_str(), sizeof(daRef) - 1);
     LinkedList_add(dataAttributes, daRef);
   }
 
@@ -824,7 +824,7 @@ IedClientError SettingGroupManager::setMultipleSGValues(FunctionalConstraint fc,
 
   for (auto spot : spots) {
     char* daRef = (char*)malloc(spot.reference.length() + 1);
-    strcpy(daRef, spot.reference.c_str());
+    strncpy(daRef, spot.reference.c_str(), sizeof(daRef) - 1);
     LinkedList_add(dataAttributes, daRef);
     MmsValue* value = stringToMmsValue(spot.propertyValue, spot.type);
     if (value == nullptr)

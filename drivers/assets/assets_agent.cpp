@@ -51,7 +51,7 @@ int AssetsAgent::Control(const std::string& spot_id, const std::variant<int64_t,
     //写机柜信息
     auto uint8ToHexString = [](uint8_t s) {
       char o[3];
-      sprintf(o, "%02X", s);
+      snprintf(o, sizeof(o), "%02X", s);
       std::string o_str(o);
       return o_str;
     };

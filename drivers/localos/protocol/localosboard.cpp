@@ -162,9 +162,9 @@ void LocalOSBoard::GetSystime(std::map<std::string, std::string>& valMap) {
   ptmInfo = localtime(&curTime);
   char szBuf[50] = {0};
   memset(szBuf, 0, sizeof(szBuf));
-  sprintf(szBuf, "%04d-%02d-%02d %02d:%02d:%02d", ptmInfo->tm_year + 1900,
-          ptmInfo->tm_mon + 1, ptmInfo->tm_mday, ptmInfo->tm_hour,
-          ptmInfo->tm_min, ptmInfo->tm_sec);
+  snprintf(szBuf, sizeof(szBuf), "%04d-%02d-%02d %02d:%02d:%02d", ptmInfo->tm_year + 1900,
+           ptmInfo->tm_mon + 1, ptmInfo->tm_mday, ptmInfo->tm_hour,
+           ptmInfo->tm_min, ptmInfo->tm_sec);
   std::string strTime = szBuf;
   valMap["SYS_1"] = strTime;
 }
@@ -192,7 +192,7 @@ void LocalOSBoard::GetRuntime(std::map<std::string, std::string>& valMap) {
     int32_t iSecond = iTime % 60;
 
     memset(szBuf, 0, sizeof(szBuf));
-    sprintf(szBuf, "%d:%02d:%02d:%02d", iDay, iHour, iMinute, iSecond);
+    snprintf(szBuf, sizeof(szBuf), "%d:%02d:%02d:%02d", iDay, iHour, iMinute, iSecond);
     strTime = szBuf;
     valMap["SYS_2"] = strTime;
   }
@@ -327,8 +327,8 @@ std::string LocalOSBoard::IntStr2FloatStr(std::string intStr, float fConversion,
   double dVal = std::atoll(intStr.c_str()) / fConversion;
   char szBuf[50] = {0};
   char szBuf0[50] = {0};
-  std::sprintf(szBuf0, "%s.%d%s", "%", iType, "f");
-  std::sprintf(szBuf, szBuf0, dVal);
+  std::snprintf(szBuf0, sizeof(szBuf0), "%s.%d%s", "%", iType, "f");
+  std::snprintf(szBuf, sizeof(szBuf), szBuf0, dVal);
   return std::string(szBuf);
 }
 
@@ -578,7 +578,7 @@ void LocalOSBoard::GetTop(std::map<std::string, std::string>& valMap) {
   char szCmd[100] = {0};
   // system("top -n 1 >> /root/topinfo.txt");
   memset(szCmd, 0, sizeof(szCmd));
-  sprintf(szCmd, "top -n 1 |grep Cpu");
+  snprintf(szCmd, sizeof(szCmd), "top -n 1 |grep Cpu");
   Info("{}", szCmd);
 
   FILE* fp = popen(szCmd, "r");
@@ -641,7 +641,7 @@ void LocalOSBoard::GetDirInfo(std::map<std::string, std::string>& valMap) {
   for (size_t i = 0; i < dirVec.size(); i++) {
     auto strDir = dirVec[i];
     memset(szCmd, 0, sizeof(szCmd));
-    sprintf(szCmd, "df -h %s >> %s", strDir.c_str(), systemDFInfoFile.c_str());
+    snprintf(szCmd, sizeof(szCmd), "df -h %s >> %s", strDir.c_str(), systemDFInfoFile.c_str());
     // printf("%s\n", szCmd);
 
     system(szCmd);
