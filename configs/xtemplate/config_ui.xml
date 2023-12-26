@@ -63,8 +63,9 @@
             <param key="localpath" value="" default="/" title="录播存储路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件本地存储路径" public="true"></param>
             <param key="remotepath" value="" default="/COMTRADE/" title="设备录播路径" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="设备录播文件路径" public="true"></param>
             <param key="timezone" value="" default="" title="时间补偿" value_type="edit" validate="^(\-[1-9]$|^\-1[0-1]$|^[0-9]$|^1[0-1])$" validate_info="必须为-11到11的数字" encrypt="false" mandatory="true" tip="" public="true"></param>
-            <param key="comtrade_interval" value="" default="5000" title="录播扫描周期(毫秒)" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件扫描周期(毫秒)" public="true"></param>
-	    <param key="createDefaultRCB" value="true:离线,false:在线" default="false" title="报告控制模型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+<param key="comtrade_interval" value="" default="5000" title="录播扫描周期(毫秒)" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="录播文件扫描周期(毫秒)" public="true"></param>
+            <param key="blobFileNameRule" value="" default="%yyyy%mm%dd_%hh%MM%ss_%SSS" title="录波文件命名规则" value_type="edit" validate="" validate_info="" encrypt="false" mandatory="false" tip="替换录波文件名中的时间数字为对应字母,年月日时分秒毫秒对应ymdhMsS" public="true"></param>
+<param key="createDefaultRCB" value="true:离线,false:在线" default="false" title="报告控制模型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
 	    </dialog>
         <dialog id="iec104" title="iec104" group="">
             <param key="protocol" value="iec104:iec104" default="iec104" title="协议类型" value_type="map" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
