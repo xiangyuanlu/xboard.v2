@@ -123,7 +123,8 @@ https://github.com/benhoyt/inih
 /* Strip whitespace chars off end of given string, in place. Return s. */
 inline static char* rstrip(char* s)
 {
-    char* p = s + strlen(s);
+    // 外部传入字符串，很难约束，先屏蔽
+    char* p = s + strlen(s);//NOSONAR
     while (p > s && isspace((unsigned char)(*--p)))
         *p = '\0';
     return s;

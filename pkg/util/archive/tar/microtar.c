@@ -108,8 +108,8 @@ static int raw_to_header(mtar_header_t *h, const mtar_raw_header_t *rh) {
   sscanf(rh->size, "%o", &h->size);
   sscanf(rh->mtime, "%o", &h->mtime);
   h->type = rh->type;
-  strncpy(h->name, rh->name, sizeof(h->name));
-  strncpy(h->linkname, rh->linkname, sizeof(h->linkname));
+  strncpy(h->name, rh->name,sizeof(h->name)-1);
+  strncpy(h->linkname, rh->linkname,sizof(h->linkname)-1);
 
   return MTAR_ESUCCESS;
 }
@@ -120,17 +120,17 @@ static int header_to_raw(mtar_raw_header_t *rh, const mtar_header_t *h) {
 
   /* Load header into raw header */
   memset(rh, 0, sizeof(*rh));
-  snprintf(rh->mode, sizeof("%o"), "%o", h->mode);
-  snprintf(rh->owner, sizeof("%o"), "%o", h->owner);
-  snprintf(rh->size, sizeof("%o"), "%o", h->size);
-  snprintf(rh->mtime, sizeof("%o"), "%o", h->mtime);
+  snprintf(rh->mode, sizeof(rh->mode),"%o", h->mode);
+  snprintf(rh->owner,sizeof(rh->owner), "%o", h->owner);
+  snprintf(rh->size,sizeof(rh->size), "%o", h->size);
+  snprintf(rh->mtime,sizeof(rh->mtime), "%o", h->mtime);
   rh->type = h->type ? h->type : MTAR_TREG;
-  strncpy(rh->name, h->name, sizeof(rh->name) - 1);
-  strcpy(rh->linkname, h->linkname);
+  strncpy(rh->name, h->name, sizeof(rh->name)-1);
+  strncpy(rh->linkname, h->linkname, sizeof(rh->linkname)-1);
 
   /* Calculate and write checksum */
   chksum = checksum(rh);
-  snprintf(rh->checksum, sizeof("%06o"), "%06o", chksum);
+  snprintf(rh->checksum, sizeof(rh->checksum),"%06o", chksum);
   rh->checksum[7] = ' ';
 
   return MTAR_ESUCCESS;
@@ -333,7 +333,7 @@ int mtar_write_file_header(mtar_t *tar, const char *name, unsigned size) {
   mtar_header_t h;
   /* Build header */
   memset(&h, 0, sizeof(h));
-  strncpy(h.name, name, sizeof(h.name));
+  strncpy(h.name, name,sizeof(h.name)-1);
   h.size = size;
   h.type = MTAR_TREG;
   h.mode = 0664;
@@ -346,7 +346,7 @@ int mtar_write_dir_header(mtar_t *tar, const char *name) {
   mtar_header_t h;
   /* Build header */
   memset(&h, 0, sizeof(h));
-  strcpy(h.name, name);
+  strncpy(h.name, name,sizeof(h.name)-1);
   h.type = MTAR_TDIR;
   h.mode = 0775;
   /* Write header */

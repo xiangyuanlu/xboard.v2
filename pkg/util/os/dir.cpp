@@ -57,9 +57,9 @@ int deleteDir(const char *dirName) {
 			continue;
 		}
 
-		strcpy(childPath, dirName);
-		strcat(childPath, "/");
-		strcat(childPath, ptr->d_name);
+		strncpy(childPath, dirName, sizeof(childPath)-1);
+		strncat(childPath, "/",sizeof(childPath)-1);
+		strncat(childPath, ptr->d_name,sizeof(childPath)-1);
 
 		if (ptr->d_type == DT_DIR) {
 			if (deleteDir(childPath) != 0) ret = -1;
