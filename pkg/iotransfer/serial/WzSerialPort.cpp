@@ -436,7 +436,7 @@ int WzSerialPort::open(char synchronizeflag) {
 #else
   // struct serial_rs485 rs485conf;
   struct serial_rs485
-      rs485conf_bak;  // NOSONA, 误报，sonar扫描工具是对编译后的文件与代码进行对比扫描，条件编译没有编译出来会产生误报
+      rs485conf_bak;  // NOSONAR
 #endif
   if (ioctl(pHandle, TIOCGRS485, &rs485conf) < 0) {
     close();
