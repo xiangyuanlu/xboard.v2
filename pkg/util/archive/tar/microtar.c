@@ -109,7 +109,11 @@ static int raw_to_header(mtar_header_t *h, const mtar_raw_header_t *rh) {
   sscanf(rh->mtime, "%o", &h->mtime);
   h->type = rh->type;
   strncpy(h->name, rh->name,sizeof(h->name)-1);
-  strncpy(h->linkname, rh->linkname,sizof(h->linkname)-1);
+  //make sure a c type string
+  h->name[sizeof(h->name)-1]=0;
+  strncpy(h->linkname, rh->linkname,sizeof(h->linkname)-1);
+  //make sure a c type string
+  h->linkname[sizeof(h->linkname)-1]=0;
 
   return MTAR_ESUCCESS;
 }
@@ -119,14 +123,15 @@ static int header_to_raw(mtar_raw_header_t *rh, const mtar_header_t *h) {
   unsigned chksum;
 
   /* Load header into raw header */
-  memset(rh, 0, sizeof(*rh));
+  memset(rh, 0, sizeof(mtar_raw_header_t));
   snprintf(rh->mode, sizeof(rh->mode),"%o", h->mode);
   snprintf(rh->owner,sizeof(rh->owner), "%o", h->owner);
   snprintf(rh->size,sizeof(rh->size), "%o", h->size);
   snprintf(rh->mtime,sizeof(rh->mtime), "%o", h->mtime);
   rh->type = h->type ? h->type : MTAR_TREG;
-  strncpy(rh->name, h->name, sizeof(rh->name)-1);
-  strncpy(rh->linkname, h->linkname, sizeof(rh->linkname)-1);
+  // 误报 memset 初始化0
+  strncpy(rh->name, (const char*)h->name, sizeof(rh->name)-1); //NOSONAR
+  strncpy(rh->linkname, (const char*)h->linkname, sizeof(rh->linkname)-1);//NOSONAR
 
   /* Calculate and write checksum */
   chksum = checksum(rh);
@@ -332,7 +337,8 @@ int mtar_write_header(mtar_t *tar, const mtar_header_t *h) {
 int mtar_write_file_header(mtar_t *tar, const char *name, unsigned size) {
   mtar_header_t h;
   /* Build header */
-  memset(&h, 0, sizeof(h));
+  memset(&h, 0, sizeof(mtar_header_t));
+  // 误报 memset 初始化0
   strncpy(h.name, name,sizeof(h.name)-1);
   h.size = size;
   h.type = MTAR_TREG;
@@ -345,7 +351,7 @@ int mtar_write_file_header(mtar_t *tar, const char *name, unsigned size) {
 int mtar_write_dir_header(mtar_t *tar, const char *name) {
   mtar_header_t h;
   /* Build header */
-  memset(&h, 0, sizeof(h));
+  memset(&h, 0, sizeof(mtar_header_t));
   strncpy(h.name, name,sizeof(h.name)-1);
   h.type = MTAR_TDIR;
   h.mode = 0775;
