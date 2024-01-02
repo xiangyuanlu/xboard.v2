@@ -20,6 +20,7 @@ build-job:
     -    cd /root/xboard.v2
     - fi
     - git checkout .
+    - git checkout master
     - git pull origin
     - git checkout $CI_COMMIT_REF_NAME
     - git pull origin $CI_COMMIT_REF_NAME
