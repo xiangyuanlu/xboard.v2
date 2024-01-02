@@ -29,9 +29,9 @@ int createDir(const char *new_path, int perms)
 
 		// TOCTOU stat/access-mkdir 修复
 		if ( -1 == (rc = mkdir(saved_path, perms)) && errno != EEXIST ) {
-			break;               
+			break;
 		}
-	
+
 		if (saved_ch != 0)
 			*cp = saved_ch;
 
@@ -58,7 +58,7 @@ int deleteDir(const char *dirName) {
 		}
 
 		memset(childPath,0,sizeof(childPath));
-		strncpy(childPath, dirName, sizeof(childPath)-1);
+		strncpy(childPath, dirName, sizeof(childPath)-1);  //NOSONAR
 		strncat(childPath, "/",sizeof(childPath)-strlen(childPath)-1);
 		strncat(childPath, ptr->d_name,sizeof(childPath)-strlen(childPath)-1);
 

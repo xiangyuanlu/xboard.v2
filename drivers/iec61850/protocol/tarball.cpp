@@ -11,8 +11,8 @@
 
 void LOCALNS::init(void* header) {
   std::memset(header, 0, sizeof(PosixTarHeader));
-  std::strncpy(TARHEADER->magic, "ustar", sizeof(TARHEADER->magic) - 1);
-  std::strncpy(TARHEADER->version, " ", sizeof(TARHEADER->version) - 1);
+  std::strncpy(TARHEADER->magic, "ustar", sizeof(TARHEADER->magic) - 1);  // NOSONAR
+  std::strncpy(TARHEADER->version, " ", sizeof(TARHEADER->version) - 1);  // NOSONAR
   std::snprintf(TARHEADER->mtime, sizeof(TARHEADER->mtime), "%011lo", time(NULL));
   std::snprintf(TARHEADER->mode, sizeof(TARHEADER->mode), "%07o", 0644);
   std::snprintf(TARHEADER->gname, sizeof(TARHEADER->gname), "%s", "users");
@@ -43,8 +43,8 @@ void LOCALNS::filename(void* header, const char* filename) {
 
 void LOCALNS::Tar::_init(void* header) {
   std::memset(header, 0, sizeof(PosixTarHeader));
-  std::strncpy(TARHEADER->magic, "ustar", sizeof(TARHEADER->magic) - 1);
-  std::strncpy(TARHEADER->version, " ", sizeof(TARHEADER->version) - 1);
+  std::strncpy(TARHEADER->magic, "ustar", sizeof(TARHEADER->magic) - 1);  // NOSONAR
+  std::strncpy(TARHEADER->version, " ", sizeof(TARHEADER->version) - 1);  // NOSONAR
   std::snprintf(TARHEADER->mtime, sizeof(TARHEADER->mtime), "%011lo", time(NULL));
   std::snprintf(TARHEADER->mode, sizeof(TARHEADER->mode), "%07o", 0644);
   std::snprintf(TARHEADER->gname, sizeof(TARHEADER->gname), "%s", "users");

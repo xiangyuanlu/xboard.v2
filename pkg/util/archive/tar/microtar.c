@@ -108,11 +108,11 @@ static int raw_to_header(mtar_header_t *h, const mtar_raw_header_t *rh) {
   sscanf(rh->size, "%o", &h->size);
   sscanf(rh->mtime, "%o", &h->mtime);
   h->type = rh->type;
-  strncpy(h->name, rh->name,sizeof(h->name)-1);
-  //make sure a c type string
+  strncpy(h->name, rh->name, sizeof(h->name) - 1);  // NOSONAR
+  // make sure a c type string
   h->name[sizeof(h->name)-1]=0;
-  strncpy(h->linkname, rh->linkname,sizeof(h->linkname)-1);
-  //make sure a c type string
+  strncpy(h->linkname, rh->linkname, sizeof(h->linkname) - 1);  // NOSONAR
+  // make sure a c type string
   h->linkname[sizeof(h->linkname)-1]=0;
 
   return MTAR_ESUCCESS;
@@ -339,7 +339,7 @@ int mtar_write_file_header(mtar_t *tar, const char *name, unsigned size) {
   /* Build header */
   memset(&h, 0, sizeof(mtar_header_t));
   // 误报 memset 初始化0
-  strncpy(h.name, name,sizeof(h.name)-1);
+  strncpy(h.name, name, sizeof(h.name) - 1);  // NOSONAR
   h.size = size;
   h.type = MTAR_TREG;
   h.mode = 0664;
@@ -352,7 +352,7 @@ int mtar_write_dir_header(mtar_t *tar, const char *name) {
   mtar_header_t h;
   /* Build header */
   memset(&h, 0, sizeof(mtar_header_t));
-  strncpy(h.name, name,sizeof(h.name)-1);
+  strncpy(h.name, name, sizeof(h.name) - 1);  // NOSONAR
   h.type = MTAR_TDIR;
   h.mode = 0775;
   /* Write header */
