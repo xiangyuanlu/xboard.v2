@@ -75,8 +75,8 @@ std::string GetMAC(const std::string &iface) {
   }
 
   struct ifreq ifr;
-  std::strcpy(ifr.ifr_name, iface.c_str());
-
+  std::strncpy(ifr.ifr_name, iface.c_str(), sizeof(ifr.ifr_name));
+  ifr.ifr_name[sizeof(ifr.ifr_name) - 1] = '\0';  //手动添加终止符
   if (ioctl(sock, SIOCGIFHWADDR, &ifr) == -1) {
     perror("ioctl");
     close(sock);

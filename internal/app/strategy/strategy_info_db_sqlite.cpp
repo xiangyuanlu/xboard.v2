@@ -125,8 +125,8 @@ int StrategyInfoDBSqlite::GetStrategyList(const GetStrategyListReq *request, Get
   char size_char[12];
   memset(size_char, 0, 12);
 
-  sprintf(off_char, "%d", off_set);
-  sprintf(size_char, "%d", size);
+  snprintf(off_char, sizeof(off_char), "%d", off_set);
+  snprintf(size_char, sizeof(size_char), "%d", size);
 
   int rc = 0;
   if (stmt_get_list_ == NULL) {
