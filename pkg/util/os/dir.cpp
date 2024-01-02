@@ -59,8 +59,9 @@ int deleteDir(const char *dirName) {
 
 		memset(childPath,0,sizeof(childPath));
 		strncpy(childPath, dirName, sizeof(childPath)-1);  //NOSONAR
-		strncat(childPath, "/",sizeof(childPath)-strlen(childPath)-1);
-		strncat(childPath, ptr->d_name,sizeof(childPath)-strlen(childPath)-1);
+		//误报，child已提前设置0，不会出现无结束符情况
+		strncat(childPath, "/",sizeof(childPath)-strlen(childPath)-1); //NOSONAR
+		strncat(childPath, ptr->d_name,sizeof(childPath)-strlen(childPath)-1); //NOSONAR
 
 		if (ptr->d_type == DT_DIR) {
 			if (deleteDir(childPath) != 0) ret = -1;

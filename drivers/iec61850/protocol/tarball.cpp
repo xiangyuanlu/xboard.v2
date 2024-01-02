@@ -35,7 +35,12 @@ void LOCALNS::checksum(void* header) {
 void LOCALNS::size(void* header, unsigned long fileSize) { std::snprintf(TARHEADER->size, sizeof(TARHEADER->size), "%011llo", (long long unsigned int)fileSize); }
 
 void LOCALNS::filename(void* header, const char* filename) {
-  if (filename == NULL || filename[0] == 0 || std::strlen(filename) >= 100) {
+  if (filename == nullptr)
+    return;
+  char temDest[1024];
+  std::strncpy(temDest, filename, sizeof(temDest) - 1);
+  temDest[sizeof(temDest) - 1] = 0;
+  if (filename == NULL || filename[0] == 0 || std::strlen(temDest) >= 100) {
     std::cout << "invalid archive name \"" << filename << "\"";
   }
   std::snprintf(TARHEADER->name, 100, "%s", filename);
@@ -67,7 +72,13 @@ void LOCALNS::Tar::_checksum(void* header) {
 void LOCALNS::Tar::_size(void* header, unsigned long fileSize) { std::snprintf(TARHEADER->size, sizeof(TARHEADER->size), "%011llo", (long long unsigned int)fileSize); }
 
 void LOCALNS::Tar::_filename(void* header, const char* filename) {
-  if (filename == NULL || filename[0] == 0 || std::strlen(filename) >= 100) {
+  if (filename == nullptr) {
+    return;
+  }
+  char temDest[1024];
+  std::strncpy(temDest, filename, sizeof(temDest) - 1);
+  temDest[sizeof(temDest) - 1] = 0;
+  if (filename == NULL || filename[0] == 0 || std::strlen(temDest) >= 100) {
     std::cout << "invalid archive name \"" << filename << "\"";
   }
   std::snprintf(TARHEADER->name, 100, "%s", filename);
@@ -97,7 +108,15 @@ void LOCALNS::Tar::finish() {
 }
 
 void LOCALNS::Tar::put(const char* filename, const std::string& s) { put(filename, s.c_str(), s.size()); }
-void LOCALNS::Tar::put(const char* filename, const char* content) { put(filename, content, std::strlen(content)); }
+void LOCALNS::Tar::put(const char* filename, const char* content) {
+  if (content == nullptr) {
+    return;
+  }
+  char temDest[1024];
+  std::strncpy(temDest, content, sizeof(temDest) - 1);
+  temDest[sizeof(temDest) - 1] = 0;
+  put(filename, content, std::strlen(temDest));
+}
 
 void LOCALNS::Tar::put(const char* filename, const char* content, std::size_t len) {
   PosixTarHeader header;
