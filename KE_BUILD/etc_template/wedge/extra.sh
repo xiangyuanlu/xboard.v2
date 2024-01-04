@@ -11,6 +11,27 @@ echo "LOCAL_HOST=$LOCAL_HOST"
 echo "SERVICE_HOSTS=$SERVICE_HOSTS"
 echo "WORKSPACE=$WORKSPACE"
 
+##
+mkdir -p $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/
+mkdir -p $RUNTIME_ROOTFS/opt/xbrother/xboard/
+
+if [ "$PLATFORM" = "arm64" ]; then
+    /bin/cp -r  $WORKSPACE/../../lib/linux_arm64/plugins $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/
+    /bin/cp -r  $WORKSPACE/../../lib/linux_arm64/libsystem_arm64 $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/
+    /bin/cp -r $WORKSPACE/../../etc/config $RUNTIME_ROOTFS/opt/xbrother/xboard/
+    # /bin/cp -r $WORKSPACE/../../lib/linux_arm64/plugins $RUNTIME_ROOTFS/opt/xbrother/xboard/
+elif [ "$PLATFORM" = "centos" ]; then 
+    /bin/cp -r  $WORKSPACE/../../lib/linux_amd64/plugins $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/
+    /bin/cp -r  $WORKSPACE/../../lib/linux_amd64/libsystem_centos $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/
+    /bin/cp -r $WORKSPACE/../../etc/config $RUNTIME_ROOTFS/opt/xbrother/xboard/
+    # /bin/cp -r $WORKSPACE/../../lib/linux_amd64/plugins $RUNTIME_ROOTFS/opt/xbrother/xboard/
+else
+    /bin/cp -r  $WORKSPACE/../../lib/linux_arm32/plugins $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/
+    /bin/cp -r  $WORKSPACE/../../lib/linux_arm32/libsystem_embedded $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/
+    /bin/cp -r $WORKSPACE/../../etc/config $RUNTIME_ROOTFS/opt/xbrother/xboard/
+    # /bin/cp -r $WORKSPACE/../../lib/linux_arm32/plugins $RUNTIME_ROOTFS/opt/xbrother/xboard/
+fi
+
 
 if [ $RUNTIME_ROOTLESS ]; then
     if [ "$RUNTIME_ROOTLESS" = "true" ]; then

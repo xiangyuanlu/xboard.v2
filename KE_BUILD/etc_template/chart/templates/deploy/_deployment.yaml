@@ -44,7 +44,7 @@ spec:
             name: {{ include "helper.fullname" . }}
 
       containers:
-        - name: {{ .Chart.Name }}
+        - name: {{ include "helper.name" . }}
           securityContext:
           {{- if .Values.runtime.securityContext }}
             {{- toYaml .Values.runtime.securityContext | nindent 12 }}
@@ -60,6 +60,7 @@ spec:
             ## 默认引入etc/chart/templates/config/config.yaml中注册的文件.
             - name: config-volume
               mountPath: "{{ .Values.runtime.workspace }}/config"
+            
             ## upload-pv-storage/download-pv-storage/backup-pv-storage/driver-pv-storage
             #- name: upload-pv-storage
             #  mountPath: "{{ .Values.runtime.workspace }}/data/upload"
@@ -68,7 +69,8 @@ spec:
           {{- if .Values.global.runtime.env }}
             {{- toYaml .Values.global.runtime.env | nindent 12 }}
           {{- end }}
-
+            
+          
           ports:
           {{- range $name, $info := .Values.exports.services }}
             - name: {{ $name }}
@@ -78,7 +80,7 @@ spec:
           ## 存活探针
           livenessProbe:
             httpGet:
-              path: /metrics
+              path: 
               port: {{ .Values.exports.services.debug.port }}
             initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
@@ -88,7 +90,7 @@ spec:
           ## 就绪探针
           readinessProbe:
             httpGet:
-              path: /metrics
+              path: 
               port: {{ .Values.exports.services.debug.port }}
             initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
@@ -98,7 +100,7 @@ spec:
           ## 启动探针
           startupProbe:
             httpGet:
-              path: /metrics
+              path: 
               port: {{ .Values.exports.services.debug.port }}
             initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}

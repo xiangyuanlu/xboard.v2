@@ -13,29 +13,27 @@ spec:
   # 挂载路径,共享挂载，xlog启动的时候要的挂载一个upload目录，共享目录
   volumeMounts:
     ## 默认引入etc/chart/templates/config/config.yaml中注册的文件.
-    - name: {{ include "helper.fullname" . }}
+    # - name: {{ include "helper.fullname" . }}
+    - name: config-volume
       mountPath: "{{ .Values.runtime.workspace }}/config"
 
-    - name: driver-pv-storage@xboard@plugins
-      mountPath: "{{ .Values.runtime.workspace }}/opt/data/glusterfsdata/mount/"
+    - name: driver-pv-storage
+      mountPath: "/opt/data/glusterfsdata/mount/"
 
-    - name: driver-pv-storage@xboard@libsystem_centos
-      mountPath: "{{ .Values.runtime.workspace }}/opt/data/glusterfsdata/mount/"
+    # - name: driver-pv-storage
+    #   mountPath: "{{ .Values.runtime.workspace }}"
 
-    - name: driver-pv-storage@xboard@config
-      mountPath: "{{ .Values.runtime.workspace }}"
-
-    - name: driver-pv-storage@xboard@libs
-      mountPath: "{{ .Values.runtime.workspace }}"
-    ## upload-pv-storage/download-pv-storage/backup-pv-storage/xtemplate-pv-storage
     #- name: upload-pv-storage
     #  mountPath: "{{ .Values.runtime.workspace }}/data/upload"
 
+  # "LD_LIBRARY_PATH={{ .Values.runtime.workspace }}/libs/:$LD_LIBRARY_PATH"
+  # [ "LD_LIBRARY_PATH={{ .Values.runtime.workspace }}/libs/:$LD_LIBRARY_PATH" ]
+  # - name: LD_LIBRARY_PATH
+  # value: "{{ .Values.runtime.workspace }}/libs/"
   env:
-    {{- if .Values.global.runtime.env }}
-      {{- toYaml .Values.global.runtime.env | nindent 12 }}
-    {{- end }}
-    - LD_LIBRARY_PATH=/$WORKSPACE/libs/:$LD_LIBRARY_PATH
+    - name: LD_LIBRARY_PATH
+      value: "{{ .Values.runtime.workspace }}/lib/"
+
 
   ports:
   {{- range $name, $info := .Values.exports.services }}
@@ -43,20 +41,21 @@ spec:
       containerPort: {{ $info.port }}
       protocol: TCP
   {{- end }}
+
   ## 存活探针
   livenessProbe:
     httpGet:
       path: /keep_alive
-      port: {{ .Values.exports.services.xboard_http }}
+      port: {{ .Values.exports.services.xboard.port }}
 
   ## 就绪探针
   readinessProbe:
     httpGet:
       path: /keep_alive
-      port: {{ .Values.exports.services.xboard_http }}
+      port: {{ .Values.exports.services.xboard.port }}
 
   ## 启动探针
   startupProbe:
     httpGet:
       path: /keep_alive
-      port: {{ .Values.exports.services.xboard_http }}
+      port: {{ .Values.exports.services.xboard.port }}

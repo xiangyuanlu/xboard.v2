@@ -73,6 +73,7 @@ pack:
       - ./bin/linux_arm32/xboard.v2
     lib:
       - ./lib/linux_arm32/
+      - ./lib/linux_arm32/libs/*
     # 此处可以写整个etc，也可以写具体的文件，
     etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
@@ -88,14 +89,9 @@ pack:
     #tomcat-pv-storage --> 对应之前tomcat路径，为tomcat保留的数据卷
     #web-pv-storage  --> 对应之前web文件的路径，为前端静态文件保留的数据卷
     others:
-      # "driver-pv-storage":
-      #   - ./lib/linux_arm32/libs
-      #   - ./etc/config
-
       "driver-pv-storage@xboard":
         - ./lib/linux_arm32/plugins
         - ./lib/linux_arm32/libsystem_embedded
-
         - ./lib/linux_arm32/libs
         - ./etc/config
 
@@ -107,6 +103,7 @@ pack:
       - ./bin/linux_arm64/xboard.v2
     lib:
       - ./lib/linux_arm64/
+      - ./lib/linux_arm64/libs/*
     # 此处可以写整个etc，也可以写具体的文件，
     etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
@@ -122,14 +119,9 @@ pack:
     #tomcat-pv-storage --> 对应之前tomcat路径，为tomcat保留的数据卷
     #web-pv-storage  --> 对应之前web文件的路径，为前端静态文件保留的数据卷
     others:
-      # "driver-pv-storage":
-      #   - ./lib/linux_arm64/libs
-      #   - ./etc/config
-
       "driver-pv-storage@xboard":
         - ./lib/linux_arm64/plugins
         - ./lib/linux_arm64/libsystem_arm64
-
         - ./lib/linux_arm64/libs
         - ./etc/config
 
@@ -141,6 +133,7 @@ pack:
       - ./bin/linux_amd64/xboard.v2
     lib:
       - ./lib/linux_amd64/
+      - ./lib/linux_amd64/libs/*
     # 此处可以写整个etc，也可以写具体的文件，
     etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
@@ -156,13 +149,8 @@ pack:
     #tomcat-pv-storage --> 对应之前tomcat路径，为tomcat保留的数据卷
     #web-pv-storage  --> 对应之前web文件的路径，为前端静态文件保留的数据卷
     others:
-      # "driver-pv-storage":
-      #   - ./lib/linux_amd64/libs
-      #   - ./etc/config
-
       "driver-pv-storage@xboard":
         - ./lib/linux_amd64/plugins
         - ./lib/linux_amd64/libsystem_centos
-
-        - ./lib/linux_arm64/libs
+        - ./lib/linux_amd64/libs
         - ./etc/config

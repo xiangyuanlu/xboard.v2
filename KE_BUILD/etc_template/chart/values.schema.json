@@ -29,7 +29,7 @@
                     "properties": {
                         "haMode": {
                             "type": "string",
-                            "enum": [ "no", "warm-standby", "hot-standby", "cluster" ]
+                            "enum": ["no", "warm-standby", "hot-standby", "cluster"]
                         },
                         "host": {
                             "type": "string"

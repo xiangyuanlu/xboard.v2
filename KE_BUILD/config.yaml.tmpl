@@ -1,0 +1,1015 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "helper.fullname" . }}
+  labels:
+    {{- include "helper.labels" . | nindent 4 }}
+data:
+  ## 非字符串类型的json似乎提示有BUG？？？请无视掉.
+  collect_ke.json: |
+    {
+      "common": {
+        "version": "v3",
+        "product": "ke"
+      },
+      "resource": {
+        "mode": "http_ke",
+        "ip": "{{ .Values.xboardneed.xboardmanagement_host }}",
+        "port": {{ .Values.xboardneed.xboardmanagement_port }},
+        "retry_times": 3,
+        "timeout": 30000,
+        "per_count": 10000,
+        "list_uri": "/api/v3/link/board/list",
+        "info_uri": "/api/v3/link/board",
+        "count_uri": "/api/v3/link/board/count"
+      },
+      "agent_manager": {
+        "agents": "/opt/data/glusterfsdata/mount/xboard/plugins/agents.json",
+        "template_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/{{ .Values.xboardneed.xtemplate_language }}/drivers",
+        "alp_protocol_path": "/opt/data/xtwin-hub/alp-drivers",
+        "protocol_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/{{ .Values.xboardneed.xtemplate_language }}/protocol",
+        "plugin_path": "/opt/data/glusterfsdata/mount/xboard/plugins",
+        "virtual_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/{{ .Values.xboardneed.xtemplate_language }}/limit",
+        "lua_extra_library": "",
+        "break_off_value": "-",
+        "failQueue": {
+          "capacity": 1000,
+          "sleepInterval": 20
+        },
+        "coroutine": {
+          "minThreadNumber": 0,
+          "maxThreadNumber": 0
+        },
+        "default_priority": {
+          "analog": 2,
+          "digital": 1,
+          "control": 1,
+          "alarm": 1,
+          "config": 100
+        },
+        "repeat_push_interval": "5"
+      },
+      "datatransit": {
+        "local": {
+          "capacity": 1000
+        },
+        "remote": {
+          "ip": "127.0.0.1",
+          "port": 6101,
+          "maxConnection": 100,
+          "maxIdleConnection": 10,
+          "reserveConnection": 5,
+          "getConnectionTimeout": 100,
+          "checkAliveOnGet": false,
+          "checkAliveOnPut": false
+        }
+      },
+      "publish": {
+        "valueTopic": "value",
+        "eventTopic": "event",
+        "pushInterval": 60
+      },
+      "substitute": {
+        "path":"/opt/data/glusterfsdata/mount/xtemplate.v2/substitute/substitute.json",
+        "persist":false
+      },
+      "capCmd": {
+        "path": "/opt/data/glusterfsdata/mount/xtemplate.v2/capCmd/capCmd.json",
+        "persist": true
+      },
+      "north_nats":{
+        "target": "nats://{{ .Values.xboardneed.service_host }}:{{ .Values.xboardneed.xanole_port }}",
+        "guid": "127.0.0.1:6950",
+        "id": "12345",
+        "name": "nats-conf",
+        "protocol":"nats",
+        "format": "{{ .Values.xboardneed.pb_input }}"
+      }
+    }
+
+  env.json: |
+    {
+      "vars": [
+        {
+          "name": "RT_ROOT_PATH",
+          "value": ""
+        },
+        {
+          "name": "NODE_ROLE",
+          "value": "0"
+        },
+        {
+          "name": "@RUNPATH@",
+          "value": "{{ .Values.runtime.workspace }}"
+        },
+        {
+          "name": "@LOGPATH@",
+          "value": "/opt/log"
+        },
+        {
+          "name": "@QUEUEFILE@",
+          "value": "{{ .Values.runtime.workspace }}/config/north_fail_queue.stxxl"
+        },
+        {
+          "name": "@QUEUECONF@",
+          "value": "disk={{ .Values.runtime.workspace }}/dbs/queue/north_fail_queue,1G,syscall"
+        },
+        {
+          "name": "@RDBPATH@",
+          "value": "{{ .Values.runtime.workspace }}/dbs/sqlite"
+        },
+        {
+          "name": "@TFCARD@",
+          "value": "/dev/mmcblk0p1"
+        },
+        {
+          "name": "@TSDBPATH@",
+          "value": "{{ .Values.runtime.workspace }}/dbs/tsdb"
+        }
+      ]
+    }
+
+  xboard.json: |
+    {
+      "logger": {
+        "dir": "@LOGPATH@",
+        "run": "xboardRun.log",
+        "debug": "xboardDebug.log",
+        "count": 3,
+        "size": 5,
+        "unit": "MB",
+        "level": "info",
+        "flushInterval": 1
+      },
+      "app_manager": {
+        "apps": "@RUNPATH@/config/apps.json",
+        "plugin_path": "@RUNPATH@/lib"
+      }
+    }
+
+
+  apps.json: |
+    {
+        "apps": [{
+                "name": "strategy",
+                "desc": "策略平台",
+                "plugin": "libstrategy_app.so",
+                "version": "0.0.1",
+                "updated_at": 1645438889,
+                "enable": false,
+                "path": "local",
+                "deps": "process,collect",
+                "conf": "@RUNPATH@/config/strategy.json"
+            },
+            {
+                "name": "tsdb",
+                "desc": "存储平台",
+                "plugin": "libtsdb_app.so",
+                "version": "0.0.1",
+                "updated_at": 1645438889,
+                "enable": false,
+                "path": "local",
+                "deps": "process",
+                "conf": "@RUNPATH@/config/tsdb.json"
+            },
+            {
+                "name": "north",
+                "desc": "北向平台",
+                "plugin": "libnorth_app.so",
+                "version": "0.0.1",
+                "updated_at": 1645438889,
+                "enable": true,
+                "path": "local",
+                "deps": "process,collect",
+                "conf": "@RUNPATH@/config/north.json"
+            },
+            {
+                "name": "process",
+                "desc": "处理平台",
+                "plugin": "libprocess_app.so",
+                "version": "0.0.1",
+                "updated_at": 1645438889,
+                "enable": true,
+                "path": "local",
+                "deps": "",
+                "conf": "@RUNPATH@/config/process.json"
+            },
+            {
+                "name": "collect",
+                "desc": "南向平台",
+                "plugin": "libcollect_app.so",
+                "version": "0.0.1",
+                "updated_at": 1645438889,
+                "enable": true,
+                "path": "local",
+                "deps": "process",
+                "conf": "@RUNPATH@/config/collect_ke.json"
+            },
+            {
+                "name": "grpc",
+                "desc": "RPC网关",
+                "plugin": "libgrpc_app.so",
+                "version": "0.0.1",
+                "updated_at": 1645438889,
+                "enable": false,
+                "path": "local",
+                "deps": "strategy,tsdb,north,collect",
+                "conf": "@RUNPATH@/config/grpc.json"
+            },
+            {
+                "name": "api",
+                "desc": "API网关",
+                "plugin": "libapi_app.so",
+                "version": "0.0.1",
+                "updated_at": 1645438889,
+                "enable": true,
+                "path": "local",
+                "deps": "north,collect",
+                "conf": "@RUNPATH@/config/api.json"
+            }
+        ]
+    }
+
+  agents.json: |
+    {
+      "agents":
+        [
+          {
+            "name": "ModbusAgent",
+            "desc": "modbus协议采集代理组件",
+            "plugin": "libmodbus_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              "modbusRTU",
+              "modbusRTU_HALF",
+              "modbusRTU_PDU",
+              "modbusTCP",
+              "modbusASCII"
+            ],
+            "path": "local",
+            "builtin": 1
+          },
+          {
+            "name": "LecsAgent",
+            "desc": "lecs协议采集代理组件",
+            "plugin": "liblecs_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              lecs",
+              "lecsExtend"
+            ],
+            "path": "local",
+            "builtin": 1
+          },
+          {
+            "name": "SantakAgent",
+            "desc": "santak协议采集代理组件",
+            "plugin": "libsantak_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              "santak"
+            ],
+            "path": "local",
+            "builtin": 1
+          },
+          {
+            "name": "SnmpAgent",
+            "desc": "snmp协议采集代理组件",
+            "plugin": "libsnmp_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              "snmp"
+            ],
+            "path": "local",
+            "builtin": 1
+          },
+          {
+            "name": "DigitalAgent",
+            "desc": "共济板载IO采集代理组件",
+            "plugin": "libiio_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              "rainbowC02",
+              "rainbowC",
+              "rainbowB"
+            ],
+            "path": "local",
+            "builtin": 1
+          },
+          {
+            "name": "VirtualAgent",
+            "desc": "共济虚拟设备采集代理组件",
+            "plugin": "libvirtual_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              "virtual"
+            ],
+            "path": "local",
+            "builtin": 1
+          },
+          {
+            "name": "AssetAgent",
+            "desc": "共济资产条V4.8驱动采集代理组件",
+            "plugin": "libasset_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              "asset"
+            ],
+            "path": "local",
+            "builtin": 1
+          },
+          {
+            "name": "UniverseAgent",
+            "desc": "通用协议代理组件",
+            "plugin": "libuniverse_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              "common"
+            ],
+            "path": "local",
+            "builtin": 1
+          },
+          {
+            "name": "HttpAgent",
+            "desc": "http协议采集代理组件",
+            "plugin": "libhttp_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              "http"
+            ],
+            "path": "local",
+            "builtin": 1
+          },
+          {
+            "name": "IEC61850Agent",
+            "desc": "iec61850协议采集代理组件",
+            "plugin": "libiec61850_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              "iec61850"
+            ],
+            "path": "local",
+            "builtin": 1
+          },
+          {
+            "name": "IEC104Agent",
+            "desc": "iec104协议采�代理组件",
+            "plugin": "libiec104new_driver.so",
+            "version": "1.0.0",
+            "updated_at": 1694157204,
+            "protocols": [
+              "iec104"
+            ],
+            "path": "local",
+            "builtin": 1
+          }
+      ]
+    }
+
+  api.json: |
+    {
+      "ip": "0.0.0.0",
+      "port": 6100,
+      "loopThreadNum": 10
+    }
+
+
+  event.json: |
+    {
+      "eventPlugin": {
+          "event": "@RUNPATH@/config/event.json",
+          "protocol_path": "@RUNPATH@/protocol",
+          "plugin_path": "@RUNPATH@/lib"
+      },
+      "eventDB": {
+          "name": "sqlite",
+          "path": "@RDBPATH@/event.db"
+      },
+      "subscribe": {
+          "valueQueue": {
+              "topic": "value",
+              "queue": "event.value",
+              "type": "chan",
+              "capacity": 10000,
+              "processors": []
+          },
+          "eventQueue": {
+              "topic": "event",
+              "queue": "event.event",
+              "type": "chan",
+              "capacity": 10000,
+              "processors": []
+          },
+          "sleepInterval": 1000
+      },
+      "eventCache": {
+          "queueSize": 1000,
+          "sleepInterval": 50,
+          "batchSize": 50
+      },
+      "rule": {
+          "rule_path": "/xbrother/app/xtemplate/rule"
+      },
+      "order": {
+          "first": "filter",
+          "second": "compress",
+          "third": "event"
+      },
+      "alarmType": [{
+              "id": 0,
+              "name": "通信中断"
+          },
+          {
+              "id": 1,
+              "name": "正常"
+          },
+          {
+              "id": 2,
+              "name": "过高告警"
+          },
+          {
+              "id": 3,
+              "name": "不正常值"
+          },
+          {
+              "id": 4,
+              "name": "过低告警"
+          },
+          {
+              "id": 5,
+              "name": "错误数据"
+          },
+          {
+              "id": 6,
+              "name": "确认"
+          },
+          {
+              "id": 7,
+              "name": "事件"
+          }
+      ],
+      "alarmLevel": [{
+              "id": 1,
+              "name": "紧急"
+          },
+          {
+              "id": 2,
+              "name": "严重"
+          },
+          {
+              "id": 3,
+              "name": "重要"
+          },
+          {
+              "id": 4,
+              "name": "次要"
+          },
+          {
+              "id": 5,
+              "name": "预警"
+          }
+      ],
+      "confirmStatus": [{
+              "id": 0,
+              "name": "未知"
+          },
+          {
+              "id": 1,
+              "name": "产生"
+          },
+          {
+              "id": 2,
+              "name": "恢复"
+          },
+          {
+              "id": 3,
+              "name": "受理"
+          },
+          {
+              "id": 4,
+              "name": "确认"
+          },
+          {
+              "id": 5,
+              "name": "屏蔽"
+          },
+          {
+              "id": 6,
+              "name": "复杂收敛"
+          },
+          {
+              "id": 7,
+              "name": "派单"
+          },
+          {
+              "id": 8,
+              "name": "撤销派单"
+          }
+      ]
+    }
+
+  file.json: |
+    {
+        "path": "@RUNPATH@/config/collect_ke.json"
+    }
+
+  grpc.json: |
+    {
+      "ip": "0.0.0.0",
+      "port": 6101
+    }
+
+
+  interprete_C02.json: |
+    {
+    }
+
+  leveldb.json: |
+    {
+      "DbOption": {
+        "write_buffer_size" : 0,
+        "max_open_files": 1000,
+        "block_cache_size": 0,
+        "block_size": 16384,
+        "max_file_size": 16777216,
+        "compression": false,
+        "bits_per_key": 10
+      },
+
+      "ReadOption": {
+        "verify_checksums": false,
+        "fill_cache": false
+      },
+
+      "WriteOption": {
+        "sync": false
+      }
+    }
+
+  mdbx.json: |
+    {
+      "path": "@DATAPATH@/mdbx"
+    }
+
+  north.json: |
+    {
+      "plugin_manager": {
+          "norths": "@RUNPATH@/config/norths.json",
+          "protocol_path": "@RUNPATH@/protocol",
+          "plugin_path": "@RUNPATH@/lib"
+      },
+      "optionDB": {
+          "name": "file",
+          "conf": "@RUNPATH@/config/file.json"
+      },
+      "datatransit": {
+          "local": {
+              "capacity": 1000
+          },
+          "remote": {
+              "ip": "127.0.0.1",
+              "port": 6101,
+              "maxConnection": 100,
+              "maxIdleConnection": 10,
+              "reserveConnection": 5,
+              "getConnectionTimeout": 100,
+              "checkAliveOnGet": false,
+              "checkAliveOnPut": false
+          }
+      },
+      "subscribe": {
+          "valueQueue": {
+              "topic": "value",
+              "queue": "north.value",
+              "type": "chan",
+              "capacity": 10000,
+              "processors": []
+          },
+          "eventQueue": {
+              "topic": "event",
+              "queue": "north.event",
+              "type": "chan",
+              "capacity": 1000,
+              "processors": []
+          },
+          "sleepInterval": 1000
+      },
+      "northPlugin": {
+          "topicCount": 10,
+          "maxThread": 20,
+          "timeInterval": 10,
+          "format": "json",
+          "reserved": ""
+      }
+    }
+
+  norths.json: |
+    {
+      "norths": [
+        {
+          "name": "NsqNorth",
+          "desc": "nsq协议北向代理组件",
+          "plugin": "libnsq_northor.so",
+          "version": "@NSQVER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "nsq"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "MqttNorth",
+          "desc": "mqtt协议北向代理组件",
+          "plugin": "libmqtt_northor.so",
+          "version": "@MQTTVER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "mqtt"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "nats",
+          "desc": "nats协议北向代理组件",
+          "plugin": "libnats_northor.so",
+          "version": "@MQTTVER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "nats"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "SnmpNorth",
+          "desc": "snmp协议北向代理组件",
+          "plugin": "libsnmp_northor.so",
+          "version": "@SNMPVER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "snmpV1",
+            "snmpV2",
+            "snmpV3"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "ModbusTCPNorth",
+          "desc": "modbusTCP协议北向代理组件",
+          "plugin": "libmodbusTCP_northor.so",
+          "version": "@MODBUSTCPVER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "modbusTCP"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "XbrotherNorth",
+          "desc": "共济restful协议北向代理组件",
+          "plugin": "libxbrother_northor.so",
+          "version": "@XBROTHERVER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "xbrother"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "104North",
+          "desc": "104协议北向代理组件",
+          "plugin": "lib104_northor.so",
+          "version": "@104VER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "104"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "IEC61850North",
+          "desc": "61850协议北向代理组件",
+          "plugin": "libiec61850_northor.so",
+          "version": "@61850VER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "iec61850"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "OdccNorth",
+          "desc": "odcc协议北向代理组件",
+          "plugin": "libodcc_northor.so",
+          "version": "@ASSETVER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "odcc"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "BNorth",
+          "desc": "b接口协议北向代理组件",
+          "plugin": "libb_northor.so",
+          "version": "@BVER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "b1",
+            "b2",
+            "b3"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "CNorth",
+          "desc": "c接口协议北向代理组件",
+          "plugin": "libc_northor.so",
+          "version": "@CVER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "c1",
+            "c2",
+            "c3"
+          ],
+          "path": "local"
+        },
+        {
+          "name": "TestNorth",
+          "desc": "测试北向代理组件",
+          "plugin": "libtest_northor.so",
+          "version": "@TESTVER@",
+          "updated_at": 1703727387,
+          "protocols": [
+            "test"
+          ],
+          "path": "local"
+        }
+      ]
+    }
+
+  process.json: |
+    {
+        "processor_manager": {
+            "processors": "@RUNPATH@/config/processors.json",
+            "plugin_path": "@RUNPATH@/processor"
+        },
+
+        "threadPool": {
+            "maxCoroutineCount": 1024,
+            "minThreadNumber": 1,
+            "maxThreadNumber": 10
+        }
+    }
+
+  processors.json: |
+    {
+      "processors": [
+      ]
+    }
+
+  resources.json: |
+    {
+      "boards": [
+        {
+          "resource_id": "0_101",
+          "name": "温湿度1",
+          "board_type": "2.5.14.1.1.1.2",
+          "protocol": "protocol=test;addr=1",
+          "is_collect": 1,
+          "limit_interval": 1000,
+          "transfer": "transfer=TcpTransfer;ip=192.168.3.223;port=21007;timeout=30000",
+          "status_rule": "status_rule=1;param=3"
+        },
+        {
+          "resource_id": "0_102",
+          "name": "温湿度1",
+          "board_type": "2.5.14.1.1.1.2",
+          "protocol": "protocol=test;addr=1",
+          "is_collect": 1,
+          "limit_interval": 1000,
+          "transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5001;timeout=30000",
+          "status_rule": "status_rule=1;param=3"
+        },
+        {
+          "resource_id": "0_103",
+          "name": "温湿度1",
+          "board_type": "2.5.14.1.1.1.2",
+          "protocol": "protocol=test;addr=1",
+          "is_collect": 1,
+          "limit_interval": 1000,
+          "transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5002;timeout=30000",
+          "status_rule": "status_rule=1;param=3"
+        },
+        {
+          "resource_id": "0_104",
+          "name": "温湿度1",
+          "board_type": "2.5.14.1.1.1.2",
+          "protocol": "protocol=test;addr=1",
+          "is_collect": 1,
+          "limit_interval": 1000,
+          "transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5003;timeout=30000",
+          "status_rule": "status_rule=1;param=3"
+        },
+        {
+          "resource_id": "0_105",
+          "name": "温湿度1",
+          "board_type": "2.5.14.1.1.1.2",
+          "protocol": "protocol=test;addr=1",
+          "is_collect": 1,
+          "limit_interval": 1000,
+          "transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5004;timeout=30000",
+          "status_rule": "status_rule=1;param=3"
+        },
+        {
+          "resource_id": "0_106",
+          "name": "温湿度1",
+          "board_type": "2.5.14.1.1.1.2",
+          "protocol": "protocol=test;addr=1",
+          "is_collect": 1,
+          "limit_interval": 1000,
+          "transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5005;timeout=30000",
+          "status_rule": "status_rule=1;param=3"
+        },
+        {
+          "resource_id": "0_107",
+          "name": "温湿度1",
+          "board_type": "2.5.14.1.1.1.2",
+          "protocol": "protocol=test;addr=1",
+          "is_collect": 1,
+          "limit_interval": 1000,
+          "transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5006;timeout=30000",
+          "status_rule": "status_rule=1;param=3"
+        },
+        {
+          "resource_id": "0_108",
+          "name": "温湿度1",
+          "board_type": "2.5.14.1.1.1.2",
+          "protocol": "protocol=test;addr=1",
+          "is_collect": 1,
+          "limit_interval": 1000,
+          "transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5007;timeout=30000",
+          "status_rule": "status_rule=1;param=3"
+        },
+        {
+          "resource_id": "0_109",
+          "name": "温湿度1",
+          "board_type": "2.5.14.1.1.1.2",
+          "protocol": "protocol=test;addr=1",
+          "is_collect": 1,
+          "limit_interval": 1000,
+          "transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5008;timeout=30000",
+          "status_rule": "status_rule=1;param=3"
+        },
+        {
+          "resource_id": "0_110",
+          "name": "温湿度1",
+          "board_type": "2.5.14.1.1.1.2",
+          "protocol": "protocol=test;addr=1",
+          "is_collect": 1,
+          "limit_interval": 1000,
+          "transfer": "transfer=TcpTransfer;ip=192.168.5.156;port=5009;timeout=30000",
+          "status_rule": "status_rule=1;param=3"
+        }
+      ]
+    }
+
+  schedule_simple.json: |
+    {
+      "threadPool": {
+          "maxCoroutineCount": 1024,
+          "minThreadNumber": 1,
+          "maxThreadNumber": 1
+      },
+
+      "triggerPolicy": {
+          "dataTrigger": {
+              "enable": false
+          },
+          "eventTrigger": {
+              "enable": false
+          },
+          "timeTrigger": {
+              "enable": true,
+              "cycle": 1000
+          }
+      },
+
+      "interprete": {
+          "name": "C02",
+          "conf": "@RUNPATH@/config/interprete_C02.json"
+      }
+    }
+
+  sqlite.json: |
+    {
+      "path": "@RDBPATH@/sqlite.db"
+    }
+
+  strategy.json: |
+    {
+        "schedule": {
+            "name": "simple",
+            "conf": "@RUNPATH@/config/schedule_simple.json"
+        },
+
+        "infoDB": {
+            "name": "sqlite",
+            "conf": "@RUNPATH@/config/sqlite.json"
+        },
+
+        "flushInfoDBInterval": 5000,
+
+        "subscribe": {
+            "valueQueue": {
+                "topic": "value",
+                "queue": "strategy.value",
+                "type": "chan",
+                "capacity": 10000,
+                "processors": []
+            },
+            "eventQueue": {
+                "topic": "event",
+                "queue": "strategy.event",
+                "type": "chan",
+                "capacity": 1000,
+                "processors": []
+            },
+            "sleepInterval": 1000
+        }
+    }
+
+  tsdb.json: |
+    {
+        "threadPool": {
+            "maxCoroutineCount": 1024,
+            "minThreadNumber": 1,
+            "maxThreadNumber": 1
+        },
+        "confDB": {
+            "name": "sqlite",
+            "conf": "@RUNPATH@/config/sqlite.json"
+        },
+        "subscribe": {
+            "valueQueue": {
+                "topic": "value",
+                "queue": "tsdb.value",
+                "type": "chan",
+                "capacity": 10000,
+                "processors": []
+            },
+            "eventQueue": {
+                "topic": "event",
+                "queue": "tsdb.event",
+                "type": "chan",
+                "capacity": 1000,
+                "processors": []
+            },
+            "sleepInterval": 1000
+        },
+        "storageDefault": {
+            "staticConf": {
+                "maxSearchTimeLength": 3,
+                "maxSearchPointCount": 50,
+                "persistenceDevice": "@TFCARD@",
+                "persistenceDir": "@TSDBPATH@",
+                "useLocalStorage": false,
+                "localPersistenceHeadDir": "/home"
+            },
+            "dynamicConf": {
+                "spotTimeInterval": 300,
+                "maxPersistenceTime": 1,
+                "storage": false,
+                "maxEvent": 10000
+            }
+        },
+        "tsdbEngine": {
+            "name": "file",
+            "conf": "@RUNPATH@/config/file_engine.json"
+        }
+    }
+
+  watchdog.json: |
+    {
+      "auth": {
+        "ip": "127.0.0.1",
+        "port": 80,
+        "timeout": 10000,
+        "uri": "/api/v2/system/authorization"
+      }
+    }
+
+
+
+
+
+

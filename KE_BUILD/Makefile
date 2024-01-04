@@ -112,9 +112,8 @@ define create_ect
 	##旧的刷配置方式
 	cp -f ./collect_ke.json.tmpl etc/confd/templates
 	##新的刷配置方式
-	cp -f ./collect_ke_new.json.tmpl etc/chart/templates/config
-	mv etc/chart/templates/config/collect_ke_new.json.tmpl etc/chart/templates/config/collect_ke.json
-	sed -i "s/getv/.Values.global.runtime/g" etc/chart/templates/config//collect_ke.json
+	cp -f ./config.yaml.tmpl etc/chart/templates/config
+	mv etc/chart/templates/config/config.yaml.tmpl etc/chart/templates/config/config.yaml
 	cp -f ./xboard.xbrother ./xboard.xbrother.arm64 ./xboard.xbrother.embedded ./etc/monitrc
 
 	##删除不需要的插件
@@ -181,6 +180,8 @@ pack:
 	##测试构建环境参数,示例 make pack -e  TAG_VERSION=1.0.0
 	@echo "TAG_VERSION=$(TAG_VERSION)"
 	$(call pack_from_xpk,$(TAG_VERSION))
+
+	helm template test etc/chart --values=etc/chart/values.yaml --output-dir=./;
 	#目前需要手动拷贝到xboard发布目录
 	# http://pub.yanfa.xbrother.com/publish_new/Modules/xboard/
 	# - ls ./output/*.tgz ./output/*.md5 | xargs -i gopub -dir /publish_new/Modules/xboard/ -file {}
