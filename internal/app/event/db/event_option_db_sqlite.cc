@@ -865,12 +865,11 @@ int EventOptionDBSqlite::PrivateGetEvent(const EventInfoReq *request, EventInfoR
   }
   sqlite3_reset(stmtCount);
 
-  while (sqlite3_step(stmtCount) == SQLITE_ROW) {
+  if (sqlite3_step(stmtCount) == SQLITE_ROW) {
     char *count_char = (char *)sqlite3_column_text(stmtCount, 0);
     int count_get = std::atoi(count_char);
     total = std::max(total, count_get);
     total = std::min(total, m_maxEvent);
-    break;
   }
 
   response->set_total(total);

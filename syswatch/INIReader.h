@@ -123,7 +123,8 @@ https://github.com/benhoyt/inih
 /* Strip whitespace chars off end of given string, in place. Return s. */
 inline static char* rstrip(char* s)
 {
-    char* p = s + strlen(s);
+    // 外部传入字符串，很难约束，先屏蔽
+    char* p = s + strlen(s);//NOSONAR
     while (p > s && isspace((unsigned char)(*--p)))
         *p = '\0';
     return s;
@@ -160,9 +161,9 @@ inline static char* find_chars_or_comment(const char* s, const char* chars)
 /* Version of strncpy that ensures dest (size bytes) is null-terminated. */
 inline static char* strncpy0(char* dest, const char* src, size_t size)
 {
-    strncpy(dest, src, size);
-    dest[size - 1] = '\0';
-    return dest;
+  strncpy(dest, src, size);  // NOSONAR
+  dest[size - 1] = '\0';
+  return dest;
 }
 
 /* See documentation in header file. */

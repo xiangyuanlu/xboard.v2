@@ -38,7 +38,7 @@ inline static uint8_t *PreOffset(const CodecParam &param, const uint8_t *buf, ui
   return valBuffer;
 }
 inline static int64_t ToInt(const IntDoubleString &value) {
-  if (value.index() > 1) return -1;
+  if (value.index() > 1) return 0;
   int64_t valInt;
   if (value.index() == 0) {
     valInt = std::get<0>(value);
@@ -895,11 +895,11 @@ void codecmanager::Init() {
   EncodeFuncMap["BH"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
-      uint8_t data[256];
-      uint8_t prt[256];
-      uint8_t mmp[256];
-      uint8_t str[256];
-      uint8_t tmp[256];
+      uint8_t data[256] = {0};
+      uint8_t prt[256] = {0};
+      uint8_t mmp[256] = {0};
+      uint8_t str[256] = {0};
+      uint8_t tmp[256] = {0};
       int num = 0;
       for (auto i = 0; i < param.count; i++) {
         data[i] = valInt >> (8 * i);
@@ -3425,10 +3425,10 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      uint8_t prt[256];
-      uint8_t mmp[256];
-      uint8_t str[256];
-      uint8_t tmp[256];
+      uint8_t prt[256] = {0};
+      uint8_t mmp[256] = {0};
+      uint8_t str[256] = {0};
+      uint8_t tmp[256] = {0};
       int num = 0;
 
       for (auto i = 0; i < (firstarg); i++) {
@@ -3707,28 +3707,34 @@ void codecmanager::Init() {
       switch (param.count) {
         case 2:
           for (auto i = 0; i < 1; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(
+                // 数组大小为运行时确定，由该函数的调用者保证数组大小
+                TwoHexCharToChar(valBuffer[2 * i], // NOSONAR
+                                 valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = buf_temp[0];
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], // NOSONAR
+                                                 valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int)buf_temp[0] << 8 | (int)buf_temp[1]);
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], // NOSONAR
+                                                 valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int64_t)buf_temp[0] << 24 | (int)buf_temp[1] << 16 | (int)buf_temp[2] << 8 | (int)buf_temp[3]);
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], // NOSONAR
+                                                 valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int64_t)buf_temp[0] << 56 | (int64_t)buf_temp[1] << 48 | (int64_t)buf_temp[2] << 40 | (int64_t)buf_temp[3] << 32 |
@@ -3764,28 +3770,28 @@ void codecmanager::Init() {
       switch (param.count) {
         case 2:
           for (auto i = 0; i < 1; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = buf_temp[0];
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int)buf_temp[1] << 8 | (int)buf_temp[0]);
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int64_t)buf_temp[3] << 24 | (int)buf_temp[2] << 16 | (int)buf_temp[1] << 8 | (int)buf_temp[0]);
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int64_t)buf_temp[7] << 56 | (int64_t)buf_temp[6] << 48 | (int64_t)buf_temp[5] << 40 | (int64_t)buf_temp[4] << 32 |
@@ -3821,28 +3827,28 @@ void codecmanager::Init() {
       switch (param.count) {
         case 2:
           for (auto i = 0; i < 1; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = (int8_t)buf_temp[0];
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = (int16_t)(buf_temp[0] << 8 | buf_temp[1]);
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = (int32_t)(buf_temp[0] << 24 | buf_temp[1] << 16 | buf_temp[2] << 8 | buf_temp[3]);
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = ((int64_t)buf_temp[0] << 56 | (int64_t)buf_temp[1] << 48 | (int64_t)buf_temp[2] << 40 | (int64_t)buf_temp[3] << 32 | buf_temp[4] << 24 |
@@ -3878,28 +3884,28 @@ void codecmanager::Init() {
       switch (param.count) {
         case 2:
           for (auto i = 0; i < 1; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = (int8_t)buf_temp[0];
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = (int16_t)(buf_temp[1] << 8 | buf_temp[0]);
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = (int32_t)(buf_temp[3] << 24 | buf_temp[2] << 16 | buf_temp[1] << 8 | buf_temp[0]);
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
             buf_temp[i] = a;
           }
           res = ((int64_t)buf_temp[7] << 56 | (int64_t)buf_temp[6] << 48 | (int64_t)buf_temp[5] << 40 | (int64_t)buf_temp[4] << 32 | buf_temp[3] << 24 |

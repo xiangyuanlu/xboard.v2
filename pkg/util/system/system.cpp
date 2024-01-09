@@ -75,8 +75,8 @@ std::string GetMAC(const std::string &iface) {
   }
 
   struct ifreq ifr;
-  std::strcpy(ifr.ifr_name, iface.c_str());
-
+  std::strncpy(ifr.ifr_name, iface.c_str(), sizeof(ifr.ifr_name));  // NOSONAR
+  ifr.ifr_name[sizeof(ifr.ifr_name) - 1] = '\0';  //手动添加终止符
   if (ioctl(sock, SIOCGIFHWADDR, &ifr) == -1) {
     perror("ioctl");
     close(sock);
@@ -167,12 +167,12 @@ float GetMemoryUsageRatio1() {
   float useRatio = 0.f;
   std::ifstream memInfo("/proc/meminfo");
   std::string line;
-  unsigned long memTotal;
-  unsigned long memFree;
-  unsigned long memBuf;
-  unsigned long memCached;
-  unsigned long memActive;
-  unsigned long memInactive;
+  unsigned long memTotal = 0;
+  unsigned long memFree = 0;
+  unsigned long memBuf = 0;
+  unsigned long memCached = 0;
+  unsigned long memActive = 0;
+  unsigned long memInactive = 0;
   while (std::getline(memInfo, line)) {
     if (line.find("Swap") != std::string::npos) continue;
     if (line.find("MemTotal:") != std::string::npos) {

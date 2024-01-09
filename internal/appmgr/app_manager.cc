@@ -82,7 +82,8 @@ namespace xbrother {
 			//AppMgr线程阻塞，待业务停止后唤醒
 			std::unique_lock<std::mutex> lck(mtx_);
 			while(!flag_) {
-				cv_.wait(lck);
+				// 对flag_进行了校验，避免了伪唤醒
+				cv_.wait(lck); // NOSONAR
 			}
 			return SUCCESS_X;
 		}

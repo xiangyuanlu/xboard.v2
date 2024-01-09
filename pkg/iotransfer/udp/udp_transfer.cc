@@ -34,7 +34,7 @@ int UdpTransfer::Flush() {
     Connect();
   }
   char buf[1024];
-  int len;
+  int len = 1024;
   struct sockaddr_in client_addr;
   socklen_t socklen = sizeof(client_addr);
   int ret_recv = recvfrom(udp_socket_fd_, buf, len, MSG_DONTWAIT, (struct sockaddr *)&client_addr, &socklen);

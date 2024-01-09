@@ -15,7 +15,8 @@ using namespace xbrother;
 
 string LoadManager::templateDir_ = "";
 
-int LoadManager::Load(const std::string &board_type, bool is_template_board, std::shared_ptr<BoardTemplate> &board_template) {
+int LoadManager::Load(const std::string &board_type, bool is_template_board,
+                      std::shared_ptr<BoardTemplate> &board_template) {
   if (is_template_board) {
     return LoadFromExcel(board_type, board_template);
   } else {
@@ -32,12 +33,11 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
     templateDir_ = "/xbrother/app/xtemplate/drivers/";
     filePath = templateDir_ + board_type + ".xlsx";
     if (access(filePath.c_str(), F_OK) != 0) {
-      std::string  rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
+      std::string rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
       templateDir_ = rootfsPath + "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers/";
       filePath = templateDir_ + board_type + ".xlsx";
       if (access(filePath.c_str(), F_OK) != 0) {
-        templateDir_ =
-            "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/drivers/";
+        templateDir_ = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/drivers/";
         filePath = templateDir_ + board_type + ".xlsx";
         if (access(filePath.c_str(), F_OK) != 0) {
           //第一个点表文件丢失情况下点表路径就会被设置成debug路径，之后的点表就都找不到了
@@ -252,7 +252,6 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
     Error("load template {} error: {] !", filePath, ex.what());
     return -1;
   }
-  return 0;
 }
 
 int LoadManager::LoadFromDb(const std::string &board_type, std::shared_ptr<BoardTemplate> &t) { return 0; }

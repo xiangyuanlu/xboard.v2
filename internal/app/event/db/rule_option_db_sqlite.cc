@@ -216,7 +216,7 @@ int RuleOptionDBSqlite::GetRule(const string &reid, std::string &rules, const st
     return SQLITE_EXEC_ERROR;
   }
   // char *id, *filterRule, *compressRule, *alarmRule;
-  while (sqlite3_step(m_stmtSelect) == SQLITE_ROW) {
+  if (sqlite3_step(m_stmtSelect) == SQLITE_ROW) {
     char *id = (char *)sqlite3_column_text(m_stmtSelect, 0);
     char *filterRule = (char *)sqlite3_column_text(m_stmtSelect, 1);
     char *compressRule = (char *)sqlite3_column_text(m_stmtSelect, 2);
@@ -228,11 +228,6 @@ int RuleOptionDBSqlite::GetRule(const string &reid, std::string &rules, const st
     } else if (type == "alarm" && alarmRule) {
       rules = alarmRule;
     }
-    // std::cout << "id:" << id << std::endl;
-    // std::cout << "filterRule:" << filterRule << std::endl;
-    // std::cout << "compressRule:" << compressRule << std::endl;
-    // std::cout << "alarmRule:" << alarmRule << std::endl;
-    break;
   }
   sqlite3_finalize(m_stmtSelect);
   m_stmtSelect = NULL;

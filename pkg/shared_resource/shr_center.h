@@ -20,7 +20,10 @@ enum SHREventType {
 struct SHREvent {
   SHREventType _type;
   std::shared_ptr<void> _data;
-  SHREvent() {}
+  SHREvent() {
+    _type = SHREventType::Update;
+    _data = nullptr;
+  }
   SHREvent(SHREventType _type, std::shared_ptr<void> _data)
       : _type(_type), _data(_data) {}
 };
