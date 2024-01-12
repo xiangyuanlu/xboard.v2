@@ -1,80 +1,81 @@
 {
-    "apps": [{
-            "name": "strategy",
-            "desc": "策略平台",
-            "plugin": "libstrategy_app.so",
-            "version": "0.0.1",
-            "updated_at": 1645438889,
-            "enable": false,
-            "path": "local",
-            "deps": "process,collect",
-            "conf": "@RUNPATH@/config/strategy.json"
-        },
-        {
-            "name": "tsdb",
-            "desc": "存储平台",
-            "plugin": "libtsdb_app.so",
-            "version": "0.0.1",
-            "updated_at": 1645438889,
-            "enable": false,
-            "path": "local",
-            "deps": "process",
-            "conf": "@RUNPATH@/config/tsdb.json"
-        },
-        {
-            "name": "north",
-            "desc": "北向平台",
-            "plugin": "libnorth_app.so",
-            "version": "0.0.1",
-            "updated_at": 1645438889,
-            "enable": true,
-            "path": "local",
-            "deps": "process,collect",
-            "conf": "@RUNPATH@/config/north.json"
-        },
-        {
-            "name": "process",
-            "desc": "处理平台",
-            "plugin": "libprocess_app.so",
-            "version": "0.0.1",
-            "updated_at": 1645438889,
-            "enable": true,
-            "path": "local",
-            "deps": "",
-            "conf": "@RUNPATH@/config/process.json"
-        },
-        {
-            "name": "collect",
-            "desc": "南向平台",
-            "plugin": "libcollect_app.so",
-            "version": "0.0.1",
-            "updated_at": 1645438889,
-            "enable": true,
-            "path": "local",
-            "deps": "process",
-            "conf": "@RUNPATH@/config/collect_ke.json"
-        },
-        {
-            "name": "grpc",
-            "desc": "RPC网关",
-            "plugin": "libgrpc_app.so",
-            "version": "0.0.1",
-            "updated_at": 1645438889,
-            "enable": false,
-            "path": "local",
-            "deps": "strategy,tsdb,north,collect",
-            "conf": "@RUNPATH@/config/grpc.json"
-        },
-        {
-            "name": "api",
-            "desc": "API网关",
-            "plugin": "libapi_app.so",
-            "version": "0.0.1",
-            "updated_at": 1645438889,
-            "enable": true,
-            "path": "local",
-            "deps": "north,collect",
-            "conf": "@RUNPATH@/config/api.json"
-        }
-    ]
+	"apps": [
+		{
+			"name": "strategy",
+			"desc": "策略平台",
+			"plugin": "libstrategy_app.so",
+			"version": "0.0.1",
+			"updated_at": 1645438889,
+			"enable": false,
+			"path": "local",
+			"deps": "process,collect",
+			"conf": "@RUNPATH@/config/strategy.json"
+		},
+		{
+			"name": "tsdb",
+			"desc": "存储平台",
+			"plugin": "libtsdb_app.so",
+			"version": "0.0.1",
+			"updated_at": 1645438889,
+			"enable": false,
+			"path": "local",
+			"deps": "process",
+			"conf": "@RUNPATH@/config/tsdb.json"
+		},
+		{
+			"name": "north",
+			"desc": "北向平台",
+			"plugin": "libnorth_app.so",
+			"version": "0.0.1",
+			"updated_at": 1645438889,
+			"enable": true,
+			"path": "local",
+			"deps": "process,collect",
+			"conf": "@RUNPATH@/config/north.json"
+		},
+		{
+			"name": "process",
+			"desc": "处理平台",
+			"plugin": "libprocess_app.so",
+			"version": "0.0.1",
+			"updated_at": 1645438889,
+			"enable": true,
+			"path": "local",
+			"deps": "",
+			"conf": "@RUNPATH@/config/process.json"
+		},
+		{
+			"name": "collect",
+			"desc": "南向平台",
+			"plugin": "libcollect_app.so",
+			"version": "0.0.1",
+			"updated_at": 1645438889,
+			"enable": true,
+			"path": "local",
+			"deps": "process",
+			"conf": "@RUNPATH@/config/collect_ke.json"
+		},
+		{
+			"name": "grpc",
+			"desc": "RPC网关",
+			"plugin": "libgrpc_app.so",
+			"version": "0.0.1",
+			"updated_at": 1645438889,
+			"enable": false,
+			"path": "local",
+			"deps": "strategy,tsdb,north,collect",
+			"conf": "@RUNPATH@/config/grpc.json"
+		},
+		{
+			"name": "api",
+			"desc": "API网关",
+			"plugin": "libapi_app.so",
+			"version": "0.0.1",
+			"updated_at": 1645438889,
+			"enable": true,
+			"path": "local",
+			"deps": "north,collect",
+			"conf": "@RUNPATH@/config/api.json"
+		}
+	]
 }

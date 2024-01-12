@@ -14,8 +14,8 @@ data:
       },
       "resource": {
         "mode": "http_ke",
-        "ip": "{{ .Values.xboardneed.xboardmanagement_host }}",
-        "port": {{ .Values.xboardneed.xboardmanagement_port }},
+        "ip": "{{ .Values.global.imports.xOtherModule.services.xboardmanagement.host }}",
+        "port": {{ .Values.global.imports.xOtherModule.services.xboardmanagement.port }},
         "retry_times": 3,
         "timeout": 30000,
         "per_count": 10000,
@@ -25,11 +25,11 @@ data:
       },
       "agent_manager": {
         "agents": "/opt/data/glusterfsdata/mount/xboard/plugins/agents.json",
-        "template_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/{{ .Values.xboardneed.xtemplate_language }}/drivers",
+        "template_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/{{ .Values.global.deployment.language }}/drivers",
         "alp_protocol_path": "/opt/data/xtwin-hub/alp-drivers",
-        "protocol_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/{{ .Values.xboardneed.xtemplate_language }}/protocol",
+        "protocol_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/{{ .Values.global.deployment.language }}/protocol",
         "plugin_path": "/opt/data/glusterfsdata/mount/xboard/plugins",
-        "virtual_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/{{ .Values.xboardneed.xtemplate_language }}/limit",
+        "virtual_path": "/opt/data/glusterfsdata/mount/xtemplate.v2/{{ .Values.global.deployment.language }}/limit",
         "lua_extra_library": "",
         "break_off_value": "-",
         "failQueue": {
@@ -78,12 +78,12 @@ data:
         "persist": true
       },
       "north_nats":{
-        "target": "nats://{{ .Values.xboardneed.service_host }}:{{ .Values.xboardneed.xanole_port }}",
+        "target": "nats://{{ .Values.global.imports.xOtherModule.services.nats.host }}:{{ .Values.global.imports.xOtherModule.services.nats.port }}",
         "guid": "127.0.0.1:6950",
         "id": "12345",
         "name": "nats-conf",
         "protocol":"nats",
-        "format": "{{ .Values.xboardneed.pb_input }}"
+        "format": "{{ .Values.global.imports.xOtherModule.services.nats.input }}"
       }
     }
 
@@ -104,7 +104,7 @@ data:
         },
         {
           "name": "@LOGPATH@",
-          "value": "/opt/log"
+          "value": "{{ .Values.global.log.path }}"
         },
         {
           "name": "@QUEUEFILE@",

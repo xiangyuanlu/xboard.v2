@@ -5,8 +5,3 @@
     	protocol HTTP request "keep_alive" method GET  status != 200
     	with timeout 30 seconds
     	then restart
-
-
-
-
-      

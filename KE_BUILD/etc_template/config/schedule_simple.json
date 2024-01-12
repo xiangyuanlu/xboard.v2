@@ -1,25 +1,25 @@
 {
-    "threadPool": {
-        "maxCoroutineCount": 1024,
-        "minThreadNumber": 1,
-        "maxThreadNumber": 1
-    },
+	"threadPool": {
+		"maxCoroutineCount": 1024,
+		"minThreadNumber": 1,
+		"maxThreadNumber": 1
+	},
 
-    "triggerPolicy": {
-        "dataTrigger": {
-            "enable": false
-        },
-        "eventTrigger": {
-            "enable": false
-        },
-        "timeTrigger": {
-            "enable": true,
-            "cycle": 1000
-        }
-    },
+	"triggerPolicy": {
+		"dataTrigger": {
+			"enable": false
+		},
+		"eventTrigger": {
+			"enable": false
+		},
+		"timeTrigger": {
+			"enable": true,
+			"cycle": 1000
+		}
+	},
 
-    "interprete": {
-        "name": "C02",
-        "conf": "@RUNPATH@/config/interprete_C02.json"
-    }
+	"interprete": {
+		"name": "C02",
+		"conf": "@RUNPATH@/config/interprete_C02.json"
+	}
 }

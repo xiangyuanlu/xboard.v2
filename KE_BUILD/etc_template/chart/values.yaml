@@ -29,14 +29,13 @@ clickhouse:
   user: gj
   password: ""
 
-xboardneed:
-  service_host: "192.168.29.166"
-  pb_input: "json"
-  xboardmanagement_host: "192.168.29.166"
-  xboardmanagement_port: 6211
-  xanole_port: 6882
-  xbroker_port: 6950
-  xtemplate_language: "zh-CN"
+# xboardneed:
+#   nats_host: "192.168.29.166"
+#   nats_port: 6882
+#   pb_input: "json"
+#   xboardmanagement_host: "192.168.29.166"
+#   xboardmanagement_port: 6211
+#   xtemplate_language: "zh-CN"
 
 ## 可供其他模块引用的参数 ####
 exports:
@@ -47,12 +46,6 @@ exports:
   # 用于声明服务本身的端口的用途，
   # 同时，服务自身的端口监听配置文件也应引用values.yaml中指定的端口值。
   services:
-    web:
-      port: 5100
-      description: "http服务的端口"
-    grpc:
-      port: 8060
-      description: "主服务端口"
     debug:
       port: 18060
       description: "调试端口"
@@ -121,7 +114,7 @@ global:
     # 默认语言，请注意未来我们系统要支持运行时页面实时切换语言，
     # 尽量不要做成安装时决定了语言，该选项仅仅用于兼容老模块
     # 可选项zh-CN、en、ru
-    language: ""
+    language: "zh-CN"
 
   # 额外的运行时配置
   runtime:
@@ -140,7 +133,7 @@ global:
       pullPolicy: "IfNotPresent"
 
     healthProbe:
-      initialDelaySeconds: 3
+      initialDelaySeconds: 30
       periodSeconds: 5
       timeoutSeconds: 10
       failureThreshold: 3
@@ -222,9 +215,19 @@ global:
           port: "18060"
           endpoint: xOtherModule.local:18060 # rpc服务建议直接使用这个
         xboard:
-          host: 127.0.0.1 # 容器中默认填入域名
+          host: 192.168.29.166 # 容器中默认填入域名
           port: "6100"
           endpoint: xOtherModule.local:6100 # rpc服务建议直接使用这个
+        xboardmanagement:
+          host: 192.168.29.166
+          port: "6211"
+          endpoint: xOtherModule.local:6211 # rpc服务建议直接使用这个
+        nats:
+          host: 192.168.29.166
+          port: "6882"
+          input: "pb"
+          endpoint: xOtherModule.local:6211 # rpc服务建议直接使用这个
+
 
 
 ##### global 是保留段，由平台系统自动充填 #####
