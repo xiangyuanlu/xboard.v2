@@ -1,0 +1,21 @@
+{
+    "argumentsConf": {
+        "unknownRid": "-1",
+        "defaultValue": "-99999",
+        "disconnectValue": "-99998",
+        "unknownErrorValue": "-9999"
+    },
+    "fileConf": {
+        "ModbusHome": "/xbrother/app/xtemplate/norths/ModbusNorth/",
+        "defaultMapper": "modbus_all.json",
+        "defaultFile": "modbus_default.xlsx",
+        "diyFile": "metric_map.xlsx",
+        "tempFile": "modbus_temp.xlsx"
+    },
+    "serviceConf": {
+        "processThreadNum": 1,
+        "expiredTime": 2,
+        "repostInterval": 5,
+        "maxRepostNum": 10
+    }
+}
