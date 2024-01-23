@@ -87,7 +87,7 @@ spec:
           livenessProbe:
             httpGet:
               path: {{ .LivenessProbePath }}
-              port: {{ .Values.exports.services.debug.port }}
+              port: {{ .LivenessProbePort }}
             initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.runtime.healthProbe.timeoutSeconds | default .Values.global.runtime.healthProbe.timeoutSeconds }}
@@ -97,7 +97,7 @@ spec:
           readinessProbe:
             httpGet:
               path: {{ .ReadinessProbePath }}
-              port: {{ .Values.exports.services.debug.port }}
+              port: {{ .ReadinessProbePort }}
             initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.runtime.healthProbe.timeoutSeconds | default .Values.global.runtime.healthProbe.timeoutSeconds }}
@@ -107,7 +107,7 @@ spec:
           startupProbe:
             httpGet:
               path: {{ .StartupProbePath }}
-              port: {{ .Values.exports.services.debug.port }}
+              port: {{ .StartupProbePort }}
             initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
             periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
             timeoutSeconds: {{ .Values.runtime.healthProbe.timeoutSeconds | default .Values.global.runtime.healthProbe.timeoutSeconds }}

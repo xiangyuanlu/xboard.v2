@@ -7,6 +7,7 @@
 #include <thread>
 
 #include "absl/strings/str_split.h"
+#include "pkg/util/addr/addr_convert.h"
 
 using namespace std;
 
@@ -17,9 +18,30 @@ void msleep(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms))
 // new begin
 NatsClient::NatsClient(std::shared_ptr<TNorthOption> option) : m_option(option), m_natsOpt(nullptr) {
   m_run = false;
-  m_url = m_option->sIp;
+  // m_url = m_option->sIp;
   m_subject = "xboard";  // topic写死
   m_pubCount = 0;
+  if (m_option->sIp.find("xanole") != std::string::npos) {
+    std::string strNats = m_option->sIp;
+    auto ipKey = util::GetIpKey(strNats);
+    auto vecIps = util::GetIpFromNslookup(ipKey);
+    for (auto &ip : vecIps) {
+      std::string modifiedStrNats = strNats;
+      size_t pos = modifiedStrNats.find(ipKey);
+
+      // 如果找到了要替换的子字符串
+      if (pos != std::string::npos) {
+        modifiedStrNats.replace(pos, ipKey.size(), ip);
+        m_url = modifiedStrNats;
+        std::cout << modifiedStrNats << std::endl;
+        break;
+      }
+    }
+    Info("xanole change url={}", m_url);
+  } else {
+    m_url = m_option->sIp;
+    Info("no change url={}", m_url);
+  }
 }
 
 bool NatsClient::Init() {
@@ -45,6 +67,11 @@ bool NatsClient::Init() {
     Error("natsOptions_SetMaxReconnect failed");
     return false;
   }
+  // //设置重连时间间隔
+  // if (natsOptions_SetReconnectWait(m_natsOpt, 1000) != NATS_OK) {
+  //   Error("natsOptions_SetReconnectWait failed");
+  //   return false;
+  // }
 
   // //设置连接超时，暂时没生效，待查看
   if (natsOptions_SetTimeout(m_natsOpt, 20) != NATS_OK) {
@@ -65,6 +92,7 @@ bool NatsClient::Init() {
   for (i = 0; i < 10 && i < tokens.size(); i++) {
     strncpy(srvAddr[i], tokens.at(i).c_str(), 64);
     pSrvAddr[i] = srvAddr[i];
+    Info("cluster connect({}):{}", i, std::string(pSrvAddr[i]));
   }
   if (natsOptions_SetServers(m_natsOpt, const_cast<const char **>(pSrvAddr), i) != NATS_OK) {
     Error("natsOptions_SetServers failed");
@@ -79,7 +107,7 @@ bool NatsClient::Connect() {
   Info("Connect begin, ip:{}", m_option->sIp);
   natsStatus status = natsConnection_Connect(&m_natsConnect, m_natsOpt);
   if (status != NATS_OK) {
-    Error("Connect failed, ip:{}", m_option->sIp);
+    Error("Connect failed, ip:{},status:{}", m_option->sIp, status);
     return false;
   }
   Info("Connect success, ip:{}", m_option->sIp);

@@ -14,8 +14,8 @@ data:
       },
       "resource": {
         "mode": "http_ke",
-        "ip": "{{ .Values.global.imports.xOtherModule.services.xboardmanagement.host }}",
-        "port": {{ .Values.global.imports.xOtherModule.services.xboardmanagement.port }},
+        "ip": "{{ .Values.global.imports.xboardmanagement.services.web.host }}",
+        "port": {{ .Values.global.imports.xboardmanagement.services.web.port }},
         "retry_times": 3,
         "timeout": 30000,
         "per_count": 10000,
@@ -78,12 +78,12 @@ data:
         "persist": true
       },
       "north_nats":{
-        "target": "nats://{{ .Values.global.imports.xOtherModule.services.nats.host }}:{{ .Values.global.imports.xOtherModule.services.nats.port }}",
+        "target": "nats://{{ .Values.global.imports.xanole.services.nats.host }}:{{ .Values.global.imports.xanole.services.nats.port }}",
         "guid": "127.0.0.1:6950",
         "id": "12345",
         "name": "nats-conf",
         "protocol":"nats",
-        "format": "{{ .Values.global.imports.xOtherModule.services.nats.input }}"
+        "format": "pb"
       }
     }
 

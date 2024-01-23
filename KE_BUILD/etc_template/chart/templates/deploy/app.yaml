@@ -46,16 +46,16 @@ spec:
   livenessProbe:
     httpGet:
       path: /keep_alive
-      port: {{ .Values.exports.services.xboard.port }}
+      port: {{ .Values.exports.services.web.port }}
 
   ## 就绪探针
   readinessProbe:
     httpGet:
       path: /keep_alive
-      port: {{ .Values.exports.services.xboard.port }}
+      port: {{ .Values.exports.services.web.port }}
 
   ## 启动探针
   startupProbe:
     httpGet:
       path: /keep_alive
-      port: {{ .Values.exports.services.xboard.port }}
+      port: {{ .Values.exports.services.web.port }}

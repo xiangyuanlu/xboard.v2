@@ -19,6 +19,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "file/file.cc"
 "uuid/sole.hpp"
 "system/system.cpp"
+"addr/addr_convert.cpp"
 )
 
 target_include_directories(${TARGET_NAME} PUBLIC 

@@ -1,6 +1,8 @@
 #include "pkg/cmdbapi/cm_http_ke.h"
 
 #include "pkg/error/error_code.h"
+#include "pkg/util/addr/addr_convert.h"
+#include "pkg/util/log/log.h"
 
 namespace xbrother {
 namespace resource {
@@ -26,7 +28,14 @@ int CMHttpKE::Init(const std::unordered_map<std::string, std::string> &params) {
   }
 
   if (params.find("ip") != params.end()) {
-    addr_ = params.at("ip");
+    auto addrTmp = params.at("ip");
+    if (addrTmp.find("xboardmanagement") != std::string::npos) {
+      auto vecIps = util::GetIpFromNslookup(addrTmp);
+      if (!vecIps.empty()) {
+        addrTmp = vecIps.back();
+      }
+    }
+    addr_ = addrTmp;
   }
 
   if (params.find("list_uri") != params.end()) {
@@ -68,7 +77,15 @@ int CMHttpKE::Init(const std::string &path, const std::string &ip, int port, int
     port_ = 80;
   }
 
-  addr_ = ip;
+  auto addrTmp = ip;
+  if (addrTmp.find("xboardmanagement") != std::string::npos) {
+    auto vecIps = util::GetIpFromNslookup(addrTmp);
+    if (!vecIps.empty()) {
+      addrTmp = vecIps.back();
+    }
+  }
+  addr_ = addrTmp;
+
   list_uri_ = list_uri;
   info_uri_ = info_uri;
 
@@ -160,12 +177,14 @@ void CMHttpKE::getInfo(const std::string &resourceID, std::string &info) {
 }
 
 int CMHttpKE::getList(int num, int size, std::string &info) {
-  std::string url = "http://" + addr_ + ":" + std::to_string(port_) + list_uri_ + "?number=" + std::to_string(num) + "&size=" + std::to_string(size);
+  std::string url = "http://" + addr_ + ":" + std::to_string(port_) + list_uri_ + "?number=" + std::to_string(num) +
+                    "&size=" + std::to_string(size);
   auto cli = cinatra::client_factory::instance().new_client();
   std::shared_ptr<void> _{nullptr, [&](auto &&) { cli->close(); }};
   auto resp = cli->get(url, timeout_);
 
   if (resp.status != 200) {
+    Error("getList error,url={},status={}", url, resp.status);
     return RESOURCE_GET_ERROR;
   }
   if (resp.resp_body.empty()) {
