@@ -29,7 +29,7 @@ int CMHttpKE::Init(const std::unordered_map<std::string, std::string> &params) {
 
   if (params.find("ip") != params.end()) {
     auto addrTmp = params.at("ip");
-    if (addrTmp.find("xboardmanagement") != std::string::npos) {
+    if (!util::IsIpAddress(addrTmp)) {
       auto vecIps = util::GetIpFromNslookup(addrTmp);
       if (!vecIps.empty()) {
         addrTmp = vecIps.back();
@@ -78,7 +78,7 @@ int CMHttpKE::Init(const std::string &path, const std::string &ip, int port, int
   }
 
   auto addrTmp = ip;
-  if (addrTmp.find("xboardmanagement") != std::string::npos) {
+  if (!util::IsIpAddress(addrTmp)) {
     auto vecIps = util::GetIpFromNslookup(addrTmp);
     if (!vecIps.empty()) {
       addrTmp = vecIps.back();

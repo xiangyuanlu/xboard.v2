@@ -6,7 +6,6 @@
 #include <stdlib.h>
 
 #include <iostream>
-#include <regex>
 
 #include "pkg/util/log/log.h"
 
@@ -47,21 +46,51 @@ std::string GetIpKey(const std::string &url) {
   return strUrl;
 }
 
-void replaceString(const std::string &url) {
-  std::string strNats = url;
-  auto urlkey = GetIpKey(url);
-  std::vector<std::string> ips = {"192.168.1.1", "192.168.1.2", "192.168.1.3"};
+int CountOccurrences(const std::string &input, const std::string &target) {
+  int count = 0;
+  if (input.empty()) return count;
 
-  for (const auto &ip : ips) {
-    std::string modifiedStrNats = strNats;
-    size_t pos = modifiedStrNats.find(urlkey);
+  size_t pos = 0;
 
-    // 如果找到了要替换的子字符串
-    if (pos != std::string::npos) {
-      modifiedStrNats.replace(pos, urlkey.size(), ip);
-      std::cout << modifiedStrNats << std::endl;
-    }
+  // 循环查找子串
+  while ((pos = input.find(target, pos)) != std::string::npos) {
+    // 找到一个子串，增加计数
+    count++;
+    // 从下一个位置开始查找
+    pos += target.length();
   }
+
+  return count;
+}
+
+bool IsIpAddress(const std::string &str) {
+  std::regex ipRegex("^(\\d{1,3}\\.){3}\\d{1,3}$");
+  return std::regex_match(str, ipRegex);
+}
+
+std::vector<std::string> ExtractSubstrings(const std::string &input, const std::regex &regexPattern) {
+  std::vector<std::string> extractedStrings;
+
+  std::sregex_iterator regexIt(input.begin(), input.end(), regexPattern);
+  std::sregex_iterator regexEnd;
+
+  for (; regexIt != regexEnd; ++regexIt) {
+    extractedStrings.push_back(regexIt->str(1));
+  }
+
+  return extractedStrings;
+}
+
+std::string ReplaceSubstrings(const std::string &input, const std::vector<std::string> &targets,
+                              const std::vector<std::string> &replacements) {
+  std::string result = input;
+
+  for (size_t i = 0; i < targets.size() && i < replacements.size(); ++i) {
+    std::regex targetRegex(targets[i]);
+    result = std::regex_replace(result, targetRegex, replacements[i]);
+  }
+
+  return result;
 }
 
 std::vector<std::string> GetIpFromHostbyname(const std::string &hostname) {

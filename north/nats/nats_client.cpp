@@ -18,30 +18,30 @@ void msleep(int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms))
 // new begin
 NatsClient::NatsClient(std::shared_ptr<TNorthOption> option) : m_option(option), m_natsOpt(nullptr) {
   m_run = false;
-  // m_url = m_option->sIp;
-  m_subject = "xboard";  // topic写死
-  m_pubCount = 0;
-  if (m_option->sIp.find("xanole") != std::string::npos) {
-    std::string strNats = m_option->sIp;
-    auto ipKey = util::GetIpKey(strNats);
-    auto vecIps = util::GetIpFromNslookup(ipKey);
-    for (auto &ip : vecIps) {
-      std::string modifiedStrNats = strNats;
-      size_t pos = modifiedStrNats.find(ipKey);
+  m_connected = false;
 
-      // 如果找到了要替换的子字符串
-      if (pos != std::string::npos) {
-        modifiedStrNats.replace(pos, ipKey.size(), ip);
-        m_url = modifiedStrNats;
-        std::cout << modifiedStrNats << std::endl;
-        break;
-      }
+  m_subject = "xboard";
+  m_pubCount = 0;
+  auto strInput = m_option->sIp;
+  Info("source nats url = {}", strInput);
+  std::regex targetRegex("nats://(.*?):\\d+");
+  std::vector<std::string> extractedStrings = util::ExtractSubstrings(strInput, targetRegex);
+  // 替换子串
+  std::vector<std::string> replacements;
+  for (const auto &extracted : extractedStrings) {
+    if (util::IsIpAddress(extracted)) {
+      replacements.push_back(extracted);
+    } else {
+      auto vecIps = util::GetIpFromNslookup(extracted);
+      if (!vecIps.empty())
+        replacements.push_back(vecIps.back());
+      else
+        replacements.push_back(extracted);
     }
-    Info("xanole change url={}", m_url);
-  } else {
-    m_url = m_option->sIp;
-    Info("no change url={}", m_url);
   }
+  // 调用 replaceSubstrings 函数得到结果
+  m_url = util::ReplaceSubstrings(strInput, extractedStrings, replacements);
+  Info("converted nat url = {}", m_url);
 }
 
 bool NatsClient::Init() {
@@ -104,18 +104,19 @@ bool NatsClient::Init() {
 }
 
 bool NatsClient::Connect() {
-  Info("Connect begin, ip:{}", m_option->sIp);
+  Info("Connect begin, ip:{}", m_url);
   natsStatus status = natsConnection_Connect(&m_natsConnect, m_natsOpt);
   if (status != NATS_OK) {
-    Error("Connect failed, ip:{},status:{}", m_option->sIp, status);
+    Error("Connect failed, ip:{},status:{}", m_url, status);
     return false;
   }
-  Info("Connect success, ip:{}", m_option->sIp);
+  m_connected = true;
+  Info("Connect success, ip:{}", m_url);
   return true;
 }
 
 bool NatsClient::DisConnect() {
-  Info("DisConnect, ip:{}", m_option->sIp);
+  Info("DisConnect, ip:{}", m_url);
   lock_guard<mutex> lock(m_mutex);
   natsConnection_Destroy(m_natsConnect);
   nats_Close();
@@ -123,7 +124,7 @@ bool NatsClient::DisConnect() {
 }
 
 void NatsClient::Start() {
-  Info("{}, ip: {}", __FUNCTION__, m_option->sIp);
+  Info("{}, ip: {}", __FUNCTION__, m_url);
   if (!m_run) {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_run = true;
@@ -134,25 +135,31 @@ void NatsClient::Start() {
 }
 
 void NatsClient::Stop() {
-  Info("{}, ip: {}", __FUNCTION__, m_option->sIp);
+  Info("{}, ip: {}", __FUNCTION__, m_url);
   std::lock_guard<std::mutex> lock(m_mutex);
   if (!m_run) {
     m_run = false;
+    m_connected = false;
     DisConnect();
   }
 }
 
 void NatsClient::Run() {
-  Info("{}, ip: {}", __FUNCTION__, m_option->sIp);
+  Info("{}, ip: {}", __FUNCTION__, m_url);
   while (m_run) {
-    while (m_dataList.size() > 0) {
-      ProccessSpotValue();
+    if (!m_connected) {
+      Connect();
+    } else {
+      while (m_dataList.size() > 0) {
+        ProccessSpotValue();
+      }
     }
     msleep(10);
   }
 }
 
 void NatsClient::PushValue(const std::string &spotvalue) {
+  if (!m_connected) return;
   if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) ||
       natsConnection_IsDraining(m_natsConnect)) {
     lock_guard<std::mutex> lock(m_mutex);
@@ -163,13 +170,20 @@ void NatsClient::PushValue(const std::string &spotvalue) {
 }
 
 void NatsClient::PushValueNew(const std::string &spotvalue) {
-  auto err = natsConnection_Publish(m_natsConnect, m_subject.c_str(), spotvalue.c_str(), spotvalue.size());
-  if (err != NATS_OK) {
-    Error("natsConnection_Publish error:{}, m_dataList size:{}", err, spotvalue.size());
+  if (!m_connected) return;
+  if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) ||
+      natsConnection_IsDraining(m_natsConnect)) {
+    auto err = natsConnection_Publish(m_natsConnect, m_subject.c_str(), spotvalue.c_str(), spotvalue.size());
+    if (err != NATS_OK) {
+      Error("natsConnection_Publish error:{}, m_dataList size:{}", err, spotvalue.size());
+    }
+  } else {
+    Error("natsConnection_Status or natsConnection_IsDraining error");
   }
 }
 
 void NatsClient::ProccessSpotValue() {
+  if (!m_connected) return;
   if (!((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) ||
         natsConnection_IsDraining(m_natsConnect))) {
     if (m_dataList.size() > 10000) {
@@ -193,11 +207,10 @@ void NatsClient::ProccessSpotValue() {
 }
 
 std::string NatsClient::GetConnectStatus() {
-  if (m_run) {
-    if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) ||
-        natsConnection_IsDraining(m_natsConnect)) {
-      return "SERVING";
-    }
+  if (!m_run || !m_connected) return "NOT_SERVING";
+  if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) ||
+      natsConnection_IsDraining(m_natsConnect)) {
+    return "SERVING";
   }
   return "NOT_SERVING";
 }

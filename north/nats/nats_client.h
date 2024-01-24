@@ -66,6 +66,8 @@ class NatsClient {
   std::thread m_threadRun;
   //线程控制
   bool m_run;
+
+  bool m_connected;
 };
 
 }  // namespace xboard
