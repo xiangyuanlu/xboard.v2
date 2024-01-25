@@ -143,6 +143,12 @@
             <param key="port" value="" default="" title="端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
         </dialog>
+<dialog id="TcpServerTransfer" title="TCP服务端" group="ip,port">
+    <param key="transfer" value="TcpServerTransfer" default="TcpServerTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+    <param key="ip" value="" title="设备IP地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
+    <param key="port" value="" default="" title="本地端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="本地端口" public="true"></param>
+    <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
+</dialog>
         <dialog id="DoubleTcpTransfer" title="双网TCP客户端" group="ip,port">
             <param key="transfer" value="TcpTransfer" default="TcpTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="ip1" value="" title="IPA地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>

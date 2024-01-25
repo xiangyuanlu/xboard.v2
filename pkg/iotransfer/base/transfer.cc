@@ -11,6 +11,7 @@
 
 #ifdef CAKE_INCLUDE_IOTRANSFER
 #include "log/log.h"
+#include "pkg/iotransfer/tcp/tcp_server_transfer.h"
 #include "serial/com_transfer.h"
 #include "strings/x_split.h"
 #include "tcp/tcp_transfer.h"
@@ -24,6 +25,7 @@
 #include "pkg/iotransfer/base/transfer.h"
 #include "pkg/iotransfer/base/version.h"
 #include "pkg/iotransfer/serial/com_transfer.h"
+#include "pkg/iotransfer/tcp/tcp_server_transfer.h"
 #include "pkg/iotransfer/tcp/tcp_transfer.h"
 #include "pkg/iotransfer/udp/udp_common_server_transfer.h"
 #include "pkg/iotransfer/udp/udp_server_transfer.h"
@@ -38,6 +40,13 @@ BEGIN_TRANSFER_NAMESPACE
 ITransfer::ITransfer() {}
 
 ITransfer::~ITransfer() {}
+int ITransfer::SendWithParam(const char* buf, size_t len, const std::map<std::string, std::string>& param) {
+  return -1;
+}
+
+int ITransfer::RecvWithParam(char* buf, size_t len, const std::map<std::string, std::string>& param, int tmo_ms) {
+  return -1;
+}
 
 ITransfer* CreateTransfer(const char* params) {
   // 解析参数到MAP
@@ -62,6 +71,16 @@ ITransfer* CreateTransfer(const char* params) {
       }
 
       ptr = new TcpTransfer(maps["ip"].c_str(), atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
+    } else if (pos_transfer->second == "TcpServerTransfer") {
+      // com端口通信的参数字符串
+      //"transfer=ComTransfer;com=/dev/ttyUSB4;baudrate=9600;
+      // addr=01;parity=None;databits=8;stopbits=1;flow_control=None;timeout=1000"
+      Debug("create tcpServer transfer");
+      if (maps["port"].empty() || maps["timeout"].empty()) {
+        Error("create tcpServer transfer failed , transfer params are wrong :{}", params);
+        return nullptr;
+      }
+      ptr = new TcpServerTransfer(atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
     } else if (pos_transfer->second == "ComTransfer") {
       // com端口通信的参数字符串
       //"transfer=ComTransfer;com=/dev/ttyUSB4;baudrate=9600;
