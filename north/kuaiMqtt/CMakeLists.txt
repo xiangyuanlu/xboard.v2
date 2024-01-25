@@ -4,8 +4,6 @@ set(TARGET_NAME kuaimqtt_northor)
 add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE
-                             ./mqtt_client.cpp
-                             ./mqtt_client_mgr.cpp
                              ./mqtt_center.cpp
                              ./interface.cpp
                              ../util/north_util.cpp
