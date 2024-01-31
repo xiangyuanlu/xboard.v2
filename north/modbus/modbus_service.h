@@ -3,8 +3,10 @@
 #include <functional>
 #include <thread>
 
-#include "snmpdef/snmp_conf.h"
-#include "snmpdef/snmp_define.h"
+#include "modbusdef/modbus_conf.h"
+#include "modbusdef/modbus_define.h"
+#include "third_party/modbus/inc/common/modbus-tcp.h"
+#include "third_party/modbus/inc/common/modbus.h"
 namespace xbrother {
 namespace xboard {
 
@@ -33,8 +35,8 @@ class ModbusService {
   ModbusService(const ModbusService&) = delete;
   ModbusService& operator=(const ModbusService&) = delete;
 
-  bool Init(ControlCallFunc callfunc, const std::shared_ptr<SnmpConf>& cfg);
-  bool UpdateOption(const SnmpOption& option);
+  bool Init(ControlCallFunc callfunc, const std::shared_ptr<ModbusConf>& cfg);
+  bool UpdateOption(const ModbusOption& option);
   int Start();
   void Stop();
 
@@ -44,26 +46,24 @@ class ModbusService {
   int StartServer();
   void StopServer();
 
-  void CheckAndProcess();
+  void modbusServerPoll();
   void CheckExpired();
-  void HandleReq();
-
-  void BuildSet(Snmp_pp::Pdu& pdu);
-  void BuildGet(Snmp_pp::Pdu& pdu);
-  void BuildGetNext(Snmp_pp::Pdu& pdu, uint32_t addr);
+  void HandleReq(const uint8_t* query);
 
   ControlCallFunc controlFunc;
   std::thread m_pollThread;  // socket轮询线程
   // std::unique_ptr<ThreadPool> m_processThreadPool;  //处理线程池
-  SnmpOption m_option;  // snmp配置
+  ModbusOption m_option;  // snmp配置
   //配置,注意只读,只允许并且必须在外部变化时在init中改变指向的值
-  std::shared_ptr<SnmpConf> m_cfg;
+  std::shared_ptr<ModbusConf> m_cfg;
   //"客户端"的next起点 addr - <start,last,time>
   std::unordered_map<uint32_t, KeptOIDInfo> clientOIDInfo;
 
   bool m_bRunFlag;
   bool m_checkExpired;  //是否需要检查过期，依据是expiredTime>0
-  int m_fdUdpSocket;    // socket文件描述符
+  int m_modbusSocket;   // socket文件描述符
+  modbus_t* m_ctx;
+  modbus_mapping_t* m_mb_mapping;
   //控制更新配置
   std::mutex m_mutex;
 };

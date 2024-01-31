@@ -5,11 +5,11 @@
 #include "internal/pkg/proto/common/common.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/queue/queue.h"
-#include "mib_manager.h"
-#include "pkg/util/log/log.h"
 #include "modbus_file_manager.h"
 #include "modbus_service.h"
 #include "modbusdef/modbus_conf.h"
+#include "pkg/util/log/log.h"
+#include "reg_manager.h"
 
 namespace xbrother {
 namespace xboard {
@@ -48,9 +48,12 @@ class ModbusCenter {
   //通知SHRCenter更新全量资源
   bool UpdateResource(const std::string& flag, int totalStep);
 
-  inline const std::shared_ptr<MibManager>& GetMibManager() { return m_mibManager; }
-  inline const std::shared_ptr<ModbusFileManager>& GetFileManager() { return m_fileManager; }
-  inline std::shared_ptr<StaticValueMap>& GetStaticValueMap() { return m_staticValueMap; }
+  inline const std::shared_ptr<RegManager>& GetRegManager() {
+    return m_regManager;
+  }
+  inline const std::shared_ptr<ModbusFileManager>& GetFileManager() {
+    return m_fileManager;
+  }
   inline const std::shared_ptr<ModbusConf>& GetModbusConf() { return m_cfg; }
 
   void AddAsyncExportTask();
@@ -65,10 +68,10 @@ class ModbusCenter {
   void RecvSpotValue();
 
  private:
-  //交由mibmanager更新测点值
+  //交由regmanager更新测点值
   void UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
                    const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
-    m_mibManager->ProcessSpotValue(boardInfo, spotValues);
+    m_regManager->ProcessSpotValue(boardInfo, spotValues);
   }
 
   void AddAsyncUpdateResourceTask(const std::string& flag);
@@ -81,6 +84,7 @@ class ModbusCenter {
   std::shared_ptr<ModbusFileManager> m_fileManager;    // 文件管理
   std::shared_ptr<StaticValueMap> m_staticValueMap;  //静态资源map
   std::shared_ptr<ModbusConf> m_cfg;                   //配置
+  std::shared_ptr<RegManager> m_regManager;
 
   std::string m_id;  //北向ID,用于防止前端莫名其妙在已有modbus的时候重复创建
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // spotvalue缓存

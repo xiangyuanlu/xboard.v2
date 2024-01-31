@@ -42,45 +42,61 @@ struct hash_pair {
   }
 };
 
+typedef std::unordered_map<std::pair<std::string, std::string>,
+                           std::pair<std::string, std::string>, hash_pair>
+    DelegateRID2REGMap;
+
 //基于SpotValue
 struct RegValue {
   RegValue();
   //主要用于设备和静态资源的构造
   RegValue(std::string _value);
   //主要用于测点的构造
-  RegValue(std::string _resourceID, std::string _access, std::variant<int, std::string> _value = "-99999",
+  RegValue(std::string _resourceID, std::string _access, funcCode = 4,
+           std::variant<int, std::string> _value = "-99999",
            bool _integer = false);
   std::string resourceID;  //资源ID
   std::variant<int, std::string> value;
+  uint8_t funcCode;  // 功能码
   bool isInteger;
   ValueAccess valueAccess;  //读写权限
 };
 
-//信号点名称、信号点reg、值类型、测点ID、固定点值、读写权限、描述
-struct StaticRegValue {
-  StaticRegValue() {
-    value = "AU02-MODBUS北向";
-    description = "系统名称";
-  }
-  std::string reg;
-  std::string value;
-  std::string description;
+struct ModbusRequest {
+  uint16_t protocolId;
+  uint16_t length;
+  uint8_t unitId;
+  uint8_t functionCode;
+  uint16_t startAddress;
+  uint16_t registerCount;
+
+  ModbusRequest(const uint8_t *query) {
+    this->protocolId = ntohs(*reinterpret_cast<uint16_t *>(query[2]));
+    this->length = ntohs(*reinterpret_cast<uint16_t *>(query[4]));
+    this->unitId = query[6];
+    this->functionCode = query[7];
+    this->startAddress = ntohs(*reinterpret_cast<uint16_t *>(query[8]));
+    this->registerCount = ntohs(*reinterpret_cast<uint16_t *>(query[10]));
+  };
 };
 
-//线程安全的静态资源map注意有序
-class StaticValueMap {
- public:
-  void SetValue(std::map<std::string, StaticRegValue>&& valueMap);
-  void SetValue(const std::string& sKey, const std::string& sValue);
-  void SetValue(const std::string& sKey, const StaticRegValue& sValue);
+struct RegFunCode {
+  RegFunCode(uint16_t addr, uint8_t code = 4)
+      : address(addr), functionCode(code){};
+  struct Hash {
+    std::size_t operator()(const RegFunCode &rhs) {
+      return std::hash<uint16_t>()(rhs.address);
+    }
+  };
 
-  const std::map<std::string, StaticRegValue>& Content();
-  void Clear();
+  struct Equal {
+    bool operator()(const RegFunCode &ls, const RegFunCode &rhs) {
+      return ls.address == rhs.address;
+    }
+  };
 
- private:
-  //信号点名称-(reg、值、描述)
-  std::map<std::string, StaticRegValue> m_valueMap;
-  std::mutex m_mtx;
+  uint8_t functionCode;
+  uint16_t address;
 };
 
 //服务配置

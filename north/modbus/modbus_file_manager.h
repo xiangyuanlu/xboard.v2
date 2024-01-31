@@ -25,7 +25,7 @@ class ModbusFileManager {
   nlohmann::json GetDefaultMapper();
   void SaveDefaultMapper(const nlohmann::json& mapper);
 
-  DelegateRID2OIDMap GetDIYMapper();
+  DelegateRID2REGMap GetDIYMapper();
   bool UpdateMetricMapName(const std::string& submitName,
                            const std::string& targetName, bool useDIYRule);
   bool UpdateDIYFile();

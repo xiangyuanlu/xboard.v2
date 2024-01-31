@@ -18,9 +18,8 @@ ModbusCenter::ModbusCenter() {
   m_pl = nullptr;
   // m_valueQueue会在订阅消息队列时创建
   m_valueQueue = nullptr;
-  m_staticValueMap = std::make_shared<StaticValueMap>();
   m_cfg = std::make_shared<ModbusConf>();
-  m_mibManager = std::make_shared<MibManager>();
+  m_regManager = std::make_shared<RegManager>();
 }
 
 int ModbusCenter::InitNorth(INorthPlatform* pl) {
@@ -75,7 +74,7 @@ int ModbusCenter::UpdateOption(const XnorthOption& option) {
 
   if (m_id.empty()) {
     //初次/重新创建时，订阅资源变更消息
-    resource::SHRCenter::GetInstance().Attach(m_mibManager);
+    resource::SHRCenter::GetInstance().Attach(m_regManager);
   } else {
     if (option.id() != m_id) {
       Error("modbus north get conflicting id: {} , existing: {}", m_id, option.id());
@@ -97,7 +96,7 @@ int ModbusCenter::UpdateOption(const XnorthOption& option) {
         return TEMPLATE_NOT_FOUND;
       }
     }
-    if (startFlag && m_mibManager->CheckUpdate(defaultPush)) {
+    if (startFlag && m_regManager->CheckUpdate(defaultPush)) {
       AddAsyncUpdateResourceTask(MODBUS_UPDATE_ALL);
     }
 
@@ -142,7 +141,7 @@ int ModbusCenter::GetOptionStatus(const XnorthOption& option, std::string& statu
 int ModbusCenter::DeleteOption(const XnorthOption& option) {
   int ret = Stop();
   //停止观察资源
-  resource::SHRCenter::GetInstance().Detach(m_mibManager);
+  resource::SHRCenter::GetInstance().Detach(m_regManager);
   m_id.clear();
   if (ret != SUCCESS_X) return ret;
   Info("delete modbus north success");
@@ -152,7 +151,7 @@ int ModbusCenter::DeleteOption(const XnorthOption& option) {
 int ModbusCenter::FreeNorth() {
   int ret = Stop();
   //停止观察资源
-  resource::SHRCenter::GetInstance().Detach(m_mibManager);
+  resource::SHRCenter::GetInstance().Detach(m_regManager);
   if (ret != SUCCESS_X) return ret;
   Info("free modbus north success");
   return SUCCESS_X;
@@ -259,9 +258,8 @@ int ModbusCenter::Stop() {
   //先停止服务，防止资源已经释放了服务还在请求
   ModbusService::GetInstance().Stop();
 
-  m_mibManager->Flush();
+  m_regManager->Flush();
   m_fileManager->StopExport();
-  m_staticValueMap->Clear();
   if (m_resourceThread.joinable()) m_resourceThread.join();
   StopValueThread();
   return SUCCESS_X;
@@ -288,9 +286,9 @@ void ModbusCenter::StopValueThread() {
 void ModbusCenter::RecvSpotValue() {
   Info("modbus start receive spot value...");
 
-  if (m_mibManager->Empty()) {
+  if (m_regManager->Empty()) {
     //等先拉设备信息
-    m_mibManager->WaitResource();
+    m_regManager->WaitResource();
   }
 
   bool hasValue = false;
@@ -351,7 +349,7 @@ void ModbusCenter::AddAsyncUpdateResourceTask(const std::string& flag) {
     msgQueue->Push(msg);
   }
   if (m_resourceThread.joinable()) m_resourceThread.join();
-  std::thread th(&MibManager::Update, m_mibManager.get(), flag);
+  std::thread th(&RegManager::Update, m_regManager.get(), flag);
   m_resourceThread.swap(th);
 }
 

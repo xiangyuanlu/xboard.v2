@@ -3,11 +3,11 @@
 #include <malloc.h>
 
 #include "internal/pkg/proto/common/common.pb.h"
-#include "mib_file.h"
+#include "modbus_center.h"
+#include "modbus_file.h"
 #include "pkg/shared_resource/shr_center.h"
 #include "pkg/util/msg_manager.h"
 #include "pkg/util/sys_util/x_instruction.h"
-#include "modbus_center.h"
 
 namespace xbrother {
 namespace xboard {
@@ -49,13 +49,13 @@ bool ModbusFileManager::DefaultFileAvailable() {
 //当回显自定义文件名时，检查m_diyFileProvided
 bool ModbusFileManager::DIYFileAvailable() {
   std::lock_guard<std::mutex> locker(m_mtxDIYMapper);
-  m_diyFileProvided = MibFile::Exist(m_diyPath);
+  m_diyFileProvided = ModbusFile::Exist(m_diyPath);
   return m_diyFileProvided;
 }
 
 bool ModbusFileManager::CheckTempFile(std::string& resultMsg) {
   defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
-  if (!MibFile::Valid(m_tempPath, resultMsg)) {
+  if (!ModbusFile::Valid(m_tempPath, resultMsg)) {
     //失败，将临时文件删除
     unlink(m_tempPath.c_str());
     resultMsg += " 该点表将不会生效";
@@ -71,18 +71,18 @@ void ModbusFileManager::ClearTempFile() {
 
 nlohmann::json ModbusFileManager::GetDefaultMapper() {
   std::lock_guard<std::mutex> lock(m_mtxDefaultMapper);
-  return MibFile::GetDefaultMapper(m_defaultMapperPath);
+  return ModbusFile::GetDefaultMapper(m_defaultMapperPath);
 }
 
 void ModbusFileManager::SaveDefaultMapper(const nlohmann::json& mapper) {
   std::lock_guard<std::mutex> lock(m_mtxDefaultMapper);
-  return MibFile::SaveMapper(m_defaultMapperPath, mapper);
+  return ModbusFile::SaveMapper(m_defaultMapperPath, mapper);
 }
 
-DelegateRID2OIDMap ModbusFileManager::GetDIYMapper() {
+DelegateRID2REGMap ModbusFileManager::GetDIYMapper() {
   defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   std::lock_guard<std::mutex> lock(m_mtxDIYMapper);
-  return MibFile::GetDIYMapper(m_diyPath);
+  return ModbusFile::GetDIYMapper(m_diyPath);
 }
 
 //检查是否需要更新显示的点表名称
@@ -119,8 +119,8 @@ void ModbusFileManager::UpdateDefaultFile() {
   pthread_setname_np(pthread_self(), "modbus_export");
 
   do {
-    if (!ModbusCenter::GetInstance().UpdateResource(SNMP_EXPORT,
-                                                  SNMP_EXPORT_DEFAULT_STEP))
+    if (!ModbusCenter::GetInstance().UpdateResource(MODBUS_EXPORT,
+                                                    MODBUS_EXPORT_DEFAULT_STEP))
       break;
     const auto& resJson = resource::SHRCenter::GetInstance().GetResource();
 
@@ -137,16 +137,15 @@ void ModbusFileManager::UpdateDefaultFile() {
         msg.set_current(1);
         msg.set_status(MsgStatus::Disabled);
         msg.set_msg("系统可用内存不足！");
-        MsgManager<ProgressMsg>::GetInstance().AddLastMsg(SNMP_EXPORT, msg);
+        MsgManager<ProgressMsg>::GetInstance().AddLastMsg(MODBUS_EXPORT, msg);
         break;
       }
     } else {
       Error("modbus check system memory failed, system may not support it");
     }
-    MibFile::SaveResource(m_defaultPath, m_defaultMapperPath, m_validExport,
-                          resJson,
-                          ModbusCenter::GetInstance().GetStaticValueMap());
-    MsgManager<ProgressMsg>::GetInstance().Remove(SNMP_EXPORT, false);
+    ModbusFile::SaveResource(m_defaultPath, m_defaultMapperPath, m_validExport,
+                             resJson);
+    MsgManager<ProgressMsg>::GetInstance().Remove(MODBUS_EXPORT, false);
     //正常退出，才更新文件是否最新的状态
     if (m_validExport) m_defaultOverdue = false;
   } while (0);
