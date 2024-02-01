@@ -50,13 +50,12 @@ typedef std::unordered_map<std::pair<std::string, std::string>,
 struct RegValue {
   RegValue();
   //主要用于设备和静态资源的构造
-  RegValue(std::string _value);
+  RegValue(uint16_t val);
   //主要用于测点的构造
-  RegValue(std::string _resourceID, std::string _access, funcCode = 4,
-           std::variant<int, std::string> _value = "-99999",
-           bool _integer = false);
+  RegValue(std::string resourceid, std::string access, uint8_t code = 4,
+           uint16_t val = 0, bool integer = false);
   std::string resourceID;  //资源ID
-  std::variant<int, std::string> value;
+  uint16_t value;
   uint8_t funcCode;  // 功能码
   bool isInteger;
   ValueAccess valueAccess;  //读写权限

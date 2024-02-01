@@ -28,7 +28,6 @@ ModbusService::ModbusService() {
   controlFunc = nullptr;
   m_bRunFlag = false;
   m_modbusSocket = -1;
-  m_checkExpired = false;
 }
 
 bool ModbusService::Init(ControlCallFunc callfunc,
@@ -62,22 +61,26 @@ int ModbusService::Start() {
 void ModbusService::Stop() {
   m_bRunFlag = false;
   StopServer();
-  clientOIDInfo.clear();
   if (m_pollThread.joinable()) m_pollThread.join();
 }
 
 int ModbusService::StartServer() {
   m_ctx = modbus_new_tcp(NULL, m_option.port);
-  m_mb_mapping =
-      modbus_mapping_new(MODBUS_MAX_READ_BITS, 0, MODBUS_MAX_READ_REGISTERS, 0);
+  if (m_ctx == nullptr) {
+    Error("fail to modbus new tcp");
+    return -1;
+  }
+  m_mb_mapping = modbus_mapping_new(MODBUS_MAX_READ_BITS, 100,
+                                    MODBUS_MAX_READ_REGISTERS, 100);
   if (m_mb_mapping == NULL) {
-    fprintf(stderr, "Failed to allocate the mapping: %s\n",
-            modbus_strerror(errno));
+    Error("Failed to allocate the mapping: {}", modbus_strerror(errno));
     modbus_free(m_ctx);
     return -1;
   }
   m_modbusSocket = modbus_tcp_listen(m_ctx, 5);
   if (m_modbusSocket == -1) {
+    Error("Failed to modbus_tcp_listen: {}", modbus_strerror(errno));
+    modbus_mapping_free(m_mb_mapping);
     modbus_free(m_ctx);
     return -1;
   }
@@ -92,6 +95,8 @@ void ModbusService::StopServer() {
     //关闭文件
     close(m_modbusSocket);
     m_modbusSocket = -1;
+    modbus_mapping_free(m_mb_mapping);
+    modbus_free(m_ctx);
   }
 }
 
@@ -104,7 +109,7 @@ void ModbusService::modbusServerPoll() {
   int fdmax;
   int master_socket;
   int rc;
-  uint8_t query[MODBUS_TCP_MAX_ADU_LENGTH];
+  uint8_t query[MODBUS_TCP_MAX_ADU_LENGTH] = {0};
 
   FD_ZERO(&setfds);
   FD_SET(m_modbusSocket, &setfds);
@@ -131,7 +136,6 @@ void ModbusService::modbusServerPoll() {
       Info("modbus stop server, close udp socket");
       break;
     }
-    CheckExpired();
 
     for (master_socket = 0; master_socket <= fdmax; ++master_socket) {
       if (!FD_ISSET(master_socket, &setfds)) {
@@ -149,7 +153,7 @@ void ModbusService::modbusServerPoll() {
         newfd =
             accept(m_modbusSocket, (struct sockaddr *)&clientaddr, &addrlen);
         if (newfd == -1) {
-          perror("Server accept() error");
+          Error("Server accept() error");
         } else {
           FD_SET(newfd, &setfds);
 
@@ -157,15 +161,26 @@ void ModbusService::modbusServerPoll() {
             /* Keep track of the maximum */
             fdmax = newfd;
           }
-          printf("New connection from %s:%d on socket %d\n",
-                 inet_ntoa(clientaddr.sin_addr), clientaddr.sin_port, newfd);
+          Info("New connection from {}:{} on socket {}.",
+               inet_ntoa(clientaddr.sin_addr), clientaddr.sin_port, newfd);
         }
       } else {
         modbus_set_socket(m_ctx, master_socket);
         rc = modbus_receive(m_ctx, query);
         if (rc > 0) {
-          HandleReq(query);
-          modbus_reply(m_ctx, query, rc, m_mb_mapping);
+          uint16_t quantity = (query[10] << 8) | query[11];
+          if (HandleReq(query)) {
+            rc = modbus_reply(m_ctx, query, 2 * quantity, m_mb_mapping);
+            if (rc < 0) {
+              Error("fail to reply modbus, error code {}.", rc);
+            }
+          } else {
+            rc = modbus_reply_exception(m_ctx, query,
+                                        MODBUS_EXCEPTION_ILLEGAL_DATA_ADDRESS);
+            if (rc < 0) {
+              Error("fail to reply exception modbus, error code {}.", rc);
+            }
+          }
         } else if (rc == -1) {
           printf("Connection closed on socket %d\n", master_socket);
           close(master_socket);
@@ -182,43 +197,47 @@ void ModbusService::modbusServerPoll() {
   }
 }
 
-void ModbusService::CheckExpired() {
-  //单线程，不需要考虑同步问题
-  if (clientOIDInfo.empty() || !m_checkExpired) return;
-  //考虑到客户端有采集间隔，调用频率不高(例如每秒一次)
-  auto currentTime = std::time(nullptr);
-  auto oidInfo = clientOIDInfo.begin();
-  while (oidInfo != clientOIDInfo.end()) {
-    if (oidInfo->second.nextExpiredTime >= currentTime) {
-      ++oidInfo;
-      continue;
-    }
-    //超时，直接删除
-    oidInfo = clientOIDInfo.erase(oidInfo);
-  }
-}
-
 //处理收到的包
-void ModbusService::HandleReq(const uint8_t *query) {
+bool ModbusService::HandleReq(const uint8_t *query) {
+  std::array<uint16_t, MODBUS_TCP_MAX_ADU_LENGTH> response;
+  memcpy(response.data(), query, MODBUS_TCP_MAX_ADU_LENGTH);
   ModbusRequest request(query);
-  SnmpCenter::GetInstance().GetRegManager()->GetValue(request);
+  if (SnmpCenter::GetInstance().GetRegManager()->GetValue(request, response)) {
+    return false;
+  }
   switch (request.functionCode) {
-    case ModbusFuncCode::ReadCoils:
-      //获取寄存器值
-
+    case MODBUS_FC_READ_COILS:
+      m_mb_mapping->nb_bits = request.registerCount;
+      m_mb_mapping->start_bits = request.startAddress;
+      for (std::size_t i = 0; i < request.registerCount; ++i) {
+        m_mb_mapping->tab_bits[i] = response[i];
+      }
       break;
-    case ModbusFuncCode::ReadDiscreteInputs:
-      //获取寄存器值
+    case MODBUS_FC_READ_DISCRETE_INPUTS:
+      m_mb_mapping->nb_input_bits = request.registerCount;
+      m_mb_mapping->start_input_bits = request.startAddress;
+      for (std::size_t i = 0; i < request.registerCount; ++i) {
+        m_mb_mapping->tab_input_bits[i] = response[i];
+      }
       break;
-    case ModbusFuncCode::ReadHoldingRegisters:
-      //获取寄存器值
+    case MODBUS_FC_READ_HOLDING_REGISTERS:
+      m_mb_mapping->nb_input_registers = request.registerCount;
+      m_mb_mapping->start_input_registers = request.startAddress;
+      for (std::size_t i = 0; i < request.registerCount; ++i) {
+        m_mb_mapping->tab_input_registers[i] = response[i];
+      }
       break;
-    case ModbusFuncCode::ReadInputRegisters:
-      //获取寄存器值
+    case MODBUS_FC_READ_INPUT_REGISTERS:
+      m_mb_mapping->nb_registers = request.registerCount;
+      m_mb_mapping->start_registers = request.startAddress;
+      for (std::size_t i = 0; i < request.registerCount; ++i) {
+        m_mb_mapping->tab_registers[i] = response[i];
+      }
       break;
     default:
       break;
   }
+  return true;
 }
 
 }  // namespace xboard

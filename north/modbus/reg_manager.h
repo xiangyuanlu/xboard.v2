@@ -8,6 +8,7 @@
 #include "modbusdef/modbus_conf.h"
 #include "modbusdef/modbus_define.h"
 #include "pkg/shared_resource/shr_center.h"
+#include "third_party/modbus/inc/common/modbus-tcp.h"
 
 namespace xbrother {
 namespace xboard {
@@ -51,7 +52,7 @@ class RegManager : public resource::IResourceSubscriber {
           valueIt);
 
   bool GetValue(const ModbusRequest& reg,
-                std::variant<int, std::string>& result);
+                std::array<uint16_t, MODBUS_TCP_MAX_ADU_LENGTH>& response);
 
  protected:
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;

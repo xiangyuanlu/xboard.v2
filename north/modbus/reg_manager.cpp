@@ -169,14 +169,26 @@ std::variant<int, std::string> RegManager::GetValue(
 }
 
 //直接根据reg获取value，如果reg不存在则返回false
-bool RegManager::GetValue(const ModbusRequest& reg,
-                          std::variant<int, std::string>& result) {
+bool GetValue(const ModbusRequest& reg,
+              std::array<uint16_t, MODBUS_TCP_MAX_ADU_LENGTH>& response) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   auto valueIt = m_regValueSnap.find(reg.startAddress);
   if (valueIt == m_regValueSnap.end()) return false;
 
   // 根据起始地址、寄存器数和功能码从缓存中取值
-  result = valueIt->second.value;
+  std::size_t index = 0;
+  int count = reg.registerCount;
+  while (valueIt != m_regValueSnap.end() && count > 0) {
+    if (valueIt->second.funcCode != reg.functionCode) break;
+    response[index++] = valueIt->second.value;
+    ++valueIt;
+    --count;
+  }
+
+  if (count > 0) {
+    return false;
+  }
+
   return true;
 }
 
