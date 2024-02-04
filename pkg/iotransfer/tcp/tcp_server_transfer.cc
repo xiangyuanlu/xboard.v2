@@ -32,8 +32,8 @@
 
 BEGIN_TRANSFER_NAMESPACE
 TcpServerTransfer::TcpServerTransfer(uint16_t port, int timeout) : port_(port), timeout_(timeout), max_size_(10000), isStarted_(false) {
-  eventBase_ = std::make_unique<handy::EventBase>();
-  server_ = std::make_unique<handy::TcpServer>(eventBase_.get());
+  eventBase_ = nullptr;
+  server_ = nullptr;
 }
 
 TcpServerTransfer::~TcpServerTransfer() {
@@ -45,12 +45,13 @@ int TcpServerTransfer::Connect() {
   bool except_state = false;
   bool new_state = true;
   if (isStarted_.compare_exchange_strong(except_state, new_state)) {
+    eventBase_ = std::make_unique<handy::EventBase>();
+    server_ = std::make_unique<handy::TcpServer>(eventBase_.get());
     int res = server_->bind("", port_);
     if (res != 0) {
       Debug("tcpServer bind to port {} : {}", port_, std::strerror(errno));
       return -1;
     }
-    std::cout << "listen port " << port_ << std::endl;
 
     //连接状态回调
     server_->onConnState([this](const handy::TcpConnPtr& conn) {
@@ -67,19 +68,28 @@ int TcpServerTransfer::Connect() {
       if (!buf.empty()) {
         // std::string data(buf.data(), buf.size());
         std::vector<uint8_t> data(buf.data(), buf.data() + buf.size());
-        Debug("recv data :{}", data);
+        Debug("recv data :{}", buf.data());
+        std::lock_guard<std::mutex> lock_conn(this->connMutex_);
         std::string ip = conn->peer_.ip();
         auto ip_iter = this->ip_message_map_.find(ip);
+        auto conn_iter = this->connections_.find(ip);
+        if (conn_iter == this->connections_.end()) {
+          Debug("ip {} donot add to connection pool", ip);
+          return;
+        }
         if (ip_iter != this->ip_message_map_.end() && ip_iter->second.size() < max_size_) {
           std::unique_lock<std::mutex> lock(this->messageMutex_);
-          ip_iter->second.insert(ip_iter->second, data.begin(), data.end());
+          ip_iter->second.insert(ip_iter->second.end(), data.begin(), data.end());
           lock.unlock();
+          conn_iter->second.read_ready.notify_one();
         } else if (ip_iter == this->ip_message_map_.end()) {
           std::unique_lock<std::mutex> lock(this->messageMutex_);
-          ip_message_map_[ip] = std::queue<uint8_t>(data);
+          ip_message_map_[ip] = std::deque<uint8_t>(data.begin(), data.end());
           lock.unlock();
+          conn_iter->second.read_ready.notify_one();
         }
       }
+      //缓冲区不清除会一直保留
       buf.clear();
     });
     isStarted_ = true;
@@ -99,11 +109,15 @@ int TcpServerTransfer::SetSockets() {
 }
 
 int TcpServerTransfer::Close() {
-  if (isStarted_) {
+  bool except_state = true;
+  bool new_state = false;
+  if (isStarted_.compare_exchange_strong(except_state, new_state)) {
     eventBase_->exit();
     if (thread_.joinable())
       thread_.join();
-    isStarted_ = false;
+    //解除server监听
+    server_ = nullptr;
+    eventBase_ = nullptr;
   }
   return 0;
 }
@@ -143,7 +157,7 @@ int TcpServerTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
   return 0;
 }
 
-int TcpServerTransfer::SendWithParam(const char* buf, size_t len, const std::map<std::string, std::string>& param) {
+int TcpServerTransfer::SendWithParam(const std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param) {
   if (!isStarted_) {
     return -1;
   }
@@ -153,30 +167,45 @@ int TcpServerTransfer::SendWithParam(const char* buf, size_t len, const std::map
   auto ep = connections_.find(ip->second);
   if (ep == connections_.end()) return -2;
   {
-    ep->second->send(buf, len);
-    return len;
+    ep->second.connPtr->send((char*)buf.data(), buf.size());
+    return buf.size();
   }
   return 0;
 }
 
-int TcpServerTransfer::RecvWithParam(std::vector<uint8_t>& a, const std::map<std::string, std::string>& param, int tmo_ms) {
+int TcpServerTransfer::RecvWithParam(std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param, int tms) {
   if (!isStarted_) {
     return -1;
   }
 
-  std::lock_guard<std::mutex> lock(messageMutex_);
   auto ip = param.find("ip");
   if (ip == param.end()) return -1;
   auto list_iter = ip_message_map_.find(ip->second);
   if (list_iter == ip_message_map_.end()) return -2;
   auto& list = (list_iter->second);
   if (list.size() > 0) {
-    a = std::move(list.front());
-    list.pop();
-
-    std::memcpy(buf, message.c_str(), message.size());
-    std::cout << "recv message: " << message << std::endl;
-    return message.size();
+    std::lock_guard<std::mutex> lock(messageMutex_);
+    buf.clear();
+    buf.insert(buf.end(), list.begin(), list.end());
+    list.clear();
+    return buf.size();
+  } else {
+    std::lock_guard<std::mutex> lock1(connMutex_);
+    auto conn_iter = connections_.find(ip->second);
+    if (conn_iter == connections_.end())
+      return -1;
+    std::unique_lock<std::mutex> lock2(messageMutex_);
+    if (conn_iter->second.read_ready.wait_for(lock2, std::chrono::milliseconds(tms)) != std::cv_status::timeout) {
+      if (list.size() > 0) {
+        buf.clear();
+        buf.insert(buf.end(), list.begin(), list.end());
+        list.clear();
+        return buf.size();
+      }
+    } else {
+      //超时
+      return -2;
+    }
   }
   return 0;
 }
@@ -196,7 +225,9 @@ void TcpServerTransfer::Destroy() { return; }
 
 void TcpServerTransfer::InsertConn(const handy::TcpConnPtr& conn) {
   std::lock_guard<std::mutex> guard(connMutex_);
-  connections_[conn->peer_.ip()] = conn;
+  TcpConnection connect;
+  connect.connPtr = conn;
+  connections_[conn->peer_.ip()] = connect;
 }
 
 void TcpServerTransfer::DeleteConn(const handy::TcpConnPtr& conn) {

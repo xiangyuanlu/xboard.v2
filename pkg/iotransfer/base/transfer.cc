@@ -40,11 +40,11 @@ BEGIN_TRANSFER_NAMESPACE
 ITransfer::ITransfer() {}
 
 ITransfer::~ITransfer() {}
-int ITransfer::SendWithParam(const char* buf, size_t len, const std::map<std::string, std::string>& param) {
+int ITransfer::SendWithParam(const std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param) {
   return -1;
 }
 
-int ITransfer::RecvWithParam(char* buf, size_t len, const std::map<std::string, std::string>& param, int tmo_ms) {
+int ITransfer::RecvWithParam(std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param, int tmo_ms) {
   return -1;
 }
 

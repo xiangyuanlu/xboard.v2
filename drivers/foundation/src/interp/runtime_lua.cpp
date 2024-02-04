@@ -32,10 +32,10 @@ int RuntimeLua::LoadFile(std::string file) {
   lua.set_function("Xread", [&]() -> std::tuple<int, std::string> { return this->Read(); });
   lua.set_function("Xwrite", [&](std::string buffer) -> int { return this->Write(buffer); });
   lua.set_function("Xcheck", [&](std::string name, std::string buffer, int start, int end) -> std::string { return this->Check(name, buffer, start, end); });
-  lua.set_function("Xlog", [&](std::string buffer) -> void { OpDebug("lua debug log:{}", buffer);std::cout<<"lua log : "<<buffer<<std::endl; });
+  lua.set_function("Xlog", [&](std::string buffer) -> void { OpDebug("lua debug log:{}", buffer); });
   lua.set("Xparam", std::map<std::string, std::string>());
-  lua.set_function("XreadWithParam", [&](const std::map<std::string, std::string> &param) -> std::tuple<int, std::string> { return this->ReadWithParam(param); });
-  lua.set_function("XwriteWithParam", [&](std::string buffer, const std::map<std::string, std::string> &param) -> int { return this->WriteWithParam(buffer, param); });
+  lua.set_function("XreadWithParam", [&](std::map<std::string, std::string> param) -> std::tuple<int, std::string> { return this->ReadWithParam(param); });
+  lua.set_function("XwriteWithParam", [&](std::string buffer, std::map<std::string, std::string> param) -> int { return this->WriteWithParam(buffer, param); });
 
   auto resl = lua.script_file(file);
   if (!resl.valid()) {
@@ -120,38 +120,39 @@ std::string RuntimeLua::Check(std::string name, std::string buffer, int start, i
   return std::string((char *)(cVal.data()), cVal.size());
 }
 
-std::tuple<int, std::string> RuntimeLua::ReadWithParam(std::map<std::string, std::string> param) {
-  std::vector<char> res_buffer;
-  char buffer[2 * 1024];
+std::tuple<int, std::string> RuntimeLua::ReadWithParam(const std::map<std::string, std::string> &param) {
+  std::vector<uint8_t> res_buffer;
+  std::vector<uint8_t> buffer;
   int size = 0;
 
   if (transfer_ != nullptr) {
     transfer_->Flush();
     for (;;) {
-      int newlen = transfer_->RecvWithParam(buffer, 2 * 1024, param);
+      int newlen = transfer_->RecvWithParam(buffer, param, size <= 0 ? -1 : 50);
       if (newlen <= 0) break;
       //为res_buffer申请额外的newlen空间并直接复制内存
       res_buffer.resize(size + newlen);
-      std::memcpy(&res_buffer[size], buffer, newlen);
+      std::memcpy(&res_buffer[size], buffer.data(), newlen);
       size += newlen;
     }
   } else {
     size = -1;
   }
   if (size > 0) {
-    return {size, std::string(res_buffer.data(), size)};
+    return {size, std::string((char *)res_buffer.data(), size)};
   }
 
   return {size, ""};
 }
 
-int RuntimeLua::WriteWithParam(std::string buffer, std::map<std::string, std::string> param) {
+int RuntimeLua::WriteWithParam(std::string &buffer, const std::map<std::string, std::string> &param) {
   if (transfer_ != nullptr) {
     if (callbackWr_ != nullptr) {
       callbackWr_(buffer);
     }
     transfer_->Flush();
-    return transfer_->SendWithParam(buffer.data(), buffer.size(), param);
+    std::vector<uint8_t> buf = std::vector<uint8_t>((uint8_t *)buffer.data(), (uint8_t *)buffer.data() + buffer.size());
+    return transfer_->SendWithParam(buf, param);
   }
   return -1;
 }

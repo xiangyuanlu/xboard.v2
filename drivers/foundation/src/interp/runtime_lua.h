@@ -43,7 +43,7 @@ class RuntimeLua {
    */
   std::string Check(std::string name, std::string buffer, int start, int end);
   //带参数读
-  std::tuple<int, std::string> ReadWithParam(std::map<std::string, std::string> param);
+  std::tuple<int, std::string> ReadWithParam(const std::map<std::string, std::string> &param);
   //带参数写
-  int WriteWithParam(std::string buffer, std::map<std::string, std::string> param);
+  int WriteWithParam(std::string &buffer, const std::map<std::string, std::string> &param);
 };

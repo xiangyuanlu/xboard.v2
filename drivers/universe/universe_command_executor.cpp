@@ -20,8 +20,8 @@ using defer = std::shared_ptr<void>;
 UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) {
   runtime.LoadFile(luaFile);
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
-  periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
-    return PushValue(command, sts); 
+  periodCommandHandler_->RegisterCmdFunc([this](Command& command, XbrotherStatus sts) -> int {
+    return PushValue(command, sts);
   });
 }
 
@@ -305,6 +305,9 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     // board 停止采集
     if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
       std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      //停采应该关闭transfer
+      if (transfer.IsConnected())
+        transfer.Close();
       return CommandStatus::kStatusStop;
     }
   }
