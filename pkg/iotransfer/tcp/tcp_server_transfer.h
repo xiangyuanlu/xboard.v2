@@ -31,9 +31,12 @@ class TcpServerTransfer : public ITransfer {
    struct TcpConnection {
      handy::TcpConnPtr connPtr;
      std::condition_variable read_ready;
+     //消息队列锁
+     std::mutex deque_mutex;
      TcpConnection() {
        connPtr = nullptr;
      }
+     TcpConnection(handy::TcpConnPtr conn) : connPtr(conn) {}
      TcpConnection(const TcpConnection& tcpConn) {
        connPtr = tcpConn.connPtr;
      }
@@ -41,6 +44,7 @@ class TcpServerTransfer : public ITransfer {
        connPtr = tcpConn.connPtr;
        return *this;
      }
+     // TODO析构
    };
 
    TcpServerTransfer(uint16_t port, int timeout = 1000);
@@ -67,12 +71,15 @@ class TcpServerTransfer : public ITransfer {
    // 设置TCP为非阻塞，NODEALY、NOLIGER
    int SetSockets();
 
+   //清空缓存
+   void clearMessageOfSingleConn(const std::string& netAddr);
+
   private:
-   int16_t port_;  // 服务端端口
+   uint16_t port_;  // 服务端端口
 
-   int timeout_;  // 读写数据超时时间
+   uint timeout_;  // 读写数据超时时间
 
-   std::unordered_map<std::string, std::deque<uint8_t>> ip_message_map_;  //数据队列
+   std::unordered_map<std::string, std::shared_ptr<std::deque<uint8_t>>> ip_message_map_;  //数据队列
 
    size_t max_size_;
 
@@ -83,7 +90,8 @@ class TcpServerTransfer : public ITransfer {
    std::thread thread_;                                          //监听线程
    std::unique_ptr<handy::EventBase> eventBase_;                 //事件分发器实例
    std::unique_ptr<handy::TcpServer> server_;                    // tcpserver实例
-   std::unordered_map<std::string, TcpConnection> connections_;  //动态连接池
+   // TODO ip+port作为key,暂时用ip，因为页面参数无法获取客户端port(重连后会变)
+   std::unordered_map<std::string, std::shared_ptr<TcpConnection>> connections_;  //动态连接池
 };
 
 END_TRANSFER_NAMESPACE
