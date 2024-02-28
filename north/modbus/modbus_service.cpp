@@ -13,25 +13,13 @@
 namespace xbrother {
 namespace xboard {
 
-enum ModbusFuncCode {
-  ReadCoils = 0x01,              // 读取线圈寄存器
-  ReadDiscreteInputs = 0x02,     // 读取离散输入寄存器
-  ReadHoldingRegisters = 0x03,   // 读取保持寄存器
-  ReadInputRegisters = 0x04,     // 读取输入寄存器
-  WriteSingleCoil = 0x05,        // 写单个线圈寄存器
-  WriteSingleRegister = 0x06,    // 写单个保持寄存器
-  WriteMultipleCoils = 0x0F,     // 写多个线圈寄存器
-  WriteMultipleRegisters = 0x10  // 写多个保持寄存器
-};
-
 ModbusService::ModbusService() {
   controlFunc = nullptr;
   m_bRunFlag = false;
   m_modbusSocket = -1;
 }
 
-bool ModbusService::Init(ControlCallFunc callfunc,
-                         const std::shared_ptr<ModbusConf> &cfg) {
+bool ModbusService::Init(ControlCallFunc callfunc) {
   controlFunc = callfunc;
   return true;
 }
@@ -202,7 +190,8 @@ bool ModbusService::HandleReq(const uint8_t *query) {
   std::array<uint16_t, MODBUS_TCP_MAX_ADU_LENGTH> response;
   memcpy(response.data(), query, MODBUS_TCP_MAX_ADU_LENGTH);
   ModbusRequest request(query);
-  if (SnmpCenter::GetInstance().GetRegManager()->GetValue(request, response)) {
+  if (ModbusCenter::GetInstance().GetRegManager()->GetValue(request,
+                                                            response)) {
     return false;
   }
   switch (request.functionCode) {

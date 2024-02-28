@@ -35,71 +35,70 @@ bool ModbusFile::Valid(const std::string& oriFilePath, std::string& resMsg,
   }
   //用于在崩溃前定位错误位置
   int currentSheet = 1, currentRow = 1;
-  try {
-    OpenXLSX::XLDocument doc;
-    doc.open(oriFilePath);
-    if (doc.workbook().sheetCount() < 1) {
-      resMsg = "无效的工作表";
+
+  OpenXLSX::XLDocument doc;
+  doc.open(oriFilePath);
+  if (doc.workbook().sheetCount() < 1) {
+    resMsg = "无效的工作表";
+    return false;
+  }
+  //************************校验REG与测点ID表
+  auto worksheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
+  //************校验表头
+  auto rowHeader = worksheet.row(1);
+  auto colValues = std::vector<OpenXLSX::XLCellValue>(rowHeader.values());
+  if (colValues.empty()) {
+    resMsg = "表头缺失";
+    return false;
+  }
+  std::vector<std::string> headers;
+  GetResourceHeader(headers);
+  for (int i = 0, n = headers.size(); i < n; ++i) {
+    if (headers[i] != (std::string)colValues[i]) {
+      resMsg = "无效的表头";
       return false;
-    }
-    //************************校验REG与测点ID表
-    auto worksheet =
-        doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
-    //************校验表头
-    auto rowHeader = worksheet.row(1);
-    auto colValues = std::vector<OpenXLSX::XLCellValue>(rowHeader.values());
-    if (colValues.empty()) {
-      resMsg = "表头缺失";
-      return false;
-    }
-    std::vector<std::string> headers;
-    GetResourceHeader(headers);
-    for (int i = 0, n = headers.size(); i < n; ++i) {
-      if (headers[i] != (std::string)colValues[i]) {
-        resMsg = "无效的表头";
-        return false;
-      }
-    }
-    if (!deepCheck) return true;
-    //************校验表格内容
-    auto rows = worksheet.rows();
-    // reg：modbus 寄存器地址校验
-    auto regRegex = std::regex("^4\\d{4}$");
-    //以下内容本来不允许修改，但会使用到，做一些基础格式校验
-    //设备编码：-_#$,.() 数字 字母 汉字
-    // auto deviceIDRegex =
-    // std::regex("([-_#$,.\\(\\)\\*\\s\\w\u4e00-\u9fa5]*)+");
-    // sid：数字
-    auto sidRegex = std::regex("\\d+");
-    // 读写权限：r w rw
-    // auto accessRegex = std::regex("r|w|rw");
-    //值类型暂不做校验，错误类型一律视为DisplayString
-    for (auto rowIt = ++rows.begin(); r.owIt != rows.end(); ++rowIt) {
-      currentRow++;
-      colValues = std::vector<OpenXLSX::XLCellValue>(rowIt->values());
-      //只允许出现整行空行
-      if (colValues.empty()) continue;
-      std::string deviceID = colValues[1];
-      std::string REG = colValues[4];
-      //设备的sid为空
-      std::string SID = colValues[7];
-      if (REG.empty())
-        resMsg = "REG为空";
-      else if (deviceID.empty())
-        resMsg = "设备编码为空";
-      else if (SID.empty())
-        resMsg = "测点序号为空";
-      else if (!std::regex_match(REG, regRegex))
-        resMsg = "REG校验失败";
-      else if (!std::regex_match(SID, sidRegex))
-        resMsg = "测点序号校验失败";
-      if (!resMsg.empty()) {
-        resMsg = std::string(ExcelLabel::Sheet_Resource) + "第" +
-                 std::to_string(rowIt->rowNumber()) + "行" + resMsg;
-        return false;
-      }
     }
   }
+  if (!deepCheck) return true;
+  //************校验表格内容
+  auto rows = worksheet.rows();
+  // reg：modbus 寄存器地址校验
+  auto regRegex = std::regex("^4\\d{4}$");
+  //以下内容本来不允许修改，但会使用到，做一些基础格式校验
+  //设备编码：-_#$,.() 数字 字母 汉字
+  // auto deviceIDRegex =
+  // std::regex("([-_#$,.\\(\\)\\*\\s\\w\u4e00-\u9fa5]*)+");
+  // sid：数字
+  auto sidRegex = std::regex("\\d+");
+  // 读写权限：r w rw
+  // auto accessRegex = std::regex("r|w|rw");
+  //值类型暂不做校验，错误类型一律视为DisplayString
+  for (auto rowIt = ++rows.begin(); rowIt != rows.end(); ++rowIt) {
+    currentRow++;
+    colValues = std::vector<OpenXLSX::XLCellValue>(rowIt->values());
+    //只允许出现整行空行
+    if (colValues.empty()) continue;
+    std::string deviceID = colValues[1];
+    std::string REG = colValues[4];
+    //设备的sid为空
+    std::string SID = colValues[7];
+    if (REG.empty())
+      resMsg = "REG为空";
+    else if (deviceID.empty())
+      resMsg = "设备编码为空";
+    else if (SID.empty())
+      resMsg = "测点序号为空";
+    else if (!std::regex_match(REG, regRegex))
+      resMsg = "REG校验失败";
+    else if (!std::regex_match(SID, sidRegex))
+      resMsg = "测点序号校验失败";
+    if (!resMsg.empty()) {
+      resMsg = std::string(ExcelLabel::Sheet_Resource) + "第" +
+               std::to_string(rowIt->rowNumber()) + "行" + resMsg;
+      return false;
+    }
+  }
+
   return true;
 }
 
@@ -369,9 +368,9 @@ DelegateRID2REGMap ModbusFile::GetDIYMapper(const std::string& filePath) {
       std::string FCODE = colValues[ExcelLabel::ColNum::SpotFunCode];
       if (DID.empty() || REG.empty() || SID.empty() || FCODE.empty()) {
         Error(
-            "Diy mapper lack of deviceID or reg or spotID or funcCode, in {} "
-            "row",
-            rows);
+            "Diy mapper lack of deviceID or reg or spotID or funcCode, device "
+            "is {}, SpotRegAddr is {}, SpotID is {}, SpotFunCode is {}",
+            DID, REG, SID, FCODE);
         continue;
       }
       std::pair<std::string, std::string> ridDelegate = {DID, SID};

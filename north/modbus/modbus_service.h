@@ -22,7 +22,7 @@ class ModbusService {
   ModbusService(const ModbusService&) = delete;
   ModbusService& operator=(const ModbusService&) = delete;
 
-  bool Init(ControlCallFunc callfunc, const std::shared_ptr<ModbusConf>& cfg);
+  bool Init(ControlCallFunc callfunc);
   bool UpdateOption(const ModbusOption& option);
   int Start();
   void Stop();
@@ -40,8 +40,6 @@ class ModbusService {
   std::thread m_pollThread;  // socket轮询线程
   // std::unique_ptr<ThreadPool> m_processThreadPool;  //处理线程池
   ModbusOption m_option;  // snmp配置
-  //配置,注意只读,只允许并且必须在外部变化时在init中改变指向的值
-  std::shared_ptr<ModbusConf> m_cfg;
 
   bool m_bRunFlag;
   int m_modbusSocket;   // socket文件描述符

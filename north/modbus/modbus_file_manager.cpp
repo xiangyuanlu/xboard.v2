@@ -1,6 +1,7 @@
 #include "modbus_file_manager.h"
 
 #include <malloc.h>
+#include <unistd.h>
 
 #include "internal/pkg/proto/common/common.pb.h"
 #include "modbus_center.h"
@@ -19,7 +20,7 @@ using internal::pkg::proto::common::ProgressMsg;
 //初始条件下需要重新导出默认点表
 ModbusFileManager::ModbusFileManager()
     : m_validExport(false), m_defaultOverdue(true), m_diyFileProvided(false) {
-  const std::shared_ptr<ModbusConf>& cfg =
+  const std::unique_ptr<ModbusConf>& cfg =
       ModbusCenter::GetInstance().GetModbusConf();
   m_defaultPath = cfg->fileConf.ModbusHome + cfg->fileConf.defaultFile;
   m_diyPath = cfg->fileConf.ModbusHome + cfg->fileConf.diyFile;
@@ -108,7 +109,7 @@ bool ModbusFileManager::UpdateDIYFile() {
   std::string cmd = "mv " + m_tempPath + " " + m_diyPath;
   if (0 == system(cmd.c_str())) {
     m_diyFileProvided = true;
-    ModbusCenter::GetInstance().GetMibManager()->OnDIYTableUpdate();
+    ModbusCenter::GetInstance().GetRegManager()->OnDIYTableUpdate();
     return true;
   };
   return false;

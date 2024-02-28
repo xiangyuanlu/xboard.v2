@@ -1,11 +1,11 @@
 #include "modbus_center.h"
 
 #include "internal/pkg/util/valuetrans.h"
-#include "mib_manager.h"
-#include "pkg/error/error_code.h"
-#include "pkg/util/msg_manager.h"
 #include "modbus_file_manager.h"
 #include "modbus_service.h"
+#include "pkg/error/error_code.h"
+#include "pkg/util/msg_manager.h"
+#include "reg_manager.h"
 
 namespace xbrother {
 namespace xboard {
@@ -18,7 +18,7 @@ ModbusCenter::ModbusCenter() {
   m_pl = nullptr;
   // m_valueQueue会在订阅消息队列时创建
   m_valueQueue = nullptr;
-  m_cfg = std::make_shared<ModbusConf>();
+  m_cfg = std::make_unique<ModbusConf>();
   m_regManager = std::make_shared<RegManager>();
 }
 
@@ -29,7 +29,7 @@ int ModbusCenter::InitNorth(INorthPlatform* pl) {
     return NOT_EXIST_ERROR;
   }
   //初始化文件管理
-  m_fileManager = std::make_shared<ModbusFileManager>();
+  m_fileManager = std::make_unique<ModbusFileManager>();
   //初始化服务
   ModbusService::GetInstance().Init(
       [pl](const std::string& spot_id, const std::string& value) { return pl->Control(spot_id, value); });
@@ -369,7 +369,8 @@ void ModbusCenter::AddAsyncExportTask() {
 }
 
 //检查文件状态，true时不需要再调currentmsg
-bool ModbusCenter::FileAvailable(const std::string params, std::string& result, int& statusCode) {
+bool ModbusCenter::FileAvailable(const std::string& params, std::string& result,
+                                 int& statusCode) {
   if (params == MODBUS_EXPORT) {
     if (m_fileManager->DefaultFileAvailable()) {
       ProgressMsg msg;

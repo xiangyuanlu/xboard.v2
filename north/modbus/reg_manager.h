@@ -1,8 +1,6 @@
 //管理RID-REG~Value映射关系
 #pragma once
 
-#include <robin_hood.h>
-
 #include <variant>
 
 #include "modbusdef/modbus_conf.h"
@@ -18,6 +16,13 @@ class RegManager : public resource::IResourceSubscriber {
   RegManager();
   ~RegManager();
   /************************************************管理******************/
+
+  typedef std::unordered_map<std::shared_ptr<RegFunCode>, RegValue,
+                             RegFunCode::Hash, RegFunCode::Equal>
+      RegValueSnap;
+
+  typedef std::unordered_map<std::string, std::shared_ptr<RegFunCode>>
+      RidRegMap;
 
   bool Init(const std::shared_ptr<ModbusConf>& cfg);
 
@@ -38,18 +43,14 @@ class RegManager : public resource::IResourceSubscriber {
 
   bool Empty();
 
-  bool ExistREG(
-      uint16_t reg,
-      robin_hood::unordered_map<RegFunCode, RegValue>::iterator& valueIt);
+  bool ExistREG(uint16_t reg, RegValueSnap::iterator& valueIt);
 
   bool GetWriteRID(uint16_t reg, std::string& ridResult);
 
-  robin_hood::unordered_map<RegFunCode, RegValue>::iterator GetNextIt(
-      uint16_t reg);
+  RegValueSnap::iterator GetNextIt(uint16_t reg);
 
   std::variant<int, std::string> GetValue(
-      const robin_hood::unordered_map<std::string, RegValue>::iterator&
-          valueIt);
+      const std::unordered_map<std::string, RegValue>::iterator& valueIt);
 
   bool GetValue(const ModbusRequest& reg,
                 std::array<uint16_t, MODBUS_TCP_MAX_ADU_LENGTH>& response);
@@ -77,10 +78,10 @@ class RegManager : public resource::IResourceSubscriber {
 
  private:
   // rid-oid映射关系，用于更新值
-  robin_hood::unordered_map<std::string, RegFunCode> m_ridReg;
+  RidRegMap m_ridReg;
   // reg-value快照,只写value设置为unknownErrorValue
-  std::map<RegFunCode, RegValue, RegFunCode::Hash, RegFunCode::Equal>
-      m_regValueSnap;
+
+  RegValueSnap m_regValueSnap;
 
   std::atomic<bool> m_defaultReg;          //使用默认R-O规则
   std::atomic<bool> m_diyResourceOverdue;  //正在使用最新的自定义点表

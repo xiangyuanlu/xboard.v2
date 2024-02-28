@@ -1,5 +1,7 @@
 
 #pragma once
+#include <arpa/inet.h>
+
 #include <map>
 #include <shared_mutex>
 #include <unordered_map>
@@ -52,8 +54,8 @@ struct RegValue {
   //主要用于设备和静态资源的构造
   RegValue(uint16_t val);
   //主要用于测点的构造
-  RegValue(std::string resourceid, std::string access, uint8_t code = 4,
-           uint16_t val = 0, bool integer = false);
+  RegValue(const std::string &resourceid, const std::string &access,
+           uint8_t code = 4, uint16_t val = 0, bool integer = false);
   std::string resourceID;  //资源ID
   uint16_t value;
   uint8_t funcCode;  // 功能码
@@ -83,14 +85,15 @@ struct RegFunCode {
   RegFunCode(uint16_t addr, uint8_t code = 4)
       : address(addr), functionCode(code){};
   struct Hash {
-    std::size_t operator()(const RegFunCode &rhs) {
-      return std::hash<uint16_t>()(rhs.address);
+    std::size_t operator()(const std::shared_ptr<RegFunCode> &rhs) const {
+      return std::hash<uint16_t>()(rhs->address);
     }
   };
 
   struct Equal {
-    bool operator()(const RegFunCode &ls, const RegFunCode &rhs) {
-      return ls.address == rhs.address;
+    bool operator()(const std::shared_ptr<RegFunCode> &ls,
+                    const std::shared_ptr<RegFunCode> &rhs) const {
+      return ls->address == rhs->address;
     }
   };
 

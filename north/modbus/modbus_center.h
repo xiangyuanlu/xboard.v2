@@ -48,13 +48,11 @@ class ModbusCenter {
   //通知SHRCenter更新全量资源
   bool UpdateResource(const std::string& flag, int totalStep);
 
-  inline const std::shared_ptr<RegManager>& GetRegManager() {
-    return m_regManager;
-  }
-  inline const std::shared_ptr<ModbusFileManager>& GetFileManager() {
+  const std::shared_ptr<RegManager>& GetRegManager() { return m_regManager; }
+  const std::unique_ptr<ModbusFileManager>& GetFileManager() {
     return m_fileManager;
   }
-  inline const std::shared_ptr<ModbusConf>& GetModbusConf() { return m_cfg; }
+  const std::unique_ptr<ModbusConf>& GetModbusConf() { return m_cfg; }
 
   void AddAsyncExportTask();
 
@@ -76,14 +74,14 @@ class ModbusCenter {
 
   void AddAsyncUpdateResourceTask(const std::string& flag);
 
-  bool FileAvailable(const std::string params, std::string& result, int& statusCode);
+  bool FileAvailable(const std::string& params, std::string& result,
+                     int& statusCode);
   bool GetCurrentMsg(const std::string& id, std::string& res);
 
   INorthPlatform* m_pl;  //框架回调指针
 
-  std::shared_ptr<ModbusFileManager> m_fileManager;    // 文件管理
-  std::shared_ptr<StaticValueMap> m_staticValueMap;  //静态资源map
-  std::shared_ptr<ModbusConf> m_cfg;                   //配置
+  std::unique_ptr<ModbusFileManager> m_fileManager;  // 文件管理
+  std::unique_ptr<ModbusConf> m_cfg;                 //配置
   std::shared_ptr<RegManager> m_regManager;
 
   std::string m_id;  //北向ID,用于防止前端莫名其妙在已有modbus的时候重复创建

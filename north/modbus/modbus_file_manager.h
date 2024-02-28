@@ -31,20 +31,18 @@ class ModbusFileManager {
   bool UpdateDIYFile();
 
  public:
-  inline const std::string& GetExportFilePath(const std::string& param) {
+  const std::string& GetExportFilePath(const std::string& param) {
     return param == MODBUS_EXPORT ? m_defaultPath : m_diyPath;
   }
-  inline const std::string& GetImportFilePath() { return m_tempPath; }
-  inline const std::string& GetDefaultFilePath() { return m_defaultPath; }
-  inline const std::string& GetDIYFilePath() { return m_diyPath; }
-  inline const std::string& GetDefaultMapperPath() {
-    return m_defaultMapperPath;
-  }
+  const std::string& GetImportFilePath() { return m_tempPath; }
+  const std::string& GetDefaultFilePath() { return m_defaultPath; }
+  const std::string& GetDIYFilePath() { return m_diyPath; }
+  const std::string& GetDefaultMapperPath() { return m_defaultMapperPath; }
 
-  inline bool DIYFileProvided() { return m_diyFileProvided; }
+  bool DIYFileProvided() { return m_diyFileProvided; }
 
-  inline void SetDefaultOverdue() { m_defaultOverdue = true; }
-  inline void StopExport() { m_validExport = false; }
+  void SetDefaultOverdue() { m_defaultOverdue = true; }
+  void StopExport() { m_validExport = false; }
 
  private:
   uint32_t ResourceCount(const nlohmann::json& resJson);
