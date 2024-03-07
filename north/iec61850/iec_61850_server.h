@@ -98,9 +98,10 @@ class IecServer {
   // //加载路径配置文件
   // bool Loadconfig(const std::string& config_file);
   //遥测更新函数
-  bool updataYC(const std::string& ref,const std::string& value);
+  bool updateYC(const std::string& ref, const std::string& value);
   //遥信更新函数
-  bool updataYX(const std::string& ref, bool val_bool);
+  bool updateYX(const std::string& ref, bool val_bool);
+  bool updateYX(const std::string& ref, const std::string& val);
   //遥控回调函数
   static ControlHandlerResult controlHandlerForBinaryOutput(ControlAction action, void* parameter, MmsValue* value, bool test);
   //遥调回调函数

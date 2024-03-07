@@ -173,7 +173,7 @@ void IecServer::ProccessSpotValue() {
       if (m_value != "-") {
         m_vec = ref->second;
         for (auto m_reference : m_vec) {
-          updataYC(m_reference, m_value);
+          updateYC(m_reference, m_value);
         }
       }
     } else if (ref_1 != resourceManager->resource_ref_map[1].end()) {
@@ -198,11 +198,22 @@ void IecServer::ProccessSpotValue() {
           auto val_symbol = resourceManager->ref_symbol_map.find(m_reference);
 
           if (val_symbol != resourceManager->ref_symbol_map.end()) {
+            if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str()) != NULL) {
+              ModelNode* modelNode = IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
+              MmsValue* mmsvalue = IedServer_getAttributeValue(iserver, (DataAttribute*)modelNode);
+
+              if (MmsValue_getType(mmsvalue) != MmsType::MMS_BOOLEAN) {
+                //如果是int或float直接更新
+                updateYX(m_reference, m_value);
+                continue;
+              }
+            }
+
             bool tem_bool = val_bool;
             if (val_symbol->second == true) {
               tem_bool = !tem_bool;
             }
-            updataYX(m_reference, tem_bool);
+            updateYX(m_reference, tem_bool);
 
             //更新关联量
             auto linked_ref = resourceManager->ref_link_map.find(m_reference);
@@ -211,11 +222,11 @@ void IecServer::ProccessSpotValue() {
                 linked_model != resourceManager->link_model_map.end() &&
                 linked_ref->second.empty() == false) {
               if (linked_model->second == "11")
-                updataYX(linked_ref->second, tem_bool);
+                updateYX(linked_ref->second, tem_bool);
               else if (linked_model->second == "01" && tem_bool == true)
-                updataYX(linked_ref->second, tem_bool);
+                updateYX(linked_ref->second, tem_bool);
               else if (linked_model->second == "10" && tem_bool == false)
-                updataYX(linked_ref->second, tem_bool);
+                updateYX(linked_ref->second, tem_bool);
             }
           }
         }
@@ -225,7 +236,7 @@ void IecServer::ProccessSpotValue() {
   spotlist.clear();
 }
 
-bool IecServer::updataYC(const std::string& ref,const std::string& value){
+bool IecServer::updateYC(const std::string& ref, const std::string& value) {
   MmsValue* mms_value = nullptr;
   defer _{nullptr, [&](...) {
             if (mms_value != nullptr) {
@@ -264,7 +275,7 @@ bool IecServer::updataYC(const std::string& ref,const std::string& value){
       IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
       IedServer_unlockDataModel(iserver);
     }
-    Debug("updata : ref: {} value: {} successed", ref, value);
+    Debug("update : ref: {} value: {} successed", ref, value);
   } else {
     Info("do not find {} !", ref);
     return false;
@@ -272,8 +283,7 @@ bool IecServer::updataYC(const std::string& ref,const std::string& value){
   return true;
 }
 
-
-bool IecServer::updataYX(const std::string& ref,bool val_bool){
+bool IecServer::updateYX(const std::string& ref, bool val_bool) {
   MmsValue* bool_value = MmsValue_newBoolean(val_bool);
   defer _{nullptr, [&](...) {
             if (bool_value != nullptr) {
@@ -291,12 +301,64 @@ bool IecServer::updataYX(const std::string& ref,bool val_bool){
             }};
     IedServer_lockDataModel(iserver);
     IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
+
     IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
     IedServer_unlockDataModel(iserver);
   } else {
     Info("模型中没有{}", ref);
     return false;
   }
+  return true;
+}
+
+bool IecServer::updateYX(const std::string& ref, const std::string& val) {
+  MmsValue* update_value = nullptr;
+  defer _{nullptr, [&](...) {
+            if (update_value != nullptr) {
+              MmsValue_delete(update_value);
+              update_value = nullptr;
+            }
+          }};
+  if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, ref.c_str()) != NULL) {
+    ModelNode* modelNode = IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
+    MmsValue* mmsvalue = IedServer_getAttributeValue(iserver, (DataAttribute*)modelNode);
+    switch (MmsValue_getType(mmsvalue)) {
+      case MmsType::MMS_INTEGER: {
+        int32_t value = std::stoi(val);
+        update_value = MmsValue_newIntegerFromInt32(value);
+        IedServer_lockDataModel(iserver);
+        IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, update_value);
+        IedServer_unlockDataModel(iserver);
+        break;
+      }
+      case MmsType::MMS_FLOAT: {
+        int32_t value = std::stof(val);
+        update_value = MmsValue_newFloat(value);
+        IedServer_lockDataModel(iserver);
+        IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, update_value);
+        IedServer_unlockDataModel(iserver);
+        break;
+      }
+      default:
+        Info("{} error valuetype :{}", ref, std::string(MmsValue_getTypeString(mmsvalue)));
+        return false;
+        break;
+    }
+
+    DataAttribute* dataAttribute_t =
+        (DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode), "t");
+    defer _{nullptr, [&](...) {
+              modelNode = nullptr;
+              dataAttribute_t = nullptr;
+            }};
+    IedServer_lockDataModel(iserver);
+    IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
+    IedServer_unlockDataModel(iserver);
+  } else {
+    Info("模型中没有{}", ref);
+    return false;
+  }
+  Debug("update : ref: {} value: {} successed", ref, val);
   return true;
 }
 
