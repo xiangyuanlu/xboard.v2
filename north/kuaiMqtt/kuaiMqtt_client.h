@@ -1,0 +1,224 @@
+#pragma once
+
+#include <mosquitto.h>
+//
+#include <stdint.h>
+
+#include <atomic>
+#include <chrono>
+#include <list>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <tuple>
+
+#include "internal/pkg/proto/event/event.pb.h"
+#include "internal/pkg/proto/north/north.pb.h"
+#include "internal/pkg/proto/settingGroup/setting_group.pb.h"
+#include "internal/pkg/proto/settingValues/setting.pb.h"
+#include "internal/pkg/proto/substitute/substitute.pb.h"
+#include "kuaiMqtt_center.h"
+#include "kuaiMqtt_def/kuaiMqtt_conf.h"
+#include "north/util/file_util.h"
+#include "north/util/mem_map_file.h"
+#include "north/util/north_define.h"
+#include "north/util/north_util.h"
+#include "north/util/os_file.h"
+#include "north/util/system.h"
+#include "pkg/boarddef/spot_value.h"
+#include "pkg/util/log/log.h"
+
+typedef unsigned long long uint64;
+using namespace std;
+namespace xbrother {
+namespace xboard {
+
+#define MQTT_MAX_VALUE_LIST_SIZE 262144     //(1024 * 256)
+#define MQTT_MAX_RESOURCE_LIST_SIZE 102400  //(1024 * 100)
+
+/*
+Kuai平台业务逻辑
+1 连接
+2 注册
+3 推送测点信息
+4 推送测点值
+5 推告警
+6 定时发告警心跳
+*/
+
+class KuaiMqttClient {
+ public:
+  KuaiMqttClient() = delete;
+  KuaiMqttClient(std::shared_ptr<KuaiMqttOption> option);
+  ~KuaiMqttClient();
+  //初始化
+  bool Init();
+  //连接
+  bool Connect();
+  //断开连接，断开之后 client无法在连，待查看
+  bool DisConnect();
+  //重连
+  bool ReConnect();
+  //启动
+  void Start();
+  //停止
+  void Stop();
+  //设置配置
+  void SetOption(std::shared_ptr<KuaiMqttOption> option);
+  //获取配置
+  std::shared_ptr<KuaiMqttOption> GetOption();
+  //任务线程处理
+  void Run();
+  //监控
+  void Monitor();
+
+ public:
+  //推送
+  bool PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos, const uint& retained);
+  bool PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos,
+                    const uint& retained);
+  //推送测点值
+  void PushValue(const std::string& spotvalue);
+  //推送事件
+  void PushEvent(const std::string& event);
+  // 预处理，定时推送过滤，预处理成功则推送，反之不推
+  bool Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body);
+  //推送测点信息
+  void PushResource(const std::string& resource);
+  //订阅下行数据
+  void DoSubscribe();
+  //初始化业务接口
+  void InitTopic(const std::string& sn);
+  //注册
+  void DoRegister();
+  //处理测点信息缓存
+  void ProccessResource();
+  //处理测点值缓存
+  void ProccessSpotValue();
+  //处理事件值缓存
+  void ProccessEvent();
+  //处理设置测点和请求测点信息缓存
+  void PreccessRespTopic();
+  void ClearResource();
+  //将要响应给mqtt的应答放入缓存
+  void PushRespTopic(const std::string& respTopic);
+
+  //测点队列是否满了 备用
+  bool QueueSpotValueIsFull();
+  //获取连接状态
+  std::string GetConnectStatus();
+  //构建注册信息
+  std::string StringForRegister(std::string& sLocalIp);
+  //打印
+  void PrintPubCount(const std::string& topic);
+  //清空持久化路径
+  void RemoveBreakCacheDir();
+
+ public:
+  //获取成员变量函数
+  mosquitto* GetMos();
+  bool IsReg();
+  bool IsConnect();
+  bool IsNewVersionKE();
+  void SetReg(bool reg, const std::string& token);
+  void SetVersion(const std::string& ver);
+  void SetConnect(bool flag);
+  void UnStandardStep();
+
+  void SleepCheck();
+
+ public:
+  //断开连接回调
+  static void OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code);
+  //连接回调
+  static void OnConnect(struct mosquitto* mosq, void* obj, int reason_code);
+  //发布回调
+  static void OnPublish(struct mosquitto* mosq, void* obj, int mid);
+  //订阅回调
+  static void OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos_count, const int* granted_qos);
+  //订阅到数据回调
+  static void OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg);
+
+ private:
+  //配置
+  std::shared_ptr<KuaiMqttOption> m_option;
+  //用于打印
+  int m_pubCount;
+  //连接标识
+  bool m_isConnect;
+  //注册标识
+  bool m_isRegister;
+
+  //上层版本
+  std::string m_version;
+  //注册返回
+  std::string m_token;
+  //线程对象
+  std::thread m_threadRun;
+  //监控线程
+  std::thread m_threadMonitor;
+  //启动标识
+  bool m_run;
+  //断点续传路径
+  // std::string m_breakCacheDir;
+
+ private:
+  mosquitto* m_mosq;
+
+ public:
+ private:
+  //测点信息缓存
+  std::queue<std::string> m_queueSpotValue;
+  //事件信息缓存
+  std::queue<std::string> m_queueEvent;
+  //测点值缓存
+  std::queue<std::string> m_queueResource;
+  //设置测点值和请求测点信息缓存响应
+  std::queue<std::string> m_queueRespTopic;
+  //测点值字节大小
+  int m_spotValueSize;
+  //测点值字节大小
+  int m_eventSize;
+  //测点信息字节大小
+  int m_resourceSize;
+  //测点信息缓存锁
+  std::mutex m_muSpotValue;
+  //事件信息缓存锁
+  std::mutex m_muEvent;
+  //测点值缓存锁
+  std::mutex m_muResource;
+  //处理应答缓存锁
+  std::mutex m_muRespTopic;
+  //其他锁
+  std::mutex m_muOther;
+  //计数锁
+  std::mutex m_muPubCount;
+  //断点续传文件锁
+  // std::mutex m_muReadCache;
+  //测点缓存是否满足锁
+  std::mutex m_muSpotvalueIsfull;
+  //所有测点信息长度
+  int m_allResourceSize;
+  //本地ip
+  std::string m_localIp;
+  //优化测点值发送
+  std::chrono::time_point<std::chrono::steady_clock> m_lastSpotValueProcTime;
+  //优化事件发送
+  std::chrono::time_point<std::chrono::steady_clock> m_lastEventProcTime;
+  //定时推送功能：当前命令中的点上次被推送时的时间和状态
+  unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
+  unordered_map<string, std::tuple<int, std::string, uint64>> m_mapTimingpush2;
+  //测点缓存是否已经满了
+  bool m_queueSpotValueIsFull;
+  //清除过期数据时间
+  std::chrono::_V2::steady_clock::time_point m_timeLastClean;
+  bool localBreakCache;
+};
+
+//参数打包构成通用接口的参数
+std::string packageParam(const std::string& param, const std::string& url, const std::string& request);
+}  // namespace xboard
+
+}  // namespace xbrother

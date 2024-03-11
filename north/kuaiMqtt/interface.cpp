@@ -2,10 +2,10 @@
 
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/proto/north/north.pb.h"
-#include "mqtt_center.h"
+#include "kuaiMqtt_center.h"
 
 using internal::pkg::proto::north::XnorthOption;
-using xbrother::xboard::MqttCenter;
+using xbrother::xboard::KuaiMqttCenter;
 
 #ifdef __cplusplus
 extern "C" {
@@ -13,26 +13,26 @@ extern "C" {
 
 //初始化北向代理，加载动态库会调用一次
 //--pl北向平台提供回调接口给北向代理
-int InitNorth(INorthPlatform *pl) { return MqttCenter::GetInstance().InitNorth(pl); }
+int InitNorth(INorthPlatform *pl) { return KuaiMqttCenter::GetInstance().InitNorth(pl); }
 
 //释放北向代理，在卸载动态库前调用一次，释放所有对象和线程资源
-int FreeNorth() { return MqttCenter::GetInstance().FreeNorth(); }
+int FreeNorth() { return KuaiMqttCenter::GetInstance().FreeNorth(); }
 
 //更新北向代理选项，自动建立连接、启动推送
 //--option北向代理选项
-int UpdateOption(const XnorthOption &option) { return MqttCenter::GetInstance().UpdateOption(option); }
+int UpdateOption(const XnorthOption &option) { return KuaiMqttCenter::GetInstance().UpdateOption(option); }
 
 //删除北向代理选项，自动释放连接、停止推送
 //--option北向代理选项
-int DeleteOption(const XnorthOption &option) { return MqttCenter::GetInstance().DeleteOption(option); }
+int DeleteOption(const XnorthOption &option) { return KuaiMqttCenter::GetInstance().DeleteOption(option); }
 
 //启用北向推送，只修改北向连接的状态
 //--option北向代理选项
-int StartOption(const XnorthOption &option) { return MqttCenter::GetInstance().StartOption(option); }
+int StartOption(const XnorthOption &option) { return KuaiMqttCenter::GetInstance().StartOption(option); }
 
 //暂停北向推送，只修改北向连接的状态
 //--option北向代理选项
-int StopOption(const XnorthOption &option) { return MqttCenter::GetInstance().StopOption(option); }
+int StopOption(const XnorthOption &option) { return KuaiMqttCenter::GetInstance().StopOption(option); }
 
 // web更新北向点表时，平台调用该接口，通知北向代理刷新点表信息
 int UpdateTemplateNorth();
@@ -51,7 +51,7 @@ int TestConnectionNorth(const XnorthOption &option, std::vector<int> &error_code
 //调试连接
 //--option北向代理选项
 //--logs日志信息（json格式、调试信息）
-int DebugConnectionNorth(const XnorthOption &option, std::string &logs) { return MqttCenter::GetInstance().DebugConnectionNorth(logs); }
+int DebugConnectionNorth(const XnorthOption &option, std::string &logs) { return KuaiMqttCenter::GetInstance().DebugConnectionNorth(logs); }
 
 //高级操作，调试类接口及动态库私有配置接口，调用不频繁，模拟RPC方式实现，比如数据抓包
 //--option北向代理选项
@@ -62,13 +62,13 @@ int DebugConnectionNorth(const XnorthOption &option, std::string &logs) { return
 //--params不同功能不同格式的字符串参数
 //--result不同功能不同格式的字符串返回结果
 int AdvanceRPCNorth(const XnorthOption &option, const std::string &url, const std::string &params, std::string &result) {
-  return MqttCenter::GetInstance().AdvanceRPCNorth(option, url, params, result);
+  return KuaiMqttCenter::GetInstance().AdvanceRPCNorth(option, url, params, result);
 }
 //获取北向连接状态
-int GetOptionStatus(const XnorthOption &option, std::string &status) { return MqttCenter::GetInstance().GetOptionStatus(option, status); }
+int GetOptionStatus(const XnorthOption &option, std::string &status) { return KuaiMqttCenter::GetInstance().GetOptionStatus(option, status); }
 
 //刷新北向
-int RefreshOption(const XnorthOption &option) { return MqttCenter::GetInstance().RefreshOption(option); }
+int RefreshOption(const XnorthOption &option) { return KuaiMqttCenter::GetInstance().RefreshOption(option); }
 
 #ifdef __cplusplus
 }

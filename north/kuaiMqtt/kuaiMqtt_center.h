@@ -13,8 +13,9 @@
 #include "internal/pkg/proto/north/north.pb.h"
 #include "internal/pkg/queue/queue.h"
 #include "internal/pkg/util/valuetrans.h"
-#include "mqtt_client.h"
-#include "mqtt_client_mgr.h"
+#include "kuaiMqtt_client.h"
+#include "kuaiMqtt_def/kuaiMqtt_conf.h"
+// #include "mqtt_client_mgr.h"
 #include "north/common/debug_logger.h"
 #include "north/util/north_define.h"
 #include "north/util/north_util.h"
@@ -27,10 +28,10 @@ namespace xboard {
 using internal::pkg::proto::common::PushValueReq;
 using internal::pkg::proto::north::XnorthOption;
 
-class MqttClient;
+class KuaiMqttClient;
 class MqttClientMgr;
 //负责调度
-class MqttCenter {
+class KuaiMqttCenter {
  private:
   std::shared_ptr<DebugLogger> logger;
   //连接管理器
@@ -54,18 +55,18 @@ class MqttCenter {
   std::shared_ptr<xbrother::IQueue> m_eventQueue;
 
  private:
-  static MqttCenter* m_instance;
-  MqttCenter(/* args */);
+  static KuaiMqttCenter* m_instance;
+  KuaiMqttCenter(/* args */);
 
  public:
   //单例
-  static MqttCenter& GetInstance() {
-    static MqttCenter instance;
+  static KuaiMqttCenter& GetInstance() {
+    static KuaiMqttCenter instance;
     return instance;
   }
-  ~MqttCenter();
-  MqttCenter(const MqttCenter&) = delete;
-  MqttCenter& operator=(const MqttCenter&) = delete;
+  ~KuaiMqttCenter();
+  KuaiMqttCenter(const KuaiMqttCenter&) = delete;
+  KuaiMqttCenter& operator=(const KuaiMqttCenter&) = delete;
 
  public:
   //框架接口 查看interface.cpp文件
@@ -93,6 +94,8 @@ class MqttCenter {
   int EventConfir(const std::string& eventID, const std::string& type);
 
  public:
+  //读取配置构建测定
+
   //初始化订阅测点信息，从平台接收测点信息
   bool InitSubSpotValue();
   //从平台收取测点值 单独线程
@@ -110,13 +113,13 @@ class MqttCenter {
 
   void PushEvent(std::shared_ptr<EventInfo> eventInfo);
   //通知web推送资源信息到共享内存中
-  void NotifyXwebPushResource(MqttClient* client, bool needclear = true);
+  void NotifyXwebPushResource(KuaiMqttClient* client, bool needclear = true);
   //启动收取数据
   void StartThreads();
   //停止收取数据
   void StopThreads();
   //配置转换
-  std::shared_ptr<TNorthOption> TransterOption(const XnorthOption& option);
+  std::shared_ptr<KuaiMqttOption> TransterOption(const XnorthOption& option);
 };
 
 }  // namespace xboard

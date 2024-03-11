@@ -1,4 +1,4 @@
-#include "mqtt_center.h"
+#include "kuaiMqtt_center.h"
 
 #include "nlohmann/json.hpp"
 #include "north/common/blob_file_mgr.h"
@@ -8,13 +8,13 @@ namespace xbrother {
 namespace xboard {
 using internal::pkg::proto::north::Resource;
 using internal::pkg::proto::north::ResourceBundle;
-MqttCenter::MqttCenter() {
-  m_clientMgr = std::make_shared<MqttClientMgr>();
+KuaiMqttCenter::KuaiMqttCenter() {
+  // m_clientMgr = std::make_shared<MqttClientMgr>();
   logger = std::make_shared<DebugLogger>();
 }
-MqttCenter::~MqttCenter() { FreeNorth(); }
+KuaiMqttCenter::~KuaiMqttCenter() { FreeNorth(); }
 
-int MqttCenter::InitNorth(INorthPlatform* pl) {
+int KuaiMqttCenter::InitNorth(INorthPlatform* pl) {
   Info("{} begin", __FUNCTION__);
   if (pl != nullptr) {
     m_pl = pl;
@@ -34,14 +34,14 @@ int MqttCenter::InitNorth(INorthPlatform* pl) {
   return SUCCESS_X;
 }
 
-int MqttCenter::FreeNorth() {
+int KuaiMqttCenter::FreeNorth() {
   Info("{} begin", __FUNCTION__);
   StopThreads();
-  m_clientMgr->ClearClient();
+  // m_clientMgr->ClearClient();
   return 0;
 }
 
-bool MqttCenter::InitSubSpotValue() {
+bool KuaiMqttCenter::InitSubSpotValue() {
   int ret = m_pl->SubscribeValue(m_valueQueue);
   if (ret != 0) {
     Error("SubscribeValue failed:{}", getErrMsg(ret));
@@ -51,7 +51,7 @@ bool MqttCenter::InitSubSpotValue() {
   return true;
 }
 
-bool MqttCenter::InitSubEvent() {
+bool KuaiMqttCenter::InitSubEvent() {
   int ret = m_pl->SubscribeEvent(m_eventQueue);
   if (ret != 0) {
     Error("SubscribeEvent failed:{}", getErrMsg(ret));
@@ -61,90 +61,46 @@ bool MqttCenter::InitSubEvent() {
   return true;
 }
 
-int MqttCenter::AddOption(const XnorthOption& option) {
+int KuaiMqttCenter::AddOption(const XnorthOption& option) {
   // Debug("AddOption option:{}", option.DebugString());
-  auto mqttOpt = TransterOption(option);
-  auto client = m_clientMgr->GetClient(mqttOpt);
-  if (client == nullptr) {
-    if (m_clientMgr->AddClient(mqttOpt)) {
-      Info("AddClient success, client id:{}", mqttOpt->sId);
-      return SUCCESS_X;
-    }
-  } else {
-    Error("AddOption client already have, clientOption:{}", mqttOpt->ToString());
-  }
+  // auto mqttOpt = TransterOption(option);
+  // auto client = m_clientMgr->GetClient(mqttOpt);
+  // if (client == nullptr) {
+  //   if (m_clientMgr->AddClient(mqttOpt)) {
+  //     Info("AddClient success, client id:{}", mqttOpt->sId);
+  //     return SUCCESS_X;
+  //   }
+  // } else {
+  //   Error("AddOption client already have, clientOption:{}", mqttOpt->ToString());
+  // }
   return NORTH_ADD_ERROR;
 }
 
-int MqttCenter::UpdateOption(const XnorthOption& option) {
+int KuaiMqttCenter::UpdateOption(const XnorthOption& option) {
   Info("UpdateOption option:{}", option.DebugString());
-  auto mqttOpt = TransterOption(option);
-  if (mqttOpt == nullptr) return NORTH_REQUEST_ERROR;
-
-  //如果是断点续传 需要检查是否插了TF卡
-  if (option.breakpoint() == 1) {
-    if (!NorthUtil::CheckTF()) {
-      if (System::GetMachineType() == "RBC02-PRO") {
-        std::string cmd = " df  |grep home |awk  '{print $4}'";
-        std::string usage = "";
-        writeSystemCmdWithResultNoEndl(cmd, usage);
-        try {
-          int usageLeft = std::stoi(usage);
-          if (usageLeft < 10485760) {
-            Info("avaliable space less than 10 G ,avaliable space:{}", usageLeft);
-            return NORTH_REQUEST_ERROR;
-          }  // left more than 10G,then use local space to save file
-
-        } catch (const std::exception& e) {
-          Error("error : {}", e.what());
-          return NORTH_REQUEST_ERROR;
-        }
-      } else {
-        return NORTH_UPD_NO_TF_CARD_ERROR;
-      }
-    }
-  }
-  //如果是断点续传 检查是否插了TF卡，但不返回错误
-  if (option.breakpoint() == 2 && System::GetMachineType() == "RBC02-PRO") {
-    if (!NorthUtil::CheckTF()) {
-      Error("UpdateOption client:{} not TF card", option.id());
-    }
-  }
-
-  auto client = m_clientMgr->GetClient(mqttOpt);
-  if (client == nullptr) {
-    return AddOption(option);
-  } else {
-    auto northOption = client->GetOption();
-    if (northOption->sIp != mqttOpt->sIp || northOption->port != mqttOpt->port ||
-        northOption->sGuid != mqttOpt->sGuid || northOption->isStandard != mqttOpt->isStandard) {
-      DeleteOption(option);
-      return AddOption(option);
-    }
-    client->SetOption(mqttOpt);
-    return SUCCESS_X;
-  }
+  auto kuaiMqttOpt = TransterOption(option);
+  if (kuaiMqttOpt == nullptr) return NORTH_REQUEST_ERROR;
 }
 
-int MqttCenter::DeleteOption(const XnorthOption& option) {
+int KuaiMqttCenter::DeleteOption(const XnorthOption& option) {
   Info("DeleteOption option:{}", option.DebugString());
-  auto mqttOpt = TransterOption(option);
-  if (mqttOpt == nullptr) return NORTH_REQUEST_ERROR;
-  auto client = m_clientMgr->GetClient(mqttOpt);
-  if (client != nullptr) {
-    //删除北向需加锁，否则debuglog获取的指针指向对象可能已经被析构
-    std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_clientMgr->DeClient(mqttOpt)) {
-      Info("DeleteOption success, client id:{}", mqttOpt->sId);
-      return SUCCESS_X;
-    }
-  } else {
-    Error("DeleteOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
-  }
+  // auto mqttOpt = TransterOption(option);
+  // if (mqttOpt == nullptr) return NORTH_REQUEST_ERROR;
+  // auto client = m_clientMgr->GetClient(mqttOpt);
+  // if (client != nullptr) {
+  //   //删除北向需加锁，否则debuglog获取的指针指向对象可能已经被析构
+  //   std::lock_guard<std::mutex> lock(m_mutex);
+  //   if (m_clientMgr->DeClient(mqttOpt)) {
+  //     Info("DeleteOption success, client id:{}", mqttOpt->sId);
+  //     return SUCCESS_X;
+  //   }
+  // } else {
+  //   Error("DeleteOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
+  // }
   return NORTH_DEL_ERROR;
 }
 
-int MqttCenter::StartOption(const XnorthOption& option) {
+int KuaiMqttCenter::StartOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   // auto clientOpt = TransterOption(option);
   // if (clientOpt == nullptr) return 1;
@@ -158,7 +114,7 @@ int MqttCenter::StartOption(const XnorthOption& option) {
   return 0;
 }
 
-int MqttCenter::StopOption(const XnorthOption& option) {
+int KuaiMqttCenter::StopOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   // auto clientOpt = TransterOption(option);
   // if (clientOpt == nullptr) return 1;
@@ -172,65 +128,66 @@ int MqttCenter::StopOption(const XnorthOption& option) {
   return 0;
 }
 
-int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
+int KuaiMqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
   // Info("GetOptionStatus option:{}", option.DebugString());
-  auto mqttOpt = TransterOption(option);
-  Info("GetOptionStatus mqttOpt:{}", mqttOpt->ToString());
-  if (mqttOpt == nullptr) return 1;
-  auto client = m_clientMgr->GetClient(mqttOpt);
-  if (client == nullptr) {
-    Error("GetOptionStatus error, client cannot find, clientOption:{}", mqttOpt->ToString());
-    return NORTH_GET_STATUS_ERROR;
-  } else {
-    status = client->GetConnectStatus();
-    return SUCCESS_X;
-  }
+  // auto mqttOpt = TransterOption(option);
+  // Info("GetOptionStatus mqttOpt:{}", mqttOpt->ToString());
+  // if (mqttOpt == nullptr) return 1;
+  // auto client = m_clientMgr->GetClient(mqttOpt);
+  // if (client == nullptr) {
+  //   Error("GetOptionStatus error, client cannot find, clientOption:{}", mqttOpt->ToString());
+  //   return NORTH_GET_STATUS_ERROR;
+  // } else {
+  //   status = client->GetConnectStatus();
+  //   return SUCCESS_X;
+  // }
+  return -1;
 }
 
-int MqttCenter::RefreshOption(const XnorthOption& option) {
+int KuaiMqttCenter::RefreshOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
-  auto mqttOpt = TransterOption(option);
-  if (mqttOpt == nullptr) return 1;
-  auto client = m_clientMgr->GetClient(mqttOpt);
-  if (client == nullptr) {
-    Error("RefreshOption error, client cannot find, clientOption:{}", mqttOpt->ToString());
-    return NORTH_REFRESH_ERROR;
-  } else {
-    NotifyXwebPushResource(client.get());
-    return SUCCESS_X;
-  }
+  // auto mqttOpt = TransterOption(option);
+  // if (mqttOpt == nullptr) return 1;
+  // auto client = m_clientMgr->GetClient(mqttOpt);
+  // if (client == nullptr) {
+  //   Error("RefreshOption error, client cannot find, clientOption:{}", mqttOpt->ToString());
+  //   return NORTH_REFRESH_ERROR;
+  // } else {
+  //   NotifyXwebPushResource(client.get());
+  //   return SUCCESS_X;
+  // }
 }
 
-int MqttCenter::Control(const std::string& spot_id, const std::string& value) {
+int KuaiMqttCenter::Control(const std::string& spot_id, const std::string& value) {
   Info("{} spot_id:{} value:{}", __FUNCTION__, spot_id, value);
   return m_pl->Control(spot_id, value);
 }
 
-int MqttCenter::AdvancedExecutor(const std::string& request, std::string& response) {
+int KuaiMqttCenter::AdvancedExecutor(const std::string& request, std::string& response) {
   int ret = m_pl->AdvanceRPCSouth(request, response);
   Info("{} called,response: {}", __FUNCTION__, response);
   return ret;
 }
 
-int MqttCenter::EventConfir(const std::string& eventID, const std::string& type) {
+int KuaiMqttCenter::EventConfir(const std::string& eventID, const std::string& type) {
   Info("{} eventID:{} type:{}", __FUNCTION__, eventID, type);
   return m_pl->EventConfir(eventID, type);
 }
 
-void MqttCenter::StartThreads() {
+void KuaiMqttCenter::StartThreads() {
   Info("{}", __FUNCTION__);
   m_runResource = true;
   m_runSpotValue = true;
   m_runEvent = true;
-  std::thread thread_recv_resource(&MqttCenter::RevcResource, this);
+  std::thread thread_recv_resource(&KuaiMqttCenter::RevcResource, this);
   thread_recv_resource.detach();
-  std::thread thread_recv_spotvalue(&MqttCenter::RecvSpotValue, this);
+  std::thread thread_recv_spotvalue(&KuaiMqttCenter::RecvSpotValue, this);
   thread_recv_spotvalue.detach();
-  std::thread thread_recv_event(&MqttCenter::RecvEvent, this);
+  std::thread thread_recv_event(&KuaiMqttCenter::RecvEvent, this);
   thread_recv_event.detach();
 }
 
-void MqttCenter::StopThreads() {
+void KuaiMqttCenter::StopThreads() {
   Info("{}", __FUNCTION__);
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runResource = false;
@@ -238,71 +195,29 @@ void MqttCenter::StopThreads() {
   m_runEvent = false;
 }
 
-std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& option) {
+std::shared_ptr<KuaiMqttOption> KuaiMqttCenter::TransterOption(const XnorthOption& option) {
   if (option.guid().empty() || option.id().empty()) {
     Error("TransterOption error, guid or id is empty, option:{}", option.DebugString());
     return nullptr;
   }
 
-  std::shared_ptr<TNorthOption> mqttOption = std::make_shared<TNorthOption>();
+  std::shared_ptr<KuaiMqttOption> mqttOption = std::make_shared<KuaiMqttOption>();
 
-  std::string target = option.target();
-  if (target.find(":") == std::string::npos) {
-    mqttOption->sIp = target;
-    mqttOption->port = 6700;
-    Debug("ip:{}, use default port:{}", mqttOption->sIp, mqttOption->port);
-  } else {
-    if (target.find_first_of(":") != target.find_last_of(":")) {
-      if (auto p1 = target.find("["), p2 = target.find("]:");
-          p1 != std::string::npos && p2 != std::string::npos && p2 - p1 > 2 && target.length() > p2 + 2) {
-        // ipv6
-        mqttOption->sIp = target.substr(p1 + 1, p2 - 1);
-        mqttOption->port = std::atoi(target.substr(p2 + 2, target.length()).c_str());
-        Debug("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
-      } else {
-        mqttOption->sIp = target;
-        mqttOption->port = 6700;
-        Debug("ip:{}, use default port:{}", mqttOption->sIp, mqttOption->port);
-      }
-    } else {
-      // ipv4
-      size_t pos = target.find(":");
-      mqttOption->sIp = target.substr(0, pos);
-      mqttOption->port = std::atoi(target.substr(pos + 1, target.length()).c_str());
-      Debug("ip:{}, port:{}", mqttOption->sIp, mqttOption->port);
-    }
-  }
   mqttOption->sId = option.id();
   mqttOption->sGuid = option.guid();
   mqttOption->sName = option.name();
-  mqttOption->needBreakCache = option.breakpoint() > 0 ? 1 : 0;
-  mqttOption->needTimingPush = option.timingpush();
-  mqttOption->dMaxCache = option.continuetime();      //单位天
   mqttOption->iPushInterval = option.pushinterval();  //单位分钟
 
-  const auto& ref = option.GetReflection();
-  const auto& des = option.GetDescriptor();
-  const auto& field = des->FindFieldByName("isStandard");
-  if (field != nullptr && !ref->HasField(option, field)) {
-    Error("{} isStandard does not set ,set defalut:true", option.id());
-    mqttOption->isStandard = true;
-  } else if (field != nullptr && ref->HasField(option, field)) {
-    mqttOption->isStandard = option.isstandard();
-  }
-  // keepAlive
   nlohmann::json optionJson = nlohmann::json::parse(option.option());
-  if (optionJson["keepAlive"].empty()) {
-    Error("{} keepAlive does not set ,set defalut:10", option.id());
-    mqttOption->keepAlive = 10;
-  } else {
-    mqttOption->keepAlive = optionJson["keepAlive"];
-  }
+  mqttOption->sIp = optionJson["ip"];
+  mqttOption->port = optionJson["port"];
+  mqttOption->alarmKeepAlive = optionJson["alarmKeepAlive"];
+  mqttOption->sPassword = optionJson["password"];
 
-  // Info("clientOption:{}", mqttOption->ToString());
   return mqttOption;
 }
 
-void MqttCenter::RevcResource() {
+void KuaiMqttCenter::RevcResource() {
   Info("{} running", __FUNCTION__);
   // while (m_runResource) {
   //   std::string buf = "";
@@ -363,7 +278,7 @@ void MqttCenter::RevcResource() {
   Info("==========>Stop RevcResource success");
 }
 
-void MqttCenter::RecvSpotValue() {
+void KuaiMqttCenter::RecvSpotValue() {
   std::this_thread::sleep_for(std::chrono::milliseconds(5000));  //等先拉设备信息
 
   Info("{} running", __FUNCTION__);
@@ -456,7 +371,7 @@ void MqttCenter::RecvSpotValue() {
   Info("==========>Stop RecvSpotValue success");
 }
 
-void MqttCenter::RecvEvent() {
+void KuaiMqttCenter::RecvEvent() {
   std::this_thread::sleep_for(std::chrono::milliseconds(5000));  //等先拉设备信息
 
   Info("{} running", __FUNCTION__);
@@ -499,95 +414,95 @@ void MqttCenter::RecvEvent() {
   Info("==========>Stop RecvEvent success");
 }
 
-void MqttCenter::PushResource(const std::string& resource, const std::string& resource_transform,
-                              const std::string& id) {
+void KuaiMqttCenter::PushResource(const std::string& resource, const std::string& resource_transform,
+                                  const std::string& id) {
   // Debug("PushResource, id:{},resource:{}", id, resource);
-  if (id.empty()) {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    for (auto client : m_clientMgr->GetAllClient()) {
-      if (client.second->IsNewVersionKE())
-        client.second->PushResource(resource);
-      else
-        client.second->PushResource(resource_transform);
-    }
-  } else {
-    auto client = m_clientMgr->GetClient(id);
-    if (client != nullptr) {
-      if (client->IsNewVersionKE())
-        client->PushResource(resource);
-      else
-        client->PushResource(resource_transform);
-    } else {
-      Error("{} unknow client id:{}", __FUNCTION__, id);
-    }
-  }
+  // if (id.empty()) {
+  //   std::lock_guard<std::mutex> lock(m_mutex);
+  //   for (auto client : m_clientMgr->GetAllClient()) {
+  //     if (client.second->IsNewVersionKE())
+  //       client.second->PushResource(resource);
+  //     else
+  //       client.second->PushResource(resource_transform);
+  //   }
+  // } else {
+  //   auto client = m_clientMgr->GetClient(id);
+  //   if (client != nullptr) {
+  //     if (client->IsNewVersionKE())
+  //       client->PushResource(resource);
+  //     else
+  //       client->PushResource(resource_transform);
+  //   } else {
+  //     Error("{} unknow client id:{}", __FUNCTION__, id);
+  //   }
+  // }
 }
 
-void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
-  std::lock_guard<std::mutex> lock(m_mutex);
-  for (auto client : m_clientMgr->GetAllClient()) {
-    auto hSourceCopy = std::make_shared<SpotValue>(*header);
-    auto bSourceCopy = std::make_shared<std::vector<SpotValue>>(*body);
+void KuaiMqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+  // std::lock_guard<std::mutex> lock(m_mutex);
+  // for (auto client : m_clientMgr->GetAllClient()) {
+  //   auto hSourceCopy = std::make_shared<SpotValue>(*header);
+  //   auto bSourceCopy = std::make_shared<std::vector<SpotValue>>(*body);
 
-    if (client.second->Preprocess(hSourceCopy, bSourceCopy)) {
-      std::string data = NorthUtil::EncodeByProtobuf(hSourceCopy, bSourceCopy);
-      client.second->PushValue(data);
-      logger->LogPrint(client.first, header, body);
-    }
-  }
+  //   if (client.second->Preprocess(hSourceCopy, bSourceCopy)) {
+  //     std::string data = NorthUtil::EncodeByProtobuf(hSourceCopy, bSourceCopy);
+  //     client.second->PushValue(data);
+  //     logger->LogPrint(client.first, header, body);
+  //   }
+  // }
 }
 
-void MqttCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
-  std::lock_guard<std::mutex> lock(m_mutex);
-  for (auto client : m_clientMgr->GetAllClient()) {
-    auto eventPtr = std::make_shared<EventInfo>(*eventInfo);
-    std::string data = NorthUtil::EncodeEventToPB(eventInfo);
-    client.second->PushEvent(data);
-  }
+void KuaiMqttCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
+  // std::lock_guard<std::mutex> lock(m_mutex);
+  // for (auto client : m_clientMgr->GetAllClient()) {
+  //   auto eventPtr = std::make_shared<EventInfo>(*eventInfo);
+  //   std::string data = NorthUtil::EncodeEventToPB(eventInfo);
+  //   client.second->PushEvent(data);
+  // }
 }
 
-void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) {
-  Info("NotifyXwebPushResource id:{}", mqttclient->GetOption()->sId);
-  //目前http写死，后续改成宏定义
-  auto DoGetResource = [=]() {
-    std::string clientId = "";
-    if (mqttclient != nullptr) {
-      clientId = mqttclient->GetOption()->sId;
-      if (needclear) {
-        mqttclient->ClearResource();
-      }
-    }
+void KuaiMqttCenter::NotifyXwebPushResource(KuaiMqttClient* mqttclient, bool needclear) {
+  // Info("NotifyXwebPushResource id:{}", mqttclient->GetOption()->sId);
+  // //目前http写死，后续改成宏定义
+  // auto DoGetResource = [=]() {
+  //   std::string clientId = "";
+  //   if (mqttclient != nullptr) {
+  //     clientId = mqttclient->GetOption()->sId;
+  //     if (needclear) {
+  //       mqttclient->ClearResource();
+  //     }
+  //   }
 
-    Info("DoGetResource client id:{}", clientId);
-    nlohmann::json objReq;
-    objReq["version"] = 0;
-    objReq["type"] = "async";
-    objReq["token"] = clientId;
+  //   Info("DoGetResource client id:{}", clientId);
+  //   nlohmann::json objReq;
+  //   objReq["version"] = 0;
+  //   objReq["type"] = "async";
+  //   objReq["token"] = clientId;
 
-    //这里目前也是写死，原来的xnorth是配置化
-    // httpClient client("127.0.0.1", 80, 10000);
-    // handy::HttpRequest& req = client.GetRequest();
+  //   //这里目前也是写死，原来的xnorth是配置化
+  //   // httpClient client("127.0.0.1", 80, 10000);
+  //   // handy::HttpRequest& req = client.GetRequest();
 
-    // req.body = objReqStr;
-    Info("DoGetResource req={}", objReq.dump());
-    // auto& resp = client.POST("/xcmdb.Cmdb/ListGetLocalResources", req);
-    auto cli = cinatra::client_factory::instance().new_client();
-    std::string url = "http://127.0.0.1:80/xcmdb.Cmdb/ListGetLocalResources";
-    cinatra::response_data resp = cli->post(url, objReq.dump());
+  //   // req.body = objReqStr;
+  //   Info("DoGetResource req={}", objReq.dump());
+  //   // auto& resp = client.POST("/xcmdb.Cmdb/ListGetLocalResources", req);
+  //   auto cli = cinatra::client_factory::instance().new_client();
+  //   std::string url = "http://127.0.0.1:80/xcmdb.Cmdb/ListGetLocalResources";
+  //   cinatra::response_data resp = cli->post(url, objReq.dump());
 
-    if (resp.status != 200) {
-      Error("client.POST failed, status:{}", resp.status);
-    } else {
-      std::string content = resp.resp_body.data();
-      Info("DoGetResource recv={}", content.c_str());
-    }
-    cli->close();
-  };
-  thread t(DoGetResource);
-  t.detach();
+  //   if (resp.status != 200) {
+  //     Error("client.POST failed, status:{}", resp.status);
+  //   } else {
+  //     std::string content = resp.resp_body.data();
+  //     Info("DoGetResource recv={}", content.c_str());
+  //   }
+  //   cli->close();
+  // };
+  // thread t(DoGetResource);
+  // t.detach();
 }
-int MqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
-                                std::string& result) {
+int KuaiMqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
+                                    std::string& result) {
   // Info("{} option:{}", __FUNCTION__, option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
@@ -603,7 +518,7 @@ int MqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
 
   return rc;
 }
-int MqttCenter::DebugConnectionNorth(std::string& params) {
+int KuaiMqttCenter::DebugConnectionNorth(std::string& params) {
   Info("start debug");
   std::unordered_map<std::string, std::string> paramMap;
   util::SplitStringToMap(params, ";", "=", paramMap);

@@ -4,7 +4,9 @@ set(TARGET_NAME kuaimqtt_northor)
 add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE
-                             ./mqtt_center.cpp
+                             ./kuaiMqtt_center.cpp
+                             ./kuaiMqtt_client.cpp
+                             ./resource_mgr.cpp
                              ./interface.cpp
                              ../util/north_util.cpp
                              ../util/shell_util.cc
@@ -25,7 +27,8 @@ include(XLib)
 include(asio)
 include(cinatra)
 include(nlohmann_json)
-
+include(openxlsx)
+include(libxlsxwriter)
 
 
 
@@ -40,6 +43,8 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     xlib::utils
     common
     nlohmann_json
+    OpenXLSX::OpenXLSX
+    xlsxwriter
 )
 
 target_include_directories(${TARGET_NAME} PUBLIC
