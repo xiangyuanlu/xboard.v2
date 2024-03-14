@@ -1,7 +1,10 @@
 set(TARGET_NAME transfer)
 add_library(${TARGET_NAME} STATIC)
 add_library(xlib::transfer ALIAS transfer)
-target_sources(${TARGET_NAME} PRIVATE 
+
+include(handy)
+
+target_sources(${TARGET_NAME} PRIVATE
 
 "base/transfer.cc"
 "serial/com_transfer.cpp"
@@ -14,20 +17,22 @@ target_sources(${TARGET_NAME} PRIVATE
 "virtual/virtual_transfer.cc"
 )
 
-target_include_directories(${TARGET_NAME} PUBLIC 
+
+target_include_directories(${TARGET_NAME} PUBLIC
 
 "${CMAKE_CURRENT_LIST_DIR}"
+"${CMAKE_CURRENT_LIST_DIR}/../../../"
 )
 
 
-target_compile_definitions(${TARGET_NAME} PUBLIC 
+target_compile_definitions(${TARGET_NAME} PUBLIC
 "CAKE_INCLUDE_IOTRANSFER"
 "CAKE_INCLUDE_BOARD_INFO"
 )
 
-target_link_libraries(${TARGET_NAME} PRIVATE 
+target_link_libraries(${TARGET_NAME} PRIVATE
 
-
+handy_s
 xlib::utils
 
 )

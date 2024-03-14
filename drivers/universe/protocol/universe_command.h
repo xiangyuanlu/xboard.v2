@@ -28,11 +28,11 @@ class UniverseCommand : public Command {
   bool Writable();
 
   private:
-  std::unordered_map<std::string, std::string> spotCmdMap_;  //测点的resourceID，与【偏移量】这个对应关系
-  sol::optional<sol::table> retArgs;
-  int spotSize_ = 0;
-  std::map<std::string, std::string> args_;
-  std::string cmdID_;
-  std::string spotVal_;  //要写入的测点的原始数据
-  std::vector<std::shared_ptr<UniverseFlow>> flows_;
+   std::unordered_map<std::string, std::string> spotCmdMap_;  //测点的resourceID，与【偏移量】这个对应关系
+   sol::optional<sol::table> retArgs;
+   int spotSize_ = 0;
+   std::map<std::string, std::string> args_;
+   std::string cmdID_;
+   std::string spotVal_;  //要写入的测点的原始数据
+   std::vector<std::shared_ptr<UniverseFlow>> flows_;
 };

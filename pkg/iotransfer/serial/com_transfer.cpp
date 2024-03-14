@@ -49,6 +49,10 @@ int ComTransfer::Flush() {
 int ComTransfer::Send(const char *buf, size_t len) { return port_.send(buf, len); }
 int ComTransfer::Recv(char *buf, size_t len) { return port_.receive(buf, len); }
 int ComTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) { return port_.receive(buf, buf_len, tmo_ms); }
+
+// int ComTransfer::SendWithParam(const char *buf, size_t len, std::map<std::string, std::string> param) { return 0; }
+// int ComTransfer::RecvWithParam(char *buf, size_t len, std::map<std::string, std::string> param, int tmo_ms) { return 0; }
+
 bool ComTransfer::IsConnected() { return port_.isConnected(); }
 void ComTransfer::Reset(const std::string &param) {
   std::unordered_map<std::string, std::string> maps;
