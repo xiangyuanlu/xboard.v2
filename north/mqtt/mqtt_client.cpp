@@ -798,7 +798,12 @@ void MqttClient::ReadBreakCache() {
       continue;
     }
     int file_offset = 0;
-
+    //如果该文件曾经读到一半退出，找到读取位置继续
+    auto offsetIter = m_fileOffset.find(value_dir);
+    if (offsetIter != m_fileOffset.end()) {
+      file_offset = offsetIter->second;
+      Info("ReadBreakCache file: {}, offset: {}", value_dir, file_offset);
+    }
     int buffLen = 0;
     int ErrorCount = 0;
     while (true) {
@@ -806,6 +811,8 @@ void MqttClient::ReadBreakCache() {
         Error("ReadBreakCache disconnect or not run  or undo register, client id:{}", m_option->sId);
         if (tempBuff) delete[] tempBuff;
         file.Close();
+        //异常导致读取文件到一半退出，记录读取位置
+        m_fileOffset[value_dir] = file_offset;
         return;
       }
       if (file_offset >= file_size) {
@@ -815,7 +822,7 @@ void MqttClient::ReadBreakCache() {
       int dataSize;
       // Info("{} size int：{} datesize: {}, file_offset: {}, client id:{}", __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sId);
       memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(uint32_t));
-      Info("{} datesize: {}, client id:{}", __FUNCTION__, dataSize, m_option->sId);
+      Info(" {} file: {} datesize: {}, client id:{}", __FUNCTION__, value_dir, dataSize, m_option->sId);
       file_offset += sizeof(uint32_t);
       if (dataSize <= 0 || dataSize > 1048576) {
         Error("ReadBreakCache value_dir:{} read error, dataSize:{},file_size:{}, client id:{}", value_dir, dataSize, file_size, m_option->sId);
@@ -854,6 +861,10 @@ void MqttClient::ReadBreakCache() {
     }
     file.Close();
     FileTool::RemoveFile(value_dir.c_str());
+    //读完的文件从记录中删掉
+    if (m_fileOffset.find(value_dir) != m_fileOffset.end()) {
+      m_fileOffset.erase(value_dir);
+    }
   }
 
   if (tempBuff) {
