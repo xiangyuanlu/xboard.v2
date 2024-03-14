@@ -26,6 +26,7 @@ IEC61850Controller::~IEC61850Controller() {
 
 bool IEC61850Controller::select(std::string &ref, bool inVal) {
   ControlObjectClient control = getControlObject(ref);
+  ControlObjectClient_setOrigin(control, NULL, 3);
   // 设置值
   MmsValue *ctlVal = MmsValue_newBoolean(inVal);
   bool out = ControlObjectClient_selectWithValue(control, ctlVal);
@@ -35,6 +36,7 @@ bool IEC61850Controller::select(std::string &ref, bool inVal) {
 
 bool IEC61850Controller::select(std::string &ref, sMmsValue *inVal) {
   ControlObjectClient control = getControlObject(ref);
+  ControlObjectClient_setOrigin(control, NULL, 3);
   // 设置值
   if (control == nullptr) {
     return false;
@@ -44,6 +46,7 @@ bool IEC61850Controller::select(std::string &ref, sMmsValue *inVal) {
 
 bool IEC61850Controller::select(std::string &ref) {
   ControlObjectClient control = getControlObject(ref);
+  ControlObjectClient_setOrigin(control, NULL, 3);
   // 设置值
   if (control == nullptr) {
     return false;
@@ -55,6 +58,7 @@ bool IEC61850Controller::operate(std::string &ref, bool inVal) {
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
     ControlObjectClient control = getControlObject(ref);
+    ControlObjectClient_setOrigin(control, NULL, 3);
     // 设置值
     if (control == nullptr) {
       return false;
@@ -76,6 +80,7 @@ bool IEC61850Controller::operate(std::string &ref, sMmsValue *inVal) {
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
     ControlObjectClient control = getControlObject(ref);
+    ControlObjectClient_setOrigin(control, NULL, 3);
     // 设置值
     if (control == nullptr) {
       return false;
@@ -95,6 +100,7 @@ bool IEC61850Controller::cancel(std::string &ref) {
   if (temModel != nullptr) {
     ControlObjectClient control =
         ControlObjectClient_create(ref.c_str(), temModel->GetConnection());
+    ControlObjectClient_setOrigin(control, NULL, 3);
     if (control == nullptr) {
       return false;
     }
