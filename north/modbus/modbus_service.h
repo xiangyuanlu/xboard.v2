@@ -22,7 +22,7 @@ class ModbusService {
   ModbusService(const ModbusService&) = delete;
   ModbusService& operator=(const ModbusService&) = delete;
 
-  bool Init(ControlCallFunc callfunc);
+  bool Init(const ControlCallFunc& callfunc);
   bool UpdateOption(const ModbusOption& option);
   int Start();
   void Stop();

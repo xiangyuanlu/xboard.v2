@@ -36,13 +36,13 @@ MODBUS_NORTH_EXPORT int StartOption(const XnorthOption &option) {
 //暂停北向，参数中只修改北向的状态
 //--option北向代理选项
 MODBUS_NORTH_EXPORT int StopOption(const XnorthOption &option) {
-  return ModbusCenter::GetInstance().StopOption(option);
+  return ModbusCenter::GetInstance().StopWithOption(option);
 }
 
 //删除北向代理选项，应该释放资源
 //--option北向代理选项
 MODBUS_NORTH_EXPORT int DeleteOption(const XnorthOption &option) {
-  return ModbusCenter::GetInstance().DeleteOption(option);
+  return ModbusCenter::GetInstance().DeleteWithOption(option);
 }
 
 // web更新北向点表时，平台调用该接口，通知北向代理刷新点表信息

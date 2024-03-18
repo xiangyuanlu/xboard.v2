@@ -51,9 +51,9 @@ bool RegManager::Init(const std::shared_ptr<ModbusConf>& cfg) {
 bool RegManager::CheckUpdate(bool defaultRule) {
   defer _{nullptr, [&](auto&&) { m_defaultReg = defaultRule; }};
 
-  if (!defaultRule && m_diyResourceOverdue) return true;
+  if (!defaultRule && m_diyResourceOverdue.load()) return true;
   bool needFullUpdate =
-      m_regValueSnap.size() < 2 || m_defaultReg != defaultRule;
+      m_regValueSnap.size() < 1 || m_defaultReg != defaultRule;
 
   return needFullUpdate;
 }
@@ -136,7 +136,6 @@ bool RegManager::ExistREG(uint16_t reg, RegValueSnap::iterator& valueIt) {
 //获取可写测点的RID
 bool RegManager::GetWriteRID(uint16_t reg, std::string& ridResult) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
-  RegFunCode regFunCode(reg);
   auto regValueIt = m_regValueSnap.begin();
   for (; regValueIt != m_regValueSnap.end(); ++regValueIt) {
     if ((regValueIt->first->address == reg) &&
@@ -201,7 +200,7 @@ bool RegManager::GetValue(
 void RegManager::OnDevicesDeleted(
     const std::shared_ptr<ResourceIDs>& resource_ids) {
   SetDefaultTableOverdue();
-  if (m_close) return;
+  if (m_close.load()) return;
   for (int i = 0, size = resource_ids->resource_id_size(); i < size; ++i) {
     std::string rid = resource_ids->resource_id(i);
     //设备RID_XXX 一定是测点RID
@@ -232,7 +231,7 @@ void RegManager::OnDevicesDeleted(
 void RegManager::OnDevicesUpdate(
     const std::shared_ptr<nlohmann::json>& resources) {
   SetDefaultTableOverdue();
-  if (m_close) return;
+  if (m_close.load()) return;
 
   Info("device to be upated, device: {}.", resources->dump());
   auto ridVector = GetRIDFromResource(*resources);
@@ -255,7 +254,7 @@ void RegManager::OnDevicesUpdate(
     }
   }
 
-  if (m_defaultReg) {
+  if (m_defaultReg.load()) {
     ParseResource(*resources);
   } else {
     auto mapper = ModbusCenter::GetInstance().GetFileManager()->GetDIYMapper();

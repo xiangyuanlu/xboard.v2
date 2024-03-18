@@ -19,7 +19,7 @@ ModbusService::ModbusService() {
   m_modbusSocket = -1;
 }
 
-bool ModbusService::Init(ControlCallFunc callfunc) {
+bool ModbusService::Init(const ControlCallFunc &callfunc) {
   controlFunc = callfunc;
   return true;
 }

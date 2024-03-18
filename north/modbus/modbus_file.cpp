@@ -51,8 +51,7 @@ bool ModbusFile::Valid(const std::string& oriFilePath, std::string& resMsg,
     resMsg = "表头缺失";
     return false;
   }
-  std::vector<std::string> headers;
-  GetResourceHeader(headers);
+  std::vector<std::string>& headers = GetResourceHeader();
   for (int i = 0, n = headers.size(); i < n; ++i) {
     if (headers[i] != (std::string)colValues[i]) {
       resMsg = "无效的表头";
@@ -102,43 +101,30 @@ bool ModbusFile::Valid(const std::string& oriFilePath, std::string& resMsg,
   return true;
 }
 
-void ModbusFile::GetResourceHeader(std::vector<std::string>& headers) {
-  headers = {ExcelLabel::Label_Device_Name_Read,
-             ExcelLabel::Label_Device_ID_Read,
-             ExcelLabel::Label_Spot_Name_Read,
-             ExcelLabel::Label_Spot_FUNCODE,
-             ExcelLabel::Label_Spot_REG,
-             ExcelLabel::Label_Spot_REG_ALIA,
-             ExcelLabel::Label_Value_Type_Read,
-             ExcelLabel::Label_Spot_ID_Read,
-             ExcelLabel::Label_Access_Read,
-             ExcelLabel::Label_Unit_Read,
-             ExcelLabel::Label_Value_Enum_Read,
-             ExcelLabel::Label_Device_Type_Read,
-             ExcelLabel::Label_Transfer_Params_Read};
+std::vector<std::string>& ModbusFile::GetResourceHeader() {
+  static std::vector<std::string> headers = {
+      ExcelLabel::Label_Device_Name_Read,
+      ExcelLabel::Label_Device_ID_Read,
+      ExcelLabel::Label_Spot_Name_Read,
+      ExcelLabel::Label_Spot_FUNCODE,
+      ExcelLabel::Label_Spot_REG,
+      ExcelLabel::Label_Spot_REG_ALIA,
+      ExcelLabel::Label_Value_Type_Read,
+      ExcelLabel::Label_Spot_ID_Read,
+      ExcelLabel::Label_Access_Read,
+      ExcelLabel::Label_Unit_Read,
+      ExcelLabel::Label_Value_Enum_Read,
+      ExcelLabel::Label_Device_Type_Read,
+      ExcelLabel::Label_Transfer_Params_Read};
+
+  return headers;
 }
 
-void ModbusFile::GetEmptyExcel(OpenXLSX::XLDocument& doc,
-                               const std::string& path) {
-  doc.create(path);
-  auto workSheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
-  workSheet.setName(ExcelLabel::Sheet_Resource);
-  std::vector<std::string> headers;
-  //写资源表
-  GetResourceHeader(headers);
-  char colPrefix = 'A';
-  std::string colSuffix = "1";
-  for (int col = 0, columSize = headers.size(); col < columSize; ++col) {
-    workSheet.cell(colPrefix + colSuffix).value() = headers[col];
-    colPrefix++;
-  }
-}
-
-//保存资源表(allowed:允许继续进行)
+//保存资源表(allowed:允许继续进行)+
 void ModbusFile::SaveResource(const std::string& targetPath,
-                              const std::string& mapperPath,
-                              const std::atomic<bool>& allowed,
+                              const std::string& mapperPath, bool allowed,
                               const nlohmann::json& resJson) {
+  Info("save reource from cmd: {}", resJson.dump());
   lxw_workbook* workbook = workbook_new(targetPath.c_str());
   lxw_worksheet* worksheet =
       workbook_add_worksheet(workbook, ExcelLabel::Sheet_Resource);
@@ -184,9 +170,7 @@ void ModbusFile::SaveResource(const std::string& targetPath,
   ProgressMsg msg;
   msg.set_status(MsgStatus::Loading);
 
-  auto mapper = GetDefaultMapper(mapperPath);
-  //需要添加mapper
-  bool updateMapper = false;
+  // auto mapper = GetDefaultMapper(mapperPath);
 
   //进度1/4-1/2
   //为满足导出默认点表时总是导出全量资源，映射表中可能尚未记录新增设备信息
@@ -197,16 +181,6 @@ void ModbusFile::SaveResource(const std::string& targetPath,
     const nlohmann::json& spotsArray = resourceGroup["spots"];
 
     std::string deviceType = resourceGroup["device_type"];
-    nlohmann::json deviceMapper;
-    //需要添加mapper
-    bool addDeviceFlag = false;
-    int deviceIndex;
-    if (mapper.find(deviceType) != mapper.end()) {
-      deviceMapper = mapper[deviceType];
-      deviceIndex = deviceMapper.size();
-    } else {
-      deviceIndex = 0;
-    }
 
     int j = 0, count = resourceGroup["device_count"];
     // xi*yi,用来确定当前加载的设备在总量的位置
@@ -214,8 +188,7 @@ void ModbusFile::SaveResource(const std::string& targetPath,
     msg.set_total(4 * span);
 
     for (; j < count; j++) {
-      //每加载一次设备检查是否允许继续（是否被中断
-      // TODO:优化可能造成更慢的导出速度
+      //每加载一次设备检查是否允许继续（是否被中断)
       if (!allowed) {
         Error("the modbus export table action was interrupted!");
         msg.set_current(1);
@@ -228,37 +201,34 @@ void ModbusFile::SaveResource(const std::string& targetPath,
       {
         msg.set_current(span + i * count + j + 1);
         char buffer[128];
-        sprintf(buffer, "加载类型%s %d/%d\n请勿关闭", deviceType.c_str(), j + 1,
-                count);
+        snprintf(buffer, 128, "加载类型%s %d/%d\n请勿关闭", deviceType.c_str(),
+                 j + 1, count);
         msg.set_msg(buffer);
         msgQueue->Push(msg);
       }
-      //查找映射表，解析oid
+      //查找映射表，解析reg
       const nlohmann::json& deviceBaseInfo = devicesArray[j];
       std::string device_id = deviceBaseInfo["device_id"];
-      std::string REG;
-      if (deviceMapper.find(device_id) != deviceMapper.end()) {
-        REG = deviceMapper[device_id];
-      } else {
-        // deviceIndex++;
-        // TODO
-        // REG = OidNode::GetOIDFromDefault(deviceType, "0", deviceIndex);
-        // deviceMapper[device_id] = REG;
-        // addDeviceFlag = true;
+      uint16_t devReg;
+      try {
+        devReg = MdbsRegManager::GetMdbsRegManager()->GetRegNum(device_id);
+      } catch (const std::exception& e) {
+        Error("allocate reg error, device_id {}", device_id);
+        continue;
       }
 
       std::string resourceID = deviceBaseInfo["resource_id"];
       auto& deviceAttrInfo = deviceBaseInfo["attributes"];
       std::string deviceName = deviceAttrInfo["name"];
       std::string spotName = deviceName + ":采集状态";
-      std::string funCode = "";
+      std::string funCode = "03";
       std::string regAlia = "";
       std::string transfer = deviceAttrInfo["transfer"];
       //默认值
       std::string valueType = "INTEGER";
       std::string spotID = "0";
       std::string access = "r";
-      std::string _unit = "";
+      std::string unit = "";
       std::string valueEnum = "0=异常;1=正常";
       //将com=/dev/ttyS1替换为com=COM1
       std::size_t devParamPos = transfer.find("/dev/ttyS", 20);
@@ -271,12 +241,13 @@ void ModbusFile::SaveResource(const std::string& targetPath,
       worksheet_write_string(worksheet, rowIndex, 1, device_id.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 2, spotName.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 3, funCode.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 4, REG.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 4,
+                             std::to_string(devReg).c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 5, regAlia.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 6, valueType.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 7, spotID.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 8, access.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 9, _unit.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 9, unit.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 10, valueEnum.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 11, deviceType.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 12, transfer.c_str(), NULL);
@@ -286,17 +257,23 @@ void ModbusFile::SaveResource(const std::string& targetPath,
         const nlohmann::json& spotInfo = spotsArray[si];
         spotID = spotInfo["id"];
         // TODO
-        std::string spotFunCode;
-        std::string spotReg;
+        std::string spotFunCode = "03";
         std::string spotRegAlia;
-        // std::string spotREG = OidNode::GetOIDFromExist(REG, spotID);
+        uint16_t spotReg;
+        try {
+          spotReg = MdbsRegManager::GetMdbsRegManager()->GetRegNum(spotID);
+        } catch (const std::exception& e) {
+          Error("allocate reg error, spotid {}", spotID);
+          continue;
+        }
+
         spotName = spotInfo["name"];
         //只有int系列类型被视为INTEGER，其余为DisplayString
         std::string value_type = spotInfo["value_type"];
         valueType = value_type[0] == 'i' ? "INTEGER" : "DisplayString";
 
         access = spotInfo["access"];
-        _unit = spotInfo["unit"];
+        unit = spotInfo["unit"];
         valueEnum = spotInfo["mapper"];
         //记录行
         rowIndex++;
@@ -306,33 +283,20 @@ void ModbusFile::SaveResource(const std::string& targetPath,
         worksheet_write_string(worksheet, rowIndex, 2, spotName.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 3, spotFunCode.c_str(),
                                NULL);
-        worksheet_write_string(worksheet, rowIndex, 3, spotReg.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 3,
+                               std::to_string(spotReg).c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 3, spotRegAlia.c_str(),
                                NULL);
         worksheet_write_string(worksheet, rowIndex, 4, valueType.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 5, spotID.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 6, access.c_str(), NULL);
-        worksheet_write_string(worksheet, rowIndex, 7, _unit.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 7, unit.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 8, valueEnum.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 9, deviceType.c_str(),
                                NULL);
         worksheet_write_string(worksheet, rowIndex, 10, transfer.c_str(), NULL);
       }
     }
-    //该类型的资源解析结束,检查是否需要更新映射表
-    if (addDeviceFlag) {
-      mapper[deviceType] = deviceMapper;
-      updateMapper = true;
-    }
-  }
-
-  if (updateMapper) {
-    msg.set_total(8);
-    msg.set_current(5);
-    msg.set_msg("保存映射关系\n请勿关闭");
-    msgQueue->Push(msg);
-
-    SaveMapper(mapperPath, mapper);
   }
 
   {

@@ -24,6 +24,9 @@ namespace xboard {
 //导出默认资源表分大约四步：更新资源、解析设备测点资源、解析静态资源、保存资源
 #define MODBUS_EXPORT_DEFAULT_STEP 4
 
+// 推送规则
+enum PushRule { DefualtPush = 1, DiyPush = -1 };
+
 //读写权限
 enum ValueAccess : char { VRead = 'r', VWrite = 'w', VReadWrite = 'x' };
 //进度信息状态

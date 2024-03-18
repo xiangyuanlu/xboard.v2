@@ -2,12 +2,45 @@
 //对于所有点表操作，要求在一个线程里执行。不会有同时读写文件的场景
 #pragma once
 #include <OpenXLSX.hpp>
+#include <algorithm>
+#include <exception>
 #include <nlohmann/json.hpp>
 
 #include "modbusdef/modbus_define.h"
 
 namespace xbrother {
 namespace xboard {
+
+class MdbsRegManager {
+ public:
+  static MdbsRegManager *GetMdbsRegManager() {
+    static MdbsRegManager instance;
+    return &instance;
+  }
+
+  std::string RemoveNonDigits(const std::string &input) {
+    std::string result;
+    std::copy_if(
+        input.begin(), input.end(), std::back_inserter(result),
+        [](char c) { return std::isdigit(static_cast<unsigned char>(c)); });
+
+    return result;
+  }
+
+  uint16_t GetRegNum(const std::string &id) {
+    // 将id转为数字
+    uint16_t val;
+    try {
+      val = std::stoul(RemoveNonDigits(id)) % 0xffff;
+    } catch (...) {
+      throw std::invalid_argument("id is error");
+    }
+    return val;
+  }
+
+ private:
+  MdbsRegManager() {}
+};
 
 //资源表文件，excel和json
 class ModbusFile {
@@ -17,15 +50,11 @@ class ModbusFile {
   static bool Valid(const std::string &oriFilePath, std::string &resMsg,
                     bool deepCheck = true);
   //获取资源表表头
-  static void GetResourceHeader(std::vector<std::string> &headers);
-  //获取静态配置表表头
-  static void GetStaticHeader(std::vector<std::string> &headers);
-  //获取一个带有表头的空表
-  static void GetEmptyExcel(OpenXLSX::XLDocument &doc, const std::string &path);
+  static std::vector<std::string> &GetResourceHeader();
+
   //生成完整的资源表
   static void SaveResource(const std::string &targetPath,
-                           const std::string &mapperPath,
-                           const std::atomic<bool> &allowed,
+                           const std::string &mapperPath, bool allowed,
                            const nlohmann::json &resJson);
   //解析成rid(did+sid)-reg的映射表
   static DelegateRID2REGMap GetDIYMapper(const std::string &filePath);

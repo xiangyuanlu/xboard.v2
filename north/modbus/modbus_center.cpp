@@ -3,6 +3,7 @@
 #include "internal/pkg/util/valuetrans.h"
 #include "modbus_file_manager.h"
 #include "modbus_service.h"
+#include "modbusdef/modbus_define.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/msg_manager.h"
 #include "reg_manager.h"
@@ -13,7 +14,6 @@ namespace xboard {
 using namespace util;
 
 ModbusCenter::ModbusCenter() {
-  m_id = "";
   m_runFlag = false;
   m_pl = nullptr;
   // m_valueQueue会在订阅消息队列时创建
@@ -40,10 +40,11 @@ int ModbusCenter::InitNorth(INorthPlatform* pl) {
 int ModbusCenter::StartOption(const XnorthOption& option) {
   Info("modbus start with option:{}", option.DebugString());
   if (m_runFlag) return SUCCESS_X;
+  std::lock_guard<std::mutex> lock(m_mutex);
   try {
     //检查一下默认资源表是否存在，防止停止服务时被后台删除
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
-    bool useDIYRule = optionJson["pushRule"] == -1;
+    bool useDIYRule = optionJson["pushRule"] == PushRule::DiyPush;
     if (useDIYRule) {
       if (!m_fileManager->DIYFileAvailable()) {
         Error("modbus diyMetricFile: {} not found!", m_fileManager->GetDIYFilePath());
@@ -71,7 +72,7 @@ int ModbusCenter::StartOption(const XnorthOption& option) {
 
 int ModbusCenter::UpdateOption(const XnorthOption& option) {
   Info("modbus update with option:{}", option.DebugString());
-
+  std::lock_guard<std::mutex> lock(m_mutex);
   if (m_id.empty()) {
     //初次/重新创建时，订阅资源变更消息
     resource::SHRCenter::GetInstance().Attach(m_regManager);
@@ -86,9 +87,8 @@ int ModbusCenter::UpdateOption(const XnorthOption& option) {
   int ret;
   try {
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
-    bool defaultPush = optionJson["pushRule"] == 1;
-    if (defaultPush) {
-    } else {
+    bool defaultPush = optionJson["pushRule"] == PushRule::DefualtPush;
+    if (!defaultPush) {
       //必须是页面手动上传过点表，或者点表已经生效过
       std::string submitName = optionJson["diyMetricMap"];
       if (submitName == "请先上传点表" || !m_fileManager->DIYFileAvailable()) {
@@ -125,7 +125,8 @@ int ModbusCenter::UpdateOption(const XnorthOption& option) {
   return SUCCESS_X;
 }
 
-int ModbusCenter::StopOption(const XnorthOption& option) {
+int ModbusCenter::StopWithOption(const XnorthOption& option) {
+  Info("modbus StopOption with option:{}", option.DebugString());
   int ret = Stop();
   if (ret != SUCCESS_X) return ret;
   Info("stop modbus north success");
@@ -133,12 +134,12 @@ int ModbusCenter::StopOption(const XnorthOption& option) {
 }
 
 int ModbusCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
-  status = m_runFlag ? "SERVING" : "NOT_SERVING";
+  status = m_runFlag.load() ? "SERVING" : "NOT_SERVING";
   return SUCCESS_X;
 }
 
 // as stop modbus service
-int ModbusCenter::DeleteOption(const XnorthOption& option) {
+int ModbusCenter::DeleteWithOption(const XnorthOption& option) {
   int ret = Stop();
   //停止观察资源
   resource::SHRCenter::GetInstance().Detach(m_regManager);
@@ -159,6 +160,7 @@ int ModbusCenter::FreeNorth() {
 
 int ModbusCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
                                 std::string& result) {
+  Info("modbus AdvanceRPCNorth with option:{}", option.DebugString());
   bool resFlag = false;
   if (url == "export") {
     //导出文件
@@ -175,20 +177,28 @@ int ModbusCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string&
     if (!resFlag) return FORMAT_ERROR;
 
   } else if (url == "loadFile") {
-    //检查并应用自定义点表
-    nlohmann::json optionJson = nlohmann::json::parse(option.option());
-    bool useDIYRule = optionJson["pushRule"] == -1;
-    //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
-    std::string submitName = optionJson["diyMetricMap"];
-    if (m_fileManager->UpdateMetricMapName(submitName, m_cfg->fileConf.diyFile, useDIYRule)) {
-      //无论上传的文件是否生效，都要把文件名改回应该显示的名字
-      optionJson["diyMetricMap"] = m_fileManager->DIYFileProvided() ? m_cfg->fileConf.diyFile : "请先上传点表";
-      XnorthOption northOption;
-      northOption.CopyFrom(option);
-      northOption.set_option(optionJson.dump());
-      result = northOption.SerializeAsString();
-      return SUCCESS_X;
+    try {
+      //检查并应用自定义点表
+      nlohmann::json optionJson = nlohmann::json::parse(option.option());
+      bool useDIYRule = optionJson["pushRule"] == PushRule::DiyPush;
+      //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
+      std::string submitName = optionJson["diyMetricMap"];
+      if (m_fileManager->UpdateMetricMapName(
+              submitName, m_cfg->fileConf.diyFile, useDIYRule)) {
+        //无论上传的文件是否生效，都要把文件名改回应该显示的名字
+        optionJson["diyMetricMap"] = m_fileManager->DIYFileProvided()
+                                         ? m_cfg->fileConf.diyFile
+                                         : "请先上传点表";
+        XnorthOption northOption;
+        northOption.CopyFrom(option);
+        northOption.set_option(optionJson.dump());
+        result = northOption.SerializeAsString();
+        return SUCCESS_X;
+      }
+    } catch (const std::exception& e) {
+      Error("fail to parse option, exception {}.", e.what());
     }
+
   } else if (url == "export:progress") {
     //导出文件进度
     int ret;
@@ -207,6 +217,7 @@ int ModbusCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string&
 }
 
 bool ModbusCenter::UpdateResource(const std::string& flag, int totalStep) {
+  std::lock_guard<std::mutex> lock(m_mutex);
   std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
   bool withMsg =
       (flag == MODBUS_EXPORT || flag == MODBUS_START) && MsgManager<ProgressMsg>::GetInstance().GetQueue(flag, ptrQueue);
@@ -226,7 +237,8 @@ bool ModbusCenter::UpdateResource(const std::string& flag, int totalStep) {
       retry++;
       if (withMsg) {
         char buffer[50];
-        sprintf(buffer, "正在更新资源,重试次数 %d/%d", retry, m_cfg->serviceConf.maxRepostNum);
+        snprintf(buffer, 50, "正在更新资源,重试次数 %d/%d", retry,
+                 m_cfg->serviceConf.maxRepostNum);
         msg.set_msg(buffer);
         ptrQueue->Push(msg);
       }
@@ -253,6 +265,7 @@ bool ModbusCenter::UpdateResource(const std::string& flag, int totalStep) {
 }
 
 int ModbusCenter::Stop() {
+  std::lock_guard<std::mutex> lock(m_mutex);
   // m_runFlag将在所有服务停止之后被置为false
   if (!m_runFlag) return SUCCESS_X;
   //先停止服务，防止资源已经释放了服务还在请求
@@ -266,11 +279,11 @@ int ModbusCenter::Stop() {
 }
 
 int ModbusCenter::StartValueThread() {
+  StopValueThread();
   //订阅spotvalue队列，之后会开始收到value
   int ret = m_pl->SubscribeValue(m_valueQueue);
   if (SUCCESS_X == ret) {
     m_runFlag = true;
-    if (m_valueThread.joinable()) m_valueThread.join();
     std::thread thread_recv_value(&ModbusCenter::RecvSpotValue, this);
     m_valueThread.swap(thread_recv_value);
   }
@@ -305,7 +318,7 @@ void ModbusCenter::RecvSpotValue() {
   PushValueReq request;
 #endif
 
-  while (m_runFlag) {
+  while (m_runFlag.load()) {
 #ifdef PUSHDIRECT
     hasValue = m_valueQueue->Pop(wrapper);
     if (hasValue) {

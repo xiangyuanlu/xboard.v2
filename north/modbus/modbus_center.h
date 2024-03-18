@@ -1,4 +1,5 @@
 #pragma once
+#include <mutex>
 #include <thread>
 
 #include "internal/pkg/platform/platform.h"
@@ -34,11 +35,11 @@ class ModbusCenter {
   int InitNorth(INorthPlatform* pl);
   int StartOption(const XnorthOption& option);
   int UpdateOption(const XnorthOption& option);
-  int StopOption(const XnorthOption& option);
+  int StopWithOption(const XnorthOption& option);
   //实际上已弃用，改用XnorthOption中的enable字段
   int GetOptionStatus(const XnorthOption& option, std::string& status);
   //实际上不支持删除和释放
-  int DeleteOption(const XnorthOption& option);
+  int DeleteWithOption(const XnorthOption& option);
   int FreeNorth();
 
   int AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
@@ -91,6 +92,8 @@ class ModbusCenter {
   //资源线程。全量测点值更新和导出点表使用同一线程，防止系统过载
   std::thread m_resourceThread;
   std::atomic<bool> m_runFlag;  //m_runFlag整个modbus北向的运行状态
+
+  std::mutex m_mutex;
 };
 
 }  // namespace xboard
