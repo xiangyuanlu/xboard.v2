@@ -846,6 +846,7 @@ void MqttClient::ReadBreakCache() {
       memcpy(tempBuff, pFileBase + file_offset, dataSize);
       if (PushToServer(tempBuff, dataSize, m_topicPubHistory, 1, 0)) {
         ErrorCount = 0;
+        file_offset += dataSize;
       } else {
         ErrorCount++;
       }
@@ -856,7 +857,6 @@ void MqttClient::ReadBreakCache() {
         file.Close();
         return;
       }
-      file_offset += dataSize;
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     file.Close();
