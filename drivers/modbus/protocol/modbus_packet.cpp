@@ -265,7 +265,7 @@ int ModbusResponsePacket::unpack() {
     case ModbusType::kModbusTCP: {
       std::size_t size = buf.size();
 
-      if (size > headerSize_ + mdbsHeaderSize_) {
+      if (size > headerSize_) {
         uint16_t payloadLen = (buf[4] << 8) | buf[5];
         //校验功能码
         if (buf[6] != addr_) {
