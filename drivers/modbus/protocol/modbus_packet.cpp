@@ -256,9 +256,8 @@ int ModbusResponsePacket::unpack() {
           return size;  // CRC OK,存在一个数据包
         }
 
-        errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" + std::to_string(buf[size - 2] << 8 | buf[size - 1]);
-        // 校验失败要返回错误，否则可能会一直重复读
-        return -1;
+        errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" +
+                  std::to_string(buf[size - 2] << 8 | buf[size - 1]);
       }
 
     } break;
@@ -288,17 +287,9 @@ int ModbusResponsePacket::unpack() {
             return -1;
           }
         }
-        if ((payloadLen + mdbsHeaderSize_) == size) {
+        if ((payloadLen + mdbsHeaderSize_) <= size) {
           // 刚好一个完整包的数据
           return size;
-        } else if ((payloadLen + mdbsHeaderSize_) > size) {
-          // 接收的数据不足一个完整包的长度，继续接收数据
-          return 0;
-        } else {
-          // 接收的数据超过一个完整包的长度，取出包的数据，丢弃多余的数据
-          buf.erase(buf.begin() + payloadLen + mdbsHeaderSize_,
-                    buf.begin() + size - 1);
-          return payloadLen + mdbsHeaderSize_;
         }
       }
     } break;
@@ -360,8 +351,8 @@ int ModbusResponsePacket::unpack() {
           if (lrcVec[0] == buf[len - 1]) {
             return len;
           }
-          errMsg_ = "LRC_ERR|" + std::to_string(lrcVec[0]) + "|" + std::to_string(buf[len - 1]);
-          return -1;
+          errMsg_ = "LRC_ERR|" + std::to_string(lrcVec[0]) + "|" +
+                    std::to_string(buf[len - 1]);
         }
       }
     } break;
