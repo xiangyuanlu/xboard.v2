@@ -1,6 +1,6 @@
 {
-    "northName": "MobusNorth",
-    "title": "modbus北向",
+    "northName": "ModbusNorth",
+    "title": "MODBUS北向",
     "protocolName": "modbus",
     "descrption": "modbus北向插件化版本",
     "detail": true,
@@ -11,9 +11,20 @@
     "progressAction": [
         "start"
     ],
-    "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"port\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 65535 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~65535之间的有效端口\";\n }\n },\n },\n {\n rule: \"connectNum\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 5 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~5之间的有效连接数\";\n }\n },\n } \n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
+    "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"name\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (value.length > 32) {\n return \"字符长度不能超过32位\";\n }\n },\n },\n {\n rule: \"port\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 65535 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~65535之间的有效端口\";\n }\n },\n },\n {\n rule: \"connectNum\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 5 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~5之间的有效连接数\";\n }\n },\n } \n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
     "schema": {
         "properties": {
+            "name": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "系统名称",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入系统名称"
+                }
+            },
             "port": {
                 "default": "502",
                 "err:options": {
@@ -35,6 +46,20 @@
                 "ui:options": {
                     "placeholder": "（1~5）"
                 }
+            },
+            "protocol": {
+                "default": "modbus",
+                "enum": [
+                    "modbusTCP"
+                ],
+                "enumNames": [
+                    "modbusTCP"
+                ],
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "协议名",
+                "type": "string"
             },
             "pushRule": {
                 "default": 1,
@@ -123,13 +148,17 @@
             }
         },
         "required": [
+            "name",
             "port",
-            "connectNum"
+            "connectNum",
+            "protocol"
         ],
         "type": "object",
         "ui:order": [
+            "name",
             "port",
             "connectNum",
+            "protocol",
             "pushRule",
             "defaultMetricMap",
             "diyMetricMap"

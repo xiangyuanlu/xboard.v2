@@ -1,5 +1,5 @@
 
-set(TARGET_NAME modbus_northor)
+set(TARGET_NAME modbusTCP_northor)
 add_library(${TARGET_NAME} MODULE)
 
 # 屏蔽函数符号
