@@ -150,22 +150,7 @@ void IecCenter::PushValue(std::shared_ptr<SpotValue> header,
 }
 
 std::shared_ptr<TNorthOption> IecCenter::TransterOption(const XnorthOption& option) {
-  if (option.guid() == "" || option.id() == "") {
-    Error("TransterOption error, guid or id is empty");
-    return nullptr;
-  }
-
-  std::shared_ptr<TNorthOption> natsOption = std::make_shared<TNorthOption>();
-  natsOption->sId = option.id();
-  natsOption->sIp = option.target();
-  natsOption->sGuid = option.guid();
-  natsOption->sName = option.name();
-  natsOption->needBreakCache = option.breakpoint();
-  natsOption->needTimingPush = option.timingpush();
-  natsOption->dMaxCache = option.continuetime();      //单位天
-  natsOption->iPushInterval = option.pushinterval();  //单位分钟
-  Info("clientOption:{}", natsOption->ToString());
-  return natsOption;
+  return nullptr;
 }
 
 int IecCenter::AddOption(const XnorthOption& option) { return 1; }
