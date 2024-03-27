@@ -6,6 +6,9 @@ target_sources(${TARGET_NAME} PRIVATE
 "archive/tar/microtar.c"
 "crypto/Decrypt.cpp"
 "crypto/sha.cpp"
+"eeprom/eeprom.cc"
+"eeprom/i2cbusses.cc"
+"encrypt/Decrypt.cpp"
 "encoding/hex/byte_to_hex.cc"
 "log/log.cpp"
 "os/dir.cpp"
@@ -21,7 +24,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "system/system.cpp"
 )
 
-target_include_directories(${TARGET_NAME} PUBLIC 
+target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}"
 "${CMAKE_CURRENT_LIST_DIR}/../../"
 )

@@ -1,0 +1,179 @@
+{
+    "northName": "KuaiMqttNorth",
+    "title": "快手北向",
+    "protocolName": "kuaiMqtt",
+    "descrption": "快手北向插件,2024-03-20",
+    "detail": true,
+    "heatbeat": false,
+    "version": "1.0.0",
+    "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"area\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"building\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"room\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"au02id\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"ipaddr\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"port\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 65535 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~65535之间的有效端口\";\n }\n },\n },\n {\n rule: \"usrname\",\n validator(value, rootFormData) {\n if (/[\\u4e00-\\u9fa5]+/.test(value))) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"password\",\n validator(value, rootFormData) {\n if (/[\\u4e00-\\u9fa5]+/.test(value))) {\n return \"不能为中文\";\n },\n {\n rule: \"pushInterval\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 10000 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~10000之间的有效间隔\";\n }\n },\n },\n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
+    "leftModel": "toggle",
+    "progressURI": "/api/v2/configs/xbroker/xnorth:progress",
+    "schema": {
+        "properties": {
+            "area": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "区域",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入区域编码"
+                }
+            },
+            "building": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "楼栋",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入楼栋编码"
+                }
+            },
+            "room": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "房间",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入房间号"
+                }
+            },
+            "au02id": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "采集器编号",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入采集器编号"
+                }
+            },
+            "ipaddr": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "ip地址",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入北向ip地址"
+                }
+            },
+            "port": {
+                "default": 1883,
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "iec61850端口",
+                "type": "number",
+                "ui:options": {
+                    "placeholder": "（1~65535）"
+                }
+            },
+            "name": {
+                "default": "kuaishouNorth",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "usrname": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为中文"
+                },
+                "title": "用户名",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入用户名"
+                }
+            },
+            "password": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为中文"
+                },
+                "title": "密码",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入密码"
+                }
+            },
+            "pushInterval": {
+                "default": "30",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "推送间隔（秒）",
+                "type": "number",
+                "ui:options": {
+                    "placeholder": "（1~65535）"
+                }
+            },
+            "protocol": {
+                "default": "kuaiMqtt",
+                "ui:hidden": true,
+                "type": "string"
+            },
+            "resourceFile": {
+                "title": "",
+                "type": "string",
+                "default": "资源配置表",
+                "ui:widget": "schemaButton",
+                "ui:options": {
+                    "style": {
+                        "width": "100%"
+                    }
+                },
+                "ui:props": {
+                    "type": "upload",
+                    "text": "上传",
+                    "importAction": {
+                        "availableBeforeCreate": true,
+                        "fileSuffix": [".xlsx"],
+                        "url": "/api/v3/xboard/import",
+                        "method": "post",
+                        "param_const": {
+                            "protocol": "kuaiMqtt",
+                            "app": "xnorth",
+                            "option": "modelFile"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    },
+                    "textStyle": {
+                        "padding": "5px",
+                        "background": "#EFF5F9",
+                        "padding-left": "10px",
+                        "padding-right": "10px",
+                        "border-radius": "3px"
+                    },
+                    "exportAction": {
+                        "availableBeforeCreate": true,
+                        "primaryName": "资源配置表",
+                        "fileName": "config.xlsx",
+                        "url": "/api/v3/xboard/export",
+                        "method": "get",
+                        "param_const": {
+                            "protocol": "iec61850",
+                            "app": "xnorth",
+                            "option": "modelFile"
+                        },
+                        "param_variable": {
+                            "protocol": "protocol"
+                        }
+                    }
+                }
+            },
+            "required": ["area", "building", "room", "au02id", "ipaddr", "port", "name", "usrname", "password", "pushInterval", "protocol"],
+            "type": "object",
+            "ui:order": ["area", "building", "room", "au02id", "ipaddr", "port", "name", "usrname", "password", "pushInterval", "protocol", "resourceFile"]
+        }
+    }
+}

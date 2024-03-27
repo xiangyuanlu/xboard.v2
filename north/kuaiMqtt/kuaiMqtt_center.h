@@ -20,7 +20,6 @@
 #include "north/util/north_define.h"
 #include "north/util/north_util.h"
 #include "north/util/xshm.h"
-#include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
 namespace xbrother {
 namespace xboard {
@@ -35,7 +34,7 @@ class KuaiMqttCenter {
  private:
   std::shared_ptr<DebugLogger> logger;
   //连接管理器
-  std::shared_ptr<MqttClientMgr> m_clientMgr;
+  std::shared_ptr<KuaiMqttClient> mqttClient;
   //框架回调指针
   INorthPlatform* m_pl;
   //控制锁
@@ -53,6 +52,11 @@ class KuaiMqttCenter {
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
   std::shared_ptr<xbrother::IQueue> m_eventQueue;
+
+  //接收数据线程
+  std::thread thread_recv_spotvalue;
+  //接收告警线程
+  std::thread thread_recv_event;
 
  private:
   static KuaiMqttCenter* m_instance;
@@ -98,6 +102,8 @@ class KuaiMqttCenter {
 
   //初始化订阅测点信息，从平台接收测点信息
   bool InitSubSpotValue();
+  //取消订阅测点
+  void CancelSubSpotValue();
   //从平台收取测点值 单独线程
   void RecvSpotValue();
   //初始化订阅事件信息，从平台接收事件信息

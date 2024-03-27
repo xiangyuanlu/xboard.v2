@@ -137,6 +137,17 @@
 				"test"
 			],
 			"path": "local"
+		},
+		{
+			"name": "KuaiMqttNorth",
+			"desc": "快手北向代理组件",
+			"plugin": "libkuaimqtt_northor.so",
+			"version": "@TESTVER@",
+			"updated_at": @TIMESTAMP@,
+			"protocols": [
+				"kuaiMqtt"
+			],
+			"path": "local"
 		}
 	]
 }

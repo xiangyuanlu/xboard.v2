@@ -1,0 +1,9 @@
+{
+    "northName": "KuaiMqttNorth",
+    "sharedLibrary": "libkuaimqtt_northor.so",
+    "uiSchema": "uiSchema.json",
+    "configs": [],
+    "version": "1.0.0",
+    "minPlatformVersion": "V300R004C52B006",
+    "createTime": "打包时自动更新"
+}

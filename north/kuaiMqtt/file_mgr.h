@@ -3,6 +3,7 @@
 #pragma once
 #include <OpenXLSX.hpp>
 #include <nlohmann/json.hpp>
+#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -40,23 +41,25 @@ class FileMgr {
   static void GetResourceHeader(std::vector<std::string> &headers);
   //生成完整的配置表
   static void SaveResource(
-      const std::string &targetPath, const std::atomic<bool> &allowed, const nlohmann::json &resJson);
+      const std::string &targetPath, const nlohmann::json &resJson);
   //校验更新配置表
   static void UpdateResource(const std::string &targetPath, const std::atomic<bool> &allowed, const nlohmann::json &resJson);
 
+  //按点表更新配置表
+  static void UpdateResource(const std::string &targetPath, const std::set<std::string> &deviceTypes, const nlohmann::json &resJson);
   //获取设备映射表信息
   static std::unordered_map<std::string, std::vector<std::string>> GetDeviceInfo(const std::string &targetPath);
 
   //获取测点映射关系<点表类型+测点序号，测点行内容>
-  static std::unordered_map<std::string, std::vector<std::string>> getSpotInfo(const std::string &targetPath, const std::vector<std::string> &devices);
+  static std::unordered_map<std::string, std::vector<std::string>> getSpotInfo(const std::string &targetPath, const nlohmann::json &resJson);
 
   //默认映射表 did-oid（json,只记录设备
   static nlohmann::json
   GetDefaultMapper(const std::string &filePath);
 
   //*********小工具
-  // string去除首位空白
-  static std::string Trim(const std::string &str);
+  // string去除空白
+  static void Trim(std::string &str);
 };
 
 class ExcelLabel {

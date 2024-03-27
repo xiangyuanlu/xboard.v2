@@ -11,39 +11,16 @@
 #include "pkg/util/log/log.h"
 #include "pkg/util/msg_manager.h"
 #include "pkg/util/strings/x_replace.h"
-#include "snmp_center.h"
 #include "xlsxwriter.h"
 
 namespace xbrother {
 namespace xboard {
-
-//列号定义
-//设备类型映射信息表
-const int gj_device_type = 0;
-const int gj_device_name = 1;
-const int third_device_type = 2;
-const int third_device_name = 3;
-
-//设备测点信息表
-const int gj_spot_id = 0;
-const int gj_spot_name = 1;
-const int third_spot_id = 2;
-const int third_spot_name = 3;
-const int spot_unit = 4;
-const int alarm_display = 5;
-const int resum_display = 6;
-const int alarm_opreator = 7;
-const int trigger_value = 8;
-const int resum_value = 9;
 
 using namespace util;
 using internal::pkg::proto::common::ProgressMsg;
 
 bool FileMgr::Exist(const std::string& filePath) { return access(filePath.c_str(), F_OK) == 0; }
 
-// 0         1       3       4       5       6       9       10
-// A         B       D       E       F       G       J       K
-//设备名称  设备编码  信号点OID 值类型  测点SID 读写权限  设备类型  通信参数
 // TODO:校验后去除前后空格、校验静态点表
 bool FileMgr::Valid(const std::string& oriFilePath, std::string& resMsg, bool deepCheck) {
   return false;
@@ -59,7 +36,7 @@ void FileMgr::GetResourceHeader(std::vector<std::string>& headers) {
 }
 
 //保存资源表(第一次生成)
-void FileMgr::SaveResource(const std::string& targetPath, const std::atomic<bool>& allowed, const nlohmann::json& resJson) {
+void FileMgr::SaveResource(const std::string& targetPath, const nlohmann::json& resJson) {
   lxw_workbook* workbook = workbook_new(targetPath.c_str());
   lxw_worksheet* worksheet = workbook_add_worksheet(workbook, ExcelLabel::Sheet_Resource);
   int rowIndex = 0;
@@ -96,7 +73,7 @@ void FileMgr::SaveResource(const std::string& targetPath, const std::atomic<bool
     //为该类型设备创建sheet
     int deviceRowIndex = 0;
     lxw_worksheet* deviceWorksheet = workbook_add_worksheet(workbook, deviceType.c_str());
-    // 0          1           3            4             5   6      7       8     9       10
+    // 0          1           2            3             4   5      6       7     8       9
     // A          B           C            D             E   F      G       H     I       J
     //共济测点序号  共济测点名称  第三方测点序号 第三方测点名称 单位 告警显示 正常显示 运算符 触发告警值 恢复告警值
     //创建设备测点映射表表头
@@ -119,9 +96,9 @@ void FileMgr::SaveResource(const std::string& targetPath, const std::atomic<bool
       std::string spotName = spotInfo["name"];
       std::string spotUnit = spotInfo["unit"];
 
-      worksheet_write_string(deviceWorksheet, deviceRowIndex, 0, spotID.c_str(), NULL);
-      worksheet_write_string(deviceWorksheet, deviceRowIndex, 1, spotName.c_str(), NULL);
-      worksheet_write_string(deviceWorksheet, deviceRowIndex, 3, spotUnit.c_str(), NULL);
+      worksheet_write_string(deviceWorksheet, deviceRowIndex, gj_spot_id, spotID.c_str(), NULL);
+      worksheet_write_string(deviceWorksheet, deviceRowIndex, gj_spot_name, spotName.c_str(), NULL);
+      worksheet_write_string(deviceWorksheet, deviceRowIndex, spot_unit, spotUnit.c_str(), NULL);
     }
   }
 
@@ -139,7 +116,7 @@ void FileMgr::UpdateResource(const std::string& targetPath, const std::atomic<bo
     Warn("kuaimqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
     doc.close();
     //直接生成新的
-    SaveResource(targetPath, allowed, resJson);
+    SaveResource(targetPath, resJson);
     return;
   }
 
@@ -193,8 +170,71 @@ void FileMgr::UpdateResource(const std::string& targetPath, const std::atomic<bo
     //   deviceSheet.row(rowIndex).values().clear();
     // }
   }
+  doc.close();
 }
 
+void FileMgr::UpdateResource(const std::string& targetPath, const std::set<std::string>& deviceTypes, const nlohmann::json& resJson) {
+  //读取设备映射信息表，检查是否存在对应的设备表
+  OpenXLSX::XLDocument doc;
+  doc.open(targetPath);
+  auto workbook = doc.workbook();
+  std::set<std::string_view> deviceTypesSet;
+  if (!doc.workbook().sheetExists(ExcelLabel::Sheet_Resource)) {
+    Warn("kuaimqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
+    doc.close();
+    //直接生成新的
+    SaveResource(targetPath, resJson);
+    return;
+  }
+
+  auto deviceTypesheet = workbook.worksheet(ExcelLabel::Sheet_Resource);
+  for (auto iter = ++(deviceTypesheet.rows().begin()); iter != deviceTypesheet.rows().end(); iter++) {
+    auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
+    deviceTypesSet.emplace(valList[gj_device_type]);
+  }
+
+  //检查已加载的
+  for (int i = 0, groupSize = resJson.size(); i < groupSize; i++) {
+    const nlohmann::json& resourceGroup = resJson[i];
+    std::string devicetype = resourceGroup["device_type"];
+    if (deviceTypes.find(devicetype) == deviceTypes.end()) {
+      continue;
+    }
+    //没有就创建设备表，有也要全量更新
+    if (!workbook.sheetExists(devicetype)) {
+      workbook.addWorksheet(devicetype);
+    }
+    auto deviceSheet = workbook.worksheet(devicetype);
+    //添加表头
+    deviceSheet.cell(0, gj_spot_id).value() = std::string(ExcelLabel::Label_gj_Spot_ID);
+    deviceSheet.cell(0, gj_spot_name).value() = std::string(ExcelLabel::Label_gj_Spot_Name);
+    deviceSheet.cell(0, third_spot_id).value() = std::string(ExcelLabel::Label_Third_Spot_ID);
+    deviceSheet.cell(0, third_spot_name).value() = std::string(ExcelLabel::Label_Third_Spot_Name);
+    deviceSheet.cell(0, spot_unit).value() = std::string(ExcelLabel::Label_Unit);
+    deviceSheet.cell(0, alarm_display).value() = std::string(ExcelLabel::Label_Alarm_Display);
+    deviceSheet.cell(0, resum_display).value() = std::string(ExcelLabel::Label_Resum_Display);
+    deviceSheet.cell(0, alarm_opreator).value() = std::string(ExcelLabel::Label_Operator);
+    deviceSheet.cell(0, trigger_value).value() = std::string(ExcelLabel::Label_Trigger_Value);
+    deviceSheet.cell(0, resum_value).value() = std::string(ExcelLabel::Label_Resum_Value);
+
+    //填充测点
+    uint rowIndex = 0;
+    const nlohmann::json& spotsArray = resourceGroup["spots"];
+    for (uint j = 0, spotSize = spotsArray.size(); j < spotSize; j++) {
+      rowIndex++;
+      const nlohmann::json& spotJson = spotsArray[j];
+      std::string spotID = spotJson["id"];
+      std::string spotName = spotJson["name"];
+      std::string spotUnit = spotJson["unit"];
+      deviceSheet.cell(rowIndex, gj_spot_id).value() = spotID;
+      deviceSheet.cell(rowIndex, gj_spot_name).value() = spotName;
+      if (!spotUnit.empty()) {
+        deviceSheet.cell(rowIndex, spot_unit).value() = spot_unit;
+      }
+    }
+  }
+  doc.close();
+}
 std::unordered_map<std::string, std::vector<std::string>> FileMgr::GetDeviceInfo(const std::string& targetPath) {
   std::unordered_map<std::string, std::vector<std::string>> deviceInfo;
   OpenXLSX::XLDocument doc;
@@ -211,8 +251,8 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::GetDeviceInfo
     auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
 
     //点表驱动类型与第三方设备类型都存在
-    if (valList[gj_device_type].type() == OpenXLSX::XLValueType::String &
-        (valList[third_device_type].type() != OpenXLSX::XLValueType::String || valList[third_device_type].type() != OpenXLSX::XLValueType::Integer)) {
+    if (valList[gj_device_type].type() == OpenXLSX::XLValueType::String &&
+        (valList[third_device_type].type() == OpenXLSX::XLValueType::String || valList[third_device_type].type() == OpenXLSX::XLValueType::Integer)) {
       std::vector<std::string> temVal;
       for (auto& cellVal : valList) {
         switch (cellVal.type()) {
@@ -233,8 +273,8 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::GetDeviceInfo
             temVal.push_back("");
             break;
         }
-        deviceInfo.emplace(valList[gj_device_type], temVal);
       }
+      deviceInfo.emplace(valList[gj_device_type], temVal);
     } else {
       //缺少点表类型和第三方类型则跳过
       continue;
@@ -244,10 +284,16 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::GetDeviceInfo
   return deviceInfo;
 }
 
-std::unordered_map<std::string, std::vector<std::string>> FileMgr::getSpotInfo(const std::string& targetPath, const std::vector<std::string>& devices) {
+std::unordered_map<std::string, std::vector<std::string>> FileMgr::getSpotInfo(const std::string& targetPath, const nlohmann::json& resJson) {
   std::unordered_map<std::string, std::vector<std::string>> spotInfo;
   OpenXLSX::XLDocument doc;
   doc.open(targetPath);
+  std::vector<std::string> devices;
+  for (size_t i = 0; i < resJson.size(); i++) {
+    const nlohmann::json& resourceGroup = resJson[i];
+    std::string deviceType = resourceGroup["device_type"];
+    devices.push_back(std::move(deviceType));
+  }
   auto workbook = doc.workbook();
   for (auto& deviceType : devices) {
     if (!workbook.sheetExists(deviceType)) {
@@ -282,7 +328,35 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::getSpotInfo(c
               temVal.push_back("");
               break;
           }
-          std::string key = deviceType + "_" + temVal[gj_spot_id];
+        }
+        std::string key = deviceType + "_" + temVal[gj_spot_id];
+        //当已经存在相同测点时，只追加告警规则部分
+        if (spotInfo.find(key) != spotInfo.end()) {
+          //告警内容不完整不追加
+          if (temVal.size() < 10) {
+            continue;
+          } else {
+            if (temVal.size() > 10) {
+              temVal.erase(temVal.begin() + 10, temVal.end());
+            }
+            auto& vec = spotInfo[key];
+            size_t size = vec.size();
+            if (size <= 5) {
+              vec.insert(vec.end(), temVal.begin() + size, temVal.end());
+            } else if (size == 10) {
+              vec.insert(vec.end(), temVal.begin() + 5, temVal.end());
+            } else if (size > 5 && size < 10) {
+              vec = temVal;
+            } else if (size > 10) {
+              auto beginIter = vec.begin() + 10;
+              auto endIter = vec.end();
+              vec.erase(beginIter, endIter);
+              vec.insert(vec.end(), temVal.begin() + 5, temVal.end());
+            } else {
+              continue;
+            }
+          }
+        } else {
           spotInfo.emplace(std::move(key), temVal);
         }
       } else {
@@ -310,12 +384,9 @@ nlohmann::json FileMgr::GetDefaultMapper(const std::string& filePath) {
   return res;
 }
 
-std::string FileMgr::Trim(const std::string& str) {
-  std::size_t first = 0;
-  std::size_t last = str.size() - 1;
-  while (first <= last && str[first] == ' ') ++first;
-  while (last >= first && str[last] == ' ') --last;
-  return str.substr(first, last - first + 1);
+void FileMgr::Trim(std::string& str) {
+  std::string blanks("\u0000");
+  str.erase(std::remove(str.begin(), str.end(), '\0'), str.end());
 }
 
 }  // namespace xboard
