@@ -299,3 +299,15 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
   }
   return 0;
 }
+
+IEC61850_EXPORT int InitAddBoard(const BoardInfo &boardInfo) {
+  Info("init Add board:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res = IEC61850BoardManager::Instance().AddBoard(boardInfo, board);
+  if (res < 0) return res;
+  return AgentManager::Instance().InitAddBoard<IEC61850Agent>(board);
+}
+
+IEC61850_EXPORT int StartCollectAfterInit() {
+  return AgentManager::Instance().StartCollectAfterInit();
+}

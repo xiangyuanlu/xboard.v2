@@ -163,3 +163,17 @@ SANTAK_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
   }
   return 0;
 }
+
+SANTAK_EXPORT int InitAddBoard(const BoardInfo &boardInfo) {
+  Info("Add board:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res =
+      BoardManager::Instance().AddBoard<SantakCommandBuilder>(boardInfo, board);
+  if (res < 0) return res;
+  return AgentManager::Instance()
+      .InitAddBoard<AbstractAgent, PingpongCommandExecutor>(board);
+}
+
+SANTAK_EXPORT int StartCollectAfterInit() {
+  return AgentManager::Instance().StartCollectAfterInit();
+}

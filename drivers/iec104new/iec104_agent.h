@@ -9,6 +9,8 @@ class Iec104Agent : public AbstractAgent {
   int DelBoard(std::string resource_id) override;
   int UpdateBoard(std::shared_ptr<Board> board) override;
   int initIec104Board(std::shared_ptr<Board> board);
+  int InitAddBoard(std::shared_ptr<Board> board) override;
+  int StartCollectAfterInit() override;
 
  private:
 };

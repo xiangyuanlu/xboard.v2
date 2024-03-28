@@ -31,6 +31,13 @@ class AgentManager {
 
   void StopAll();
 
-  private:
+  template <typename AgentType, typename CmdExe>
+  int InitAddBoard(std::shared_ptr<Board> board);
+  template <typename AgentType>
+  int InitAddBoard(std::shared_ptr<Board> board);
+
+  int StartCollectAfterInit();
+
+ private:
   std::list<std::shared_ptr<IAgent>> agents_;  // TODO: add lock
 };
