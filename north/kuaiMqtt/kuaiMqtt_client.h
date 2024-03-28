@@ -192,7 +192,7 @@ class KuaiMqttClient {
   //优化事件发送
   std::chrono::time_point<std::chrono::steady_clock> m_lastEventProcTime;
   //资源管理
-  std::unique_ptr<ResourceMgr> resourceMgr;
+  std::shared_ptr<ResourceMgr> resourceMgr;
   //主题集，按设备来创建
   std::unordered_map<std::string, std::string> deviceTopics;
   //采集器信息推送时间戳

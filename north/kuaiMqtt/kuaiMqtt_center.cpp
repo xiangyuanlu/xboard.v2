@@ -4,6 +4,7 @@
 #include "north/common/blob_file_mgr.h"
 #include "north/util/shell_util.h"
 #include "pkg/error/error_code.h"
+#include "pkg/util/uuid/sole.hpp"
 #include "strings/x_split.h"
 namespace xbrother {
 namespace xboard {
@@ -31,7 +32,6 @@ int KuaiMqttCenter::InitNorth(INorthPlatform* pl) {
     return NORTH_CREATE_ERROR;
   }
 
-  StartThreads();
   return SUCCESS_X;
 }
 
@@ -94,14 +94,18 @@ int KuaiMqttCenter::UpdateOption(const XnorthOption& option) {
   switch (flag) {
     case 0: {
       //检查收取数据线程是否运行
-      if (!m_valueQueue) StartThreads();
+      if (!m_runSpotValue) {
+        StartThreads();
+      }
       mqttClient->SetOption(kuaiMqttOpt);
       mqttClient->Start();
       break;
     }
     case 1: {
       //检查收取数据线程是否运行
-      if (!m_valueQueue) StartThreads();
+      if (!m_runSpotValue) {
+        StartThreads();
+      }
       if (mqttClient->GetStatus()) {
         mqttClient->Stop();
       }
@@ -110,6 +114,9 @@ int KuaiMqttCenter::UpdateOption(const XnorthOption& option) {
       return res;
     } break;
     case 2: {
+      if (m_runSpotValue) {
+        StopThreads();
+      }
       mqttClient->Stop();
       mqttClient->SetOption(kuaiMqttOpt);
       break;
@@ -121,6 +128,41 @@ int KuaiMqttCenter::UpdateOption(const XnorthOption& option) {
   return SUCCESS_X;
 }
 
+std::string KuaiMqttCenter::CheckOption(const XnorthOption& option) {
+  nlohmann::json optionJson = nlohmann::json::parse(option.option());
+  std::string clientid = optionJson["clientid"];
+  bool flag = false;
+  //传入空的client则自动生成一个
+  if (clientid.empty() || clientid == "undefined") {
+    sole::uuid uid = sole::uuid4();
+    clientid = uid.str();
+    clientid.erase(std::remove(clientid.begin(), clientid.end(), '-'), clientid.end());
+    optionJson["clientid"] = clientid;
+    flag = true;
+  }
+
+  std::string name = optionJson["usrname"];
+  if (name == "undefined") {
+    optionJson["usrname"] = "";
+    flag = true;
+  }
+
+  std::string password = optionJson["password"];
+  if (password == "undefined") {
+    optionJson["password"] = "";
+    flag = true;
+  }
+
+  if (flag) {
+    XnorthOption northOption;
+    northOption.CopyFrom(option);
+    northOption.set_option(optionJson.dump());
+    std::string result = northOption.SerializeAsString();
+    return result;
+  } else {
+    return "";
+  }
+}
 int KuaiMqttCenter::DeleteOption(const XnorthOption& option) {
   Info("DeleteOption option:{}", option.DebugString());
   StopThreads();
@@ -174,10 +216,8 @@ void KuaiMqttCenter::StartThreads() {
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runResource = true;
   m_runSpotValue = true;
-  m_runEvent = true;
 
   thread_recv_spotvalue = std::thread(&KuaiMqttCenter::RecvSpotValue, this);
-  thread_recv_event = std::thread(&KuaiMqttCenter::RecvEvent, this);
 }
 
 void KuaiMqttCenter::StopThreads() {
@@ -185,12 +225,8 @@ void KuaiMqttCenter::StopThreads() {
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runResource = false;
   m_runSpotValue = false;
-  m_runEvent = false;
   if (thread_recv_spotvalue.joinable()) {
     thread_recv_spotvalue.join();
-  }
-  if (thread_recv_event.joinable()) {
-    thread_recv_event.join();
   }
 }
 
@@ -203,13 +239,13 @@ std::shared_ptr<KuaiMqttOption> KuaiMqttCenter::TransterOption(const XnorthOptio
   std::shared_ptr<KuaiMqttOption> mqttOption = std::make_shared<KuaiMqttOption>();
   try {
     mqttOption->sId = option.id();
-    mqttOption->sGuid = option.guid();
 
     mqttOption->iPushInterval = option.pushinterval();  //单位分钟
 
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
     std::string str = optionJson.dump();
     std::cout << str << std::endl;
+    mqttOption->sGuid = optionJson["clientid"];
     mqttOption->area = optionJson["area"];
     mqttOption->building = optionJson["building"];
     mqttOption->room = optionJson["room"];
@@ -407,10 +443,17 @@ int KuaiMqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::strin
       result = northOption.SerializeAsString();
     }
     mqttClient->CleanTemFile();
+
+    //检查更新option
+    result = CheckOption(option);
     return SUCCESS_X;
   } else if (url == "resource/post") {
     //添加和更新资源
     // OnPostResource(params);
+    return SUCCESS_X;
+  } else if (url == "checkDirty") {
+    //是否需要脏位更新option
+    result = "true";  //实际不读，但不能为空，防止有的北向默认返回成功
     return SUCCESS_X;
   }
 

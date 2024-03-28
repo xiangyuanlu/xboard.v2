@@ -78,6 +78,8 @@ class KuaiMqttCenter {
   int FreeNorth();
   int AddOption(const XnorthOption& option);
   int UpdateOption(const XnorthOption& option);
+  //在传入option时让北向检查是否需要更改option的option字段
+  std::string CheckOption(const XnorthOption& option);
   int DeleteOption(const XnorthOption& option);
   int StartOption(const XnorthOption& option);
   int StopOption(const XnorthOption& option);

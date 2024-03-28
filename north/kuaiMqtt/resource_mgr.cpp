@@ -22,6 +22,7 @@ ResourceMgr::ResourceMgr() {
   sncode = "";
   au02id = "";
   roomName = "";
+  isReg = false;
 }
 
 bool ResourceMgr::Init(std::shared_ptr<KuaiMqttOption> option) {
@@ -45,6 +46,7 @@ bool ResourceMgr::Init(std::shared_ptr<KuaiMqttOption> option) {
   if (!FileMgr::Exist(resourceFilePath)) {
     FileMgr::SaveResource(resourceFilePath, resJson);
   }
+  FileMgr::UpdateResource(resourceFilePath, resJson);
   return ParseResource(resJson);
 }
 
@@ -181,6 +183,7 @@ void ResourceMgr::AddNewDevice(const nlohmann::json& resJson) {
       auto& resourceGroup = resJson[i];
       auto& deviceList = resourceGroup["devices"];
       auto& spotList = resourceGroup["spots"];
+      std::string deviceType = resourceGroup["device_type"];
 
       for (int j = 0, count = deviceList.size(); j < count; j++) {
         const nlohmann::json& device = deviceList[j];
@@ -191,7 +194,7 @@ void ResourceMgr::AddNewDevice(const nlohmann::json& resJson) {
           continue;
         } else {
           //未加载的从配置表中获取映射
-          std::string deviceType = device["device_type"];
+
           auto deviceInfoIter = deviceInfo.find(deviceType);
           //是配置表中不存在的设备类型则跳过
           if (deviceInfoIter == deviceInfo.end()) {
@@ -206,7 +209,7 @@ void ResourceMgr::AddNewDevice(const nlohmann::json& resJson) {
 
           std::shared_ptr<ThirdDevice> thirdDevice = std::make_shared<ThirdDevice>();
           thirdDevice->thirdDeviceType = deviceInfoIter->second[third_device_type];
-          thirdDevice->deviceTypeName = deviceInfoIter->second[third_device_name];
+          thirdDevice->deviceTypeName = deviceInfoIter->second[gj_device_name];
           thirdDevice->deviceid = deviceID;
           thirdDevice->deviceName = deviceName;
 

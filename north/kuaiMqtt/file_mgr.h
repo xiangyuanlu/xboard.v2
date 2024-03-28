@@ -43,7 +43,7 @@ class FileMgr {
   static void SaveResource(
       const std::string &targetPath, const nlohmann::json &resJson);
   //校验更新配置表
-  static void UpdateResource(const std::string &targetPath, const std::atomic<bool> &allowed, const nlohmann::json &resJson);
+  static void UpdateResource(const std::string &targetPath, const nlohmann::json &resJson);
 
   //按点表更新配置表
   static void UpdateResource(const std::string &targetPath, const std::set<std::string> &deviceTypes, const nlohmann::json &resJson);

@@ -27,7 +27,7 @@ KuaiMqttClient::KuaiMqttClient() {
 
   m_mosq = nullptr;
 
-  resourceMgr = std::make_unique<ResourceMgr>();
+  resourceMgr = std::make_shared<ResourceMgr>();
 }
 
 KuaiMqttClient::KuaiMqttClient(std::shared_ptr<KuaiMqttOption> option) : m_option(option) {
@@ -49,6 +49,10 @@ bool KuaiMqttClient::Init() {
   if (!resourceMgr->Init(m_option)) {
     Error("kuaishou mqtt init faild: parse file :{} faild", GetResourceFilePath());
     return false;
+  }
+  if (!resourceMgr->isReg) {
+    resource::SHRCenter::GetInstance().Attach(resourceMgr);
+    resourceMgr->isReg = true;
   }
 
   au02InfoTimestamp = 0;
@@ -170,19 +174,19 @@ bool KuaiMqttClient::Start() {
 }
 
 void KuaiMqttClient::Stop() {
-  Info("Stop client id:{}", m_option->sId);
-  {
-    if (m_mosq != NULL && m_run == true) {
-      m_run = false;
-      mosquitto_loop_stop(m_mosq, true);
-      DisConnect();
-      mosquitto_destroy(m_mosq);
-      mosquitto_lib_cleanup();
-      m_mosq = nullptr;
-    }
+  if (m_mosq != NULL && m_run == true) {
+    m_run = false;
+    mosquitto_loop_stop(m_mosq, true);
+    DisConnect();
+    mosquitto_destroy(m_mosq);
+    mosquitto_lib_cleanup();
+    m_mosq = nullptr;
+
+    if (m_threadMonitor.joinable()) m_threadMonitor.join();
+    if (m_threadRun.joinable()) m_threadRun.join();
+
+    Info("Stop client id:{}", m_option->sId);
   }
-  if (m_threadMonitor.joinable()) m_threadMonitor.join();
-  if (m_threadRun.joinable()) m_threadRun.join();
 }
 
 void KuaiMqttClient::SetOption(std::shared_ptr<KuaiMqttOption> option) {
@@ -205,6 +209,7 @@ void KuaiMqttClient::Run() {
     //处理事件缓存数据
     ProccessEvent();
   }
+  Info(" client id:{} stop push value", m_option->sId);
 }
 
 void KuaiMqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
@@ -341,13 +346,14 @@ void KuaiMqttClient::ProccessSpotValue() {
   if (m_queueDeviceValue.empty()) {
     return;
   }
-
-  std::lock_guard<std::mutex> guard(m_muSpotValue);
-  while (!m_queueDeviceValue.empty() && m_run) {
-    auto pairVal = m_queueDeviceValue.front();
-    std::string topic = resourceMgr->GetDeviceDataTopicByRid(pairVal.first);
-    PushToServer(pairVal.second, topic, 1, true);
-    m_queueDeviceValue.pop();
+  while (m_run) {
+    std::lock_guard<std::mutex> guard(m_muSpotValue);
+    while (!m_queueDeviceValue.empty() && m_run) {
+      auto pairVal = m_queueDeviceValue.front();
+      std::string topic = resourceMgr->GetDeviceDataTopicByRid(pairVal.first);
+      PushToServer(pairVal.second, topic, 1, true);
+      m_queueDeviceValue.pop();
+    }
   }
 }
 
@@ -355,13 +361,14 @@ void KuaiMqttClient::ProccessEvent() {
   if (m_queueEvent.empty()) {
     return;
   }
-
-  std::lock_guard<std::mutex> guard(m_muEvent);
-  while (!m_queueEvent.empty() && m_run) {
-    auto alarm = m_queueEvent.front();
-    std::string topic = resourceMgr->GetAlarmTopic();
-    PushToServer(alarm, topic, 1, true);
-    m_queueEvent.pop();
+  while (m_run) {
+    std::lock_guard<std::mutex> guard(m_muEvent);
+    while (!m_queueEvent.empty() && m_run) {
+      auto alarm = m_queueEvent.front();
+      std::string topic = resourceMgr->GetAlarmTopic();
+      PushToServer(alarm, topic, 1, true);
+      m_queueEvent.pop();
+    }
   }
 }
 

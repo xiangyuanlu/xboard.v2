@@ -57,6 +57,8 @@ class ResourceMgr : public resource::IResourceSubscriber {
   //返回告警事件，这个应该是测点的成员函数
   std::vector<ThirdEvent> CheckAlarm(std::shared_ptr<ThirdSpotValue> spotValue);
 
+  bool isReg;  //是否已经注册
+
  private:
   int pushInterval;      //推送间隔
   std::string sncode;    // sn码
