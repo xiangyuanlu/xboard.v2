@@ -48,7 +48,7 @@
                 }
             },
             "protocol": {
-                "default": "modbus",
+                "default": "modbusTCP",
                 "enum": [
                     "modbusTCP"
                 ],

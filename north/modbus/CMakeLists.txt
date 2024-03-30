@@ -14,8 +14,11 @@ target_sources(${TARGET_NAME} PRIVATE
 ./modbus_service.cpp
 ./modbus_center.cpp
 ./interface.cpp
+./modbus/src/modbus-tcp.c
+./modbus/src/modbus-data.c
+./modbus/src/modbus.c
 )
-
+target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 include(openxlsx)

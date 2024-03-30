@@ -53,24 +53,28 @@ void ModbusService::Stop() {
 }
 
 int ModbusService::StartServer() {
-  m_ctx = modbus_new_tcp(NULL, m_option.port);
-  if (m_ctx == nullptr) {
-    Error("fail to modbus new tcp");
-    return -1;
-  }
-  m_mb_mapping = modbus_mapping_new(MODBUS_MAX_READ_BITS, 100,
-                                    MODBUS_MAX_READ_REGISTERS, 100);
-  if (m_mb_mapping == NULL) {
-    Error("Failed to allocate the mapping: {}", modbus_strerror(errno));
-    modbus_free(m_ctx);
-    return -1;
-  }
-  m_modbusSocket = modbus_tcp_listen(m_ctx, 5);
-  if (m_modbusSocket == -1) {
-    Error("Failed to modbus_tcp_listen: {}", modbus_strerror(errno));
-    modbus_mapping_free(m_mb_mapping);
-    modbus_free(m_ctx);
-    return -1;
+  try {
+    m_ctx = modbus_new_tcp(NULL, m_option.port);
+    if (m_ctx == nullptr) {
+      Error("fail to modbus new tcp");
+      return -1;
+    }
+    m_mb_mapping = modbus_mapping_new(MODBUS_MAX_READ_BITS, 100,
+                                      MODBUS_MAX_READ_REGISTERS, 100);
+    if (m_mb_mapping == NULL) {
+      Error("Failed to allocate the mapping: {}", modbus_strerror(errno));
+      modbus_free(m_ctx);
+      return -1;
+    }
+    m_modbusSocket = modbus_tcp_listen(m_ctx, 5);
+    if (m_modbusSocket == -1) {
+      Error("Failed to modbus_tcp_listen: {}", modbus_strerror(errno));
+      modbus_mapping_free(m_mb_mapping);
+      modbus_free(m_ctx);
+      return -1;
+    }
+  } catch (const std::exception &e) {
+    Error("init modbus tcp catch exception: {}", e.what());
   }
 
   Info("modbus server fd {} listening at port: {}", m_modbusSocket,

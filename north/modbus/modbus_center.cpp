@@ -1,5 +1,7 @@
 #include "modbus_center.h"
 
+#include <unistd.h>
+
 #include "internal/pkg/util/valuetrans.h"
 #include "modbus_file_manager.h"
 #include "modbus_service.h"
@@ -7,7 +9,6 @@
 #include "pkg/error/error_code.h"
 #include "pkg/util/msg_manager.h"
 #include "reg_manager.h"
-
 namespace xbrother {
 namespace xboard {
 
@@ -100,9 +101,9 @@ int ModbusCenter::UpdateOption(const XnorthOption& option) {
       AddAsyncUpdateResourceTask(MODBUS_UPDATE_ALL);
     }
 
-    int port = optionJson["port"];
-    int connNum = optionJson["connectNum"];
-    ModbusOption opt(port, connNum);
+    std::string port = optionJson["port"];
+    std::string connNum = optionJson["connectNum"];
+    ModbusOption opt(std::stoi(port), std::stoi(connNum));
     if (ModbusService::GetInstance().UpdateOption(opt) && startFlag) {
       ret = ModbusService::GetInstance().Start();
       if (ret != SUCCESS_X) {

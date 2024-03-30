@@ -1,6 +1,6 @@
 {
-    "northName": "ModbusNorth",
-    "sharedLibrary": "libmodbus_northor.so",
+    "northName": "ModbusTCPNorth",
+    "sharedLibrary": "libmodbusTCP_northor.so",
     "uiSchema": "uiSchema.json",
     "configs": [
         "config.json"
