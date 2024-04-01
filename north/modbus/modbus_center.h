@@ -86,6 +86,7 @@ class ModbusCenter {
   std::shared_ptr<RegManager> m_regManager;
 
   std::string m_id;  //北向ID,用于防止前端莫名其妙在已有modbus的时候重复创建
+  bool isUpdate;
   std::shared_ptr<xbrother::IQueue> m_valueQueue;  // spotvalue缓存
 
   std::thread m_valueThread;  // spotvalue处理线程

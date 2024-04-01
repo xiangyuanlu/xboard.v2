@@ -21,6 +21,7 @@ ModbusCenter::ModbusCenter() {
   m_valueQueue = nullptr;
   m_cfg = std::make_unique<ModbusConf>();
   m_regManager = std::make_shared<RegManager>();
+  isUpdate = false;
 }
 
 int ModbusCenter::InitNorth(INorthPlatform* pl) {
@@ -77,10 +78,11 @@ int ModbusCenter::UpdateOption(const XnorthOption& option) {
   if (m_id.empty()) {
     //初次/重新创建时，订阅资源变更消息
     resource::SHRCenter::GetInstance().Attach(m_regManager);
+    isUpdate = false;
   } else {
     if (option.id() != m_id) {
       Error("modbus north get conflicting id: {} , existing: {}", m_id, option.id());
-      return NORTH_ALREAD_EXIST;
+      isUpdate = true;
     }
   }
 
@@ -162,6 +164,8 @@ int ModbusCenter::FreeNorth() {
 int ModbusCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
                                 std::string& result) {
   Info("modbus AdvanceRPCNorth with option:{}", option.DebugString());
+  Info("modbus AdvanceRPCNorth with url:{}", url);
+  Info("modbus AdvanceRPCNorth with params:{}", params);
   bool resFlag = false;
   if (url == "export") {
     //导出文件

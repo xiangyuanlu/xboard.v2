@@ -235,7 +235,10 @@ void RegManager::OnDevicesUpdate(
 
   Info("device to be upated, device: {}.", resources->dump());
   auto ridVector = GetRIDFromResource(*resources);
-  if (ridVector.empty()) return;
+  if (ridVector.empty()) {
+    Error("No DI/DO AI/AO resource");
+    return;
+  }
   //如果是更新设备编码，可能导致多个rid同时指向一个reg，将原来的r-o-v删除
   {
     std::lock_guard<std::shared_mutex> lock(m_mtxResource);
@@ -390,10 +393,9 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
         //解析设备
         const nlohmann::json& deviceBaseInfo = devicesArray[j];
         // 默认规则下，只获取板载IO设备
-        const nlohmann::json& protocol =
-            deviceBaseInfo["attributes"]["protocol"];
-        if (!protocol.contains("protocol=rainbowA02") &&
-            !protocol.contains("protocol=rainbowC02glibc")) {
+        std::string protocol = deviceBaseInfo["attributes"]["protocol"];
+        if (protocol != "protocol=rainbowA02" &&
+            protocol != "protocol=rainbowC02glibc") {
           continue;
         }
         //根据设备编码确定REG,总是沿用已有的
@@ -412,7 +414,11 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
         //设备默认通信中断
         RegValue regValue(0);
         regValue.resourceID = deviceResource_id;
-        m_ridReg[deviceResource_id]->address = reg;
+        if (m_ridReg.find(deviceResource_id) != m_ridReg.end()) {
+          m_ridReg[deviceResource_id]->address = reg;
+        } else {
+          m_ridReg[deviceResource_id] = std::make_shared<RegFunCode>(reg);
+        }
         m_regValueSnap[m_ridReg[deviceResource_id]] = regValue;
 
         ++regCount;
@@ -423,7 +429,12 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
 
           std::string sid = spotInfo["id"];
           std::string spotResource_id = deviceResource_id + '_' + sid;
-          m_ridReg[spotResource_id]->address = GetRegOnDefaultRule();
+          if (m_ridReg.find(spotResource_id) != m_ridReg.end()) {
+            m_ridReg[spotResource_id]->address = GetRegOnDefaultRule();
+          } else {
+            m_ridReg[spotResource_id] =
+                std::make_shared<RegFunCode>(GetRegOnDefaultRule());
+          }
 
           std::string valueType = spotInfo["value_type"];
           std::string access = spotInfo["access"];
@@ -481,8 +492,13 @@ bool RegManager::ParseResource(const nlohmann::json& resJson,
           //设备默认通信中断
           RegValue regValue(0);
           regValue.resourceID = deviceResource_id;
-          m_ridReg[deviceResource_id]->address =
-              (uint16_t)atoi(regFunCode.first.c_str());
+          if (m_ridReg.find(deviceResource_id) != m_ridReg.end()) {
+            m_ridReg[deviceResource_id]->address =
+                (uint16_t)std::stoi(regFunCode.first.c_str());
+          } else {
+            m_ridReg[deviceResource_id] = std::make_shared<RegFunCode>(
+                (uint16_t)std::stoi(regFunCode.first.c_str()));
+          }
           m_ridReg[deviceResource_id]->functionCode =
               (uint8_t)atoi(regFunCode.second.c_str());
           m_regValueSnap[m_ridReg[deviceResource_id]] = regValue;
@@ -499,8 +515,13 @@ bool RegManager::ParseResource(const nlohmann::json& resJson,
           auto& regFunCode = mapper[ridDelegate];
 
           std::string spotResource_id = deviceResource_id + '_' + sid;
-          m_ridReg[spotResource_id]->address =
-              (uint16_t)atoi(regFunCode.first.c_str());
+          if (m_ridReg.find(spotResource_id) != m_ridReg.end()) {
+            m_ridReg[spotResource_id]->address =
+                (uint16_t)std::stoi(regFunCode.first.c_str());
+          } else {
+            m_ridReg[spotResource_id] = std::make_shared<RegFunCode>(
+                (uint16_t)std::stoi(regFunCode.first.c_str()));
+          }
           m_ridReg[spotResource_id]->functionCode =
               (uint8_t)atoi(regFunCode.second.c_str());
 
@@ -540,8 +561,16 @@ std::vector<std::string> RegManager::GetRIDFromResource(
       auto& resourceGroup = resJson[i];
       auto& deviceList = resourceGroup["devices"];
       auto& spotList = resourceGroup["spots"];
+
       for (int j = 0, count = deviceList.size(); j < count; j++) {
         //设备RID
+        const nlohmann::json& deviceBaseInfo = deviceList[j];
+        // 默认规则下，只获取板载IO设备
+        std::string protocol = deviceBaseInfo["attributes"]["protocol"];
+        if (protocol != "protocol=rainbowA02" &&
+            protocol != "protocol=rainbowC02glibc") {
+          continue;
+        }
         std::string deviceResource_id = deviceList[j]["resource_id"];
         res.emplace_back(deviceResource_id);
         //解析该设备的一组测点

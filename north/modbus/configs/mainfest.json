@@ -6,9 +6,9 @@
         "config.json"
     ],
     "commands": {
-        "clean": "mv /xbrother/app/xtemplate/drivers/modbus* /xbrother/app/xtemplate/norths/ModbusNorth/; rm /xbrother/app/xboard.v2/config/north_modbus.json"
+        "clean": "mv /xbrother/app/xtemplate/drivers/modbus* /xbrother/app/xtemplate/norths/ModbusTCPNorth/; rm /xbrother/app/xboard.v2/config/north_modbus.json"
     },
-    "version": "1.1.0",
+    "version": "1.0.0",
     "minPlatformVersion": "V300R004C00B308_CP005B003",
     "createTime": "打包时自动更新"
 }

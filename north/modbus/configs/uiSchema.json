@@ -1,5 +1,5 @@
 {
-    "northName": "ModbusNorth",
+    "northName": "ModbusTCPNorth",
     "title": "MODBUS北向",
     "protocolName": "modbus",
     "descrption": "modbus北向插件化版本",

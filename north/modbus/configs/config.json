@@ -6,7 +6,7 @@
         "unknownErrorValue": "-9999"
     },
     "fileConf": {
-        "ModbusHome": "/xbrother/app/xtemplate/norths/ModbusNorth/",
+        "ModbusHome": "/xbrother/app/xtemplate/norths/ModbusTCPNorth/",
         "defaultMapper": "modbus_all.json",
         "defaultFile": "modbus_default.xlsx",
         "diyFile": "metric_map.xlsx",
