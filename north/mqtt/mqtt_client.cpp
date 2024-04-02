@@ -100,7 +100,7 @@ bool MqttClient::Connect() {
   }
 
   //连接
-  int rc = mosquitto_connect_async(m_mosq, m_option->sIp.c_str(), m_option->port, 15);
+  int rc = mosquitto_connect_async(m_mosq, m_option->sIp.c_str(), m_option->port, 5);
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("Connect mosquitto_connect_async error, erroinfo:{}", mosquitto_strerror(rc));
     return false;
