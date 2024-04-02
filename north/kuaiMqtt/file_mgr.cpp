@@ -111,7 +111,7 @@ void FileMgr::UpdateResource(const std::string& targetPath, const nlohmann::json
   OpenXLSX::XLDocument doc;
   doc.open(targetPath);
   auto workbook = doc.workbook();
-  std::set<std::string_view> deviceTypes;
+  std::set<std::string> deviceTypes;
   if (!doc.workbook().sheetExists(ExcelLabel::Sheet_Resource)) {
     Warn("kuaimqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
     doc.close();
@@ -124,7 +124,9 @@ void FileMgr::UpdateResource(const std::string& targetPath, const nlohmann::json
   auto deviceTypesheet = workbook.worksheet(ExcelLabel::Sheet_Resource);
   for (auto iter = ++(deviceTypesheet.rows().begin()); iter != deviceTypesheet.rows().end(); iter++) {
     auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
-    deviceTypes.emplace(valList[gj_device_type]);
+    if (valList.size() > gj_device_type) {
+      deviceTypes.emplace(valList[gj_device_type]);
+    }
   }
   for (int i = 0, groupSize = resJson.size(); i < groupSize; i++) {
     const nlohmann::json& resourceGroup = resJson[i];
@@ -254,8 +256,12 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::GetDeviceInfo
     return deviceInfo;
   }
   auto deviceTypeSheet = workbook.worksheet(ExcelLabel::Sheet_Resource);
-  for (auto iter = ++(deviceTypeSheet.rows().begin()); iter != deviceTypeSheet.rows().end(); iter++) {
+
+  for (auto iter = ++(deviceTypeSheet.rows().begin()); (iter != deviceTypeSheet.rows().end()); iter++) {
     auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
+    if (valList.empty()) {
+      break;
+    }
 
     //点表驱动类型与第三方设备类型都存在
     if (valList[gj_device_type].type() == OpenXLSX::XLValueType::String &&
@@ -310,6 +316,9 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::getSpotInfo(c
     auto worksheet = workbook.worksheet(deviceType);
     for (auto iter = ++(worksheet.rows().begin()); iter != worksheet.rows().end(); iter++) {
       auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
+      if (valList.empty()) {
+        break;
+      }
       //测点ID与第三方测点ID都存在
       if (valList[gj_spot_id].type() != OpenXLSX::XLValueType::Empty & valList[third_spot_id].type() != OpenXLSX::XLValueType::Empty) {
         std::vector<std::string> temVal;
@@ -335,6 +344,10 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::getSpotInfo(c
               temVal.push_back("");
               break;
           }
+        }
+        //后面数据为空要不齐到单位列
+        for (size_t i = temVal.size(); i < spot_unit + 1; i++) {
+          temVal.push_back("");
         }
         std::string key = deviceType + "_" + temVal[gj_spot_id];
         //当已经存在相同测点时，只追加告警规则部分

@@ -140,13 +140,15 @@ bool ResourceMgr::ParseResource(const nlohmann::json& resJson) {
           //构建测点
           std::shared_ptr<ThirdSpotValue> thirdSpot = std::make_shared<ThirdSpotValue>();
 
-          if (spotsInfoIter->second[third_spot_name] != "") {
+          if (spotsInfoIter->second.size() > third_spot_name && spotsInfoIter->second[third_spot_name] != "") {
             thirdSpot->name = spotsInfoIter->second[third_spot_name];
           } else {
             thirdSpot->name = spotsInfoIter->second[gj_spot_name];
           }
           thirdSpot->spotid = spotsInfoIter->second[third_spot_id];
-          thirdSpot->unit = spotsInfoIter->second[spot_unit];
+          if (spotsInfoIter->second.size() > spot_unit) {
+            thirdSpot->unit = spotsInfoIter->second[spot_unit];
+          }
 
           std::string spotRid = devResourceID + "_" + spotID;
           thirdSpot->resourceid = spotRid;
