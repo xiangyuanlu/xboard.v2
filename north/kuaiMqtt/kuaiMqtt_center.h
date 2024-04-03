@@ -108,14 +108,10 @@ class KuaiMqttCenter {
   void CancelSubSpotValue();
   //从平台收取测点值 单独线程
   void RecvSpotValue();
-  //初始化订阅事件信息，从平台接收事件信息
-  bool InitSubEvent();
-  //从平台收取测点值 单独线程
-  void RecvEvent();
+
   //共享内存收到了Xweb数据 单独线程
   void RevcResource();
-  //推送测点配置信息
-  void PushResource(const std::string& resource, const std::string& resource_transform, const std::string& id = "");
+
   //推送测点数据
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
 

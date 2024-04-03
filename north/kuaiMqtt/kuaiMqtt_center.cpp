@@ -28,10 +28,6 @@ int KuaiMqttCenter::InitNorth(INorthPlatform* pl) {
     return NORTH_CREATE_ERROR;
   }
 
-  if (!InitSubEvent()) {
-    return NORTH_CREATE_ERROR;
-  }
-
   return SUCCESS_X;
 }
 
@@ -56,16 +52,6 @@ void KuaiMqttCenter::CancelSubSpotValue() {
   if (m_pl != nullptr) {
     m_pl->UnSubscribeValue(m_valueQueue);
   }
-}
-
-bool KuaiMqttCenter::InitSubEvent() {
-  int ret = m_pl->SubscribeEvent(m_eventQueue);
-  if (ret != 0) {
-    Error("SubscribeEvent failed:{}", getErrMsg(ret));
-    return false;
-  }
-  Info("InitSubEvent success");
-  return true;
 }
 
 int KuaiMqttCenter::AddOption(const XnorthOption& option) {
@@ -319,73 +305,6 @@ void KuaiMqttCenter::RecvSpotValue() {
   m_pl->UnSubscribeValue(m_valueQueue);
 
   Info("==========>Stop RecvSpotValue success");
-}
-
-void KuaiMqttCenter::RecvEvent() {
-  std::this_thread::sleep_for(std::chrono::milliseconds(5000));  //等先拉设备信息
-
-  Info("{} running", __FUNCTION__);
-  bool hasValue = false;
-  int recvCount = 0;
-  int listsize = 0;
-#ifdef PUSHDIRECT
-  std::shared_ptr<EventInfo> wrapper;
-#else
-  int size = 0;
-  std::string data;
-  PushValueReq request;
-#endif
-
-  while (m_runEvent) {
-#ifdef PUSHDIRECT
-    hasValue = m_eventQueue->PopEvent(wrapper);
-    listsize = m_eventQueue->EventSize();
-#else
-    hasValue = m_eventQueue->PopEvent(data);
-#endif
-
-    if (hasValue) {
-      recvCount++;
-
-#ifdef PUSHDIRECT
-      PushEvent(wrapper);
-#else
-      // PushValue(boardInfo, spotValues);
-#endif
-    }
-
-    if (!hasValue) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    }
-  }
-  //退订
-  m_pl->UnSubscribeEvent(m_eventQueue);
-
-  Info("==========>Stop RecvEvent success");
-}
-
-void KuaiMqttCenter::PushResource(const std::string& resource, const std::string& resource_transform,
-                                  const std::string& id) {
-  // Debug("PushResource, id:{},resource:{}", id, resource);
-  // if (id.empty()) {
-  //   std::lock_guard<std::mutex> lock(m_mutex);
-  //   for (auto client : m_clientMgr->GetAllClient()) {
-  //     if (client.second->IsNewVersionKE())
-  //       client.second->PushResource(resource);
-  //     else
-  //       client.second->PushResource(resource_transform);
-  //   }
-  // } else {
-  //   auto client = m_clientMgr->GetClient(id);
-  //   if (client != nullptr) {
-  //     if (client->IsNewVersionKE())
-  //       client->PushResource(resource);
-  //     else
-  //       client->PushResource(resource_transform);
-  //   } else {
-  //     Error("{} unknow client id:{}", __FUNCTION__, id);
-  //   }
-  // }
 }
 
 void KuaiMqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {

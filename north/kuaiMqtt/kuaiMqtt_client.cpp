@@ -346,7 +346,7 @@ void KuaiMqttClient::ProccessSpotValue() {
   if (m_queueDeviceValue.empty()) {
     return;
   }
-  while (m_run) {
+
     std::lock_guard<std::mutex> guard(m_muSpotValue);
     while (!m_queueDeviceValue.empty() && m_run) {
       auto pairVal = m_queueDeviceValue.front();
@@ -354,14 +354,13 @@ void KuaiMqttClient::ProccessSpotValue() {
       PushToServer(pairVal.second, topic, 1, true);
       m_queueDeviceValue.pop();
     }
-  }
 }
 
 void KuaiMqttClient::ProccessEvent() {
   if (m_queueEvent.empty()) {
     return;
   }
-  while (m_run) {
+
     std::lock_guard<std::mutex> guard(m_muEvent);
     while (!m_queueEvent.empty() && m_run) {
       auto alarm = m_queueEvent.front();
@@ -369,7 +368,6 @@ void KuaiMqttClient::ProccessEvent() {
       PushToServer(alarm, topic, 1, true);
       m_queueEvent.pop();
     }
-  }
 }
 
 bool KuaiMqttClient::PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos,

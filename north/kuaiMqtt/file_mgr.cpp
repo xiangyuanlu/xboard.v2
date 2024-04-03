@@ -168,7 +168,7 @@ void FileMgr::UpdateResource(const std::string& targetPath, const nlohmann::json
       deviceSheet.cell(rowIndex, gj_spot_id + 1).value() = spotID;
       deviceSheet.cell(rowIndex, gj_spot_name + 1).value() = spotName;
       if (!spotUnit.empty()) {
-        deviceSheet.cell(rowIndex, spot_unit + 1).value() = spot_unit;
+        deviceSheet.cell(rowIndex, spot_unit + 1).value() = spotUnit;
       }
     }
     }
