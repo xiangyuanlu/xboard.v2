@@ -287,6 +287,7 @@ MODBUS_API void modbus_set_float_abcd(float f, uint16_t *dest);
 MODBUS_API void modbus_set_float_dcba(float f, uint16_t *dest);
 MODBUS_API void modbus_set_float_badc(float f, uint16_t *dest);
 MODBUS_API void modbus_set_float_cdab(float f, uint16_t *dest);
+MODBUS_API void modbus_set_uint32_abcd(uint32_t i, uint16_t *dest);
 
 #include "modbus-tcp.h"
 #include "modbus-rtu.h"

@@ -2,8 +2,8 @@ cmake_minimum_required(VERSION 3.16)
 
 project(xboard)
 
-SET(CMAKE_CXX_FLAGS_DEBUG "$ENV{CXXFLAGS} -O0 -Wall -ggdb3")
-SET(CMAKE_CXX_FLAGS_RELEASE "$ENV{CXXFLAGS} -s -O3 -Wall")
+SET(CMAKE_CXX_FLAGS_DEBUG "$ENV{CXXFLAGS} -O0 -ggdb3")
+SET(CMAKE_CXX_FLAGS_RELEASE "$ENV{CXXFLAGS} -s -O3")
 
 
 add_subdirectory(internal)

@@ -30,6 +30,20 @@ int ModbusCenter::InitNorth(INorthPlatform* pl) {
   } else {
     return NOT_EXIST_ERROR;
   }
+  // 加载配置
+  std::string cfgFilePath =
+#if defined(__x86_64)
+      "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/ModbusTCPNorth/"
+      "config.json";
+#else
+      "/xbrother/app/xtemplate/norths/ModbusTCPNorth/config.json";
+#endif
+  if (access(cfgFilePath.c_str(), F_OK) != 0) {
+    Error("snmp can not found config file: {}", cfgFilePath);
+    return CONFIG_ERROR;
+  }
+  //应用配置
+  xpack::json::decode_file(cfgFilePath, *m_cfg);
   //初始化文件管理
   m_fileManager = std::make_unique<ModbusFileManager>();
   //初始化服务
@@ -348,10 +362,10 @@ void ModbusCenter::RecvSpotValue() {
     }
 #endif
     else {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
   }
-  Info("modbus stop receive spot value, clear mib resource");
+  Info("modbus stop receive spot value, clear reg resource");
 }
 
 //添加异步全量测点值更新任务

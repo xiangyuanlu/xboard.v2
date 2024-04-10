@@ -130,7 +130,7 @@ void ModbusFile::SaveResource(const std::string& targetPath,
       workbook_add_worksheet(workbook, ExcelLabel::Sheet_Resource);
   int rowIndex = 0;
   // 0         1       3       4       5       6       9       10
-  // A         B       D       E       F       G       J       K
+  // A         B       D       E       F    z   G       J       K
   //设备名称  设备编码  信号点REG 值类型  测点SID 读写权限  设备类型 通信参数
   //创建资源表表头
   worksheet_write_string(worksheet, rowIndex, 0,
@@ -170,7 +170,8 @@ void ModbusFile::SaveResource(const std::string& targetPath,
   ProgressMsg msg;
   msg.set_status(MsgStatus::Loading);
 
-  // auto mapper = GetDefaultMapper(mapperPath);
+  auto mapper =
+      ModbusCenter::GetInstance().GetFileManager()->GetDefaultMapper();
 
   //进度1/4-1/2
   //为满足导出默认点表时总是导出全量资源，映射表中可能尚未记录新增设备信息
@@ -209,16 +210,32 @@ void ModbusFile::SaveResource(const std::string& targetPath,
       //查找映射表，解析reg
       const nlohmann::json& deviceBaseInfo = devicesArray[j];
       std::string device_id = deviceBaseInfo["device_id"];
-      uint16_t devReg;
-      try {
-        devReg = MdbsRegManager::GetMdbsRegManager()->GetRegNum(device_id);
-      } catch (const std::exception& e) {
-        Error("allocate reg error, device_id {}", device_id);
+      std::string resourceID = deviceBaseInfo["resource_id"];
+      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
+
+      // 默认规则下，只获取板载IO设备
+      std::string protocol = deviceBaseInfo["attributes"]["protocol"];
+      if (protocol != "protocol=rainbowA02" &&
+          protocol != "protocol=rainbowC02glibc") {
         continue;
       }
 
-      std::string resourceID = deviceBaseInfo["resource_id"];
-      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
+      uint16_t devReg;
+      nlohmann::json deviceMapper;
+      if (mapper.find(deviceType) != mapper.end()) {
+        deviceMapper = mapper[deviceType];
+      } else {
+        Error("the device type has not been added, device type {}", deviceType);
+        continue;
+      }
+      if (deviceMapper.find(device_id) != deviceMapper.end()) {
+        std::string devRegStr = deviceMapper[device_id];
+        devReg = std::stoi(devRegStr);
+      } else {
+        Error("the device has not been added, device_id {}", device_id);
+        continue;
+      }
+
       std::string deviceName = deviceAttrInfo["name"];
       std::string spotName = deviceName + ":采集状态";
       std::string funCode = "03";
@@ -255,17 +272,12 @@ void ModbusFile::SaveResource(const std::string& targetPath,
       //解析该设备的一组测点
       for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
         const nlohmann::json& spotInfo = spotsArray[si];
-        spotID = spotInfo["id"];
+        std::string sid = spotInfo["id"];
+        spotID = resourceID + "_" + sid;
         // TODO
         std::string spotFunCode = "03";
         std::string spotRegAlia;
-        uint16_t spotReg;
-        try {
-          spotReg = MdbsRegManager::GetMdbsRegManager()->GetRegNum(spotID);
-        } catch (const std::exception& e) {
-          Error("allocate reg error, spotid {}", spotID);
-          continue;
-        }
+        uint16_t spotReg = (++devReg);
 
         spotName = spotInfo["name"];
         //只有int系列类型被视为INTEGER，其余为DisplayString
@@ -273,6 +285,13 @@ void ModbusFile::SaveResource(const std::string& targetPath,
         valueType = value_type[0] == 'i' ? "INTEGER" : "DisplayString";
 
         access = spotInfo["access"];
+        if (access == "r") {
+          spotFunCode = "03";
+        } else if (access == "w") {
+          spotFunCode = "06";
+        } else {
+          spotFunCode = "17";
+        }
         unit = spotInfo["unit"];
         valueEnum = spotInfo["mapper"];
         //记录行
@@ -283,18 +302,19 @@ void ModbusFile::SaveResource(const std::string& targetPath,
         worksheet_write_string(worksheet, rowIndex, 2, spotName.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 3, spotFunCode.c_str(),
                                NULL);
-        worksheet_write_string(worksheet, rowIndex, 3,
+        worksheet_write_string(worksheet, rowIndex, 4,
                                std::to_string(spotReg).c_str(), NULL);
-        worksheet_write_string(worksheet, rowIndex, 3, spotRegAlia.c_str(),
+        worksheet_write_string(worksheet, rowIndex, 5, spotRegAlia.c_str(),
                                NULL);
-        worksheet_write_string(worksheet, rowIndex, 4, valueType.c_str(), NULL);
-        worksheet_write_string(worksheet, rowIndex, 5, spotID.c_str(), NULL);
-        worksheet_write_string(worksheet, rowIndex, 6, access.c_str(), NULL);
-        worksheet_write_string(worksheet, rowIndex, 7, unit.c_str(), NULL);
-        worksheet_write_string(worksheet, rowIndex, 8, valueEnum.c_str(), NULL);
-        worksheet_write_string(worksheet, rowIndex, 9, deviceType.c_str(),
+        worksheet_write_string(worksheet, rowIndex, 6, valueType.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 7, spotID.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 8, access.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 9, unit.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 10, valueEnum.c_str(),
                                NULL);
-        worksheet_write_string(worksheet, rowIndex, 10, transfer.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 11, deviceType.c_str(),
+                               NULL);
+        worksheet_write_string(worksheet, rowIndex, 12, transfer.c_str(), NULL);
       }
     }
   }
@@ -371,6 +391,7 @@ void ModbusFile::SaveMapper(const std::string& filePath,
   std::ofstream ofStream(filePath);
   ofStream.write(res.c_str(), res.size());
   ofStream.close();
+  Info("save mapper in file {}", filePath);
 }
 
 std::string ModbusFile::Trim(const std::string& str) {

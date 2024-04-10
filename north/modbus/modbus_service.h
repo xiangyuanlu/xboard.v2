@@ -3,6 +3,7 @@
 #include <functional>
 #include <thread>
 
+#include "modbus/inc/common/modbus-private.h"
 #include "modbus/inc/common/modbus-tcp.h"
 #include "modbusdef/modbus_conf.h"
 #include "modbusdef/modbus_define.h"
@@ -34,7 +35,8 @@ class ModbusService {
   void StopServer();
 
   void modbusServerPoll();
-  bool HandleReq(const uint8_t* query);
+  int HandleReq(const uint8_t* req, int msgLen, uint8_t* rsp);
+  int ResponseException(sft_t* sft, int exception_code, uint8_t* rsp);
 
   ControlCallFunc controlFunc;
   std::thread m_pollThread;  // socket轮询线程
@@ -44,7 +46,6 @@ class ModbusService {
   bool m_bRunFlag;
   int m_modbusSocket;   // socket文件描述符
   modbus_t* m_ctx;
-  modbus_mapping_t* m_mb_mapping;
   //控制更新配置
   std::mutex m_mutex;
 };

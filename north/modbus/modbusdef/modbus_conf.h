@@ -8,7 +8,7 @@ struct ArgumentsConf {
   std::string defaultValue;       //初始值
   std::string disconnectValue;    //丢失连接的值
   std::string unknownErrorValue;  //有定义但没获取到的值
-  XPACK(O(defaultValue, disconnectValue, unknownErrorValue));
+  XPACK(O(unknownRid, defaultValue, disconnectValue, unknownErrorValue));
 };
 
 struct FileConf {

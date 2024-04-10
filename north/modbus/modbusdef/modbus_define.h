@@ -37,6 +37,22 @@ enum MsgStatus {
   Disabled      //失效
 };
 
+enum MODBUS_TYPE {
+  M_INT16 = 0,
+  M_INT32 = 1,
+  M_FLOAT = 2,
+  M_INT32_H = 3,
+  M_INT32_L = 4,
+  M_FLOAT_H = 5,
+  M_FLOAT_L = 6,
+};
+
+struct ModbusPoint {
+  std::string resource_id;
+  MODBUS_TYPE type;  //数据类型
+  std::string value = "";
+};
+
 //数对的哈希函数,用于绑定设备编码和测点ID作为测点的一个唯一标识
 struct hash_pair {
   template <class T1, class T2>
@@ -55,37 +71,19 @@ typedef std::unordered_map<std::pair<std::string, std::string>,
 struct RegValue {
   RegValue();
   //主要用于设备和静态资源的构造
-  RegValue(uint16_t val);
+  RegValue(std::string val);
   //主要用于测点的构造
   RegValue(const std::string &resourceid, const std::string &access,
-           uint8_t code = 4, uint16_t val = 0, bool integer = false);
+           uint8_t code = 3, std::string val = "0", bool integer = false);
   std::string resourceID;  //资源ID
-  uint16_t value;
+  std::string value;
   uint8_t funcCode;  // 功能码
   bool isInteger;
   ValueAccess valueAccess;  //读写权限
 };
 
-struct ModbusRequest {
-  uint16_t protocolId;
-  uint16_t length;
-  uint8_t unitId;
-  uint8_t functionCode;
-  uint16_t startAddress;
-  uint16_t registerCount;
-
-  ModbusRequest(const uint8_t *query) {
-    this->protocolId = ntohs(*reinterpret_cast<uint16_t *>(query[2]));
-    this->length = ntohs(*reinterpret_cast<uint16_t *>(query[4]));
-    this->unitId = query[6];
-    this->functionCode = query[7];
-    this->startAddress = ntohs(*reinterpret_cast<uint16_t *>(query[8]));
-    this->registerCount = ntohs(*reinterpret_cast<uint16_t *>(query[10]));
-  };
-};
-
 struct RegFunCode {
-  RegFunCode(uint16_t addr, uint8_t code = 4)
+  RegFunCode(uint16_t addr, uint8_t code = 3)
       : address(addr), functionCode(code){};
   struct Hash {
     std::size_t operator()(const std::shared_ptr<RegFunCode> &rhs) const {

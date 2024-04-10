@@ -17,9 +17,7 @@ class RegManager : public resource::IResourceSubscriber {
   ~RegManager();
   /************************************************管理******************/
 
-  typedef std::unordered_map<std::shared_ptr<RegFunCode>, RegValue,
-                             RegFunCode::Hash, RegFunCode::Equal>
-      RegValueSnap;
+  typedef std::map<uint16_t, RegValue> RegValueSnap;
 
   typedef std::unordered_map<std::string, std::shared_ptr<RegFunCode>>
       RidRegMap;
@@ -52,8 +50,7 @@ class RegManager : public resource::IResourceSubscriber {
   std::variant<int, std::string> GetValue(
       const std::unordered_map<std::string, RegValue>::iterator& valueIt);
 
-  bool GetValue(const ModbusRequest& reg,
-                std::array<uint16_t, MODBUS_TCP_MAX_ADU_LENGTH>& response);
+  bool GetValue(uint16_t reg, uint8_t code, RegValue& val);
 
  protected:
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;

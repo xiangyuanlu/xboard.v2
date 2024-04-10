@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include "internal/pkg/proto/common/common.pb.h"
+#include "modbus/inc/common/modbus-private.h"
 #include "modbus_center.h"
 #include "pkg/util/msg_manager.h"
 
@@ -92,25 +93,31 @@ void RegManager::ProcessSpotValue(
   //设备
   auto deviceIt = m_ridReg.find(boardInfo->resource_id);
   //设备值类型全部视为INTEGER
-  if (deviceIt != m_ridReg.end())
-    m_regValueSnap[deviceIt->second].value = stoi(boardInfo->value);
+  if (deviceIt != m_ridReg.end()) {
+    m_regValueSnap[deviceIt->second->address].value = boardInfo->value;
+    Info("reg {} ----> value {}, code {}", deviceIt->second->address,
+         std::stoi(boardInfo->value),
+         m_regValueSnap[deviceIt->second->address].funcCode);
+  }
   //测点
   for (auto& spotValue : *spotValues) {
     auto it = m_ridReg.find(spotValue.resource_id);
     if (it != m_ridReg.end()) {
-      auto& regSpot = m_regValueSnap[it->second];
+      auto& regSpot = m_regValueSnap[it->second->address];
       //只读点不修改其值(为defaultValue)
       if (ValueAccess::VWrite == regSpot.valueAccess) continue;
       switch (spotValue.status) {
         case XbrotherStatus::Normal:
-          regSpot.value = stoi(spotValue.value);
+          regSpot.value = spotValue.value;
+          Info("reg {} ----> value {}, code {}", it->second->address,
+               regSpot.value, regSpot.funcCode);
           break;
         case XbrotherStatus::CommunicationError:
         case XbrotherStatus::StopCollect:
-          regSpot.value = stoi(m_cfg->argumentsConf.disconnectValue);
+          regSpot.value = m_cfg->argumentsConf.disconnectValue;
           break;
         default:
-          regSpot.value = stoi(m_cfg->argumentsConf.unknownErrorValue);
+          regSpot.value = m_cfg->argumentsConf.unknownErrorValue;
       }
     }
   }
@@ -125,7 +132,7 @@ bool RegManager::Empty() {
 bool RegManager::ExistREG(uint16_t reg, RegValueSnap::iterator& valueIt) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   for (auto it = m_regValueSnap.begin(); it != m_regValueSnap.end(); ++it) {
-    if (it->first->address == reg) {
+    if (it->first == reg) {
       valueIt = it;
       return true;
     }
@@ -138,7 +145,7 @@ bool RegManager::GetWriteRID(uint16_t reg, std::string& ridResult) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   auto regValueIt = m_regValueSnap.begin();
   for (; regValueIt != m_regValueSnap.end(); ++regValueIt) {
-    if ((regValueIt->first->address == reg) &&
+    if ((regValueIt->first == reg) &&
         (regValueIt->second.valueAccess != ValueAccess::VRead)) {
       ridResult = regValueIt->second.resourceID;
       return true;
@@ -151,7 +158,7 @@ bool RegManager::GetWriteRID(uint16_t reg, std::string& ridResult) {
 RegManager::RegValueSnap::iterator RegManager::GetNextIt(uint16_t reg) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
   for (auto it = m_regValueSnap.begin(); it != m_regValueSnap.end(); ++it) {
-    if (it->first->address == reg) {
+    if (it->first == reg) {
       return it;
     }
   }
@@ -166,33 +173,20 @@ std::variant<int, std::string> RegManager::GetValue(
   return valueIt->second.value;
 }
 
-//直接根据reg获取value，如果reg不存在则返回false
-bool RegManager::GetValue(
-    const ModbusRequest& reg,
-    std::array<uint16_t, MODBUS_TCP_MAX_ADU_LENGTH>& response) {
+bool RegManager::GetValue(uint16_t reg, uint8_t code, RegValue& val) {
   std::shared_lock<std::shared_mutex> lock(m_mtxResource);
-  auto valueIt = m_regValueSnap.begin();
-  for (auto valueIt = m_regValueSnap.begin(); valueIt != m_regValueSnap.end();
-       ++valueIt) {
-    if (valueIt->first->address == reg.startAddress) {
-      break;
-    }
-  }
-  if (valueIt == m_regValueSnap.end()) return false;
-
-  // 根据起始地址、寄存器数和功能码从缓存中取值
-  std::size_t index = 0;
-  int count = reg.registerCount;
-  while (valueIt != m_regValueSnap.end() && count > 0) {
-    if (valueIt->second.funcCode != reg.functionCode) break;
-    response[index++] = valueIt->second.value;
-    ++valueIt;
-    --count;
-  }
-
-  if (count > 0) {
+  auto valueIt = m_regValueSnap.find(reg);
+  if (valueIt == m_regValueSnap.end()) {
+    Error("not found reg address {}", reg);
     return false;
   }
+
+  if (valueIt->second.funcCode != code) {
+    Error("founction second code mismatched {} to {}, reg {}, first code {}",
+          valueIt->second.funcCode, code, reg, valueIt->first);
+    return false;
+  }
+  val = valueIt->second;
 
   return true;
 }
@@ -217,7 +211,7 @@ void RegManager::OnDevicesDeleted(
     std::lock_guard<std::shared_mutex> lock(m_mtxResource);
     for (auto todeleteRID : rids) {
       //删除O-V
-      m_regValueSnap.erase(m_ridReg[todeleteRID]);
+      m_regValueSnap.erase(m_ridReg[todeleteRID]->address);
       //删除R-O
       m_ridReg.erase(todeleteRID);
 
@@ -247,7 +241,7 @@ void RegManager::OnDevicesUpdate(
       auto valueIt = m_ridReg.find(rid);
       if (valueIt == m_ridReg.end()) continue;
       //更新,删除原来的O-V_
-      if (!m_regValueSnap.erase(valueIt->second)) {
+      if (!m_regValueSnap.erase(valueIt->second->address)) {
         //不应该出现
         Error("modbus north remove original REG:{} error",
               m_ridReg[rid]->address);
@@ -369,6 +363,10 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
   //考虑内存不足的问题,直接解析r-o-v
   auto mapper =
       ModbusCenter::GetInstance().GetFileManager()->GetDefaultMapper();
+  if (mapper.find("reg_max") != mapper.end()) {
+    std::string maxReg = mapper["reg_max"];
+    m_nextReg = std::stoi(maxReg);
+  }
   bool updateMapper = false;
   int regCount = 0;
   try {
@@ -400,26 +398,29 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
         }
         //根据设备编码确定REG,总是沿用已有的
         std::string device_id = deviceBaseInfo["device_id"];
-        uint16_t reg;
+        uint16_t reg = 0;
+        std::string regStr;
         if (deviceMapper.find(device_id) != deviceMapper.end()) {
-          reg = deviceMapper[device_id];
+          regStr = deviceMapper[device_id];
+          reg = std::stoi(regStr);
         } else {
+          reg = (m_nextReg++);
           ++deviceIndex;
-          reg = GetRegOnDefaultRule();
           deviceMapper[device_id] = std::to_string(reg);
           addDeviceFlag = true;
         }
 
         std::string deviceResource_id = deviceBaseInfo["resource_id"];
         //设备默认通信中断
-        RegValue regValue(0);
+        RegValue regValue("0");
         regValue.resourceID = deviceResource_id;
         if (m_ridReg.find(deviceResource_id) != m_ridReg.end()) {
           m_ridReg[deviceResource_id]->address = reg;
         } else {
           m_ridReg[deviceResource_id] = std::make_shared<RegFunCode>(reg);
         }
-        m_regValueSnap[m_ridReg[deviceResource_id]] = regValue;
+        regValue.funcCode = m_ridReg[deviceResource_id]->functionCode;
+        m_regValueSnap[m_ridReg[deviceResource_id]->address] = regValue;
 
         ++regCount;
 
@@ -430,10 +431,9 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
           std::string sid = spotInfo["id"];
           std::string spotResource_id = deviceResource_id + '_' + sid;
           if (m_ridReg.find(spotResource_id) != m_ridReg.end()) {
-            m_ridReg[spotResource_id]->address = GetRegOnDefaultRule();
+            m_ridReg[spotResource_id]->address = (++reg);
           } else {
-            m_ridReg[spotResource_id] =
-                std::make_shared<RegFunCode>(GetRegOnDefaultRule());
+            m_ridReg[spotResource_id] = std::make_shared<RegFunCode>((++reg));
           }
 
           std::string valueType = spotInfo["value_type"];
@@ -441,13 +441,17 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
           bool isInteger = valueType[0] == 'i';
           RegValue spotRegValue(spotResource_id, access);
           spotRegValue.isInteger = isInteger;
-          m_regValueSnap[m_ridReg[spotResource_id]] = spotRegValue;
+          m_regValueSnap[m_ridReg[spotResource_id]->address] = spotRegValue;
 
           ++regCount;
+          if (addDeviceFlag) {
+            ++m_nextReg;
+          }
         }
       }
       //该类型的资源解析结束,检查是否需要更新映射表
       if (addDeviceFlag) {
+        mapper["reg_max"] = std::to_string(m_nextReg);
         mapper[deviceType] = deviceMapper;
         updateMapper = true;
       }
@@ -490,7 +494,7 @@ bool RegManager::ParseResource(const nlohmann::json& resJson,
         if (mapper.find(ridDelegate) != mapper.end()) {
           auto& regFunCode = mapper[ridDelegate];
           //设备默认通信中断
-          RegValue regValue(0);
+          RegValue regValue("0");
           regValue.resourceID = deviceResource_id;
           if (m_ridReg.find(deviceResource_id) != m_ridReg.end()) {
             m_ridReg[deviceResource_id]->address =
@@ -501,7 +505,7 @@ bool RegManager::ParseResource(const nlohmann::json& resJson,
           }
           m_ridReg[deviceResource_id]->functionCode =
               (uint8_t)atoi(regFunCode.second.c_str());
-          m_regValueSnap[m_ridReg[deviceResource_id]] = regValue;
+          m_regValueSnap[m_ridReg[deviceResource_id]->address] = regValue;
           regCount++;
         }
 
@@ -530,7 +534,7 @@ bool RegManager::ParseResource(const nlohmann::json& resJson,
           bool isInteger = valueType[0] == 'i';
           RegValue spotRegValue(spotResource_id, access);
           spotRegValue.isInteger = isInteger;
-          m_regValueSnap[m_ridReg[spotResource_id]] = spotRegValue;
+          m_regValueSnap[m_ridReg[spotResource_id]->address] = spotRegValue;
           regCount++;
         }
       }
