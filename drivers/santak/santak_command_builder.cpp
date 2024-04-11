@@ -8,6 +8,7 @@
 
 #include <string_view>
 
+#include "log/log.h"
 #include "protocol/santak_command.h"
 #include "protocol/santak_packet.h"
 #include "spot_build.h"
@@ -48,7 +49,9 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
   for (auto& cmdArgs : templateinfo->command_) {
     if (cmdArgs.size() < 5) continue;
 
-    auto cmdSantak = std::make_shared<SantakCommand>(CommandType::ReadCommand, cmdArgs[0], cmdArgs[3]);
+    auto cmdSantak =
+        std::make_shared<SantakCommand>(CommandType::ReadCommand, cmdArgs[0],
+                                        cmdArgs[3], cmdArgs[2], cmdArgs[4]);
 
     cmdSantak->board_ = board;
     cmdSantak->id_ = ++RcmdID;
