@@ -18,10 +18,8 @@ int SantakRequestPacket::pack() {
 int SantakRequestPacket::unpack() { return 0; }
 
 SantakResponcePacket::SantakResponcePacket(const std::string& header,
-                                           const std::string& rspFormat,
                                            const std::string& tail) {
   header_ = header;
-  rspFormat_ = rspFormat;
   tail_ = tail;
 
   std::string oldStr = "<cr>";
@@ -34,18 +32,8 @@ SantakResponcePacket::SantakResponcePacket(const std::string& header,
 int SantakResponcePacket::pack() { return 0; }
 int SantakResponcePacket::unpack() {
   int sz = buf.size();
-  int szRepect = header_.size() + rspFormat_.size() + tail_.size();
   if (sz < (header_.size() + tail_.size())) {
     errMsg_ = "DATALEN_ERR|" + std::to_string(sz);
-    return 0;
-  }
-
-  if (header_.empty()) {
-    errMsg_ = "HEADER_ERR|EMPTY";
-    return 0;
-  }
-  if (tail_.empty()) {
-    errMsg_ = "TAIL_ERR|EMPTY";
     return 0;
   }
 
@@ -66,12 +54,5 @@ int SantakResponcePacket::unpack() {
     }
   }
 
-  if (sz == szRepect) {
-    return sz;
-  } else {
-    errMsg_ =
-        "DATALEN_ERR|" + std::to_string(szRepect) + "|" + std::to_string(sz);
-  }
-
-  return 0;
+  return sz;
 }
