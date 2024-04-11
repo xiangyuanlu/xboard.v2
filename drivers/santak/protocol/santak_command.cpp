@@ -8,7 +8,7 @@ SantakCommand::SantakCommand(CommandType mode, const std::string& cmdId,
     : cmdId_(cmdId), cmdTpl_(cmdTpl) {
   command_type_ = mode;
   request_ = std::make_shared<SantakRequestPacket>(mode, cmdId);
-  response_ = std::make_shared<SantakResponcePacket>(rspHead, cmdTpl, rspTail);
+  response_ = std::make_shared<SantakResponcePacket>(rspHead, rspTail);
   //确定测点数量和buff长度
 }
 
