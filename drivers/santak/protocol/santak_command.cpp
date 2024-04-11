@@ -1,10 +1,14 @@
 #include "santak_command.h"
 
 #include <absl/strings/str_split.h>
-SantakCommand::SantakCommand(CommandType mode, const std::string& cmdId, const std::string& cmdTpl) : cmdId_(cmdId), cmdTpl_(cmdTpl) {
+SantakCommand::SantakCommand(CommandType mode, const std::string& cmdId,
+                             const std::string& cmdTpl,
+                             const std::string& rspHead,
+                             const std::string& rspTail)
+    : cmdId_(cmdId), cmdTpl_(cmdTpl) {
   command_type_ = mode;
   request_ = std::make_shared<SantakRequestPacket>(mode, cmdId);
-  response_ = std::make_shared<SantakResponcePacket>();
+  response_ = std::make_shared<SantakResponcePacket>(rspHead, rspTail);
   //确定测点数量和buff长度
 }
 

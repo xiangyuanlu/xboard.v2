@@ -17,19 +17,42 @@ int SantakRequestPacket::pack() {
 }
 int SantakRequestPacket::unpack() { return 0; }
 
+SantakResponcePacket::SantakResponcePacket(const std::string& header,
+                                           const std::string& tail) {
+  header_ = header;
+  tail_ = tail;
+
+  std::string oldStr = "<cr>";
+  std::string newStr = "\r";
+  std::size_t pos = tail.find(oldStr);
+  if (pos != std::string::npos) {
+    tail_.replace(pos, oldStr.length(), newStr);
+  }
+}
 int SantakResponcePacket::pack() { return 0; }
 int SantakResponcePacket::unpack() {
   int sz = buf.size();
-  if (sz == 0) {
-    errMsg_ = "DATALEN_ERR|0|";
+  if (sz < (header_.size() + tail_.size())) {
+    errMsg_ = "DATALEN_ERR|" + std::to_string(sz);
     return 0;
   }
 
-  if ((buf[sz - 1] == '\r')) {
-    return sz;
-  } else {
-    errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[sz - 1]);
+  // 校验包头
+  for (std::size_t i = 0; i < header_.size(); ++i) {
+    if (buf[i] != header_[i]) {
+      errMsg_ = "HEADER_ERR|" + std::to_string(header_[i]) + "|" +
+                std::to_string(buf[i]);
+      return 0;
+    }
   }
 
-  return 0;
+  for (std::size_t i = 0; i < tail_.size(); ++i) {
+    if (buf[sz - tail_.size() + i] != tail_[i]) {
+      errMsg_ = "TAIL_ERR|" + std::to_string(tail_[i]) + "|" +
+                std::to_string(buf[sz - tail_.size() + i]);
+      return 0;
+    }
+  }
+
+  return sz;
 }

@@ -21,6 +21,11 @@ class SantakRequestPacket : public PacketBase {
 
 class SantakResponcePacket : public PacketBase {
  public:
+  SantakResponcePacket(const std::string& header, const std::string& tail);
   int pack() override;
   int unpack() override;
+
+ public:
+  std::string header_;
+  std::string tail_;
 };
