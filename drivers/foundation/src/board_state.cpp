@@ -36,6 +36,29 @@ void BoardState::UpdateParam(const std::string& params) {
       CfgNum_ = 1;
     }
   }
+
+  int enableValueRule = 0;
+  enableValueRule_ = false;
+  if (absl::SimpleAtoi(paramMap["value_rule"], &enableValueRule)) {
+    enableValueRule_ = enableValueRule == 1;
+  }
+
+  std::vector<std::string> vecValue = absl::StrSplit(paramMap["abnormal_value"], absl::ByAnyChar(",，"), absl::SkipEmpty());
+  errValues_.clear();
+  for(auto &strValue : vecValue){
+    double errValue;
+    if (absl::SimpleAtod(strValue, &errValue)) {
+      errValues_.push_back(errValue);
+    }
+  }
+
+  int errSpotCount;
+  if (absl::SimpleAtoi(paramMap["spot_count"], &errSpotCount)) {
+    errSpotCount_ = errSpotCount;
+    if (errSpotCount_ < 0) {
+      errSpotCount_ = 1;
+    }
+  }
 }
 XbrotherStatus BoardState::Value() { return xSts_; }
 
@@ -96,9 +119,57 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           }
         }
       } break;
-
       default:
         break;
+    }
+
+    if (enableValueRule_) {
+      auto board = cmd.board_.lock();
+      int errCount = 0;
+      for (auto& c : board->read_commands_) {
+        Command& command = dynamic_cast<Command&>(*c);
+        auto& spots = command.spots_;
+        double tmpValue = 1e-5;
+        for (auto& s : spots) {
+          auto result = s->lastValue_;
+          switch (result.index()) {
+            case 0:
+              tmpValue = static_cast<float>(std::get<0>(result));
+              break;
+            case 1:
+              tmpValue = std::get<1>(result);
+              break;
+            case 2:
+              double srcValue;
+              if (absl::SimpleAtod(std::get<2>(result), &srcValue)) {
+                tmpValue = srcValue;
+              }
+              break;
+          }
+          double epsion = 1e-5;  // 0.00001
+          for(auto &errValue : errValues_){
+            if (std::abs(errValue - tmpValue) < epsion) {
+            errCount++;
+            break;
+            }
+          }
+        }
+      }
+      auto prevSts = xSts_;
+      if (errCount < errSpotCount_) {
+        xSts_ = XbrotherStatus::Normal;  //板卡要恢复通讯正常
+      } else {
+        xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
+      }
+      if (prevSts != xSts_) {
+        SpotValue brdVal;
+        brdVal.resource_id = resId;
+        brdVal.timestamp = std::time(nullptr);
+        brdVal.value = std::to_string((int)xSts_);
+        brdVal.status = xSts_;
+        std::vector<SpotValue> spotVal;
+        SpotValueManager::Instance().AddValue(brdVal, spotVal);
+      }
     }
   } else if ((cmd.cmdSts_ & 0xff00) == 0x0100) {  //命令执行次数超限未完成
 
