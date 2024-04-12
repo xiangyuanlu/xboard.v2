@@ -120,6 +120,7 @@
                                 },
                                 "value_rule": {
                                     "type": "string",
+                                    "default": "0",
                                     "title": "异常值判断",
                                     "description": "开启异常值判断",
                                     "ui:widget": "el-checkbox",
@@ -185,6 +186,7 @@
                                 },
                                 "value_rule": {
                                     "type": "string",
+                                    "default": "0",
                                     "title": "异常值判断",
                                     "description": "开启异常值判断",
                                     "ui:widget": "el-checkbox",
@@ -250,6 +252,7 @@
                                 },
                                 "value_rule": {
                                     "type": "string",
+                                    "default": "0",
                                     "title": "异常值判断",
                                     "description": "开启异常值判断",
                                     "ui:widget": "el-checkbox",
