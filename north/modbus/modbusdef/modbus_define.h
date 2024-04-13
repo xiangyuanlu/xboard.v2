@@ -37,70 +37,35 @@ enum MsgStatus {
   Disabled      //失效
 };
 
-enum MODBUS_TYPE {
-  M_INT16 = 0,
-  M_INT32 = 1,
-  M_FLOAT = 2,
-  M_INT32_H = 3,
-  M_INT32_L = 4,
-  M_FLOAT_H = 5,
-  M_FLOAT_L = 6,
-};
-
-struct ModbusPoint {
-  std::string resource_id;
-  MODBUS_TYPE type;  //数据类型
-  std::string value = "";
-};
-
-//数对的哈希函数,用于绑定设备编码和测点ID作为测点的一个唯一标识
-struct hash_pair {
-  template <class T1, class T2>
-  size_t operator()(const std::pair<T1, T2>& p) const {
-    auto hash1 = std::hash<T1>{}(p.first);
-    auto hash2 = std::hash<T2>{}(p.second);
-    return hash1 ^ hash2;
-  }
-};
-
-typedef std::unordered_map<std::pair<std::string, std::string>,
-                           std::pair<std::string, std::string>, hash_pair>
-    DelegateRID2REGMap;
-
 //基于SpotValue
 struct RegValue {
   RegValue();
   //主要用于设备和静态资源的构造
-  RegValue(std::string val);
+  RegValue(uint16_t val);
   //主要用于测点的构造
   RegValue(const std::string &resourceid, const std::string &access,
-           uint8_t code = 3, std::string val = "0", bool integer = false);
+           uint8_t code = 3, uint16_t val = 0, bool integer = false);
   std::string resourceID;  //资源ID
-  std::string value;
+  uint16_t value;
   uint8_t funcCode;  // 功能码
   bool isInteger;
   ValueAccess valueAccess;  //读写权限
 };
 
 struct RegFunCode {
-  RegFunCode(uint16_t addr, uint8_t code = 3)
-      : address(addr), functionCode(code){};
-  struct Hash {
-    std::size_t operator()(const std::shared_ptr<RegFunCode> &rhs) const {
-      return std::hash<uint16_t>()(rhs->address);
-    }
-  };
-
-  struct Equal {
-    bool operator()(const std::shared_ptr<RegFunCode> &ls,
-                    const std::shared_ptr<RegFunCode> &rhs) const {
-      return ls->address == rhs->address;
-    }
+  RegFunCode(){};
+  RegFunCode(uint16_t &addr, uint8_t code = 3) {
+    functionCode = code;
+    addressH = addr;
+    addressL = (++addr);
   };
 
   uint8_t functionCode;
-  uint16_t address;
+  uint16_t addressH;
+  uint16_t addressL;
 };
+
+typedef std::unordered_map<std::string, RegFunCode> RidToReg;
 
 //服务配置
 struct ModbusOption {

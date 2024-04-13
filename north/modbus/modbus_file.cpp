@@ -252,14 +252,17 @@ void ModbusFile::SaveResource(const std::string& targetPath,
       if (devParamPos != std::string::npos) {
         transfer.replace(devParamPos, 9, "COM");
       }
+      uint16_t devRegH = devReg;
+      uint16_t devRegL = (++devReg);
+      std::string devRegHL =
+          std::to_string(devRegH) + "-" + std::to_string(devRegL);
       //记录行
       rowIndex++;
       worksheet_write_string(worksheet, rowIndex, 0, deviceName.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 1, device_id.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 2, spotName.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 3, funCode.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 4,
-                             std::to_string(devReg).c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 4, devRegHL.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 5, regAlia.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 6, valueType.c_str(), NULL);
       worksheet_write_string(worksheet, rowIndex, 7, spotID.c_str(), NULL);
@@ -277,7 +280,10 @@ void ModbusFile::SaveResource(const std::string& targetPath,
         // TODO
         std::string spotFunCode = "03";
         std::string spotRegAlia;
-        uint16_t spotReg = (++devReg);
+        uint16_t spotRegH = (++devReg);
+        uint16_t spotRegL = (++devReg);
+        std::string spotReg =
+            std::to_string(spotRegH) + "-" + std::to_string(spotRegL);
 
         spotName = spotInfo["name"];
         //只有int系列类型被视为INTEGER，其余为DisplayString
@@ -287,8 +293,6 @@ void ModbusFile::SaveResource(const std::string& targetPath,
         access = spotInfo["access"];
         if (access == "r") {
           spotFunCode = "03";
-        } else if (access == "w") {
-          spotFunCode = "06";
         } else {
           spotFunCode = "17";
         }
@@ -302,8 +306,7 @@ void ModbusFile::SaveResource(const std::string& targetPath,
         worksheet_write_string(worksheet, rowIndex, 2, spotName.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 3, spotFunCode.c_str(),
                                NULL);
-        worksheet_write_string(worksheet, rowIndex, 4,
-                               std::to_string(spotReg).c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 4, spotReg.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 5, spotRegAlia.c_str(),
                                NULL);
         worksheet_write_string(worksheet, rowIndex, 6, valueType.c_str(), NULL);
@@ -332,8 +335,8 @@ void ModbusFile::SaveResource(const std::string& targetPath,
 // A         B       D       E       F       G       J
 //设备名称  设备编码  信号点REG 值类型  测点SID 读写权限  设备类型
 
-DelegateRID2REGMap ModbusFile::GetDIYMapper(const std::string& filePath) {
-  DelegateRID2REGMap mapper;
+RidToReg ModbusFile::GetDIYMapper(const std::string& filePath) {
+  RidToReg mapper;
   if (!Exist(filePath)) return mapper;
   // try-catch防止点表在服务运行中被随意修改
   try {
@@ -341,7 +344,7 @@ DelegateRID2REGMap ModbusFile::GetDIYMapper(const std::string& filePath) {
     doc.open(filePath);
     auto rows = doc.workbook().worksheet(ExcelLabel::Sheet_Resource).rows();
     std::string curDID;  //当前的设备ID
-    for (auto row = ++rows.begin(); row != rows.end(); ++row) {
+    for (auto row = rows.begin(); row != rows.end(); ++row) {
       auto colValues = std::vector<OpenXLSX::XLCellValue>(row->values());
       if (colValues.empty()) {
         continue;
@@ -349,6 +352,9 @@ DelegateRID2REGMap ModbusFile::GetDIYMapper(const std::string& filePath) {
       std::string DID = colValues[ExcelLabel::ColNum::DeviceID];
       std::string REG = colValues[ExcelLabel::ColNum::SpotRegAddr];
       std::string SID = colValues[ExcelLabel::ColNum::SpotID];
+      if (row == rows.begin()) {
+        SID = "0";
+      }
       std::string FCODE = colValues[ExcelLabel::ColNum::SpotFunCode];
       if (DID.empty() || REG.empty() || SID.empty() || FCODE.empty()) {
         Error(
@@ -357,13 +363,24 @@ DelegateRID2REGMap ModbusFile::GetDIYMapper(const std::string& filePath) {
             DID, REG, SID, FCODE);
         continue;
       }
-      std::pair<std::string, std::string> ridDelegate = {DID, SID};
-      //简单除去多余空格和.  所有REG都只用xxx.xxx.xxx格式
       REG = Trim(REG);
-      mapper[ridDelegate] = {REG, FCODE};
+
+      if (SID.find(DID) == std::string::npos) {
+        SID = DID + "_" + SID;
+      }
+
+      auto pos = REG.find("-");
+      if (pos == std::string::npos) {
+        Error("spot {} reg {} error ", SID, REG);
+        continue;
+      } else {
+        mapper[SID].addressH = std::stoi(REG.substr(0, pos));
+        mapper[SID].addressL = std::stoi(REG.substr(pos + 1));
+      }
+      mapper[SID].functionCode = std::stoi(FCODE, 0, 16);
     }
   } catch (const std::exception& e) {
-    Error("snmp get diy mapper from {} error: {}", filePath, e.what());
+    Error("modbus get diy mapper from {} error: {}", filePath, e.what());
     mapper.clear();
   }
   return mapper;

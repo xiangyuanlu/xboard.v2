@@ -80,7 +80,7 @@ void ModbusFileManager::SaveDefaultMapper(const nlohmann::json& mapper) {
   return ModbusFile::SaveMapper(m_defaultMapperPath, mapper);
 }
 
-DelegateRID2REGMap ModbusFileManager::GetDIYMapper() {
+RidToReg ModbusFileManager::GetDIYMapper() {
   defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   std::lock_guard<std::mutex> lock(m_mtxDIYMapper);
   return ModbusFile::GetDIYMapper(m_diyPath);

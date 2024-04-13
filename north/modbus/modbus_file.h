@@ -57,7 +57,7 @@ class ModbusFile {
                            const std::string &mapperPath, bool allowed,
                            const nlohmann::json &resJson);
   //解析成rid(did+sid)-reg的映射表
-  static DelegateRID2REGMap GetDIYMapper(const std::string &filePath);
+  static RidToReg GetDIYMapper(const std::string &filePath);
 
   //默认映射表 did-reg（json,只记录设备
   static nlohmann::json GetDefaultMapper(const std::string &filePath);
@@ -94,7 +94,6 @@ class ExcelLabel {
   enum ColNum {
     DeviceName,
     DeviceID,
-    SpotNameRead,
     SpotName,
     SpotFunCode,
     SpotRegAddr,

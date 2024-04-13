@@ -211,12 +211,6 @@ void ModbusService::modbusServerPoll() {
 
 //处理收到的包
 int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
-  Info("receive req---------");
-  for (int i = 0; i < msgLen; ++i) {
-    Info("{} ", req[i]);
-  }
-  Info("receive req---------");
-
   int rsp_length = 0;
   sft_t sft;
 
@@ -231,45 +225,98 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
   sft.function = function;
   sft.t_id = m_ctx->backend->prepare_response_tid(req, &msgLen);
 
-  auto addRespInt32Data = [&](uint32_t i32v, int &regIndex) {
-    uint16_t ut[2];
-    int len = sizeof(uint16_t) * 2;
-    modbus_set_uint32_abcd(i32v, ut);
-    memcpy((void *)(rsp + rsp_length), ut, len);
-    rsp_length += len;
-    regIndex += 2;
-  };
-
-  auto addRespFloatData = [&](float fv, int &regIndex) {
-    uint16_t ut[2];
-    int len = sizeof(uint16_t) * 2;
-    modbus_set_float_abcd(fv, ut);
-    memcpy((void *)(rsp + rsp_length), ut, len);
-    rsp_length += len;
-    regIndex += 2;
+  auto addRespData = [&](uint16_t iv, int &regIndex) {
+    rsp[rsp_length++] = (iv >> 8) & 0xFF;
+    rsp[rsp_length++] = iv & 0xFF;
+    regIndex += 1;
   };
 
   switch (function) {
     case MODBUS_FC_READ_HOLDING_REGISTERS: {
       int nb = (req[offset + 3] << 8) + req[offset + 4];  //取寄存器数量
       if (nb < 1 || MODBUS_MAX_READ_REGISTERS < nb) {
-        rsp_length =
-            ResponseException(&sft, MODBUS_EXCEPTION_ILLEGAL_DATA_VALUE, rsp);
+        rsp_length = ResponseException(&sft, MODBUS_EXCEPTION_MAX, rsp);
       } else {
         rsp_length = m_ctx->backend->build_response_basis(&sft, rsp);
         rsp[rsp_length++] = nb << 1;
-        for (int i = address; i < address + nb; ++i) {
+        for (int i = address; i < address + nb;) {
           RegValue val;
-          if (ModbusCenter::GetInstance().GetRegManager()->GetValue(i, 0x03,
-                                                                    val)) {
-            if (val.isInteger) {
-              addRespInt32Data(std::stoi(val.value.c_str()), i);
-            } else {
-              addRespFloatData(std::stof(val.value.c_str()), i);
-            }
+          int rc = ModbusCenter::GetInstance().GetRegManager()->GetValue(
+              i, MODBUS_FC_READ_HOLDING_REGISTERS, val);
+          if (!rc) {
+            addRespData(val.value, i);
           } else {
-            rsp_length = ResponseException(
-                &sft, MODBUS_EXCEPTION_ILLEGAL_DATA_VALUE, rsp);
+            rsp_length = ResponseException(&sft, rc, rsp);
+          }
+        }
+      }
+    } break;
+    case MODBUS_FC_WRITE_AND_READ_REGISTERS: {
+      int nb = (req[offset + 3] << 8) + req[offset + 4];  //读寄存器数量
+      uint16_t addrW =
+          (req[offset + 5] << 8) + req[offset + 6];  //写寄存器起始地址
+      int nbW = (req[offset + 7] << 8) + req[offset + 8];  //写寄存器个数
+      uint8_t byteNum = req[offset + 9];                   //写的字节数
+      if (byteNum != nbW * 2) {
+        rsp_length =
+            ResponseException(&sft, MODBUS_EXCEPTION_ILLEGAL_DATA_VALUE, rsp);
+        break;
+      }
+
+      if (nbW < 1 || MODBUS_MAX_WR_READ_REGISTERS < nbW) {
+        rsp_length = ResponseException(&sft, MODBUS_EXCEPTION_MAX, rsp);
+      } else {
+        rsp_length = m_ctx->backend->build_response_basis(&sft, rsp);
+        rsp[rsp_length++] = nb << 1;
+
+        // 写寄存器
+        uint16_t spotValue[2] = {0};
+        int num = 0;
+        RegValue val;
+        int index = 0;
+        int rc = 0;
+        for (int i = addrW; i < addrW + nbW;) {
+          rc = ModbusCenter::GetInstance().GetRegManager()->GetValue(
+              i, MODBUS_FC_READ_INPUT_REGISTERS, val);
+          if (rc) {
+            rsp_length = ResponseException(&sft, rc, rsp);
+            break;
+          }
+          if (num < 2) {
+            spotValue[num] =
+                (req[offset + 10 + index] << 8) + req[offset + 11 + index];
+            index += 2;
+          }
+          ++num;
+          if (num == 2) {
+            if (val.isInteger) {
+              int32_t value = MODBUS_GET_INT32_FROM_INT16(spotValue, 0);
+              rc = controlFunc(val.resourceID, std::to_string(value));
+            } else {
+              rc =
+                  controlFunc(val.resourceID,
+                              std::to_string(modbus_get_float_abcd(spotValue)));
+            }
+            if (rc) {
+              rsp_length =
+                  ResponseException(&sft, MODBUS_EXCEPTION_NOT_DEFINED, rsp);
+              break;
+            }
+            num = 0;
+          }
+        }
+        if (rc) {
+          break;
+        }
+        // 读寄存器
+        for (int i = address; i < address + nb;) {
+          RegValue val;
+          int rc = ModbusCenter::GetInstance().GetRegManager()->GetValue(
+              i, MODBUS_FC_WRITE_AND_READ_REGISTERS, val);
+          if (!rc) {
+            addRespData(val.value, i);
+          } else {
+            rsp_length = ResponseException(&sft, rc, rsp);
           }
         }
       }

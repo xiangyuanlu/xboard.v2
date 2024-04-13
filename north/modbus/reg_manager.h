@@ -3,10 +3,10 @@
 
 #include <variant>
 
+#include "./modbus/inc/common/modbus-tcp.h"
 #include "modbusdef/modbus_conf.h"
 #include "modbusdef/modbus_define.h"
 #include "pkg/shared_resource/shr_center.h"
-#include "third_party/modbus/inc/common/modbus-tcp.h"
 
 namespace xbrother {
 namespace xboard {
@@ -50,7 +50,7 @@ class RegManager : public resource::IResourceSubscriber {
   std::variant<int, std::string> GetValue(
       const std::unordered_map<std::string, RegValue>::iterator& valueIt);
 
-  bool GetValue(uint16_t reg, uint8_t code, RegValue& val);
+  int GetValue(uint16_t reg, uint8_t code, RegValue& val);
 
  protected:
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;
@@ -63,7 +63,7 @@ class RegManager : public resource::IResourceSubscriber {
   void UpdateStaticResource();
 
   bool ParseResource(const nlohmann::json& resJson);
-  bool ParseResource(const nlohmann::json& resJson, DelegateRID2REGMap& mapper);
+  bool ParseResource(const nlohmann::json& resJson, RidToReg& mapper);
 
   std::vector<std::string> GetRIDFromResource(const nlohmann::json& resJson);
 
