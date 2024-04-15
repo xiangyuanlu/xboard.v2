@@ -41,15 +41,6 @@ class RegManager : public resource::IResourceSubscriber {
 
   bool Empty();
 
-  bool ExistREG(uint16_t reg, RegValueSnap::iterator& valueIt);
-
-  bool GetWriteRID(uint16_t reg, std::string& ridResult);
-
-  RegValueSnap::iterator GetNextIt(uint16_t reg);
-
-  std::variant<int, std::string> GetValue(
-      const std::unordered_map<std::string, RegValue>::iterator& valueIt);
-
   int GetValue(uint16_t reg, uint8_t code, RegValue& val);
 
  protected:

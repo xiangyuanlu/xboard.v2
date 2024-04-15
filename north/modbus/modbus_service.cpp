@@ -236,6 +236,7 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
       int nb = (req[offset + 3] << 8) + req[offset + 4];  //取寄存器数量
       if (nb < 1 || MODBUS_MAX_READ_REGISTERS < nb) {
         rsp_length = ResponseException(&sft, MODBUS_EXCEPTION_MAX, rsp);
+        Error("recv error request, register nums {} is illegal", nb);
       } else {
         rsp_length = m_ctx->backend->build_response_basis(&sft, rsp);
         rsp[rsp_length++] = nb << 1;
@@ -247,6 +248,8 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
             addRespData(val.value, i);
           } else {
             rsp_length = ResponseException(&sft, rc, rsp);
+            Error("recv error request, register addr {} is illegal", i);
+            break;
           }
         }
       }
@@ -260,11 +263,17 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
       if (byteNum != nbW * 2) {
         rsp_length =
             ResponseException(&sft, MODBUS_EXCEPTION_ILLEGAL_DATA_VALUE, rsp);
+        Error(
+            "recv error request, register-written nums to bytes {}|{} is "
+            "illegal",
+            nbW, byteNum);
         break;
       }
 
       if (nbW < 1 || MODBUS_MAX_WR_READ_REGISTERS < nbW) {
         rsp_length = ResponseException(&sft, MODBUS_EXCEPTION_MAX, rsp);
+        Error("recv error request, register-written nums is illegal", nbW);
+        break;
       } else {
         rsp_length = m_ctx->backend->build_response_basis(&sft, rsp);
         rsp[rsp_length++] = nb << 1;
@@ -275,11 +284,12 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
         RegValue val;
         int index = 0;
         int rc = 0;
-        for (int i = addrW; i < addrW + nbW;) {
+        for (int i = addrW; i < addrW + nbW; ++i) {
           rc = ModbusCenter::GetInstance().GetRegManager()->GetValue(
-              i, MODBUS_FC_READ_INPUT_REGISTERS, val);
+              i, MODBUS_FC_WRITE_AND_READ_REGISTERS, val);
           if (rc) {
             rsp_length = ResponseException(&sft, rc, rsp);
+            Error("recv error request, register addr {} is illegal", i);
             break;
           }
           if (num < 2) {
@@ -300,6 +310,8 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
             if (rc) {
               rsp_length =
                   ResponseException(&sft, MODBUS_EXCEPTION_NOT_DEFINED, rsp);
+              Error("control spot {] error, value {}", val.resourceID,
+                    MODBUS_GET_INT32_FROM_INT16(spotValue, 0));
               break;
             }
             num = 0;
@@ -317,6 +329,8 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
             addRespData(val.value, i);
           } else {
             rsp_length = ResponseException(&sft, rc, rsp);
+            Error("recv error request, register addr {} is illegal", i);
+            break;
           }
         }
       }
@@ -324,6 +338,7 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
     default:
       rsp_length =
           ResponseException(&sft, MODBUS_EXCEPTION_ILLEGAL_FUNCTION, rsp);
+      Error("recv error request, register code {} is illegal", function);
       break;
   }
 

@@ -62,15 +62,10 @@ bool ModbusFile::Valid(const std::string& oriFilePath, std::string& resMsg,
   //************校验表格内容
   auto rows = worksheet.rows();
   // reg：modbus 寄存器地址校验
-  auto regRegex = std::regex("^4\\d{4}$");
-  //以下内容本来不允许修改，但会使用到，做一些基础格式校验
-  //设备编码：-_#$,.() 数字 字母 汉字
-  // auto deviceIDRegex =
-  // std::regex("([-_#$,.\\(\\)\\*\\s\\w\u4e00-\u9fa5]*)+");
-  // sid：数字
-  auto sidRegex = std::regex("\\d+");
-  // 读写权限：r w rw
-  // auto accessRegex = std::regex("r|w|rw");
+  // auto regRegex = std::regex("^4\\d{4}$");
+
+  // auto sidRegex = std::regex("\\d+");
+
   //值类型暂不做校验，错误类型一律视为DisplayString
   for (auto rowIt = ++rows.begin(); rowIt != rows.end(); ++rowIt) {
     currentRow++;
@@ -87,10 +82,6 @@ bool ModbusFile::Valid(const std::string& oriFilePath, std::string& resMsg,
       resMsg = "设备编码为空";
     else if (SID.empty())
       resMsg = "测点序号为空";
-    else if (!std::regex_match(REG, regRegex))
-      resMsg = "REG校验失败";
-    else if (!std::regex_match(SID, sidRegex))
-      resMsg = "测点序号校验失败";
     if (!resMsg.empty()) {
       resMsg = std::string(ExcelLabel::Sheet_Resource) + "第" +
                std::to_string(rowIt->rowNumber()) + "行" + resMsg;

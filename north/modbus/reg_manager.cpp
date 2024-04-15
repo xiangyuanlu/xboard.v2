@@ -102,9 +102,6 @@ void RegManager::ProcessSpotValue(
       modbus_set_uint32_abcd(val, ut);
       m_regValueSnap[deviceIt->second->addressH].value = ut[0];
       m_regValueSnap[deviceIt->second->addressL].value = ut[1];
-      Info("regH {}, regL {} ----> valueH {}, valueL {}, code {}",
-           deviceIt->second->addressH, deviceIt->second->addressL, ut[0], ut[1],
-           deviceIt->second->functionCode);
     } else {
       float val = std::stof(boardInfo->value);
       uint16_t ut[2];
@@ -112,9 +109,6 @@ void RegManager::ProcessSpotValue(
       modbus_set_float_abcd(val, ut);
       m_regValueSnap[deviceIt->second->addressH].value = ut[0];
       m_regValueSnap[deviceIt->second->addressL].value = ut[1];
-      Info("regH {}, regL {} ----> valueH {}, valueL {}, code {}",
-           deviceIt->second->addressH, deviceIt->second->addressL, ut[0], ut[1],
-           deviceIt->second->functionCode);
     }
   }
   //测点
@@ -134,9 +128,6 @@ void RegManager::ProcessSpotValue(
             modbus_set_uint32_abcd(val, ut);
             regSpotH.value = ut[0];
             regSpotL.value = ut[1];
-            Info("regH {},regL {} ----> valueH {}, valueL {}, code {}",
-                 it->second->addressH, it->second->addressL, regSpotH.value,
-                 regSpotL.value, regSpotL.funcCode);
           } else {
             float val = std::stof(spotValue.value);
             uint16_t ut[2];
@@ -144,21 +135,21 @@ void RegManager::ProcessSpotValue(
             modbus_set_float_abcd(val, ut);
             regSpotH.value = ut[0];
             regSpotL.value = ut[1];
-            Info("regH {},regL {} ----> valueH {}, valueL {}, code {}",
-                 it->second->addressH, it->second->addressL, regSpotH.value,
-                 regSpotL.value, regSpotL.funcCode);
           }
           break;
         case XbrotherStatus::CommunicationError:
         case XbrotherStatus::StopCollect:
-          // regSpot.value = m_cfg->argumentsConf.disconnectValue;
           break;
         default:
-          // regSpot.value = m_cfg->argumentsConf.unknownErrorValue;
           break;
       }
     }
   }
+}
+
+bool RegManager::Empty() {
+  std::shared_lock<std::shared_mutex> lock(m_mtxResource);
+  return m_regValueSnap.empty();
 }
 
 int RegManager::GetValue(uint16_t reg, uint8_t code, RegValue& val) {
@@ -394,7 +385,7 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
           regStr = deviceMapper[device_id];
           reg = std::stoi(regStr);
         } else {
-          reg = (m_nextReg++);
+          reg = m_nextReg;
           ++deviceIndex;
           deviceMapper[device_id] = std::to_string(reg);
           addDeviceFlag = true;
@@ -426,7 +417,8 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
             m_ridReg[spotResource_id]->addressH = (++reg);
             m_ridReg[spotResource_id]->addressL = (++reg);
           } else {
-            m_ridReg[spotResource_id] = std::make_shared<RegFunCode>((++reg));
+            ++reg;
+            m_ridReg[spotResource_id] = std::make_shared<RegFunCode>(reg);
           }
 
           std::string valueType = spotInfo["value_type"];
@@ -438,9 +430,9 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
           ++regCount;
           m_regValueSnap[m_ridReg[spotResource_id]->addressL] = spotRegValue;
           ++regCount;
-          if (addDeviceFlag) {
-            m_nextReg = (++reg);
-          }
+        }
+        if (addDeviceFlag) {
+          m_nextReg = (++reg);
         }
       }
       //该类型的资源解析结束,检查是否需要更新映射表
@@ -508,7 +500,10 @@ bool RegManager::ParseResource(const nlohmann::json& resJson,
           const nlohmann::json& spotInfo = spotsArray[si];
           std::string sid = spotInfo["id"];
           std::string spotResource_id = device_id + "_" + sid;
-          if (mapper.find(spotResource_id) == mapper.end()) continue;
+          if (mapper.find(spotResource_id) == mapper.end()) {
+            Error("sopt {} does not exists", spotResource_id);
+            continue;
+          }
           auto& regFuncode = mapper[spotResource_id];
 
           if (m_ridReg.find(spotResource_id) != m_ridReg.end()) {
