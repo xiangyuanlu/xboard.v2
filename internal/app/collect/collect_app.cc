@@ -2378,7 +2378,8 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   }
 
   auto svPtr = it->second;
-  if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval ||
+  if ((sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval &&
+       (sv_cp.status == XbrotherStatus::Normal)) ||
       sv_cp.status != svPtr->status || sv_cp.value.compare(svPtr->value) != 0 ||
       sv_cp.quality != svPtr->quality ||
       sv_cp.status ==

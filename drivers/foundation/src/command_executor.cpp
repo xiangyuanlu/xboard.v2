@@ -113,6 +113,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         } else {
           spot->last_collect_time = collect_time;
         }
+        // 有采集到错误，也需要记录时间，否则可能会一直不推送错误数据，不产生告警
+        spot->data_ms = static_cast<uint64_t>(now_ms);
 
         break;
       } else {

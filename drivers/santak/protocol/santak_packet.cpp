@@ -34,9 +34,15 @@ SantakResponcePacket::SantakResponcePacket(const std::string& header,
 int SantakResponcePacket::pack() { return 0; }
 int SantakResponcePacket::unpack() {
   int sz = buf.size();
-  if (sz != (header_.size() + body_.size() + tail_.size())) {
-    errMsg_ = "DATALEN_ERR|" + std::to_string(sz);
+  int expectSz = header_.size() + body_.size() + tail_.size();
+  if (sz < expectSz) {
+    errMsg_ =
+        "DATALEN_ERR|" + std::to_string(expectSz) + "|" + std::to_string(sz);
     return 0;
+  } else if (sz > expectSz) {
+    errMsg_ =
+        "DATALEN_ERR|" + std::to_string(expectSz) + "|" + std::to_string(sz);
+    return -1;
   }
 
   // 校验包头
@@ -44,7 +50,7 @@ int SantakResponcePacket::unpack() {
     if (buf[i] != header_[i]) {
       errMsg_ = "HEADER_ERR|" + std::to_string(header_[i]) + "|" +
                 std::to_string(buf[i]);
-      return 0;
+      return -1;
     }
   }
 
@@ -52,7 +58,7 @@ int SantakResponcePacket::unpack() {
     if (buf[sz - tail_.size() + i] != tail_[i]) {
       errMsg_ = "TAIL_ERR|" + std::to_string(tail_[i]) + "|" +
                 std::to_string(buf[sz - tail_.size() + i]);
-      return 0;
+      return -1;
     }
   }
 
@@ -65,7 +71,7 @@ int SantakResponcePacket::unpack() {
       if ((buf[i] < '0' || buf[i] > '9') && (buf[i] != ' ')) {
         errMsg_ = "BODY_ERR|" + std::to_string(body_[index]) + "|" +
                   std::to_string(buf[i]);
-        return 0;
+        return -1;
       }
       if (buf[i] == ' ') {
         std::size_t dotPos = body_.find_first_of('.', index);
@@ -74,14 +80,14 @@ int SantakResponcePacket::unpack() {
             (spacePos != std::string::npos && dotPos > spacePos)) {
           errMsg_ = "BODY_ERR|" + std::to_string(body_[index]) + "|" +
                     std::to_string(buf[i]);
-          return 0;
+          return -1;
         }
       }
     } else {
       if (buf[i] != body_[index]) {
         errMsg_ = "BODY_ERR|" + std::to_string(body_[index]) + "|" +
                   std::to_string(buf[i]);
-        return 0;
+        return -1;
       }
     }
   }
