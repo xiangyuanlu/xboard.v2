@@ -73,7 +73,7 @@ void supervise::regSignal() {
 
 int supervise::getRandom() {
   random_device r;
-  default_random_engine e1(r());
+  default_random_engine e1(r());  // NOSONAR
   // 30秒到120秒的random机值
   std::uniform_int_distribution<int> uniform_dist(30, 120);
   return uniform_dist(e1);

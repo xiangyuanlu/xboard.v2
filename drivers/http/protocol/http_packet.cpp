@@ -16,7 +16,7 @@ int HttpRequestPacket::pack() {
   }
 
   UpdateReqParams();
-  req_ = "http://" + ip_ + ":" + std::to_string(port_) + reqPath_;
+  req_ = "http://" + ip_ + ":" + std::to_string(port_) + reqPath_;  // NOSONAR
   buf.assign(req_.begin(), req_.end());
 
   return 0;

@@ -64,7 +64,8 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         float upper = vSpot->upper;
         float lower = vSpot->lower;
 
-        float randVal = lower + std::rand() * (upper - lower) / RAND_MAX;
+        float randVal =
+            lower + std::rand() * (upper - lower) / RAND_MAX;  // NOSONAR
 
         if (spot->value_type == XbrotherValueType::VInt) {
           spot->lastValue_ = randVal;

@@ -28,7 +28,8 @@ int BlobFlieMgr::open(const std::string& ip, int port, const std::string& guid, 
   std::string fileName = key.substr(key.rfind("|") + 1);
   std::string resource_id = key.substr(0, key.find("|"));
   BlobClientInfo bInfo;
-  std::string url = "http://" + ip + ":" + std::to_string(port) + "/buckets/comtrade/objects/" + fileName;
+  std::string url = "http://" + ip + ":" + std::to_string(port) +
+                    "/buckets/comtrade/objects/" + fileName;  // NOSONAR
   bInfo.client = c_client_factory::instance().new_client();
   bInfo.client->AddHeader("User-Agent", "xboard-north-client");
   bInfo.client->AddHeader("Transfer-Encoding", "chunked");

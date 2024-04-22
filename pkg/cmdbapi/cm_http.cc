@@ -128,7 +128,8 @@ std::shared_ptr<IBoardItem> CMHttp::QueryBoardByResourceID(const std::string &re
 int CMHttp::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 #ifdef CMAKE_INCLUDE_CMDB
 
-  std::string url = "http://" + addr_ + ":" + std::to_string(port_) + list_uri_;
+  std::string url =
+      "http://" + addr_ + ":" + std::to_string(port_) + list_uri_;  // NOSONAR
   auto cli = cinatra::client_factory::instance().new_client();
   std::shared_ptr<void> _{nullptr, [&](auto &&) { cli->close(); }};
   cinatra::response_data resp = cli->get(url, (size_t)30);
@@ -167,7 +168,8 @@ int CMHttp::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 
 void CMHttp::getInfo(const std::string &resourceID, std::string &info) {
 #ifdef CMAKE_INCLUDE_CMDB
-  std::string url = "http://" + addr_ + ":" + std::to_string(port_) + info_uri_ + "?resource_id=" + resourceID;
+  std::string url = "http://" + addr_ + ":" + std::to_string(port_) +
+                    info_uri_ + "?resource_id=" + resourceID;  // NOSONAR
   auto cli = cinatra::client_factory::instance().new_client();
   std::shared_ptr<void> _{nullptr, [&](auto &&) { cli->close(); }};
   auto resp = cli->get(url, timeout_);

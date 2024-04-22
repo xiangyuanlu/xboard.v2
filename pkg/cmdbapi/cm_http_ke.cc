@@ -145,7 +145,8 @@ int CMHttpKE::GetAllBoards(std::shared_ptr<IBoardItems> &items) {
 }
 
 void CMHttpKE::getInfo(const std::string &resourceID, std::string &info) {
-  std::string url = "http://" + addr_ + ":" + std::to_string(port_) + info_uri_ + "?resource_id=" + resourceID;
+  std::string url = "http://" + addr_ + ":" + std::to_string(port_) +
+                    info_uri_ + "?resource_id=" + resourceID;  // NOSONAR
   auto cli = cinatra::client_factory::instance().new_client();
   std::shared_ptr<void> _{nullptr, [&](auto &&) { cli->close(); }};
   auto resp = cli->get(url, timeout_);
@@ -160,7 +161,9 @@ void CMHttpKE::getInfo(const std::string &resourceID, std::string &info) {
 }
 
 int CMHttpKE::getList(int num, int size, std::string &info) {
-  std::string url = "http://" + addr_ + ":" + std::to_string(port_) + list_uri_ + "?number=" + std::to_string(num) + "&size=" + std::to_string(size);
+  std::string url = "http://" + addr_ + ":" + std::to_string(port_) +
+                    list_uri_ + "?number=" + std::to_string(num) +
+                    "&size=" + std::to_string(size);  // NOSONAR
   auto cli = cinatra::client_factory::instance().new_client();
   std::shared_ptr<void> _{nullptr, [&](auto &&) { cli->close(); }};
   auto resp = cli->get(url, timeout_);

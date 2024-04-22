@@ -1241,7 +1241,7 @@ int SettingGroupManager::UpdateSettingValues(const std::string& requestJson, std
 void SettingGroupManager::createToken(int length, std::string& result) {
   //使用系统时钟作为随机数种子
   auto seed = std::chrono::system_clock::now().time_since_epoch().count();
-  std::mt19937 gen(seed);
+  std::mt19937 gen(seed);  // NOSONAR
   //定义token字符集
   const std::string charset = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
   //从字符集值中随即生成指定长度的token

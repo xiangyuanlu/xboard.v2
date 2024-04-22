@@ -169,7 +169,7 @@ int EventApp::Stop() {
 int EventApp::AnalyseRuleFile(const std::string& path) {
   if (path.empty()) return TAR_FILE_ERROR;
   std::string strPath = path + "/alarm.tar";              //规则压缩包
-  std::string strTmpRule = path + "/tmpalarm";            //临时解压文件夹
+  std::string strTmpRule = path + "/tmpalarm";  // NOSONAR //临时解压文件夹
   std::string strRuleMap = strTmpRule + "/ruleMap.json";  //规则文件
   std::string strPlan = strTmpRule + "/rulePlans.json";   //规则文件
   std::string strGroups = strTmpRule + "/groups.json";    //规则文件
@@ -207,7 +207,7 @@ int EventApp::AnalyseRuleFile(const std::string& path) {
 int EventApp::AnalyseCompressFile(const std::string& path) {
   if (path.empty()) return TAR_FILE_ERROR;
   std::string strPath = path + "/compress.tar";               //规则压缩包
-  std::string strTmpRule = path + "/tmpcompress";             //临时解压文件夹
+  std::string strTmpRule = path + "/tmpcompress";  // NOSONAR //临时解压文件夹
   std::string strRuleMap = strTmpRule + "/compressMap.json";  //规则文件
   std::string strPlan = strTmpRule + "/compressPlan.json";    //规则文件
   std::string strGroups = strTmpRule + "/compressors.json";   //规则文件

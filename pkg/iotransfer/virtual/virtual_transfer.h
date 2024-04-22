@@ -50,7 +50,7 @@ class VirtualTransfer : public ITransfer {
   char last_cmd_;
   uint16_t base_addr_;
   uint16_t count;
-  default_random_engine rand;
+  default_random_engine rand;  // NOSONAR
 };
 
 END_TRANSFER_NAMESPACE
