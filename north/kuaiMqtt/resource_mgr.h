@@ -25,9 +25,12 @@ class ResourceMgr : public resource::IResourceSubscriber {
   void UpdateResouce(const nlohmann::json& resources, std::set<std::string>& deviceTypes);
   void CreatResource();
 
-  //数据更新
+  //数据更新,推送间隔和数据变化更新（废弃）
   std::pair<std::string, std::string> ProcessSpotValue(const std::shared_ptr<SpotValue>& boardInfo,
                                                        const std::shared_ptr<std::vector<SpotValue>>& spotValues, std::vector<std::string>& alarmJsonStrs);
+  //数据更新，只更新快照
+  std::pair<std::string, std::string> UpdateSpotValue(const std::shared_ptr<SpotValue>& boardInfo,
+                                                      const std::shared_ptr<std::vector<SpotValue>>& spotValues, std::vector<std::string>& alarmJsonStrs);
 
   //获取相关属性
 
@@ -42,6 +45,9 @@ class ResourceMgr : public resource::IResourceSubscriber {
   std::string GetAU02InfoTopic();
   //获取采集器告警topic
   std::string GetAlarmTopic();
+
+  //日志打印topic
+  void PrintTopic();
 
   //创建采集器配置信息报文段
   std::string CreatAU02InfoData();
@@ -74,7 +80,7 @@ class ResourceMgr : public resource::IResourceSubscriber {
   std::unordered_map<std::string, std::shared_ptr<ThirdSpotValue>> ridThirdSpot;                  //维护更新的测点表
   std::unordered_map<std::string, std::vector<std::shared_ptr<ThirdSpotValue>>> devRidThirdSpot;  //设备ID及其对应第三方测点
   std::unordered_map<std::string, std::shared_ptr<ThirdDevice>> ridThirdDevice;                   //设备表
-  std::unordered_map<std::string, uint64_t> timestampMap;                                         //上次推送时间
+  std::unordered_map<std::string, uint64_t> timestampMap;                                         //设备上次推送时间
 };
 
 }  // namespace xboard

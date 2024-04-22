@@ -246,6 +246,7 @@ void KuaiMqttClient::Monitor() {
     std::this_thread::sleep_for(500ms);
     CheckAndPushAU02Info();
     CheckAndPushAlarmKeepAlive();
+    //检查
   }
 }
 
@@ -284,6 +285,8 @@ void KuaiMqttClient::CheckAndPushAlarmKeepAlive() {
     PushToServer(resourceMgr->CreatAlarmkeepAlive(), resourceMgr->GetAlarmTopic(), 1, true);
     auto nextHour = std::chrono::time_point_cast<std::chrono::hours>(now + std::chrono::hours(1));
     alarmKeepAliveTimestamp = std::chrono::duration_cast<std::chrono::seconds>(nextHour.time_since_epoch()).count();
+    //每小时打印一次topic
+    resourceMgr->PrintTopic();
   }
 }
 
@@ -319,7 +322,7 @@ void KuaiMqttClient::PushValue(const std::shared_ptr<SpotValue>& boardInfo,
                                const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
   //周期变化推送,将实时值和事件压入队列
   std::vector<std::string> alarms;
-  auto deviceValue = resourceMgr->ProcessSpotValue(boardInfo, spotValues, alarms);
+  auto deviceValue = resourceMgr->UpdateSpotValue(boardInfo, spotValues, alarms);
   if (deviceValue.first.empty() || deviceValue.second.empty()) {
     return;
   } else {

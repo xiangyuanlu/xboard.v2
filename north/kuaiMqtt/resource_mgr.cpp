@@ -284,6 +284,7 @@ std::pair<std::string, std::string> ResourceMgr::ProcessSpotValue(const std::sha
   deviceVal["device_name"] = deviceIter->second->deviceName;
   deviceVal["subcategory_name"] = deviceIter->second->deviceTypeName;
   deviceVal["device_type"] = deviceIter->second->thirdDeviceType;
+  deviceVal["room"] = roomName;
   deviceVal["drawing_no"] = deviceIter->second->deviceid;
   deviceVal["parentid"] = deviceIter->second->parentid;
   nlohmann::json points = nlohmann::json::array();
@@ -352,6 +353,111 @@ std::pair<std::string, std::string> ResourceMgr::ProcessSpotValue(const std::sha
   return std::make_pair(boardInfo->resource_id, resVal);
 }
 
+std::pair<std::string, std::string> ResourceMgr::UpdateSpotValue(const std::shared_ptr<SpotValue>& boardInfo,
+                                                                 const std::shared_ptr<std::vector<SpotValue>>& spotValues, std::vector<std::string>& alarmJsonStrs) {
+  std::string resVal;
+  std::lock_guard<std::mutex> guard(resourceMutex);
+  auto deviceIter = ridThirdDevice.find(boardInfo->resource_id);
+  if (deviceIter == ridThirdDevice.end()) {
+    return std::make_pair(boardInfo->resource_id, "");
+  }
+  //更新快照
+  for (auto& spotValue : *spotValues) {
+    auto ridThirdSpotIter = ridThirdSpot.find(spotValue.resource_id);
+    if (ridThirdSpotIter == ridThirdSpot.end()) {
+      continue;
+    } else {
+      auto timestampIter = timestampMap.find(spotValue.resource_id);
+      if (timestampIter == timestampMap.end()) {
+        timestampMap.emplace(spotValue.resource_id, 0);
+      }
+
+      // timestampMap[spotValue.resource_id] = spotValue.timestamp;
+      //实时更新
+      ridThirdSpot[spotValue.resource_id]->value = spotValue.value;
+      ridThirdSpot[spotValue.resource_id]->timestamp = spotValue.timestamp;
+
+      //检查实时告警
+      auto events = CheckAlarm(ridThirdSpot[spotValue.resource_id]);
+      int count = 1;
+      for (auto& event : events) {
+        nlohmann::json alarmJson;
+        nlohmann::json alarmDatas = nlohmann::json::array();
+        nlohmann::json alarmInfo;
+        alarmInfo["sn"] = sncode;
+        alarmInfo["dcu_id"] = au02id;
+        alarmInfo["device_name"] = deviceIter->second->deviceName;
+        alarmInfo["subcategory_name"] = deviceIter->second->deviceTypeName;
+        alarmInfo["device_type"] = deviceIter->second->thirdDeviceType;
+        alarmInfo["room"] = roomName;
+        alarmInfo["drawing_no"] = deviceIter->second->deviceid;
+        alarmInfo["Parentid"] = deviceIter->second->parentid;
+        alarmInfo["msg_type"] = event.GetTypeString();
+        alarmInfo["content"] = deviceIter->second->deviceTypeName + "_" + event.content;
+        alarmInfo["timestamp"] = std::to_string(spotValue.timestamp);
+        alarmInfo["snapshot"] = spotValue.value;
+        alarmInfo["alarmnumber"] = "NO." + std::to_string(count) + "_" + std::to_string(spotValue.timestamp);
+        alarmDatas.push_back(alarmInfo);
+        alarmJson["alarms"] = alarmDatas;
+        alarmJsonStrs.push_back(alarmJson.dump());
+        count++;
+      }
+    }
+
+    //检查该设备是否到推送间隔
+    auto timestampIter = timestampMap.find(boardInfo->resource_id);
+    if (timestampIter == timestampMap.end()) {
+      timestampMap.emplace(boardInfo->resource_id, 0);
+    }
+  }
+
+  //设备超过间隔就推送
+  if (boardInfo->timestamp - timestampMap[boardInfo->resource_id] >= pushInterval) {
+    //更新推送时间
+    timestampMap[boardInfo->resource_id] = boardInfo->timestamp;
+    //设备信息相关
+    nlohmann::json resultJson;
+    nlohmann::json data = nlohmann::json::array();
+    nlohmann::json deviceVal;
+    deviceVal["sn"] = sncode;
+    deviceVal["dcu_id"] = au02id;
+    deviceVal["device_name"] = deviceIter->second->deviceName;
+    deviceVal["subcategory_name"] = deviceIter->second->deviceTypeName;
+    deviceVal["device_type"] = deviceIter->second->thirdDeviceType;
+    deviceVal["room"] = roomName;
+    deviceVal["drawing_no"] = deviceIter->second->deviceid;
+    deviceVal["parentid"] = deviceIter->second->parentid;
+    nlohmann::json points = nlohmann::json::array();
+
+    auto iter = devRidThirdSpot.find(boardInfo->resource_id);
+    if (iter == devRidThirdSpot.end()) {
+      return std::make_pair(boardInfo->resource_id, "");
+    }
+
+    //打包测点数据
+    for (auto spotPtr : iter->second) {
+      if (spotPtr->timestamp <= 0) {
+        continue;
+      }
+      nlohmann::json spotval;
+      spotval["name"] = spotPtr->name;
+      spotval["pointid"] = spotPtr->spotid;
+      spotval["value"] = spotPtr->value;
+      spotval["unit"] = spotPtr->unit;
+      spotval["timestamp"] = std::to_string(spotPtr->timestamp);
+      points.push_back(spotval);
+    }
+    deviceVal["points"] = points;
+    data.push_back(deviceVal);
+    resultJson["data"] = data;
+    resVal = resultJson.dump();
+    return std::make_pair(boardInfo->resource_id, resVal);
+  } else {
+    //没到推送间隔不推送
+    return std::make_pair(boardInfo->resource_id, "");
+  }
+}
+
 std::string ResourceMgr::GetFilePath() {
   std::lock_guard<std::mutex> guard(resourceFileMutex);
   return resourceFilePath;
@@ -414,6 +520,15 @@ std::string ResourceMgr::CreatAU02InfoData() {
   config.push_back(au02Info);
   resultJson["config"] = config;
   return resultJson.dump();
+}
+
+void ResourceMgr::PrintTopic() {
+  for (auto& iter : ridThirdDevice) {
+    std::string deviceTopic = GetDeviceDataTopicByRid(iter.first);
+    Info("board: {} topic: {}", iter.first, deviceTopic);
+  }
+  Info("au02 config topic : {}", GetAU02InfoTopic());
+  Info("au02 alarm topic: {}", GetAlarmTopic());
 }
 
 std::string ResourceMgr::CreatAlarmkeepAlive() {

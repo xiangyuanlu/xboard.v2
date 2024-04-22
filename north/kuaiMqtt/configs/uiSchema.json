@@ -79,7 +79,7 @@
                 "err:options": {
                     "required": "不能为空"
                 },
-                "title": "iec61850端口",
+                "title": "端口",
                 "type": "number",
                 "ui:options": {
                     "placeholder": "（1~65535）"
