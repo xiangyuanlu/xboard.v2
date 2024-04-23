@@ -46,6 +46,17 @@
                 "title": "文件服务路径",
                 "type": "string"
             },
+            "monitDevices": {
+                "default": "",
+                "err:options": {
+                    "required": ""
+                },
+                "title": "设备id",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "被监控设备id,多个用英文逗号隔开"
+                }
+            },
             "modelFile": {
                 "title": "模型文件上传",
                 "type": "string",
@@ -151,9 +162,9 @@
                     }
                 }
             },
-            "required": ["name", "port", "protocol", "filePath"],
+            "required": ["name", "port", "protocol", "filePath", "monitDevices"],
             "type": "object",
-            "ui:order": ["name", "port", "protocol", "filePath", "modelFile", "dataMap"]
+            "ui:order": ["name", "port", "protocol", "filePath", "monitDevices", "modelFile", "dataMap"]
         }
     }
 }

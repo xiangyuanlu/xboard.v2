@@ -392,6 +392,36 @@ bool IecServer::checkFileExists(const std::string& path) {
     return false;
 }
 
+void IecServer::notifyToXboard(HTTP_METHOD method, const string& uri, const string& data) {
+  auto fn = [=]() {
+    cinatra::http_method mtd = cinatra::http_method::GET;
+    switch (method) {
+      case HTTP_GET:
+        mtd = cinatra::http_method::GET;
+        break;
+      case HTTP_POST:
+        mtd = cinatra::http_method::POST;
+        break;
+      case HTTP_PUT:
+        mtd = cinatra::http_method::PUT;
+        break;
+      case HTTP_DELETE:
+        mtd = cinatra::http_method::DEL;
+        break;
+    }
+
+    auto uri_new = "http://127.0.0.1:" + std::to_string(6100) + uri;
+    auto cli = cinatra::client_factory::instance().new_client();
+    auto res_data = cli->request(mtd, uri_new, cinatra::req_content_type::json, 15, data);
+    if (res_data.status != 200) {
+      Errorf("notifyToXboard delete fail");
+    }
+    cli->close();
+  };
+  thread t1(fn);
+  t1.detach();
+}
+
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(
     ControlAction action, void* parameter, MmsValue* value, bool test) {
   Info("control handler called");

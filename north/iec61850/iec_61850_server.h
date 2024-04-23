@@ -1,17 +1,19 @@
 #pragma once
 
+#include <time.h>
 
 #include <atomic>
+#include <cinatra.hpp>
 #include <list>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
-#include <vector>
 #include <unordered_map>
-#include <map>
-#include <time.h>
+#include <vector>
 
+//
 #include "OpenXLSX.hpp"
 #include "libiec61850/hal_thread.h"
 #include "libiec61850/iec61850_model.h"
@@ -33,7 +35,7 @@ namespace xbrother {
 namespace xboard {
 
 class IecServer {
-  private:
+ private:
   //static IecServer* m_instence;
   IecServer();
 
@@ -91,6 +93,8 @@ class IecServer {
   void moveTemDataMap();
   void cleanTemFile();
   static bool checkFileExists(const std::string& path);
+
+  void notifyToXboard(HTTP_METHOD method, const std::string& uri, const std::string& data);
 
  private:
   //工具函数
