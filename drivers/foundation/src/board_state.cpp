@@ -78,12 +78,15 @@ void BoardState::virDevNormal() { xSts_ = XbrotherStatus::UnKown; }
 
 void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
   if (xSts_ == XbrotherStatus::StopCollect) return;  //停止采集的状态下不对板卡状态做更新
-  if ((cmd.cmdSts_ & 0xff) == 0) {                   //采集数据正常
+  if ((cmd.cmdSts_ & 0xff) == 0) {
+    auto prevSts = xSts_;  //采集数据正常
+    auto tempStatus = xSts_;
     switch (rule_) {
       case InterruptRule::IRTCommandError:
       case InterruptRule::IRTCommandFailed: {
         errNum_ = 0;
-        auto prevSts = xSts_;
+        tempStatus = XbrotherStatus::Normal;
+        /*auto prevSts = xSts_;
         xSts_ = XbrotherStatus::Normal;  //板卡要恢复通讯正常
         if (prevSts != xSts_) {
           SpotValue brdVal;
@@ -93,7 +96,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           brdVal.status = xSts_;
           std::vector<SpotValue> spotVal;
           SpotValueManager::Instance().AddValue(brdVal, spotVal);
-        }
+        }*/
       } break;
       case InterruptRule::IRTSpotError: {
         auto board = cmd.board_.lock();
@@ -106,7 +109,8 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           }
         }
         if (errNum_ == 0) {
-          auto prevSts = xSts_;
+          tempStatus = XbrotherStatus::Normal;
+          /*auto prevSts = xSts_;
           xSts_ = XbrotherStatus::Normal;  //板卡要恢复通讯正常
           if (prevSts != xSts_) {
             SpotValue brdVal;
@@ -116,7 +120,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             brdVal.status = xSts_;
             std::vector<SpotValue> spotVal;
             SpotValueManager::Instance().AddValue(brdVal, spotVal);
-          }
+          }*/
         }
       } break;
       default:
@@ -155,12 +159,23 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           }
         }
       }
-      auto prevSts = xSts_;
+      // auto prevSts = xSts_;
       if (errCount < errSpotCount_) {
-        xSts_ = XbrotherStatus::Normal;  //板卡要恢复通讯正常
+        xSts_ = tempStatus;  //板卡要恢复通讯正常
       } else {
         xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
       }
+      if (prevSts != xSts_) {
+        SpotValue brdVal;
+        brdVal.resource_id = resId;
+        brdVal.timestamp = std::time(nullptr);
+        brdVal.value = std::to_string((int)xSts_);
+        brdVal.status = xSts_;
+        std::vector<SpotValue> spotVal;
+        SpotValueManager::Instance().AddValue(brdVal, spotVal);
+      }
+    } else {
+      xSts_ = tempStatus;  //板卡要恢复通讯正常
       if (prevSts != xSts_) {
         SpotValue brdVal;
         brdVal.resource_id = resId;
