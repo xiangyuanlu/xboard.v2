@@ -1,8 +1,8 @@
 # 服务信息
 include $(RUNTIME_ROOTFS)/etc/xbrother.env
 SERVICE = xboard
-SERVICE_PLATFORM = centos embedded
-SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c
+SERVICE_PLATFORM = centos embedded arm64
+SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c rainbow_c02pro
 SERVICE_PRODUCT_NAME = au gu ke
 TIME=$(shell date +%s )
 TAG_VERSION = 
