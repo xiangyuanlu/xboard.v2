@@ -5,8 +5,7 @@ SERVICE_PLATFORM = centos embedded
 SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c
 SERVICE_PRODUCT_NAME = au gu ke
 TIME=$(shell date +%s )
-TAG_VERSION = $(shell git for-each-ref --sort=creatordate --format='%(refname)' | grep refs/tags | sed -e 's:refs/tags/::g' | tail -1)
-ROOT_PATH=$(shell pwd )
+TAG_VERSION = 
 # 打包参数
 PACKAGE_NAME := $(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)
 PACKAGE_FILES = build_centos \
