@@ -1,11 +1,11 @@
 # 服务信息
 include $(RUNTIME_ROOTFS)/etc/xbrother.env
 SERVICE = xboard
-SERVICE_PLATFORM = centos embedded
-SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c
+SERVICE_PLATFORM = centos embedded arm64
+SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c rainbow_c02pro
 SERVICE_PRODUCT_NAME = au gu ke
 TIME=$(shell date +%s )
-TAG_VERSION = $(shell git for-each-ref --sort=creatordate --format='%(refname)' | grep refs/tags | sed -e 's:refs/tags/::g' | tail -1)
+TAG_VERSION = 
 ROOT_PATH=$(shell pwd )
 # 打包参数
 PACKAGE_NAME := $(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)
