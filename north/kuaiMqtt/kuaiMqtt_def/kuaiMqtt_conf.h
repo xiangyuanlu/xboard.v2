@@ -114,7 +114,9 @@ struct ThirdDevice {
   std::string deviceName;       //设备名称
   std::string deviceTypeName;   //设备类型名称
   std::string parentid;         //上级设备id
-  ThirdDevice() {}
+  ThirdDevice() {
+    parentid = "null";
+  }
   ThirdDevice(const std::string& thirdDeviceType_, const std::string& deviceid_, const std::string& deviceName_,
               const std::string& deviceTypeName_, const std::string& parentid_)
       : thirdDeviceType(thirdDeviceType_), deviceid(deviceid_), deviceName(deviceName_), deviceTypeName(deviceTypeName_), parentid(parentid_) {}

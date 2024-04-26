@@ -285,7 +285,7 @@ std::pair<std::string, std::string> ResourceMgr::ProcessSpotValue(const std::sha
   deviceVal["subcategory_name"] = deviceIter->second->deviceTypeName;
   deviceVal["device_type"] = deviceIter->second->thirdDeviceType;
   deviceVal["room"] = roomName;
-  deviceVal["drawing_no"] = deviceIter->second->deviceid;
+  deviceVal["drawing_no"] = deviceIter->second->deviceName;
   deviceVal["parentid"] = deviceIter->second->parentid;
   nlohmann::json points = nlohmann::json::array();
 
@@ -325,7 +325,7 @@ std::pair<std::string, std::string> ResourceMgr::ProcessSpotValue(const std::sha
           alarmInfo["subcategory_name"] = deviceIter->second->deviceTypeName;
           alarmInfo["device_type"] = deviceIter->second->thirdDeviceType;
           alarmInfo["room"] = roomName;
-          alarmInfo["drawing_no"] = deviceIter->second->deviceid;
+          alarmInfo["drawing_no"] = deviceIter->second->deviceName;
           alarmInfo["Parentid"] = deviceIter->second->parentid;
           alarmInfo["msg_type"] = event.GetTypeString();
           alarmInfo["content"] = deviceIter->second->deviceTypeName + "_" + event.content;
@@ -390,7 +390,7 @@ std::pair<std::string, std::string> ResourceMgr::UpdateSpotValue(const std::shar
         alarmInfo["subcategory_name"] = deviceIter->second->deviceTypeName;
         alarmInfo["device_type"] = deviceIter->second->thirdDeviceType;
         alarmInfo["room"] = roomName;
-        alarmInfo["drawing_no"] = deviceIter->second->deviceid;
+        alarmInfo["drawing_no"] = deviceIter->second->deviceName;
         alarmInfo["Parentid"] = deviceIter->second->parentid;
         alarmInfo["msg_type"] = event.GetTypeString();
         alarmInfo["content"] = deviceIter->second->deviceTypeName + "_" + event.content;
@@ -425,7 +425,7 @@ std::pair<std::string, std::string> ResourceMgr::UpdateSpotValue(const std::shar
     deviceVal["subcategory_name"] = deviceIter->second->deviceTypeName;
     deviceVal["device_type"] = deviceIter->second->thirdDeviceType;
     deviceVal["room"] = roomName;
-    deviceVal["drawing_no"] = deviceIter->second->deviceid;
+    deviceVal["drawing_no"] = deviceIter->second->deviceName;
     deviceVal["parentid"] = deviceIter->second->parentid;
     nlohmann::json points = nlohmann::json::array();
 
@@ -490,7 +490,7 @@ std::string ResourceMgr::GetDeviceDataTopicByRid(const std::string& resourceID) 
     return "";
   } else {
     res = area + "/" + building + "/" + roomName + "/" + au02id + "/" +
-          ThirdDeviceIter->second->thirdDeviceType + "/" + ThirdDeviceIter->second->deviceid + "/data";
+          ThirdDeviceIter->second->thirdDeviceType + "/" + ThirdDeviceIter->second->deviceName + "/data";
     return res;
   }
 }

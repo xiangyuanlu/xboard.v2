@@ -272,7 +272,7 @@ bool KuaiMqttClient::getImportFlag() {
 void KuaiMqttClient::CheckAndPushAU02Info() {
   uint64_t timeNow = std::time(nullptr);
   if (timeNow - au02InfoTimestamp >= 60 * 60 * 24) {
-    PushToServer(resourceMgr->CreatAU02InfoData(), resourceMgr->GetAU02InfoTopic(), 1, true);
+    PushToServer(resourceMgr->CreatAU02InfoData(), resourceMgr->GetAU02InfoTopic(), 1, false);
     au02InfoTimestamp = timeNow;
   }
 }
@@ -282,7 +282,7 @@ void KuaiMqttClient::CheckAndPushAlarmKeepAlive() {
   uint64_t timeNow = std::chrono::system_clock::to_time_t(now);
   auto nextHour = std::chrono::time_point_cast<std::chrono::hours>(now + std::chrono::hours(1));
   if (timeNow >= alarmKeepAliveTimestamp) {
-    PushToServer(resourceMgr->CreatAlarmkeepAlive(), resourceMgr->GetAlarmTopic(), 1, true);
+    PushToServer(resourceMgr->CreatAlarmkeepAlive(), resourceMgr->GetAlarmTopic(), 1, false);
     auto nextHour = std::chrono::time_point_cast<std::chrono::hours>(now + std::chrono::hours(1));
     alarmKeepAliveTimestamp = std::chrono::duration_cast<std::chrono::seconds>(nextHour.time_since_epoch()).count();
     //每小时打印一次topic
@@ -368,7 +368,7 @@ void KuaiMqttClient::ProccessEvent() {
     while (!m_queueEvent.empty() && m_run) {
       auto alarm = m_queueEvent.front();
       std::string topic = resourceMgr->GetAlarmTopic();
-      PushToServer(alarm, topic, 1, true);
+      PushToServer(alarm, topic, 1, false);
       m_queueEvent.pop();
     }
 }
@@ -377,7 +377,7 @@ bool KuaiMqttClient::PushToServer(void* payloadData, const int& payloadLen, cons
                                   bool retained) {
   PrintPubCount(topic);
   if (m_run && IsConnect()) {
-    int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, false);
+    int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, retained);
     if (rc == MOSQ_ERR_SUCCESS) {
       return true;
     } else {
