@@ -12,12 +12,7 @@
 // IRTCommandError: 连续通信异常次数
 // IRTCommandFailed: 连续不回包次数
 // IRTSpotError: 连续通信异常测点占比
-enum InterruptRule : unsigned char
-{
-  IRTCommandError = 1,
-  IRTCommandFailed,
-  IRTSpotError
-};
+enum InterruptRule : unsigned char { IRTCommandError = 1, IRTCommandFailed, IRTSpotError };
 
 struct BoardStatus {
   std::string resource_id;  //板卡id，平台生成

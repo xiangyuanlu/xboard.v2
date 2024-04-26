@@ -58,6 +58,12 @@ KE_BUILD/build_centos/*
 KE_BUILD/build_embedded/*
 KE_BUILD/*.tgz
 KE_BUILD/*.md5
+KE_BUILD/output.tar
+KE_BUILD/etc/*
+KE_BUILD/etc_template/*
+KE_BUILD/lib/*
+KE_BUILD/output/*
+KE_BUILD/test/*
 X86_DEBUG
 cmd/xboard/version.cc
 syswatch/Resource/ini/*
