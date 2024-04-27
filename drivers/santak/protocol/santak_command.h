@@ -9,7 +9,7 @@ class SantakCommand : public Command {
   //手动构建的命令
    SantakCommand(CommandType mode, const std::string& cmdId,
                  const std::string& cmdTpl, const std::string& rspHead,
-                 const std::string& rspTail);
+                 const std::string& body, const std::string& rspTail);
    bool TryPushSpot(std::shared_ptr<Spot> spot, std::string arg, int spotId);
 
    std::shared_ptr<ICommand> Clone(

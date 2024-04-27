@@ -17,7 +17,7 @@
 using namespace xbrother;
 
 bool SantakCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
-  board->retry_times_ = 1;
+  board->retry_times_ = 3;
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
 
@@ -27,7 +27,7 @@ bool SantakCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> tem
     if (absl::SimpleAtoi(kv->second, &retryCnt)) {
       board->retry_times_ = retryCnt & Board::MaxTryNum;
     } else {
-      board->retry_times_ = 1;
+      board->retry_times_ = 3;
     }
   }
 
@@ -49,9 +49,9 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
   for (auto& cmdArgs : templateinfo->command_) {
     if (cmdArgs.size() < 5) continue;
 
-    auto cmdSantak =
-        std::make_shared<SantakCommand>(CommandType::ReadCommand, cmdArgs[0],
-                                        cmdArgs[3], cmdArgs[2], cmdArgs[4]);
+    auto cmdSantak = std::make_shared<SantakCommand>(
+        CommandType::ReadCommand, cmdArgs[0], cmdArgs[3], cmdArgs[2],
+        cmdArgs[3], cmdArgs[4]);
 
     cmdSantak->board_ = board;
     cmdSantak->id_ = ++RcmdID;
