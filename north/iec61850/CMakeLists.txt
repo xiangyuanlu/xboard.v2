@@ -18,6 +18,7 @@ include(XLib)
 include(asio)
 include(cinatra)
 include(nlohmann_json)
+include(abseil)
 
 target_compile_features(${TARGET_NAME} PUBLIC cxx_std_17)
 
@@ -41,6 +42,8 @@ target_link_libraries(${TARGET_NAME} PUBLIC
     iec61850
     OpenXLSX::OpenXLSX
     nlohmann_json
+    absl::strings
+    absl::str_format
 )
 
 

@@ -61,6 +61,8 @@ class IecServer {
   std::shared_ptr<TNorthOption> GetOption();
   //任务线程处理
   void Run();
+  //监控下层设备线程
+  void Moniter();
   //推送测点数据
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
   //处理数据
@@ -94,6 +96,14 @@ class IecServer {
   void cleanTemFile();
   static bool checkFileExists(const std::string& path);
 
+  void SetMonitDevices(const std::string& devices);
+  std::vector<std::string>& GetMonitDevices();
+  // 1开启，0关闭
+  void ControlMonitBoards(const std::vector<std::string>& boards, int status);
+
+  //获取被监控设备状态
+  bool GetBoardStatus(const std::vector<std::string>& boards, bool expectStatus);
+
   void notifyToXboard(HTTP_METHOD method, const std::string& uri, const std::string& data);
 
  private:
@@ -118,6 +128,13 @@ class IecServer {
   std::shared_ptr<IEC61850ResourceManager> resourceManager;
   //列表存放推送上来的测点数据
   std::list<SpotValue> spotlist;
+  //被监控的南向设备，北向与平台断连，这些也会停采
+  std::vector<std::string> monitDevices;
+  //被监控设备访问锁
+  std::mutex monitDevicesMutex;
+  //被监控设备状态
+  bool boardflag;
+  std::string lastdevices;
   //配置
   std::shared_ptr<TNorthOption> m_option;
   // ied服务器
@@ -130,6 +147,8 @@ class IecServer {
   std::mutex m_mutex;
   //线程对象
   std::thread m_threadRun;
+
+  std::thread m_threadMonit;
   //线程控制
   bool m_run;
   bool importFlag;  //导入标志位，如果导入了配置文件置为1，启动或重启后置为0

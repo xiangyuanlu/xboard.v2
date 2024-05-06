@@ -2,6 +2,10 @@
 
 #include "iec_61850_server.h"
 
+#include <absl/strings/numbers.h>
+#include <absl/strings/str_split.h>
+#include <absl/strings/strip.h>
+
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -10,6 +14,7 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <nlohmann/json.hpp>
 #include <thread>
 
 // #include "libiec61850/iec61850_dynamic_model.h"
@@ -25,6 +30,8 @@ void msleep(int ms) {
 IecServer::IecServer(){
   m_run = false;
   importFlag = false;
+  lastdevices = "";
+  boardflag = true;
   resourceManager = std::make_shared<IEC61850ResourceManager>();
   Info("loading server config file success");
 }
@@ -113,6 +120,7 @@ int IecServer::Start() {
     }
     Info("start server success");
     m_threadRun = std::thread(&IecServer::Run, this);
+    m_threadMonit = std::thread(&IecServer::Moniter, this);
     //开启成功导入标志位置为false
     setImportFlag(false);
     return SUCCESS_X;
@@ -123,6 +131,8 @@ void IecServer::Stop() {
   if (m_run) {
     m_run = false;
     if (m_threadRun.joinable()) m_threadRun.join();
+    if (m_threadMonit.joinable())
+      m_threadMonit.join();
     IedServer_stop(iserver);
     IedServer_destroy(iserver);
     IedModel_destroy(imodel);
@@ -145,11 +155,46 @@ void IecServer::Run() {
   Info("thread stop");
 }
 
+void IecServer::Moniter() {
+  Info("start monit boards");
+  long long int count = 0;
+  while (m_run) {
+    std::this_thread::sleep_for(500ms);
+    count = (count + 1) % 1000;
+    // 20秒检测一次，两次没检测到连接建立停止南向设备采集
+    int flag = 0;
+    if (count % 40 == 0) {
+      if (IedServer_getNumberOfOpenConnections(iserver) <= 0) {
+        //设备在采则停止，已停止则跳过
+        std::lock_guard<std::mutex> guard(monitDevicesMutex);
+        if (boardflag || !GetBoardStatus(monitDevices, false)) {
+          ControlMonitBoards(monitDevices, false);
+          boardflag = false;
+        }
+      } else {
+        std::lock_guard<std::mutex> guard(monitDevicesMutex);
+        if (!boardflag || !GetBoardStatus(monitDevices, true)) {
+          //设备停止则开启
+          ControlMonitBoards(monitDevices, true);
+          boardflag = true;
+        }
+      }
+    }
+  }
+}
+
 void IecServer::PushValue(std::shared_ptr<SpotValue> header,
                           std::shared_ptr<std::vector<SpotValue>> body) {
   if (GetServerStatus()) {
     std::lock_guard<std::mutex> lock(m_mutex);
-    for (uint i = 0; i < body->size(); i++) spotlist.emplace_back(body->at(i));
+    if (header->status == XbrotherStatus::CommunicationError || header->status == XbrotherStatus::StopCollect) {
+      //采集中断或停止时推0值
+      for (uint i = 0; i < body->size(); i++) {
+        body->at(i).value = "0";
+      }
+    } else {
+      for (uint i = 0; i < body->size(); i++) spotlist.emplace_back(body->at(i));
+    }
 
     spotlist.emplace_back(SpotValue(header->standard_id, header->id, header->resource_id,
                                     header->value, header->status, header->timestamp));
@@ -225,7 +270,7 @@ void IecServer::ProccessSpotValue() {
   spotlist.clear();
 }
 
-bool IecServer::updataYC(const std::string& ref,const std::string& value){
+bool IecServer::updataYC(const std::string& ref, const std::string& value) {
   MmsValue* mms_value = nullptr;
   defer _{nullptr, [&](...) {
             if (mms_value != nullptr) {
@@ -281,8 +326,7 @@ bool IecServer::updataYC(const std::string& ref,const std::string& value){
   return true;
 }
 
-
-bool IecServer::updataYX(const std::string& ref,bool val_bool){
+bool IecServer::updataYX(const std::string& ref, bool val_bool) {
   MmsValue* bool_value = MmsValue_newBoolean(val_bool);
   defer _{nullptr, [&](...) {
             if (bool_value != nullptr) {
@@ -392,6 +436,80 @@ bool IecServer::checkFileExists(const std::string& path) {
     return false;
 }
 
+void IecServer::SetMonitDevices(const std::string& devices) {
+  if (lastdevices == devices) {
+    return;
+  } else {
+    lastdevices = devices;
+    std::vector<std::string> temDevices;
+    {
+      std::lock_guard<std::mutex> guard(monitDevicesMutex);
+      temDevices = monitDevices;
+      monitDevices.clear();
+      monitDevices = absl::StrSplit(devices, absl::ByAnyChar(","));
+      boardflag = true;
+    }
+    //将之前监控的设备都开启
+    ControlMonitBoards(temDevices, true);
+  }
+}
+
+std::vector<std::string>& IecServer::GetMonitDevices() {
+  return monitDevices;
+}
+
+void IecServer::ControlMonitBoards(const std::vector<std::string>& boards, int status) {
+  if (boards.empty()) {
+    return;
+  }
+  nlohmann::json request;
+  nlohmann::json resource_id = nlohmann::json::array();
+  for (auto& boardID : boards) {
+    resource_id.push_back(boardID);
+  }
+  request["resource_id"] = resource_id;
+  request["is_collect"] = status;
+  std::string reqStr = request.dump();
+  notifyToXboard(HTTP_METHOD::HTTP_POST, "/status", reqStr);
+
+  Info("control boards: {} , status: {}", lastdevices, status);
+}
+
+bool IecServer::GetBoardStatus(const std::vector<std::string>& boards, bool expectStatus) {
+  if (boards.empty()) {
+    return false;
+  }
+  std::string url = "http://127.0.0.1:6100/status?resource_id=";
+  for (auto& boardid : boards) {
+    url = url + boardid + ",";
+  }
+  if (!boards.empty() && url.back() == ',') {
+    url.erase(url.length() - 1);
+  }
+  bool res = true;
+  auto cli = cinatra::client_factory::instance().new_client();
+  auto response = cli->get(url);
+  if (response.status != 200) {
+    Debug("get board status failed");
+    return false;
+  } else {
+    nlohmann::json jsonResp = nlohmann::json::parse(response.resp_body);
+    if (jsonResp.contains("data")) {
+      nlohmann::json data = jsonResp["data"];
+      for (size_t i = 0; i < data.size(); i++) {
+        nlohmann::json boardJson = data[i];
+        if (boardJson.contains("is_collect")) {
+          bool sts = boardJson["is_collect"];
+          if (sts != expectStatus) {
+            res = false;
+          }
+        }
+      }
+    }
+    return res;
+  }
+}
+
 void IecServer::notifyToXboard(HTTP_METHOD method, const string& uri, const string& data) {
   auto fn = [=]() {
     cinatra::http_method mtd = cinatra::http_method::GET;
@@ -414,7 +532,7 @@ void IecServer::notifyToXboard(HTTP_METHOD method, const string& uri, const stri
     auto cli = cinatra::client_factory::instance().new_client();
     auto res_data = cli->request(mtd, uri_new, cinatra::req_content_type::json, 15, data);
     if (res_data.status != 200) {
-      Errorf("notifyToXboard delete fail");
+      Error("notifyToXboard control board status fail");
     }
     cli->close();
   };
