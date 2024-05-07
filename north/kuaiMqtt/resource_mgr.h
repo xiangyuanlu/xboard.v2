@@ -32,8 +32,13 @@ class ResourceMgr : public resource::IResourceSubscriber {
   std::pair<std::string, std::string> UpdateSpotValue(const std::shared_ptr<SpotValue>& boardInfo,
                                                       const std::shared_ptr<std::vector<SpotValue>>& spotValues, std::vector<std::string>& alarmJsonStrs);
 
-  //获取相关属性
+  //获取单个设备的测点
+  std::pair<std::string, std::string> GetDeviceData(const std::string& boardID);
 
+  //获取快照的所有设备id
+  std::vector<std::string> GetBoards();
+
+  //获取相关属性
   std::string GetFilePath();
   std::string GetTemFilePath();
   void MoveTemFilePath();
@@ -62,6 +67,9 @@ class ResourceMgr : public resource::IResourceSubscriber {
   std::vector<AlarmRule> CreatAlarmRuleFromSpotInfo(const std::vector<std::string>& spotInfo);
   //返回告警事件，这个应该是测点的成员函数
   std::vector<ThirdEvent> CheckAlarm(std::shared_ptr<ThirdSpotValue> spotValue);
+
+  //获取推送间隔
+  int GetPushInterval();
 
   bool isReg;  //是否已经注册
 

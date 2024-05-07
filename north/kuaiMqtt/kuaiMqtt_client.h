@@ -74,6 +74,8 @@ class KuaiMqttClient {
   void Run();
   //定时推送配置和心跳
   void Monitor();
+  //定时将测点数据推入发送队列
+  void PushDataInterval();
 
  public:
   //推送
@@ -153,8 +155,12 @@ class KuaiMqttClient {
   std::thread m_threadRun;
   //监控线程
   std::thread m_threadMonitor;
+
+  std::thread m_threadPush;
   //启动标识
   bool m_run;
+  //上一次推送时间
+  int64_t lastPushTime;
 
  private:
   mosquitto* m_mosq;

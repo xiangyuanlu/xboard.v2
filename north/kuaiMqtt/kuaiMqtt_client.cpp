@@ -24,6 +24,7 @@ KuaiMqttClient::KuaiMqttClient() {
   importFlag = false;
   au02InfoTimestamp = 0;
   alarmKeepAliveTimestamp = 0;
+  lastPushTime = 0;
 
   m_mosq = nullptr;
 
@@ -169,6 +170,9 @@ bool KuaiMqttClient::Start() {
 
     //监控
     m_threadMonitor = thread(&KuaiMqttClient::Monitor, this);
+
+    //推送
+    m_threadPush = thread(&KuaiMqttClient::PushDataInterval, this);
   }
   return true;
 }
@@ -184,6 +188,8 @@ void KuaiMqttClient::Stop() {
 
     if (m_threadMonitor.joinable()) m_threadMonitor.join();
     if (m_threadRun.joinable()) m_threadRun.join();
+    if (m_threadPush.joinable())
+      m_threadPush.join();
 
     Info("Stop client id:{}", m_option->sId);
   }
@@ -197,7 +203,6 @@ void KuaiMqttClient::SetOption(std::shared_ptr<KuaiMqttOption> option) {
 std::shared_ptr<KuaiMqttOption> KuaiMqttClient::GetOption() { return m_option; }
 
 void KuaiMqttClient::Run() {
-  //清理过期数据
   Info("Run client id:{}", m_option->sId);
 
   while (m_run) {
@@ -250,6 +255,28 @@ void KuaiMqttClient::Monitor() {
   }
 }
 
+void KuaiMqttClient::PushDataInterval() {
+  int interval = resourceMgr->GetPushInterval();
+  while (m_run) {
+    std::this_thread::sleep_for(100ms);
+    int64_t timeNow = std::time(nullptr);
+    if (timeNow - lastPushTime >= interval) {
+      lastPushTime = timeNow;
+      auto boards = resourceMgr->GetBoards();
+      //遍历快照推送设备数据到队列
+      for (auto& boardID : boards) {
+        auto deviceValue = resourceMgr->GetDeviceData(boardID);
+        if (deviceValue.first.empty() || deviceValue.second.empty()) {
+          continue;
+        } else {
+          std::lock_guard<std::mutex> lock1(m_muSpotValue);
+          m_queueDeviceValue.emplace(deviceValue);
+        }
+      }
+    }
+  }
+}
+
 void KuaiMqttClient::SleepCheck() {
   std::this_thread::sleep_for(std::chrono::milliseconds(10));  //原来的xnorth也是沉睡10ms
 }
@@ -290,193 +317,193 @@ void KuaiMqttClient::CheckAndPushAlarmKeepAlive() {
   }
 }
 
-void KuaiMqttClient::DoRegister() {
-  Info("{} client id:{}", __FUNCTION__, m_option->sId);
-  //设置账号密码
-  int rc = MOSQ_ERR_SUCCESS;
-  rc = mosquitto_username_pw_set(m_mosq, m_option->sName.c_str(), m_option->sPassword.c_str());
-}
-
-void KuaiMqttClient::OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos_count, const int* granted_qos) {
-  KuaiMqttClient* mqtt = (KuaiMqttClient*)obj;
-  Info("==>OnSubscribe, clientOption:{}", mqtt->GetOption()->ToString());
-  bool have_subscription = false;
-
-  for (int i = 0; i < qos_count; i++) {
-    if (granted_qos[i] <= 2) {
-      have_subscription = true;
+    void KuaiMqttClient::DoRegister() {
+      Info("{} client id:{}", __FUNCTION__, m_option->sId);
+      //设置账号密码
+      int rc = MOSQ_ERR_SUCCESS;
+      rc = mosquitto_username_pw_set(m_mosq, m_option->sName.c_str(), m_option->sPassword.c_str());
     }
-  }
-  if (have_subscription == false) {
-    Error("{}, error: All subscriptions rejected", __FUNCTION__);
-  }
-}
 
-void KuaiMqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg) {
-  //
-}
+    void KuaiMqttClient::OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos_count, const int* granted_qos) {
+      KuaiMqttClient* mqtt = (KuaiMqttClient*)obj;
+      Info("==>OnSubscribe, clientOption:{}", mqtt->GetOption()->ToString());
+      bool have_subscription = false;
 
-void KuaiMqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {}
-
-void KuaiMqttClient::PushValue(const std::shared_ptr<SpotValue>& boardInfo,
-                               const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
-  //周期变化推送,将实时值和事件压入队列
-  std::vector<std::string> alarms;
-  auto deviceValue = resourceMgr->UpdateSpotValue(boardInfo, spotValues, alarms);
-  if (deviceValue.first.empty() || deviceValue.second.empty()) {
-    return;
-  } else {
-    {
-      std::lock_guard<std::mutex> lock1(m_muSpotValue);
-      m_queueDeviceValue.emplace(deviceValue);
+      for (int i = 0; i < qos_count; i++) {
+        if (granted_qos[i] <= 2) {
+          have_subscription = true;
+        }
+      }
+      if (have_subscription == false) {
+        Error("{}, error: All subscriptions rejected", __FUNCTION__);
+      }
     }
-    std::lock_guard<std::mutex> lock2(m_muEvent);
-    for (auto& alarmJson : alarms) {
-      m_queueEvent.push(std::move(alarmJson));
+
+    void KuaiMqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg) {
+      //
     }
-  }
-}
 
-void KuaiMqttClient::PushEvent(const std::string& event) {
-  std::lock_guard<std::mutex> lock(m_muEvent);
-  m_queueEvent.emplace(event);
-}
+    void KuaiMqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {}
 
-void KuaiMqttClient::ProccessResource() {
-}
-
-void KuaiMqttClient::ProccessSpotValue() {
-  if (m_queueDeviceValue.empty()) {
-    return;
-  }
-
-    std::lock_guard<std::mutex> guard(m_muSpotValue);
-    while (!m_queueDeviceValue.empty() && m_run) {
-      auto pairVal = m_queueDeviceValue.front();
-      std::string topic = resourceMgr->GetDeviceDataTopicByRid(pairVal.first);
-      PushToServer(pairVal.second, topic, 1, true);
-      m_queueDeviceValue.pop();
+    void KuaiMqttClient::PushValue(const std::shared_ptr<SpotValue>& boardInfo,
+                                   const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
+      //周期变化推送,将实时值和事件压入队列
+      std::vector<std::string> alarms;
+      auto deviceValue = resourceMgr->UpdateSpotValue(boardInfo, spotValues, alarms);
+      if (deviceValue.first.empty() || deviceValue.second.empty()) {
+        return;
+      } else {
+        {
+          std::lock_guard<std::mutex> lock1(m_muSpotValue);
+          m_queueDeviceValue.emplace(deviceValue);
+        }
+        std::lock_guard<std::mutex> lock2(m_muEvent);
+        for (auto& alarmJson : alarms) {
+          m_queueEvent.push(std::move(alarmJson));
+        }
+      }
     }
-}
 
-void KuaiMqttClient::ProccessEvent() {
-  if (m_queueEvent.empty()) {
-    return;
-  }
-
-    std::lock_guard<std::mutex> guard(m_muEvent);
-    while (!m_queueEvent.empty() && m_run) {
-      auto alarm = m_queueEvent.front();
-      std::string topic = resourceMgr->GetAlarmTopic();
-      PushToServer(alarm, topic, 1, false);
-      m_queueEvent.pop();
+    void KuaiMqttClient::PushEvent(const std::string& event) {
+      std::lock_guard<std::mutex> lock(m_muEvent);
+      m_queueEvent.emplace(event);
     }
-}
 
-bool KuaiMqttClient::PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos,
-                                  bool retained) {
-  PrintPubCount(topic);
-  if (m_run && IsConnect()) {
-    int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, retained);
-    if (rc == MOSQ_ERR_SUCCESS) {
+    void KuaiMqttClient::ProccessResource() {
+    }
+
+    void KuaiMqttClient::ProccessSpotValue() {
+      if (m_queueDeviceValue.empty()) {
+        return;
+      }
+
+      std::lock_guard<std::mutex> guard(m_muSpotValue);
+      while (!m_queueDeviceValue.empty() && m_run) {
+        auto pairVal = m_queueDeviceValue.front();
+        std::string topic = resourceMgr->GetDeviceDataTopicByRid(pairVal.first);
+        PushToServer(pairVal.second, topic, 1, true);
+        m_queueDeviceValue.pop();
+      }
+    }
+
+    void KuaiMqttClient::ProccessEvent() {
+      if (m_queueEvent.empty()) {
+        return;
+      }
+
+      std::lock_guard<std::mutex> guard(m_muEvent);
+      while (!m_queueEvent.empty() && m_run) {
+        auto alarm = m_queueEvent.front();
+        std::string topic = resourceMgr->GetAlarmTopic();
+        PushToServer(alarm, topic, 1, false);
+        m_queueEvent.pop();
+      }
+    }
+
+    bool KuaiMqttClient::PushToServer(void* payloadData, const int& payloadLen, const std::string& topic, const uint& Qos,
+                                      bool retained) {
+      PrintPubCount(topic);
+      if (m_run && IsConnect()) {
+        int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, retained);
+        if (rc == MOSQ_ERR_SUCCESS) {
+          return true;
+        } else {
+          Debug("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
+        }
+      }
+      return false;
+    }
+
+    bool KuaiMqttClient::PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos,
+                                      bool retained) {
+      //不处理压缩
+      return PushToServer((void*)payloadData.c_str(), payloadData.length(), topic, Qos, retained);
+    }
+
+    // void KuaiMqttClient::ClearTimTimingPushMap() { m_mapTimingpush.clear(); }
+
+    // void KuaiMqttClient::SetSpotValueMutex(bool isfull) {
+    //   m_muSpotvalueIsfull.lock();
+    //   m_queueSpotValueIsFull = isfull;
+    //   m_muSpotvalueIsfull.unlock();
+    // }
+
+    //获取成员变量函数
+    mosquitto* KuaiMqttClient::GetMos() { return m_mosq; }
+
+    bool KuaiMqttClient::IsReg() {
+      std::lock_guard<std::mutex> lock(m_muOther);
+      return m_isRegister;
+    }
+
+    bool KuaiMqttClient::IsConnect() {
+      std::lock_guard<std::mutex> lock(m_muOther);
+      return m_isConnect;
+    }
+
+    bool KuaiMqttClient::GetStatus() {
+      return m_run;
+    }
+
+    void KuaiMqttClient::SetReg(bool reg, const std::string& token) {
+      std::lock_guard<std::mutex> lock(m_muOther);
+      // m_token = token;
+      // m_isRegister = reg;
+    }
+
+    void KuaiMqttClient::SetVersion(const std::string& ver) {
+      std::lock_guard<std::mutex> lock(m_muOther);
+
+      // m_version = ver;
+    }
+    bool KuaiMqttClient::IsNewVersionKE() {
+      // XTWIN:new  V3R4:old
+      // return m_version == "XTWIN";
+    }
+    void KuaiMqttClient::SetConnect(bool flag) {
+      std::lock_guard<std::mutex> lock(m_muOther);
+      m_isConnect = flag;
+    }
+
+    std::string KuaiMqttClient::GetResourceFilePath() {
+      return resourceMgr->GetFilePath();
+    }
+
+    std::string KuaiMqttClient::GetTemResourceFilePath() {
+      return resourceMgr->GetTemFilePath();
+    }
+
+    void KuaiMqttClient::MoveTemResourceFile() {
+      resourceMgr->MoveTemFilePath();
+    }
+
+    bool KuaiMqttClient::CheckTemFile(std::string& result) {
+      bool ret = resourceMgr->CheckTemFile();
+      if (!ret) {
+        result += "配置表解析错误";
+        return false;
+      }
       return true;
-    } else {
-      Debug("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
     }
-  }
-  return false;
-}
 
-bool KuaiMqttClient::PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos,
-                                  bool retained) {
-  //不处理压缩
-  return PushToServer((void*)payloadData.c_str(), payloadData.length(), topic, Qos, retained);
-}
+    void KuaiMqttClient::CleanTemFile() {
+      resourceMgr->CleanTemFile();
+    }
 
-// void KuaiMqttClient::ClearTimTimingPushMap() { m_mapTimingpush.clear(); }
+    void KuaiMqttClient::CheckResource() {
+      std::string file = GetResourceFilePath();
+      if (access(file.c_str(), F_OK) != 0) {
+        resourceMgr->CreatResource();
+      }
+    }
 
-// void KuaiMqttClient::SetSpotValueMutex(bool isfull) {
-//   m_muSpotvalueIsfull.lock();
-//   m_queueSpotValueIsFull = isfull;
-//   m_muSpotvalueIsfull.unlock();
-// }
+    std::string packageParam(const std::string& param, const std::string& url, const std::string& request) {
+      nlohmann::json requestJson;
+      requestJson["param"] = param;
+      requestJson["url"] = url;
+      requestJson["requestBody"] = request;
+      return requestJson.dump();
+    }
 
-//获取成员变量函数
-mosquitto* KuaiMqttClient::GetMos() { return m_mosq; }
-
-bool KuaiMqttClient::IsReg() {
-  std::lock_guard<std::mutex> lock(m_muOther);
-  return m_isRegister;
-}
-
-bool KuaiMqttClient::IsConnect() {
-  std::lock_guard<std::mutex> lock(m_muOther);
-  return m_isConnect;
-}
-
-bool KuaiMqttClient::GetStatus() {
-  return m_run;
-}
-
-void KuaiMqttClient::SetReg(bool reg, const std::string& token) {
-  std::lock_guard<std::mutex> lock(m_muOther);
-  // m_token = token;
-  // m_isRegister = reg;
-}
-
-void KuaiMqttClient::SetVersion(const std::string& ver) {
-  std::lock_guard<std::mutex> lock(m_muOther);
-
-  // m_version = ver;
-}
-bool KuaiMqttClient::IsNewVersionKE() {
-  // XTWIN:new  V3R4:old
-  // return m_version == "XTWIN";
-}
-void KuaiMqttClient::SetConnect(bool flag) {
-  std::lock_guard<std::mutex> lock(m_muOther);
-  m_isConnect = flag;
-}
-
-std::string KuaiMqttClient::GetResourceFilePath() {
-  return resourceMgr->GetFilePath();
-}
-
-std::string KuaiMqttClient::GetTemResourceFilePath() {
-  return resourceMgr->GetTemFilePath();
-}
-
-void KuaiMqttClient::MoveTemResourceFile() {
-  resourceMgr->MoveTemFilePath();
-}
-
-bool KuaiMqttClient::CheckTemFile(std::string& result) {
-  bool ret = resourceMgr->CheckTemFile();
-  if (!ret) {
-    result += "配置表解析错误";
-    return false;
-  }
-  return true;
-}
-
-void KuaiMqttClient::CleanTemFile() {
-  resourceMgr->CleanTemFile();
-}
-
-void KuaiMqttClient::CheckResource() {
-  std::string file = GetResourceFilePath();
-  if (access(file.c_str(), F_OK) != 0) {
-    resourceMgr->CreatResource();
-  }
-}
-
-std::string packageParam(const std::string& param, const std::string& url, const std::string& request) {
-  nlohmann::json requestJson;
-  requestJson["param"] = param;
-  requestJson["url"] = url;
-  requestJson["requestBody"] = request;
-  return requestJson.dump();
-}
-
-}  // namespace xboard
+    }  // namespace xboard
 }  // namespace xbrother

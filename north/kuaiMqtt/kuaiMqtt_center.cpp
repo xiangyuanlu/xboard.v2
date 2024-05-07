@@ -24,9 +24,9 @@ int KuaiMqttCenter::InitNorth(INorthPlatform* pl) {
     return NORTH_CREATE_ERROR;
   }
 
-  if (!InitSubSpotValue()) {
-    return NORTH_CREATE_ERROR;
-  }
+  // if (!InitSubSpotValue()) {
+  //   return NORTH_CREATE_ERROR;
+  // }
 
   return SUCCESS_X;
 }
@@ -158,6 +158,7 @@ int KuaiMqttCenter::DeleteOption(const XnorthOption& option) {
 
 int KuaiMqttCenter::StartOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
+  StartThreads();
   auto kuaiMqttOpt = TransterOption(option);
   if (kuaiMqttOpt == nullptr) return NORTH_REQUEST_ERROR;
   mqttClient->SetOption(kuaiMqttOpt);
@@ -199,6 +200,9 @@ int KuaiMqttCenter::EventConfir(const std::string& eventID, const std::string& t
 
 void KuaiMqttCenter::StartThreads() {
   Info("{}", __FUNCTION__);
+  if (!InitSubSpotValue()) {
+    Error("{} false,init subject spotvalue failed", __FUNCTION__);
+  }
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runResource = true;
   m_runSpotValue = true;
@@ -208,6 +212,7 @@ void KuaiMqttCenter::StartThreads() {
 
 void KuaiMqttCenter::StopThreads() {
   Info("{}", __FUNCTION__);
+  CancelSubSpotValue();
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runResource = false;
   m_runSpotValue = false;
