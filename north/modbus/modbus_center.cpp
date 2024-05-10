@@ -83,6 +83,19 @@ int ModbusCenter::StartOption(const XnorthOption& option) {
     return ret;
   }
   Info("modbus start success");
+
+  if (!m_regManager->CheckIOResource()) {
+    // 没有IO设备提示不可用
+    auto msgQueue =
+        MsgManager<ProgressMsg>::GetInstance().AddQueue(MODBUS_START);
+    ProgressMsg msg;
+    msg.set_current(1);
+    msg.set_total(1);
+    msg.set_status(MsgStatus::Finished);
+    msg.set_msg("未添加板载IO设备，功能不可用");
+    msgQueue->Push(msg);
+  }
+
   return SUCCESS_X;
 }
 
@@ -139,6 +152,19 @@ int ModbusCenter::UpdateOption(const XnorthOption& option) {
     }
   }
   m_id = option.id();
+
+  if (!m_regManager->CheckIOResource()) {
+    // 没有IO设备提示不可用
+    auto msgQueue =
+        MsgManager<ProgressMsg>::GetInstance().AddQueue(MODBUS_UPDATE_ALL);
+    ProgressMsg msg;
+    msg.set_current(1);
+    msg.set_total(1);
+    msg.set_status(MsgStatus::Finished);
+    msg.set_msg("未添加板载IO设备，功能不可用");
+    msgQueue->Push(msg);
+  }
+
   return SUCCESS_X;
 }
 

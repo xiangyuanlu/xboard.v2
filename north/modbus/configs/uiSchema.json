@@ -33,7 +33,7 @@
                 "title": "端口",
                 "type": "string",
                 "ui:options": {
-                    "placeholder": "（1~65535）"
+                    "placeholder": "配置时，请确认端口未被占用，范围1-65535"
                 }
             },
             "connectNum": {
@@ -78,7 +78,6 @@
                 "title": "点表文件下载",
                 "type": "string",
                 "ui:widget": "schemaButton",
-                "ui:hidden": "{{rootFormData.pushRule === -1}}",
                 "ui:props": {
                     "type": "download",
                     "text": "下载",
@@ -89,7 +88,7 @@
                         "method": "get",
                         "param_const": {
                             "app": "xnorth",
-                            "option": "1"
+                            "option": "rootFormData.pushRule"
                         },
                         "param_variable": {
                             "protocol": "protocol"

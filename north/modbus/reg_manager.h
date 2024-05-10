@@ -43,6 +43,8 @@ class RegManager : public resource::IResourceSubscriber {
 
   int GetValue(uint16_t reg, uint8_t code, RegValue& val);
 
+  bool CheckIOResource();
+
  protected:
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;
   void OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) final;

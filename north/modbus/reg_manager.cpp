@@ -594,5 +594,11 @@ bool RegManager::WithMsg(const std::string& flag) {
 
 uint16_t RegManager::GetRegOnDefaultRule() { return m_nextReg++; }
 
+bool RegManager::CheckIOResource() {
+  resource::SHRCenter::GetInstance().UpdateResource();
+  return !GetRIDFromResource(resource::SHRCenter::GetInstance().GetResource())
+              .empty();
+}
+
 }  // namespace xboard
 }  // namespace xbrother
