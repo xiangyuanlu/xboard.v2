@@ -13,6 +13,7 @@ add_subdirectory(common)
 include(TargetArch)
 target_architecture(output_var)
 
+add_subdirectory(bnorth)
 if(output_var MATCHES "armv5" OR  ( DEFINED X_PRODUCT AND "${X_PRODUCT}" MATCHES "AU02"))
 add_subdirectory(mqtt)
 add_subdirectory(bnorth)
