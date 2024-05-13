@@ -238,13 +238,13 @@ versionMsg(){
 }
 
 getHardware(){
-	if [ -e /dev/i2c-5 ];then                                                                                                           
-        hardware=rainbowC02-PRO                                                                                                 
+	if [ -e /dev/i2c-5 ];then
+        hardware=rainbowC02-PRO
 	elif [ -e /dev/i2c-2  ];then 
 		hardware=rainbowC02-PHX
 	elif [ -e /dev/i2c-1  ] && [ ! -e /dev/i2c-0 ];then 
-		hardware=FSU-AGO1
-	else                      
+		hardware=FSU-FSU01
+	else
         hardware=rainbowC02-RJ45
 	fi
 }
