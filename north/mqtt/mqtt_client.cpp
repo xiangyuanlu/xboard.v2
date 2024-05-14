@@ -1237,7 +1237,12 @@ void MqttClient::ReadBreakCache() {
       continue;
     }
     int file_offset = 0;
-
+    //如果该文件曾经读到一半退出，找到读取位置继续
+    auto offsetIter = m_fileOffset.find(value_dir);
+    if (offsetIter != m_fileOffset.end()) {
+      file_offset = offsetIter->second;
+      Info("ReadBreakCache file: {}, offset: {}", value_dir, file_offset);
+    }
     int buffLen = 0;
     int ErrorCount = 0;
     while (true) {
@@ -1248,6 +1253,9 @@ void MqttClient::ReadBreakCache() {
             m_option->sId);
         if (tempBuff) delete[] tempBuff;
         file.Close();
+        //异常导致读取文件到一半退出，记录读取位置
+        m_fileOffset[value_dir] = file_offset;
+        Info("restore file_offset: {}", file_offset);
         return;
       }
       if (file_offset >= file_size) {
@@ -1261,7 +1269,7 @@ void MqttClient::ReadBreakCache() {
       // Info("{} size int：{} datesize: {}, file_offset: {}, client id:{}",
       // __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sId);
       memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(uint32_t));
-      Info("{} datesize: {}, client id:{}", __FUNCTION__, dataSize, m_option->sId);
+      Info(" {} file: {} datesize: {},offset: {}, client id:{}", __FUNCTION__, value_dir, dataSize, file_offset, m_option->sId);
       file_offset += sizeof(uint32_t);
       if (dataSize <= 0 || dataSize > 1048576) {
         Error(
@@ -1288,8 +1296,12 @@ void MqttClient::ReadBreakCache() {
       memcpy(tempBuff, pFileBase + file_offset, dataSize);
       if (PushToServer(tempBuff, dataSize, m_topicPubHistory, 1, 0)) {
         ErrorCount = 0;
+        //发送数据成功移动到数据后面下一个数据头位置
+        file_offset += dataSize;
       } else {
         ErrorCount++;
+        //发送失败访问指针回退到数据头前面
+        file_offset -= sizeof(uint32_t);
       }
 
       if (ErrorCount > 5) {
@@ -1298,11 +1310,14 @@ void MqttClient::ReadBreakCache() {
         file.Close();
         return;
       }
-      file_offset += dataSize;
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     file.Close();
     FileTool::RemoveFile(value_dir.c_str());
+    //读完的文件从记录中删掉
+    if (m_fileOffset.find(value_dir) != m_fileOffset.end()) {
+      m_fileOffset.erase(value_dir);
+    }
   }
 
   if (tempBuff) {

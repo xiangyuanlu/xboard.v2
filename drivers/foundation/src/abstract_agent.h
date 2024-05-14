@@ -31,6 +31,8 @@ class AbstractAgent : public IAgent, public std::enable_shared_from_this<Abstrac
   int DelBoard(std::string resource_id) override;
   int UpdateBoard(std::shared_ptr<Board> board) override;
   void SetCommandExecutor(std::shared_ptr<CommandExecutor> cmdExe) override;
+  int InitAddBoard(std::shared_ptr<Board> board) override;
+  int StartCollectAfterInit() override;
 
   bool HasControlCommand();                       //是否存在控制指令
   std::shared_ptr<ICommand> GetControlCommand();  //获取控制指令
@@ -60,4 +62,5 @@ class AbstractAgent : public IAgent, public std::enable_shared_from_this<Abstrac
   std::shared_ptr<CommandExecutor> executor_;  //命令执行器
   std::shared_ptr<SchedulerWorker> worker_;    //命令调度器
   int threadNum_;                              //线程数
+  bool isInit_;
 };

@@ -243,7 +243,8 @@ int ModbusResponsePacket::unpack() {
           int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
           if (buf[2] != expectByteNums) {
             errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
-            return 0;
+            // 校验失败要返回错误，否则可能会一直重复读
+            return -1;
           }
         }
         //计算CRC
@@ -255,12 +256,14 @@ int ModbusResponsePacket::unpack() {
           return size;  // CRC OK,存在一个数据包
         }
 
-        errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" + std::to_string(buf[size - 2] << 8 | buf[size - 1]);
+        errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" +
+                  std::to_string(buf[size - 2] << 8 | buf[size - 1]);
       }
 
     } break;
     case ModbusType::kModbusTCP: {
-      int size = buf.size();
+      std::size_t size = buf.size();
+
       if (size > headerSize_) {
         uint16_t payloadLen = (buf[4] << 8) | buf[5];
         //校验功能码
@@ -273,16 +276,21 @@ int ModbusResponsePacket::unpack() {
         }
         if (mode_ == CommandType::ReadCommand) {
           //读指令校验len
-          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
-          if (buf[8] != expectByteNums) {
+          uint8_t expectByteNums =
+              (regNum_ * GetRegisterBitNum()) % 8 == 0
+                  ? regNum_ * GetRegisterBitNum() / 8
+                  : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
+          // 校验数据包的设置的长度是否符合协议规范
+          if ((buf[8] != expectByteNums)) {
             errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[8]);
-            return 0;
+            // 校验失败要返回错误，否则可能会一直重复读
+            return -1;
           }
         }
-        if (payloadLen + 6 == size) {
+        if ((payloadLen + mdbsHeaderSize_) <= size) {
+          // 刚好一个完整包的数据
           return size;
         }
-        errMsg_ = "DATALEN_ERR|" + std::to_string(payloadLen) + "|" + std::to_string(buf.size());
       }
     } break;
     case ModbusType::kModbusASCII: {
@@ -333,7 +341,7 @@ int ModbusResponsePacket::unpack() {
             if (buf[2] != expectByteNums) {
               //字节数量校验
               errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
-              return 0;
+              return -1;
             }
           }
           // lrc
@@ -343,7 +351,8 @@ int ModbusResponsePacket::unpack() {
           if (lrcVec[0] == buf[len - 1]) {
             return len;
           }
-          errMsg_ = "LRC_ERR|" + std::to_string(lrcVec[0]) + "|" + std::to_string(buf[len - 1]);
+          errMsg_ = "LRC_ERR|" + std::to_string(lrcVec[0]) + "|" +
+                    std::to_string(buf[len - 1]);
         }
       }
     } break;

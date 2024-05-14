@@ -248,16 +248,22 @@ bool IecServer::updateYC(const std::string& ref, const std::string& value) {
     ModelNode* modelNode = IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
     DataAttribute* dataAttribute_t = (DataAttribute*)ModelNode_getChild(
         ModelNode_getParent(ModelNode_getParent(modelNode)), "t");
+    if (dataAttribute_t == nullptr) {
+      dataAttribute_t = (DataAttribute*)ModelNode_getChild(ModelNode_getParent(modelNode), "t");
+    }
     defer _{nullptr, [&](...) {
-              modelNode = nullptr;
-              dataAttribute_t = nullptr;
+              if (modelNode != nullptr)
+                modelNode = nullptr;
+              if (dataAttribute_t != nullptr)
+                dataAttribute_t = nullptr;
             }};
 
-    if (ref.back() == 'i') {
+    if (ref.back() == 'i' || ref.find("stVal") != std::string::npos) {
       int64_t val = std::strtoll(value.c_str(), NULL, 10);
       mms_value = MmsValue_newIntegerFromInt64(val);
       IedServer_lockDataModel(iserver);
-      IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
+      if (dataAttribute_t != nullptr)
+        IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
       IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
       IedServer_unlockDataModel(iserver);
 
@@ -274,10 +280,13 @@ bool IecServer::updateYC(const std::string& ref, const std::string& value) {
       IedServer_lockDataModel(iserver);
       IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
       IedServer_unlockDataModel(iserver);
+    } else {
+      Debug("undefined format: {} ", ref);
+      return false;
     }
     Debug("update : ref: {} value: {} successed", ref, value);
   } else {
-    Info("do not find {} !", ref);
+    Debug("do not find {} !", ref);
     return false;
   }
   return true;
@@ -305,7 +314,7 @@ bool IecServer::updateYX(const std::string& ref, bool val_bool) {
     IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
     IedServer_unlockDataModel(iserver);
   } else {
-    Info("模型中没有{}", ref);
+    Info("donot find {} in model", ref);
     return false;
   }
   return true;

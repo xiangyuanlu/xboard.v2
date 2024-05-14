@@ -13,7 +13,9 @@
 #else
 #include "pkg/iotransfer/macro.h"
 #endif
+#include <map>
 #include <string>
+#include <vector>
 
 BEGIN_TRANSFER_NAMESPACE
 
@@ -70,6 +72,9 @@ class ITransfer {
   virtual void Reset(const std::string& param) = 0;
 
   virtual bool IsConnected() = 0;
+
+  virtual int SendWithParam(const std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param);
+  virtual int RecvWithParam(std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param, int tmo_ms = 0);
 };
 #ifdef __cplusplus
 extern "C" {

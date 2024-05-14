@@ -375,7 +375,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
   brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = timeNow;
+  brdVal.timestamp = std::time(nullptr);
 
   SpotValueManager::Instance().AddValue(brdVal, valVector);
 }

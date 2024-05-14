@@ -127,7 +127,7 @@ void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
   brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = timeNow;
+  brdVal.timestamp = std::time(nullptr);
 
   SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }

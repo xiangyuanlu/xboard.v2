@@ -8,6 +8,8 @@ class LocalOSAgent : public AbstractAgent {
   ~LocalOSAgent();
   int AddBoard(std::shared_ptr<Board> board) override;  //
   int DelBoard(std::string resource_id) override;
+  int InitAddBoard(std::shared_ptr<Board> board) override;
+  int StartCollectAfterInit() override;
 
  private:
   std::mutex mu;

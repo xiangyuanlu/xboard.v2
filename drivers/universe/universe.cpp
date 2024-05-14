@@ -199,3 +199,44 @@ UNIVERSE_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &
   }
   return 0;
 }
+
+UNIVERSE_EXPORT int InitAddBoard(const BoardInfo &boardInfo) {
+  Info("init Add board:{}", boardInfo.resource_id);
+  //在入口处检索文件是否被找到
+  std::string luaFile, protocolPath;
+  CollectConfig::Instance().ConfigGet("alp_protocol_path", protocolPath);
+  luaFile = protocolPath + "/" + boardInfo.protocol + "/main.gen.lua";
+  if (access(luaFile.c_str(), F_OK) != 0) {
+    //兼容初版定制驱动protocol字段带“.lua”后缀
+    CollectConfig::Instance().ConfigGet("protocol_path", protocolPath);
+    if (boardInfo.protocol.find(".lua") != std::string::npos)
+      luaFile = protocolPath + "/" + boardInfo.protocol;
+    else
+      luaFile = protocolPath + "/" + boardInfo.protocol + ".lua";
+    if (access(luaFile.c_str(), F_OK) != 0) {
+      Error("Can not find lua file:{}", luaFile);
+      return -1;
+    }
+  }
+  struct stat s;
+  if (stat(luaFile.c_str(), &s) == 0) {
+    if (s.st_mode & S_IFDIR) {
+      Error(" lua file path is a diretory :{}", luaFile);
+      return -1;
+    }
+  }
+
+  std::shared_ptr<Board> board;
+  auto res = BoardManager::Instance().AddBoard<UniverseCommandBuilder>(
+      boardInfo, board);
+  if (res < 0) {
+    Error("Constrcut board failed,pleas check the excel:{} for error",
+          boardInfo.board_type);
+    return res;
+  }
+  return AgentManager::Instance().InitAddBoard<UniverseAgent>(board);
+}
+
+UNIVERSE_EXPORT int StartCollectAfterInit() {
+  return AgentManager::Instance().StartCollectAfterInit();
+}

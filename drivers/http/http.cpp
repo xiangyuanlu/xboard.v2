@@ -172,3 +172,17 @@ HTTP_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &url,
   }
   return 0;
 }
+
+HTTP_EXPORT int InitAddBoard(const BoardInfo &boardInfo) {
+  Info("init Add board:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res =
+      BoardManager::Instance().AddBoard<HttpCommandBuilder>(boardInfo, board);
+  if (res < 0) return res;
+  return AgentManager::Instance()
+      .InitAddBoard<AbstractAgent, HttpCommandExecutor>(board);
+}
+
+HTTP_EXPORT int StartCollectAfterInit() {
+  return AgentManager::Instance().StartCollectAfterInit();
+}

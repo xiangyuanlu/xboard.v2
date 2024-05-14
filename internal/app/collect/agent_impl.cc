@@ -5,107 +5,112 @@
 namespace xbrother {
 	namespace xboard {
 
-		Agent::Agent() :
-			InitDrv_Handle_(nullptr),
-			FreeDrv_Handle_(nullptr),
-			AddBoard_Handle_(nullptr),
-			UpdateBoard_Handle_(nullptr),
-			DeleteBoard_Handle_(nullptr),
-			UpdateTemplate_Handle_(nullptr),
-			GetConfigUI_Handle_(nullptr),
-			GetValue_Handle_(nullptr),
-			Control_Handle_(nullptr),
-			StartBoardCollect_Handle_(nullptr),
-			StopBoardCollect_Handle_(nullptr),
-			TestConnection_Handle_(nullptr),
-			DebugConnection_Handle_(nullptr),
-			AdvancedRPC_Handle_(nullptr) {
-			}
+        Agent::Agent()
+            : InitDrv_Handle_(nullptr),
+              FreeDrv_Handle_(nullptr),
+              AddBoard_Handle_(nullptr),
+              UpdateBoard_Handle_(nullptr),
+              DeleteBoard_Handle_(nullptr),
+              UpdateTemplate_Handle_(nullptr),
+              GetConfigUI_Handle_(nullptr),
+              GetValue_Handle_(nullptr),
+              Control_Handle_(nullptr),
+              StartBoardCollect_Handle_(nullptr),
+              StopBoardCollect_Handle_(nullptr),
+              TestConnection_Handle_(nullptr),
+              DebugConnection_Handle_(nullptr),
+              AdvancedRPC_Handle_(nullptr),
+              InitAddBoard_Handle_(nullptr),
+              StartCollectAfterInit_Handle_(nullptr) {}
 
-		Agent::~Agent() {
-		}
+        Agent::~Agent() {}
 
-		int Agent::InitDrv(ISouthPlatform *pl) {
-			if (!InitDrv_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::InitDrv(ISouthPlatform *pl) {
+          if (!InitDrv_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return InitDrv_Handle_(pl);
-		}
+          return InitDrv_Handle_(pl);
+        }
 
-		int Agent::FreeDrv() {
-			if (!FreeDrv_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::FreeDrv() {
+          if (!FreeDrv_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return FreeDrv_Handle_();
-		}
+          return FreeDrv_Handle_();
+        }
 
-		int Agent::AddBoard(const BoardInfo &boardInfo) {
-			if (!AddBoard_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::AddBoard(const BoardInfo &boardInfo) {
+          if (!AddBoard_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return AddBoard_Handle_(boardInfo);
-		}
+          return AddBoard_Handle_(boardInfo);
+        }
 
-		int Agent::UpdateBoard(const BoardInfo &boardInfo) {
-			if (!UpdateBoard_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::UpdateBoard(const BoardInfo &boardInfo) {
+          if (!UpdateBoard_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return UpdateBoard_Handle_(boardInfo);
-		}
+          return UpdateBoard_Handle_(boardInfo);
+        }
 
-		int Agent::DeleteBoard(const std::string &board_id) {
-			if (!DeleteBoard_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::DeleteBoard(const std::string &board_id) {
+          if (!DeleteBoard_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return DeleteBoard_Handle_(board_id);
-		}
+          return DeleteBoard_Handle_(board_id);
+        }
 
-		int Agent::UpdateTemplate(const std::string &board_type) {
-			if (!UpdateTemplate_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::UpdateTemplate(const std::string &board_type) {
+          if (!UpdateTemplate_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return UpdateTemplate_Handle_(board_type);
-		}
+          return UpdateTemplate_Handle_(board_type);
+        }
 
-		int Agent::GetConfigUI(const std::string &protocol, std::string &params) {
-			if (!GetConfigUI_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::GetConfigUI(const std::string &protocol,
+                               std::string &params) {
+          if (!GetConfigUI_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return GetConfigUI_Handle_(protocol, params);
-		}
+          return GetConfigUI_Handle_(protocol, params);
+        }
 
-		int Agent::GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values) {
-			if (!GetValue_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::GetValue(const std::vector<std::string> &ids,
+                            std::vector<SpotValue> &values) {
+          if (!GetValue_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return GetValue_Handle_(ids, values);
-		}
+          return GetValue_Handle_(ids, values);
+        }
 
-		int Agent::Control(const std::string &board_id, const std::string &spot_id, const std::string &value) {
-			if (!Control_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::Control(const std::string &board_id,
+                           const std::string &spot_id,
+                           const std::string &value) {
+          if (!Control_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return Control_Handle_(board_id, spot_id, value);
-		}
+          return Control_Handle_(board_id, spot_id, value);
+        }
 
-		int Agent::StartBoardCollect(const std::vector<std::string> &board_ids) {
-			if (!StartBoardCollect_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::StartBoardCollect(
+            const std::vector<std::string> &board_ids) {
+          if (!StartBoardCollect_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return StartBoardCollect_Handle_(board_ids);
-		}
+          return StartBoardCollect_Handle_(board_ids);
+        }
 
-		int Agent::StopBoardCollect(const std::vector<std::string> &board_ids) {
+                int Agent::StopBoardCollect(const std::vector<std::string> &board_ids) {
 			if (!StopBoardCollect_Handle_) {
 				return NOT_EXIST_ERROR;
 			}
@@ -166,9 +171,30 @@ namespace xbrother {
 				DebugConnection_Handle_ = (DEBUGCONNECTION_FUNC)handle;
 			} else if (func == "AdvancedRPC") {
 				AdvancedRPC_Handle_ = (ADVANCEDRPC_FUNC)handle;
-			}
-		}
+                        } else if (func == "InitAddBoard") {
+                          InitAddBoard_Handle_ = (INITADDBOARD_FUNC)handle;
+                        } else if (func == "StartCollectAfterInit") {
+                          StartCollectAfterInit_Handle_ =
+                              (STARTCOLLECTBOARD_FUNC)handle;
+                        }
+                }
 
-	} //namespace xboard
+                int Agent::InitAddBoard(const BoardInfo &boardInfo) {
+                  if (!InitAddBoard_Handle_) {
+                    return NOT_EXIST_ERROR;
+                  }
+
+                  return InitAddBoard_Handle_(boardInfo);
+                }
+
+                int Agent::StartCollectAfterInit() {
+                  if (!StartCollectAfterInit_Handle_) {
+                    return NOT_EXIST_ERROR;
+                  }
+
+                  return StartCollectAfterInit_Handle_();
+                }
+
+                }  // namespace xboard
 } // namespace xbrother
 

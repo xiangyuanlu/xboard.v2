@@ -28,6 +28,8 @@ class SnmpAgent : public AbstractAgent {
   ~SnmpAgent();
   int AddBoard(std::shared_ptr<Board> board) override;  //
   int DelBoard(std::string resource_id) override;
+  int InitAddBoard(std::shared_ptr<Board> board) override;
+  int StartCollectAfterInit() override;
 
   void StartTrap(std::string params);
   int Match(std::string params) override;

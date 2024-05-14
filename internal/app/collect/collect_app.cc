@@ -234,13 +234,21 @@ int CollectApp::Start() {
           Info("cmdb ResourceHelper GetAllBoards return {} boards", boards.size());
           //启动采集代理，加载设备准备采集
           for (auto& board : boards) {
-            ret = addBoard(board);
+            ret = initAddBoard(board);
             if (ret == SUCCESS_X) {
               Info("addBoard board:{} success", board->GetResourceID());
             } else {
               Error("addBoard board:{} failed", board->GetResourceID());
               //              return ret;
             }
+          }
+
+          ret = startCollectAfterInit();
+          if (ret == SUCCESS_X) {
+            Info("startCollectAfterInit success");
+          } else {
+            Error("startCollectAfterInit board failed");
+            //              return ret;
           }
         }
 
@@ -1856,6 +1864,87 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   return SUCCESS_X;
 }
 
+int CollectApp::initAddBoard(
+    const std::shared_ptr<resource::IBoardItem>& board) {
+  //构建设备信息BoardInfo
+  BoardInfo boardInfo;
+  AgentConf* conf;
+  Info("ResourceID:{}", board->GetResourceID());
+  Info("BoardType:{}", board->GetBoardType());
+  Info("IsCollect:{}", board->GetIsCollect());
+  Info("LimitInterval:{}", board->GetLimitInterval());
+  Info("Name:{}", board->GetName());
+  Info("Protocol:{}", board->GetProtocol());
+  Info("StatusRule:{}", board->GetStatusRule());
+  Info("Transfer:{}", board->GetTransfer());
+  Info("IsVirtual:{}", board->GetVirtual());
+
+  int ret = constructBoardInfo(board, boardInfo, conf);
+  if (ret != SUCCESS_X) {
+    Error("constructBoardInfo failed");
+    return ret;
+  }
+
+  //如果采集代理未创建，则创建采集代理并初始化，否则返回创建过的采集代理
+  bool newFlag = false;
+  std::shared_ptr<Agent> agent = createAgent(conf->name, newFlag);
+  if (agent == nullptr) {
+    Error("createAgent agentName:{} return null", conf->name);
+    return AGENT_CREATE_ERROR;
+  }
+  if (newFlag) {  //新创建采集代理初始化
+    ret = initAgent(agent, conf);
+    if (ret != SUCCESS_X) {
+      Error("initAgent path:{} agentName:{} failed:{}", conf->path, conf->name,
+            getErrMsg(ret));
+      return ret;
+    }
+    Info("initAgent path:{} agentName:{} success", conf->path, conf->name);
+  }
+  //管理采集代理
+  nameToAgentLock_.lock();
+  nameToAgent_[conf->name] = agent;
+  agentToName_[agent] = conf->name;
+  nameToAgentLock_.unlock();
+
+  //采集代理添加设备并自动启动采集
+  ret = agent->InitAddBoard(boardInfo);
+  if (ret != SUCCESS_X) {
+    Error("InitAddBoard agentName:{} board:{} failed:{}", conf->name,
+          boardInfo.resource_id, getErrMsg(ret));
+    return ret;
+  }
+  Info("InitAddBoard agentName:{} board:{} success", conf->name,
+       boardInfo.resource_id);
+  //构建测点与采集代理映射关系
+#ifdef LIBGO
+  std::lock_guard<co_mutex> lock(resToAgentLock_);
+#else
+  std::lock_guard<std::mutex> lock(resToAgentLock_);
+#endif
+  auto it = resToAgent_.find(boardInfo.resource_id);
+  if (it == resToAgent_.end()) {
+    resToAgent_[boardInfo.resource_id] = agent;
+  } else if (it->second != agent) {  //不允许同一设备加载到多个采集代理
+    Error("AddBoard board:{} to agentName:{} but added to agentName:{} before",
+          boardInfo.resource_id, conf->name, findNameByAgent(it->second));
+    return AGENT_CROSS_COLLECT_ERROR;
+  }
+
+  return SUCCESS_X;
+}
+
+int CollectApp::startCollectAfterInit() {
+  nameToAgentLock_.lock();
+  int ret = NOT_EXIST_ERROR;
+  auto it = agentToName_.begin();
+  for (; it != agentToName_.end(); ++it) {
+    ret = it->first->StartCollectAfterInit();
+  }
+  nameToAgentLock_.unlock();
+  return ret;
+}
+
 int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> agent) {
   //获取CMDB信息
 
@@ -2289,9 +2378,12 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   }
 
   auto svPtr = it->second;
-  if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval || sv_cp.status != svPtr->status ||
-      sv_cp.value.compare(svPtr->value) != 0 || sv_cp.time_ms != svPtr->time_ms || sv_cp.quality != svPtr->quality ||
-      sv_cp.status == XbrotherStatus::StopCollect) {  //停止采集时，各类数据均不更新，又周期补齐
+  if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval ||
+      sv_cp.status != svPtr->status || sv_cp.value.compare(svPtr->value) != 0 ||
+      sv_cp.quality != svPtr->quality ||
+      sv_cp.status ==
+          XbrotherStatus::
+              StopCollect) {  //停止采集时，各类数据均不更新，又周期补齐
     svPtr->value = sv_cp.value;
     svPtr->status = sv_cp.status;
     svPtr->timestamp = sv_cp.timestamp;

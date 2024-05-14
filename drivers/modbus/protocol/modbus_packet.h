@@ -81,6 +81,7 @@ XX :0 按照通用的功能码计算，若>0,按照XX自定的Bit
   uint32_t code_;       //功能码
   uint32_t regBegin_;   //起始寄存器
   uint32_t regNum_;     //寄存器数量
-  int headerSize_ = 3;  //返回数据包的长度， addr+func+size
+  uint8_t headerSize_ = 3;      //返回数据包的长度， addr+func+size
+  uint8_t mdbsHeaderSize_ = 6;  // modbus 固定头结构
   CheckFunc check_ = nullptr;
 };

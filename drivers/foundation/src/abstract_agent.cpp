@@ -14,6 +14,7 @@ AbstractAgent::AbstractAgent(const BoardInfo& info) {
   params_ = absl::StrSplit(paramLine_, absl::ByAnyChar(";="));
   worker_ = std::make_shared<SchedulerWorker>(*this);
   threadNum_ = 1;
+  isInit_ = false;
 }
 
 int AbstractAgent::Start() { return 0; }
@@ -41,6 +42,37 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
   if (threadNum > 0 && threadNum <= 1000) threadNum_ = threadNum;
 
   Reset();
+  return 0;
+}
+
+int AbstractAgent::InitAddBoard(std::shared_ptr<Board> board) {
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
+
+    paramLine_ = board->board_info_->transfer_param;
+    board->agent_ = weak_from_this();
+
+    boards_.push_back(board);
+    boards_by_id_[board->board_info_->resource_id] = board;
+  }
+  int threadNum = 1;
+  std::map<std::string_view, std::string_view> KVMap =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  //选择Agent中设备参数的最大的线程数
+  if (auto kv = KVMap.find("concurrency"); kv != KVMap.end()) {
+    if (absl::SimpleAtoi(kv->second, &threadNum) == false) {
+      threadNum = 1;
+    }
+  }
+  if (threadNum > 0 && threadNum <= 1000) threadNum_ = threadNum;
+  return 0;
+}
+int AbstractAgent::StartCollectAfterInit() {
+  if (isInit_) {
+    return 0;
+  }
+  Reset();
+  isInit_ = true;
   return 0;
 }
 

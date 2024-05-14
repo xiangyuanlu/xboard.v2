@@ -184,6 +184,8 @@ class CollectApp : public IApp, public ISouthPlatform {
  private:
   //添加设备的具体实现
   int addBoard(const std::shared_ptr<resource::IBoardItem>& board);
+  int initAddBoard(const std::shared_ptr<resource::IBoardItem>& board);
+  int startCollectAfterInit();
 
   //更新设备的具体实现
   int updateBoard(const std::string& resID, std::shared_ptr<Agent> agent = nullptr);
