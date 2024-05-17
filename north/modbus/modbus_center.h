@@ -55,7 +55,7 @@ class ModbusCenter {
   }
   const std::unique_ptr<ModbusConf>& GetModbusConf() { return m_cfg; }
 
-  void AddAsyncExportTask();
+  void AddAsyncExportTask(bool isDiy = false);
 
  private:
   ModbusCenter();

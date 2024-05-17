@@ -32,7 +32,7 @@ RegValue::RegValue(const std::string& resourceid, const std::string& access,
     funcCode = 0x03;
   } else {
     valueAccess = ValueAccess::VReadWrite;
-    funcCode = 0x17;
+    funcCode = 0x10 | 0x03;
   }
 }
 

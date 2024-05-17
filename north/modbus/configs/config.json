@@ -10,7 +10,8 @@
         "defaultMapper": "modbus_all.json",
         "defaultFile": "modbus_default.xlsx",
         "diyFile": "metric_map.xlsx",
-        "tempFile": "modbus_temp.xlsx"
+        "tempFile": "modbus_temp.xlsx",
+        "diyMapper": "modbus_diy.json"
     },
     "serviceConf": {
         "processThreadNum": 1,

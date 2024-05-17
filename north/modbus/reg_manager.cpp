@@ -52,12 +52,7 @@ bool RegManager::Init(const std::shared_ptr<ModbusConf>& cfg) {
  */
 bool RegManager::CheckUpdate(bool defaultRule) {
   defer _{nullptr, [&](auto&&) { m_defaultReg = defaultRule; }};
-
-  if (!defaultRule && m_diyResourceOverdue.load()) return true;
-  bool needFullUpdate =
-      m_regValueSnap.size() < 1 || m_defaultReg != defaultRule;
-
-  return needFullUpdate;
+  return true;
 }
 
 void RegManager::Update(const std::string& flag) {
@@ -66,6 +61,7 @@ void RegManager::Update(const std::string& flag) {
   defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   if (!ModbusCenter::GetInstance().UpdateResource(flag, m_defaultReg ? 3 : 4)) {
     // TODO:通知北向关闭
+    Error("fail to update resource");
     return;
   }
   UpdateResouce(resource::SHRCenter::GetInstance().GetResource(), flag);
@@ -159,8 +155,7 @@ int RegManager::GetValue(uint16_t reg, uint8_t code, RegValue& val) {
     Error("not found reg address {}", reg);
     return MODBUS_EXCEPTION_ILLEGAL_DATA_ADDRESS;
   }
-
-  if (valueIt->second.funcCode != code) {
+  if ((valueIt->second.funcCode & code) != code) {
     Error("founction second code mismatched {} to {}, reg {}, first code {}",
           valueIt->second.funcCode, code, reg, valueIt->first);
     return MODBUS_EXCEPTION_ILLEGAL_FUNCTION;
@@ -208,7 +203,7 @@ void RegManager::OnDevicesUpdate(
   if (m_close.load()) return;
 
   Info("device to be upated, device: {}.", resources->dump());
-  auto ridVector = GetRIDFromResource(*resources);
+  auto ridVector = GetRIDFromResource(*resources, m_defaultReg);
   if (ridVector.empty()) {
     Error("No DI/DO AI/AO resource");
     return;
@@ -235,14 +230,13 @@ void RegManager::OnDevicesUpdate(
   if (m_defaultReg.load()) {
     ParseResource(*resources);
   } else {
-    auto mapper = ModbusCenter::GetInstance().GetFileManager()->GetDIYMapper();
-    if (mapper.empty()) {
-      Error("modbus can not parse mapper from {}",
-            ModbusCenter::GetInstance().GetFileManager()->GetDIYFilePath());
-      return;
+    if (ModbusCenter::GetInstance().GetFileManager()->IsUploadDiy()) {
+      auto mapper =
+          ModbusCenter::GetInstance().GetFileManager()->GetDIYUploadMapper();
+      ParseResource(*resources, mapper);
+    } else {
+      ParseResource(*resources, true);
     }
-
-    ParseResource(*resources, mapper);
   }
   m_noEmptyResource.notify_all();
 }
@@ -300,34 +294,17 @@ void RegManager::UpdateResouce(const nlohmann::json& resJson,
       msg.set_msg("正在加载自定义资源表");
       ptrQueue->Push(msg);
     }
-
-    auto mapper = ModbusCenter::GetInstance().GetFileManager()->GetDIYMapper();
-    auto mapperEmpty = mapper.empty();
-    if (withMsg) {
-      msg.set_current(3);
-      if (mapperEmpty) {
-        msg.set_status(MsgStatus::Finished);
-        msg.set_msg("加载资源表意外失败,modbus 寄存器将被置空!");
-        ptrQueue->Push(msg);
-        MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
-        return;
-      }
-      msg.set_msg("正在应用资源");
-      ptrQueue->Push(msg);
-      msg.set_status(MsgStatus::Finished);
-      msg.set_current(4);
+    bool parseRes;
+    if (ModbusCenter::GetInstance().GetFileManager()->IsUploadDiy()) {
+      auto mapper =
+          ModbusCenter::GetInstance().GetFileManager()->GetDIYUploadMapper();
+      parseRes = ParseResource(resJson, mapper);
     } else {
-      if (mapperEmpty) {
-        Error("modbus can not parse mapper from {}",
-              ModbusCenter::GetInstance().GetFileManager()->GetDIYFilePath());
-        return;
-      }
+      parseRes = ParseResource(resJson, true);
     }
-
-    bool parseRes = ParseResource(resJson, mapper);
     if (withMsg) {
       msg.set_msg(parseRes ? "应用自定义规则开启成功!"
-                           : "资源解析失败,mib将被置空!");
+                           : "资源解析失败,寄存器将被置空!");
       ptrQueue->Push(msg);
     }
   }
@@ -339,11 +316,12 @@ void RegManager::UpdateResouce(const nlohmann::json& resJson,
 }
 
 //使用默认规则解析设备、测点资源
-bool RegManager::ParseResource(const nlohmann::json& resJson) {
+bool RegManager::ParseResource(const nlohmann::json& resJson, bool isDiy) {
   std::lock_guard<std::shared_mutex> lock(m_mtxResource);
   //考虑内存不足的问题,直接解析r-o-v
   auto mapper =
-      ModbusCenter::GetInstance().GetFileManager()->GetDefaultMapper();
+      isDiy ? ModbusCenter::GetInstance().GetFileManager()->GetDIYMapper()
+            : ModbusCenter::GetInstance().GetFileManager()->GetDefaultMapper();
   if (mapper.find("reg_max") != mapper.end()) {
     std::string maxReg = mapper["reg_max"];
     m_nextReg = std::stoi(maxReg);
@@ -373,7 +351,7 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
         const nlohmann::json& deviceBaseInfo = devicesArray[j];
         // 默认规则下，只获取板载IO设备
         std::string protocol = deviceBaseInfo["attributes"]["protocol"];
-        if (protocol != "protocol=rainbowA02" &&
+        if (!isDiy && protocol != "protocol=rainbowA02" &&
             protocol != "protocol=rainbowC02glibc") {
           continue;
         }
@@ -444,14 +422,21 @@ bool RegManager::ParseResource(const nlohmann::json& resJson) {
     }
     //保存新增资源
     if (updateMapper) {
-      ModbusCenter::GetInstance().GetFileManager()->SaveDefaultMapper(mapper);
+      if (isDiy) {
+        ModbusCenter::GetInstance().GetFileManager()->SaveDiyMapper(mapper);
+      } else {
+        ModbusCenter::GetInstance().GetFileManager()->SaveDefaultMapper(mapper);
+      }
     }
   } catch (const std::exception& e) {
     Error(
         "beyond recovery error:{} happend when parse resource from cmdb !"
         "remove the mapping file:{} and try to restart modbus north",
         e.what(),
-        ModbusCenter::GetInstance().GetFileManager()->GetDefaultMapperPath());
+        isDiy ? ModbusCenter::GetInstance().GetFileManager()->GetDiyMapperPath()
+              : ModbusCenter::GetInstance()
+                    .GetFileManager()
+                    ->GetDefaultMapperPath());
     return false;
   }
   Info("modbus update {} resource with default reg rule", regCount);
@@ -545,7 +530,7 @@ bool RegManager::ParseResource(const nlohmann::json& resJson,
  * @return std::vector 资源RID数组
  */
 std::vector<std::string> RegManager::GetRIDFromResource(
-    const nlohmann::json& resJson) {
+    const nlohmann::json& resJson, bool isDiy) {
   std::vector<std::string> res;
   try {
     for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
@@ -559,7 +544,7 @@ std::vector<std::string> RegManager::GetRIDFromResource(
         const nlohmann::json& deviceBaseInfo = deviceList[j];
         // 默认规则下，只获取板载IO设备
         std::string protocol = deviceBaseInfo["attributes"]["protocol"];
-        if (protocol != "protocol=rainbowA02" &&
+        if (!isDiy && protocol != "protocol=rainbowA02" &&
             protocol != "protocol=rainbowC02glibc") {
           continue;
         }
@@ -589,15 +574,18 @@ void RegManager::ResetResource() {
 
 //通过flag区分此次更新是否需要带进度信息
 bool RegManager::WithMsg(const std::string& flag) {
-  return flag == MODBUS_EXPORT || flag == MODBUS_START;
+  return flag == MODBUS_EXPORT || flag == MODBUS_EXPORT_DIY ||
+         flag == MODBUS_START;
 }
 
 uint16_t RegManager::GetRegOnDefaultRule() { return m_nextReg++; }
 
 bool RegManager::CheckIOResource() {
   resource::SHRCenter::GetInstance().UpdateResource();
-  return !GetRIDFromResource(resource::SHRCenter::GetInstance().GetResource())
-              .empty();
+  bool ret = GetRIDFromResource(
+                 resource::SHRCenter::GetInstance().GetResource(), m_defaultReg)
+                 .empty();
+  return !ret;
 }
 
 }  // namespace xboard

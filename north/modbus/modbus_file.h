@@ -55,9 +55,11 @@ class ModbusFile {
   //生成完整的资源表
   static void SaveResource(const std::string &targetPath,
                            const std::string &mapperPath, bool allowed,
-                           const nlohmann::json &resJson);
+                           const nlohmann::json &resJson, bool isDiy = false);
   //解析成rid(did+sid)-reg的映射表
-  static RidToReg GetDIYMapper(const std::string &filePath);
+  static RidToReg GetDIYMapperByExcel(const std::string &filePath);
+
+  static nlohmann::json GetDIYMapper(const std::string &filePath);
 
   //默认映射表 did-reg（json,只记录设备
   static nlohmann::json GetDefaultMapper(const std::string &filePath);

@@ -254,29 +254,27 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
         }
       }
     } break;
-    case MODBUS_FC_WRITE_AND_READ_REGISTERS: {
-      int nb = (req[offset + 3] << 8) + req[offset + 4];  //读寄存器数量
-      uint16_t addrW =
-          (req[offset + 5] << 8) + req[offset + 6];  //写寄存器起始地址
-      int nbW = (req[offset + 7] << 8) + req[offset + 8];  //写寄存器个数
-      uint8_t byteNum = req[offset + 9];                   //写的字节数
-      if (byteNum != nbW * 2) {
+    case MODBUS_FC_WRITE_MULTIPLE_REGISTERS: {
+      int nb = (req[offset + 3] << 8) + req[offset + 4];  //写寄存器数量
+      uint8_t byteNum = req[offset + 5];                  //写字节数
+      if (byteNum != nb * 2) {
         rsp_length =
             ResponseException(&sft, MODBUS_EXCEPTION_ILLEGAL_DATA_VALUE, rsp);
         Error(
             "recv error request, register-written nums to bytes {}|{} is "
             "illegal",
-            nbW, byteNum);
+            nb, byteNum);
         break;
       }
-
-      if (nbW < 1 || MODBUS_MAX_WR_READ_REGISTERS < nbW) {
+      if (nb < 1 || MODBUS_MAX_WRITE_REGISTERS < byteNum) {
         rsp_length = ResponseException(&sft, MODBUS_EXCEPTION_MAX, rsp);
-        Error("recv error request, register-written nums is illegal", nbW);
-        break;
+        Error("recv error request, register nums {} is illegal", nb);
       } else {
         rsp_length = m_ctx->backend->build_response_basis(&sft, rsp);
-        rsp[rsp_length++] = nb << 1;
+        rsp[rsp_length++] = req[offset + 1];
+        rsp[rsp_length++] = req[offset + 2];
+        rsp[rsp_length++] = ((nb << 1) >> 8) & 0xFF;
+        rsp[rsp_length++] = (nb << 1) & 0xFF;
 
         // 写寄存器
         uint16_t spotValue[2] = {0};
@@ -284,9 +282,9 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
         RegValue val;
         int index = 0;
         int rc = 0;
-        for (int i = addrW; i < addrW + nbW; ++i) {
+        for (int i = address; i < address + nb; ++i) {
           rc = ModbusCenter::GetInstance().GetRegManager()->GetValue(
-              i, MODBUS_FC_WRITE_AND_READ_REGISTERS, val);
+              i, MODBUS_FC_WRITE_MULTIPLE_REGISTERS, val);
           if (rc) {
             rsp_length = ResponseException(&sft, rc, rsp);
             Error("recv error request, register addr {} is illegal", i);
@@ -294,7 +292,7 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
           }
           if (num < 2) {
             spotValue[num] =
-                (req[offset + 10 + index] << 8) + req[offset + 11 + index];
+                (req[offset + 6 + index] << 8) + req[offset + 7 + index];
             index += 2;
           }
           ++num;
@@ -315,22 +313,6 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
               break;
             }
             num = 0;
-          }
-        }
-        if (rc) {
-          break;
-        }
-        // 读寄存器
-        for (int i = address; i < address + nb;) {
-          RegValue val;
-          int rc = ModbusCenter::GetInstance().GetRegManager()->GetValue(
-              i, MODBUS_FC_WRITE_AND_READ_REGISTERS, val);
-          if (!rc) {
-            addRespData(val.value, i);
-          } else {
-            rsp_length = ResponseException(&sft, rc, rsp);
-            Error("recv error request, register addr {} is illegal", i);
-            break;
           }
         }
       }

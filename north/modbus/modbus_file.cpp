@@ -114,7 +114,7 @@ std::vector<std::string>& ModbusFile::GetResourceHeader() {
 //保存资源表(allowed:允许继续进行)+
 void ModbusFile::SaveResource(const std::string& targetPath,
                               const std::string& mapperPath, bool allowed,
-                              const nlohmann::json& resJson) {
+                              const nlohmann::json& resJson, bool isDiy) {
   Info("save reource from cmd: {}", resJson.dump());
   lxw_workbook* workbook = workbook_new(targetPath.c_str());
   lxw_worksheet* worksheet =
@@ -152,8 +152,8 @@ void ModbusFile::SaveResource(const std::string& targetPath,
                          ExcelLabel::Label_Transfer_Params_Read, NULL);
 
   std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
-  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(MODBUS_EXPORT,
-                                                       msgQueue)) {
+  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(
+          isDiy ? MODBUS_EXPORT_DIY : MODBUS_EXPORT, msgQueue)) {
     //不存在队列ID，一般不会出现
     Error("unrecognizable update flag when get msg queue!");
     return;
@@ -162,7 +162,8 @@ void ModbusFile::SaveResource(const std::string& targetPath,
   msg.set_status(MsgStatus::Loading);
 
   auto mapper =
-      ModbusCenter::GetInstance().GetFileManager()->GetDefaultMapper();
+      isDiy ? ModbusCenter::GetInstance().GetFileManager()->GetDIYMapper()
+            : ModbusCenter::GetInstance().GetFileManager()->GetDefaultMapper();
 
   //进度1/4-1/2
   //为满足导出默认点表时总是导出全量资源，映射表中可能尚未记录新增设备信息
@@ -206,7 +207,7 @@ void ModbusFile::SaveResource(const std::string& targetPath,
 
       // 默认规则下，只获取板载IO设备
       std::string protocol = deviceBaseInfo["attributes"]["protocol"];
-      if (protocol != "protocol=rainbowA02" &&
+      if (!isDiy && protocol != "protocol=rainbowA02" &&
           protocol != "protocol=rainbowC02glibc") {
         continue;
       }
@@ -285,7 +286,7 @@ void ModbusFile::SaveResource(const std::string& targetPath,
         if (access == "r") {
           spotFunCode = "03";
         } else {
-          spotFunCode = "17";
+          spotFunCode = "03|10";
         }
         unit = spotInfo["unit"];
         valueEnum = spotInfo["mapper"];
@@ -322,11 +323,27 @@ void ModbusFile::SaveResource(const std::string& targetPath,
   workbook_close(workbook);
 }
 
+nlohmann::json ModbusFile::GetDIYMapper(const std::string& filePath) {
+  nlohmann::json res;
+  if (Exist(filePath)) {
+    std::ifstream ifStream(filePath);
+    try {
+      res = std::move(nlohmann::json::parse(ifStream));
+    } catch (const std::exception& e) {
+      Error("GetMappingTable from: {} error:{}", filePath, e.what());
+    }
+    ifStream.close();
+  } else {
+    Info("Mapping Table not exist, return empty!");
+  }
+  return res;
+}
+
 // 0         1       3       4       5       6       9
 // A         B       D       E       F       G       J
 //设备名称  设备编码  信号点REG 值类型  测点SID 读写权限  设备类型
 
-RidToReg ModbusFile::GetDIYMapper(const std::string& filePath) {
+RidToReg ModbusFile::GetDIYMapperByExcel(const std::string& filePath) {
   RidToReg mapper;
   if (!Exist(filePath)) return mapper;
   // try-catch防止点表在服务运行中被随意修改
@@ -347,6 +364,10 @@ RidToReg ModbusFile::GetDIYMapper(const std::string& filePath) {
         SID = "0";
       }
       std::string FCODE = colValues[ExcelLabel::ColNum::SpotFunCode];
+      if (FCODE.find_first_of("03") != std::string::npos &&
+          FCODE.find_first_of("10") != std::string::npos) {
+        FCODE = "13";
+      }
       if (DID.empty() || REG.empty() || SID.empty() || FCODE.empty()) {
         Error(
             "Diy mapper lack of deviceID or reg or spotID or funcCode, device "

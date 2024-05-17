@@ -19,19 +19,23 @@ using internal::pkg::proto::common::ProgressMsg;
 
 //初始条件下需要重新导出默认点表
 ModbusFileManager::ModbusFileManager()
-    : m_validExport(false), m_defaultOverdue(true), m_diyFileProvided(false) {
+    : m_validExport(false),
+      m_defaultOverdue(true),
+      m_diyFileProvided(false),
+      m_diyFileUpload(false) {
   const std::unique_ptr<ModbusConf>& cfg =
       ModbusCenter::GetInstance().GetModbusConf();
   m_defaultPath = cfg->fileConf.ModbusHome + cfg->fileConf.defaultFile;
   m_diyPath = cfg->fileConf.ModbusHome + cfg->fileConf.diyFile;
   m_tempPath = cfg->fileConf.ModbusHome + cfg->fileConf.tempFile;
   m_defaultMapperPath = cfg->fileConf.ModbusHome + cfg->fileConf.defaultMapper;
+  m_diyMapperPath = cfg->fileConf.ModbusHome + cfg->fileConf.diyMapper;
 }
 
 /**
  * @brief 检查默认资源表状态
  *
- * @return true 文件已经是最新的，可以直接使用
+ * @return true 文件已经是最新的，可以直接使用s
  * @return false 需要更新或正在更新
  */
 bool ModbusFileManager::DefaultFileAvailable() {
@@ -49,16 +53,21 @@ bool ModbusFileManager::DefaultFileAvailable() {
 //每次检查(应用)时，重置m_diyFileProvided的状态
 //当回显自定义文件名时，检查m_diyFileProvided
 bool ModbusFileManager::DIYFileAvailable() {
-  std::lock_guard<std::mutex> locker(m_mtxDIYMapper);
-  m_diyFileProvided = ModbusFile::Exist(m_diyPath);
-  return m_diyFileProvided;
+  if (!m_diyFileProvided) {
+    if (!m_validExport) {
+      m_validExport = true;
+      ModbusCenter::GetInstance().AddAsyncExportTask(true);
+    }
+    return false;
+  }
+  return true;
 }
 
 bool ModbusFileManager::CheckTempFile(std::string& resultMsg) {
   defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
-  if (!ModbusFile::Valid(m_tempPath, resultMsg)) {
+  if (!ModbusFile::Valid(m_diyPath, resultMsg)) {
     //失败，将临时文件删除
-    unlink(m_tempPath.c_str());
+    unlink(m_diyPath.c_str());
     resultMsg += " 该点表将不会生效";
     return false;
   }
@@ -80,10 +89,21 @@ void ModbusFileManager::SaveDefaultMapper(const nlohmann::json& mapper) {
   return ModbusFile::SaveMapper(m_defaultMapperPath, mapper);
 }
 
-RidToReg ModbusFileManager::GetDIYMapper() {
+void ModbusFileManager::SaveDiyMapper(const nlohmann::json& mapper) {
+  std::lock_guard<std::mutex> lock(m_mtxDIYMapper);
+  return ModbusFile::SaveMapper(m_diyMapperPath, mapper);
+}
+
+nlohmann::json ModbusFileManager::GetDIYMapper() {
   defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   std::lock_guard<std::mutex> lock(m_mtxDIYMapper);
-  return ModbusFile::GetDIYMapper(m_diyPath);
+  return ModbusFile::GetDIYMapper(m_diyMapperPath);
+}
+
+RidToReg ModbusFileManager::GetDIYUploadMapper() {
+  defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
+  std::lock_guard<std::mutex> lock(m_mtxDIYMapper);
+  return ModbusFile::GetDIYMapperByExcel(m_diyPath);
 }
 
 //检查是否需要更新显示的点表名称
@@ -91,8 +111,11 @@ RidToReg ModbusFileManager::GetDIYMapper() {
 bool ModbusFileManager::UpdateMetricMapName(const std::string& submitName,
                                           const std::string& targetName,
                                           bool useDIYRule) {
-  if (submitName != targetName && submitName != "请先上传点表") {
+  if (submitName != "请先上传点表") {
     if (useDIYRule) {
+      m_diyFileUpload = true;
+      const std::unique_ptr<ModbusConf>& cfg =
+          ModbusCenter::GetInstance().GetModbusConf();
       UpdateDIYFile();
     } else {
       ClearTempFile();
@@ -104,24 +127,30 @@ bool ModbusFileManager::UpdateMetricMapName(const std::string& submitName,
 }
 
 //从临时文件加载自定义点表文件，返回加载是否成功
-bool ModbusFileManager::UpdateDIYFile() {
-  std::lock_guard<std::mutex> locker(m_mtxDIYMapper);
-  std::string cmd = "mv " + m_tempPath + " " + m_diyPath;
-  if (0 == system(cmd.c_str())) {
-    m_diyFileProvided = true;
+void ModbusFileManager::UpdateDIYFile() {
+  std::lock_guard<std::mutex> locker(m_mtxUpdateDiy);
+  std::string cmd;
+  int ret;
+  if (m_diyFileUpload) {
     ModbusCenter::GetInstance().GetRegManager()->OnDIYTableUpdate();
-    return true;
-  };
-  return false;
+    m_diyFileProvided = true;
+  } else if (!m_diyFileUpload) {
+    UpdateMapper(true);
+    ModbusCenter::GetInstance().GetRegManager()->OnDIYTableUpdate();
+    m_diyFileProvided = true;
+  }
 }
 
-void ModbusFileManager::UpdateDefaultFile() {
+void ModbusFileManager::UpdateDefaultFile() { UpdateMapper(false); }
+
+void ModbusFileManager::UpdateMapper(bool isDiy) {
   if (!m_validExport) return;
   pthread_setname_np(pthread_self(), "modbus_export");
 
   do {
-    if (!ModbusCenter::GetInstance().UpdateResource(MODBUS_EXPORT,
-                                                    MODBUS_EXPORT_DEFAULT_STEP))
+    if (!ModbusCenter::GetInstance().UpdateResource(
+            isDiy ? MODBUS_EXPORT_DIY : MODBUS_EXPORT,
+            MODBUS_EXPORT_DEFAULT_STEP))
       break;
     const auto& resJson = resource::SHRCenter::GetInstance().GetResource();
 
@@ -138,17 +167,28 @@ void ModbusFileManager::UpdateDefaultFile() {
         msg.set_current(1);
         msg.set_status(MsgStatus::Disabled);
         msg.set_msg("系统可用内存不足！");
-        MsgManager<ProgressMsg>::GetInstance().AddLastMsg(MODBUS_EXPORT, msg);
+        if (!isDiy) {
+          MsgManager<ProgressMsg>::GetInstance().AddLastMsg(MODBUS_EXPORT, msg);
+        } else {
+          MsgManager<ProgressMsg>::GetInstance().AddLastMsg(MODBUS_EXPORT_DIY,
+                                                            msg);
+        }
         break;
       }
     } else {
       Error("modbus check system memory failed, system may not support it");
     }
-    ModbusFile::SaveResource(m_defaultPath, m_defaultMapperPath, m_validExport,
-                             resJson);
-    MsgManager<ProgressMsg>::GetInstance().Remove(MODBUS_EXPORT, false);
+    if (!isDiy) {
+      ModbusFile::SaveResource(m_defaultPath, m_defaultMapperPath,
+                               m_validExport, resJson, isDiy);
+      MsgManager<ProgressMsg>::GetInstance().Remove(MODBUS_EXPORT, false);
+    } else {
+      ModbusFile::SaveResource(m_diyPath, m_diyMapperPath, m_validExport,
+                               resJson, isDiy);
+      MsgManager<ProgressMsg>::GetInstance().Remove(MODBUS_EXPORT_DIY, false);
+    }
     //正常退出，才更新文件是否最新的状态
-    if (m_validExport) m_defaultOverdue = false;
+    if (m_validExport && !isDiy) m_defaultOverdue = false;
   } while (0);
 
   malloc_trim(0);
