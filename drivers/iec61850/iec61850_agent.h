@@ -29,6 +29,8 @@ class IEC61850Agent : public AbstractAgent {
   int Match(std::string params) override;
   int ResetAgent();
   int UpdateScheduler(std::shared_ptr<IEC61850Board> iec61850board);
+  int InitAddBoard(std::shared_ptr<Board> board) override;
+  int StartCollectAfterInit() override;
 
   std::mutex mu_blobpusher;  // protecting follows
   IBlobPusher *iblobpusher;

@@ -258,6 +258,9 @@ class MqttClient {
   //定时推送功能：当前命令中的点上次被推送时的时间和状态
   unordered_map<string, std::pair<uint64, int>> m_mapTimingpush;
   unordered_map<string, std::tuple<int, std::string, uint64>> m_mapTimingpush2;
+
+  //历史数据文件未读取的偏移位置
+  unordered_map<string, int> m_fileOffset;
   //测点缓存是否已经满了
   bool m_queueSpotValueIsFull;
   //清除过期数据时间

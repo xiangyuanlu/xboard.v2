@@ -20,7 +20,7 @@ using namespace xbrother;
 
 bool LocalOSCommandBuilder::buildBoardBaseInfo(
     std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
-  board->retry_times_ = 1;
+  board->retry_times_ = 3;
   board->is_capture_packet_ = false;
   // 采集间隔
   board->board_info_->limit_interval =

@@ -180,7 +180,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
     auto datasetIndex = std::stoi(spotinfo->valueIndex[0]);
 
     char valBuffer[500];
-    sprintf(valBuffer, "no value");
+    snprintf(valBuffer, sizeof(valBuffer), "no value");
     MmsValue* rawValue = MmsValue_getElement(dataSetValues, datasetIndex);
     if (rawValue) {
       std::string val_str = "";
@@ -375,7 +375,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
   brdVal.resource_id = temBoard->board_info_->resource_id;
   brdVal.status = status;
   brdVal.value = std::to_string((int)brdVal.status);
-  brdVal.timestamp = timeNow;
+  brdVal.timestamp = std::time(nullptr);
 
   SpotValueManager::Instance().AddValue(brdVal, valVector);
 }

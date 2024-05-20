@@ -27,30 +27,9 @@ int createDir(const char *new_path, int perms)
 		if ((saved_ch = *cp) != 0)
 			*cp = 0;
 
-		if ((rc = stat(saved_path, &st)) >= 0) {
-			if (!S_ISDIR(st.st_mode)) {
-				errno = ENOTDIR;
-				rc = -1;
-				break;
-			}
-		} else {
-			if (errno != ENOENT) {
-				break;
-			}
-
-			if ((rc = mkdir(saved_path, perms)) < 0) {
-				if (errno != EEXIST)
-					break;
-
-				if ((rc = stat(saved_path, &st)) < 0)
-					break;
-
-				if (!S_ISDIR(st.st_mode)) {
-					errno = ENOTDIR;
-					rc = -1;
-					break;
-				}                
-			}
+		// TOCTOU stat/access-mkdir 修复
+		if ( -1 == (rc = mkdir(saved_path, perms)) && errno != EEXIST ) {
+			break;
 		}
 
 		if (saved_ch != 0)
@@ -78,9 +57,11 @@ int deleteDir(const char *dirName) {
 			continue;
 		}
 
-		strcpy(childPath, dirName);
-		strcat(childPath, "/");
-		strcat(childPath, ptr->d_name);
+		memset(childPath,0,sizeof(childPath));
+		strncpy(childPath, dirName, sizeof(childPath)-1);  //NOSONAR
+		//误报，child已提前设置0，不会出现无结束符情况
+		strncat(childPath, "/",sizeof(childPath)-strlen(childPath)-1); //NOSONAR
+		strncat(childPath, ptr->d_name,sizeof(childPath)-strlen(childPath)-1); //NOSONAR
 
 		if (ptr->d_type == DT_DIR) {
 			if (deleteDir(childPath) != 0) ret = -1;

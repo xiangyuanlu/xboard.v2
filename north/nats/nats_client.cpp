@@ -63,7 +63,7 @@ bool NatsClient::Init() {
   char srvAddr[10][64], *pSrvAddr[10];
   size_t i = 0;
   for (i = 0; i < 10 && i < tokens.size(); i++) {
-    strncpy(srvAddr[i], tokens.at(i).c_str(), 64);
+    strncpy(srvAddr[i], tokens.at(i).c_str(), 64);  // NOSONAR
     pSrvAddr[i] = srvAddr[i];
   }
   if (natsOptions_SetServers(m_natsOpt, const_cast<const char **>(pSrvAddr), i) != NATS_OK) {

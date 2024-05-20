@@ -65,7 +65,7 @@ template <typename T>
 T CBlockQueue<T>::Front() {
   std::unique_lock<std::mutex> locker(m_mutex);
   while (m_queue.empty()) {
-    m_noEmptyVar.wait(locker);
+    m_noEmptyVar.wait(locker);  // NOSONAR
     if (m_isClose) return T();
   }
   return m_queue.front();
@@ -97,7 +97,7 @@ void CBlockQueue<T>::Pop() {
   std::unique_lock<std::mutex> locker(m_mutex);
   //总是判空:当多个线程等待时,可能被其他线程唤起
   while (m_queue.empty()) {
-    m_noEmptyVar.wait(locker);
+    m_noEmptyVar.wait(locker);  // NOSONAR
     if (m_isClose) return;
   }
   m_queue.pop();

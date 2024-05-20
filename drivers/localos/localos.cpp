@@ -190,3 +190,16 @@ LOCALOS_EXPORT int AdvancedRPC(const std::string &board_id,
   }
   return 0;
 }
+
+LOCALOS_EXPORT int InitAddBoard(const BoardInfo &boardInfo) {
+  Info("init AddBoard LocalOS resource_id:{}", boardInfo.resource_id);
+  std::shared_ptr<Board> board;
+  auto res = BoardManager::Instance().AddBoard<LocalOSCommandBuilder>(boardInfo,
+                                                                      board);
+  if (res < 0) return res;
+  return AgentManager::Instance().InitAddBoard<LocalOSAgent>(board);
+}
+
+LOCALOS_EXPORT int StartCollectAfterInit() {
+  return AgentManager::Instance().StartCollectAfterInit();
+}

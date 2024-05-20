@@ -50,3 +50,27 @@ int LocalOSAgent::AddBoard(std::shared_ptr<Board> board) {
   Info("AddBoard end ... ");
   return 0;
 }
+
+int LocalOSAgent::InitAddBoard(std::shared_ptr<Board> board) {
+  Info("InitAddBoard Start ... ");
+  /* 读board的信息 */
+  std::lock_guard<std::mutex> lock(mtx_boards_);
+
+  // limit_interval = board->board_info_->limit_interval;  //设置采集间隔
+
+  boards_.push_back(board);
+  boards_by_id_[board->board_info_->resource_id] = board;
+  return 0;
+}
+int LocalOSAgent::StartCollectAfterInit() {
+  if (isInit_) {
+    return 0;
+  }
+  std::lock_guard<std::mutex> lock(mtx_boards_);
+  for (auto& board : boards_) {
+    board->status_.StartCollect();
+  }
+  LocalOSBoard::Instance()->StartThread();
+  isInit_ = true;
+  return 0;
+}

@@ -77,6 +77,7 @@ const std::unordered_map<int, std::string> kErrorMessage = {
     {NORTH_REQUEST_ERROR, "操作失败，请求内容错误，请检查guid和id"},
     {NORTH_REFRESH_ERROR, "刷新失败，未找到连接"},
     {NORTH_GET_STATUS_ERROR, "获取状态失败，未找到连接"},
+    {NORTH_SPACE_NOT_ENOUGH, "操作失败，空间不足"},
 
     {NORTH_START_ERROR, "开启北向失败"},
     {NORTH_CREATE_SOCKET_ERROR, "北向创建socket失败"},

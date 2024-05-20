@@ -148,3 +148,32 @@ int Iec104Agent::UpdateBoard(std::shared_ptr<Board> board) {
   AddBoard(board);
   return 0;
 }
+
+int Iec104Agent::InitAddBoard(std::shared_ptr<Board> board) {
+  int ret = initIec104Board(board);
+  if (ret != SUCCESS_X) return ret;
+
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
+    board->agent_ = weak_from_this();
+    boards_.push_back(board);
+    boards_by_id_[board->board_info_->resource_id] =
+        board;  // 设置从 boardid 找到 board
+  }
+  return 0;
+}
+
+int Iec104Agent::StartCollectAfterInit() {
+  if (isInit_) {
+    return 0;
+  }
+  for (auto& board : boards_) {
+    auto iec104Board = std::dynamic_pointer_cast<IEC104Board>(board);
+    //先判断board状态再采集
+    if (board->status_.Value() != XbrotherStatus::StopCollect) {
+      iec104Board->manager->startCollect();
+    }
+  }
+  isInit_ = true;
+  return 0;
+}

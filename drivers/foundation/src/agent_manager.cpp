@@ -82,3 +82,64 @@ void AgentManager::StopAll() {
     agent->Stop();
   }
 }
+
+template <typename AgentType, typename CmdExe>
+int AgentManager::InitAddBoard(std::shared_ptr<Board> board) {
+  if (board == nullptr) {
+    Error("Init AddBoard failed, board is null.");
+    return -1;
+  }
+  // 判断是新建agent还是添加到已有agent中(遍歷agent 的 match 方法)
+  string transfer_param = board->board_info_->transfer_param;
+  for (auto &agent : agents_) {
+    if (agent->Match(transfer_param) == 0) {
+      agent->InitAddBoard(board);
+      return 0;
+    }
+  }
+  //未匹配到的話則通过agent_builder_ 创建agent
+  auto agent =
+      AgentBuilder::Instance().BuildAgent<AgentType>(*board->board_info_);
+  agent->SetCommandExecutor(std::make_shared<CmdExe>());
+  //到对应的agent添加board
+  agent->InitAddBoard(board);
+  agent->Start();
+  agents_.push_back(agent);
+  return 0;
+}
+
+template <typename AgentType>
+int AgentManager::InitAddBoard(std::shared_ptr<Board> board) {
+  if (board == nullptr) {
+    Error("Init AddBoard failed, board is null.");
+    return -1;
+  }
+  // 判断是新建agent还是添加到已有agent中(遍歷agent 的 match 方法)
+  string transfer_param = board->board_info_->transfer_param;
+
+  for (auto &agent : agents_) {
+    if (agent->Match(transfer_param) == 0) {
+      agent->InitAddBoard(board);
+      return 0;
+    }
+  }
+  //未匹配到的話則通过agent_builder_ 创建agent
+  auto agent =
+      AgentBuilder::Instance().BuildAgent<AgentType>(*board->board_info_);
+  //到对应的agent添加board
+  agent->InitAddBoard(board);
+  agent->Start();
+  agents_.push_back(agent);
+  return 0;
+}
+
+int AgentManager::StartCollectAfterInit() {
+  int ret = 0;
+  for (auto &agent : agents_) {
+    if (agent->StartCollectAfterInit()) {
+      Error("StartCollectAfterInit failed");
+      ret = -1;
+    }
+  }
+  return ret;
+}

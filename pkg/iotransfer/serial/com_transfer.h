@@ -26,6 +26,8 @@ class ComTransfer : public ITransfer {
   int Send(const char *buf, size_t len);
   int Recv(char *buf, size_t len);
   int Recv(char *buf, size_t buf_len, int tmo_ms);
+  // int SendWithParam(const char *buf, size_t len, std::map<std::string, std::string> param);
+  // int RecvWithParam(char *buf, size_t len, std::map<std::string, std::string> param, int tmo_ms = 0);
   bool IsConnected();
   void Reset(const std::string &param);
 

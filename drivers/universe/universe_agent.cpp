@@ -38,6 +38,9 @@ int UniverseAgent::Match(std::string params) {
     if (paramKV["ip"] != params_["ip"] || (paramKV["port"] != params_["port"])) {
       return -1;
     }
+  } else if (transfer == "TcpServerTransfer") {
+    if (paramKV["port"] != params_["port"])
+      return -1;
   }
 
   return 0;

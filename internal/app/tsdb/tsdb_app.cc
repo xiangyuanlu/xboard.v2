@@ -382,6 +382,10 @@ int TsdbApp::getTsdbConfigFromDbOrDefault(StorageDynamicConf &dynamicConf) {
     dynamicConf.maxEvent = cfg_->storageDefault.dynamicConf.maxEvent;
     ret = SUCCESS_X;
   }
+  //旧版本升级后可能没有maxEent字段
+  if (dynamicConf.maxEvent < 0) {
+    dynamicConf.maxEvent = cfg_->storageDefault.dynamicConf.maxEvent;
+  }
   return ret;
 }
 

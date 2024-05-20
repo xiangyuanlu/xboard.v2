@@ -85,6 +85,10 @@ int TestConnection(const std::string &board_id, std::vector<int> &error_codes);
 //--result不同功能不同格式的字符串返回结果
 int AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &request, std::string &response);
 
+int InitAddBoard(const BoardInfo &boardInfo);
+
+int StartCollectAfterInit();
+
 //调试驱动（一组接口实现）
 // int DebugTemplate(const std::string &template_id);
 

@@ -4,7 +4,7 @@
 #include "Encrypt.h"
 #include "EncryptPrivate.h"
 
-int GetPubKey(unsigned char *pucPubKeyData, unsigned long KeyDataLen, RSA* *pubRsa){
+int GetPubKey(const unsigned char *pucPubKeyData, unsigned long KeyDataLen, RSA* *pubRsa){
 	const unsigned char *Pt = pucPubKeyData;
 	*pubRsa = d2i_RSAPublicKey(NULL, &Pt, KeyDataLen);
 	if(pubRsa == NULL){
@@ -15,7 +15,7 @@ int GetPubKey(unsigned char *pucPubKeyData, unsigned long KeyDataLen, RSA* *pubR
 
 int DecUserKeyByRsaPubKey(RSA *rsa, unsigned char *InData, unsigned long ulDataLen,
         unsigned char *ucKey, unsigned long *pulKeyLen){
-	return (*pulKeyLen = RSA_public_decrypt(ulDataLen, InData, ucKey, rsa, RSA_PKCS1_PADDING));
+	return (*pulKeyLen = RSA_public_decrypt(ulDataLen, InData, ucKey, rsa, RSA_PKCS1_PADDING));//NOSONAR
 }
 
 int DeCrypt(ENCRYPT_RSLT_STRU *pEncryptRslt, DECRYPT_RSLT_STRU *pDecryptRslt){

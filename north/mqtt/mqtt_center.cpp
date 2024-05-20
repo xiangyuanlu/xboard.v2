@@ -109,7 +109,7 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
           int usageLeft = std::stoi(usage);
           if (usageLeft < 10485760) {
             Info("avaliable space less than 10 G ,avaliable space:{}", usageLeft);
-            return NORTH_REQUEST_ERROR;
+            return NORTH_SPACE_NOT_ENOUGH;
           }  // left more than 10G,then use local space to save file
 
         } catch (const std::exception& e) {

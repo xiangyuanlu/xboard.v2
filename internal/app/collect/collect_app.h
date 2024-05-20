@@ -184,6 +184,8 @@ class CollectApp : public IApp, public ISouthPlatform {
  private:
   //添加设备的具体实现
   int addBoard(const std::shared_ptr<resource::IBoardItem>& board);
+  int initAddBoard(const std::shared_ptr<resource::IBoardItem>& board);
+  int startCollectAfterInit();
 
   //更新设备的具体实现
   int updateBoard(const std::string& resID, std::shared_ptr<Agent> agent = nullptr);
@@ -250,7 +252,6 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;  //测点状态，主要存储告警类型。
   std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;  //测点与取代配置映射
   std::unordered_map<std::string, std::string> standIdToResourceId_;  //测点stand_id,resource_id配置映射
-  std::set<std::string> m_setPrintIds;
   std::unordered_map<std::string, std::shared_ptr<CapCmdConfig>> capCmdConfig_;  //抓取命令配置
 
  private:
