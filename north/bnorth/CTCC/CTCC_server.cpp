@@ -155,10 +155,40 @@ void CTCCServer::InitRoute() {
 }
 
 void CTCCServer::InitMessageProxy() {
-  auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::make_unique<SafetyStringConverter>(m_soapTemplateMgr.GetOutputTemplate(), ""),
-      std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
-                                                   m_context->cfg->debugConf.varifySign));
+  std::shared_ptr<SoapMessageProxy> messageProxy;
+  if (m_context->cfg->messageType.serverType == "None") {
+    messageProxy = std::make_shared<SoapMessageProxy>(
+        std::make_shared<StringConverter>(m_soapTemplateMgr.GetOutputTemplate()),
+        std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate()));
+  } else if (m_context->cfg->messageType.serverType == "Timestamps") {
+    messageProxy = std::make_shared<SoapMessageProxy>(
+        std::make_shared<TimeStampStringConverter>(m_soapTemplateMgr.GetOutputTemplate()),
+        std::make_shared<TimestampSoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(),
+                                                        m_context->cfg->messageType.verifyTimestamp));
+  } else if (m_context->cfg->messageType.serverType == "Sign") {
+    messageProxy = std::make_shared<SoapMessageProxy>(
+        std::make_shared<SignStringConverter>(m_soapTemplateMgr.GetOutputTemplate(),
+                                              m_context->cfg->messageType.password),
+        std::make_shared<SignSoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(),
+                                                   m_context->cfg->messageType.password,
+                                                   m_context->cfg->messageType.verifySign));
+  } else if (m_context->cfg->messageType.serverType == "All") {
+    messageProxy = std::make_shared<SoapMessageProxy>(
+        std::make_shared<AllStringConverter>(m_soapTemplateMgr.GetOutputTemplate(),
+                                             m_context->cfg->messageType.password),
+        std::make_shared<AllSoapMessageConverter>(
+            m_soapTemplateMgr.GetInputTemplate(), m_context->cfg->messageType.password,
+            m_context->cfg->messageType.verifyTimestamp, m_context->cfg->messageType.verifySign));
+  } else {  //工具用到的
+    messageProxy = std::make_shared<SoapMessageProxy>(
+        std::make_unique<SafetyStringConverter>(m_soapTemplateMgr.GetOutputTemplate(), ""),
+        std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
+                                                     m_context->cfg->debugConf.varifySign));
+  }
+  // messageProxy = std::make_shared<SoapMessageProxy>(
+  //   std::make_unique<SafetyStringConverter>(m_soapTemplateMgr.GetOutputTemplate(), ""),
+  //   std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
+  //                                                m_context->cfg->debugConf.varifySign));
   m_router->InitMessageProxy(messageProxy);
 }
 

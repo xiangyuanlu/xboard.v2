@@ -50,6 +50,7 @@ struct CTCCConf {
   HeartbeatConf heartbeatConf;
   AlarmConf alarmConf;
   DacConf dacConf;
+  BMessageType messageType;
   std::shared_ptr<SoapServerOption> serverOption;  //端口、路径、白名单
-  XPACK(O(commonConf, localInfoConf, debugConf, heartbeatConf, alarmConf, dacConf));
+  XPACK(O(commonConf, localInfoConf, debugConf, heartbeatConf, alarmConf, dacConf,messageType));
 };

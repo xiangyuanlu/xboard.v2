@@ -287,6 +287,9 @@ bool CTCCCenter::InitConfig() {
   system(cmd.c_str());
   m_cfg->localInfoConf.softwareVersion = util::GetAU02Version();
   m_cfg->localInfoConf.hardwareModel = util::GetHardwareModel();
+  Info("Client Message Type:{},Server Message Type:{}, password:{}, verifyTimestamp:{}, verifySign:{}, Message Desc:{}",
+       m_cfg->messageType.clientType, m_cfg->messageType.serverType, m_cfg->messageType.password,
+       m_cfg->messageType.verifyTimestamp, m_cfg->messageType.verifySign, m_cfg->messageType.desc);
   return true;
 }
 
