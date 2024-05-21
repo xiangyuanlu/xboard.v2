@@ -39,12 +39,8 @@ pack:
     # crd类型无需使用others，如权限的menu，ingress-nginx，数据初始化的sql等，
     # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
     others:
-      "/xbrother/xboard/":
-        - ./lib/linux_arm32/plugins
-        - ./lib/linux_arm32/libs
-        - ./etc/config
 
-      "/data/glusterfsdata/mount/xboard/":
+      "driver-pv-storage@/glusterfsdata/mount/xboard/":
         - ./VERSION
         - ./lib/linux_arm32/plugins
         - ./lib/linux_arm32/libsystem_embedded
@@ -65,12 +61,8 @@ pack:
     # crd类型无需使用others，如权限的menu，ingress-nginx，数据初始化的sql等，
     # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
     others:
-      "/xbrother/xboard/":
-        - ./lib/linux_arm64/plugins
-        - ./lib/linux_arm64/libs
-        - ./etc/config
 
-      "/data/glusterfsdata/mount/xboard/":
+      "driver-pv-storage@/glusterfsdata/mount/xboard/":
         - ./VERSION
         - ./lib/linux_arm64/plugins
         - ./lib/linux_arm64/libsystem_arm64
@@ -91,12 +83,8 @@ pack:
     # crd类型无需使用others，如权限的menu，ingress-nginx，数据初始化的sql等，
     # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
     others:
-      "/xbrother/xboard/":
-        - ./lib/linux_amd64/plugins
-        - ./lib/linux_amd64/libs
-        - ./etc/config
 
-      "/data/glusterfsdata/mount/xboard/":
+      "driver-pv-storage@/glusterfsdata/mount/xboard/":
         - ./VERSION
         - ./lib/linux_amd64/plugins
         - ./lib/linux_amd64/libsystem_centos

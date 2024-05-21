@@ -58,7 +58,6 @@ KE_BUILD/build_centos/*
 KE_BUILD/build_embedded/*
 KE_BUILD/build_arm64/*
 KE_BUILD/output/*
-KE_BUILD/etc/*
 KE_BUILD/lib/*
 KE_BUILD/bin/*
 KE_BUILD/*.tgz
