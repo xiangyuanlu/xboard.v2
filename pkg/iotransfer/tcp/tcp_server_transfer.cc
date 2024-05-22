@@ -206,7 +206,6 @@ int TcpServerTransfer::SendWithParam(const std::vector<uint8_t>& buf, const std:
     conn_iter->second->connPtr->send((char*)buf.data(), buf.size());
     return buf.size();
   }
-  return 0;
 }
 
 int TcpServerTransfer::RecvWithParam(std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param, int tms) {
