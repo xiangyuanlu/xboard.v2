@@ -340,25 +340,35 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   auto timeStart = std::chrono::system_clock::now();
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
-  int cmdSts = Do(cmd, transfer);
-  if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
-    cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
-  }
+  int cmdSts;
+  int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
+  for (int i = 0; i < retry_times; ++i) {
+    cmdSts = Do(cmd, transfer);
+    if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
+      cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+    }
 
-  if (brd->status_.Value() != XbrotherStatus::StopCollect) {
-    if (cmdSts == CommandStatus::kStatusOK) {
-      command.retryNum_ = 0;
-      PushValue(command, XbrotherStatus::Normal);                      //正常数据
-    } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
-      if (brd->retry_times_ > 1) {
-        Error("brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+    if (brd->status_.Value() != XbrotherStatus::StopCollect) {
+      if (cmdSts == CommandStatus::kStatusOK) {
+        command.retryNum_ = 0;
+        PushValue(command, XbrotherStatus::Normal);  //正常数据
+        break;
+      } else if ((cmdSts & 0xff00) ==
+                 CommandStatus::kStatusLimitOut) {  //重试超限
+        if (brd->retry_times_ > 1) {
+          Error(
+              "brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach "
+              "retryTimes:{}",
+              brd->board_info_->resource_id, command.id_, command.retryNum_,
               brd->retry_times_);
-      }
+        }
 
-      if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
-        PushValue(command, XbrotherStatus::ErrorData);  //回包错误
-      } else {
-        PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+        if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+          PushValue(command, XbrotherStatus::ErrorData);  //回包错误
+        } else {
+          PushValue(command,
+                    XbrotherStatus::CommunicationError);  //无回包或者发送失败
+        }
       }
     }
   }
