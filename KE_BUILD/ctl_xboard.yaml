@@ -39,6 +39,8 @@ spec:
    timeoutSeconds: 0
    periodSeconds: 3
    restartPolicy: "Always"
+  affinity:                    #亲和性KEY，此key相同的服务会运行在同一个节点
+   topologyKey: "xboard"
   initializeProbe:
    httpGet:
         path: "/test/url"
