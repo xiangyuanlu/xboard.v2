@@ -185,10 +185,6 @@ void CTCCServer::InitMessageProxy() {
         std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
                                                      m_context->cfg->debugConf.varifySign));
   }
-  // messageProxy = std::make_shared<SoapMessageProxy>(
-  //   std::make_unique<SafetyStringConverter>(m_soapTemplateMgr.GetOutputTemplate(), ""),
-  //   std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
-  //                                                m_context->cfg->debugConf.varifySign));
   m_router->InitMessageProxy(messageProxy);
 }
 

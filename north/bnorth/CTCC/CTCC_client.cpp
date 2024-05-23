@@ -57,9 +57,6 @@ void CTCCClient::InitMessageProxy() {
         std::make_shared<SafetyStringConverter>(m_soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
         std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
   }
-  // auto messageProxy = std::make_shared<SoapMessageProxy>(
-  //     std::make_shared<SafetyStringConverter>(m_soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
-  //     std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
 

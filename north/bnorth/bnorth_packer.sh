@@ -27,6 +27,8 @@ cp -r $northTarget/configs/* $targetPwd
 cp ../../build/north/bnorth/scripts/install_required $targetPwd
 # 复制前端包
 cp -r ../../../../xweb/web_frontend/$targetFront $targetPwd
+# 复制依赖库
+cp ../../build/_deps/uchardet-build/src/libuchardet.so.0.0.6 $targetPwd/libuchardet.so.0
 
 cd $targetPwd
 # 获取版本
