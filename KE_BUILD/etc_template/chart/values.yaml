@@ -143,8 +143,8 @@ global:
     # 自动扩缩容策略
     autoscaling:
       enabled: true
-      minReplicas: 3
-      maxReplicas: 5
+      minReplicas: 1
+      maxReplicas: 1
       targetCPUUtilizationPercentage: 50
       targetMemoryUtilizationPercentage: 60
 
