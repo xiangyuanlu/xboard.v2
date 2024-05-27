@@ -134,11 +134,12 @@ class IecServer {
   //被监控设备访问锁
   std::mutex monitDevicesMutex;
   //被监控设备状态
-  bool boardflag;
+  // bool boardflag;
   std::string lastdevices;
   //配置
   std::shared_ptr<TNorthOption> m_option;
   // ied服务器
+  std::mutex m_mutexServer;
   IedServer iserver;
   //ied模型
   IedModel* imodel=nullptr;
@@ -150,8 +151,10 @@ class IecServer {
   std::thread m_threadRun;
 
   std::thread m_threadMonit;
+  std::thread m_threadNotify;
   //线程控制
-  bool m_run;
+  std::atomic<bool> m_run;
+  // bool m_run;
   bool importFlag;  //导入标志位，如果导入了配置文件置为1，启动或重启后置为0
 };
 
