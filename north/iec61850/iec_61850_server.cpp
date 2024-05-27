@@ -31,7 +31,7 @@ IecServer::IecServer() {
   m_run = false;
   importFlag = false;
   lastdevices = "";
-  boardflag = true;
+  // boardflag = true;
   resourceManager = std::make_shared<IEC61850ResourceManager>();
   Info("loading server config file success");
 }
@@ -48,7 +48,10 @@ int IecServer::Init() {
 
   std::cout << "create model" << std::endl;
   //根据模型创建服务
-  iserver = IedServer_create(imodel);
+  {
+    std::lock_guard<std::mutex> guard(m_mutexServer);
+    iserver = IedServer_create(imodel);
+  }
   std::cout << "create server" << std::endl;
 
   resourceManager->setServerName(imodel->name);
@@ -66,8 +69,11 @@ int IecServer::Init() {
         // Info("Init DataAtrribute {} success",par.first);
         DataObject* dataObject = (DataObject*)ModelNode_getParent(
             ModelNode_getParent(IedModel_getModelNodeByObjectReference(imodel, par.first.c_str())));
-        IedServer_setControlHandler(iserver, dataObject,
-                                    (ControlHandler)controlHandlerForBinaryOutput, dataObject);
+        {
+          std::lock_guard<std::mutex> guard(m_mutexServer);
+          IedServer_setControlHandler(iserver, dataObject,
+                                      (ControlHandler)controlHandlerForBinaryOutput, dataObject);
+        }
       } else {
         Error("reference {} does not exsit", par.first);
       }
@@ -83,7 +89,10 @@ int IecServer::Init() {
             ModelNode_getParent(IedModel_getModelNodeByObjectReference(imodel, par.first.c_str())));
         DataAttribute* dataAttribute =
             (DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, par.first.c_str());
-        IedServer_handleWriteAccess(iserver, dataAttribute, writeAccessHandler, NULL);
+        {
+          std::lock_guard<std::mutex> guard(m_mutexServer);
+          IedServer_handleWriteAccess(iserver, dataAttribute, writeAccessHandler, NULL);
+        }
       } else {
         Error("reference {} does not exsit", par.first);
       }
@@ -91,11 +100,14 @@ int IecServer::Init() {
   }
 
   //设置文件服务
-  mms_server = IedServer_getMmsServer(iserver);
-  IedServer_setFilestoreBasepath(iserver, resourceManager->cfg->logPath.c_str());
-  MmsServer_installFileAccessHandler(mms_server, fileAccessHandler, NULL);
-  IedServer_setConnectionIndicationHandler(
-      iserver, (IedConnectionIndicationHandler)connectionHandler, NULL);
+  {
+    std::lock_guard<std::mutex> guard(m_mutexServer);
+    mms_server = IedServer_getMmsServer(iserver);
+    IedServer_setFilestoreBasepath(iserver, resourceManager->cfg->logPath.c_str());
+    MmsServer_installFileAccessHandler(mms_server, fileAccessHandler, NULL);
+    IedServer_setConnectionIndicationHandler(
+        iserver, (IedConnectionIndicationHandler)connectionHandler, NULL);
+  }
   return SUCCESS_X;
 }
 
@@ -112,10 +124,13 @@ int IecServer::Start() {
     }
     m_run = true;
     //运行
-    IedServer_start(iserver, std::stoi(resourceManager->cfg->TCPport));
-    if (!IedServer_isRunning(iserver)) {
-      Error("Starting server failed!");
-      return NORTH_START_ERROR;
+    {
+      std::lock_guard<std::mutex> guard(m_mutexServer);
+      IedServer_start(iserver, std::stoi(resourceManager->cfg->TCPport));
+      if (!IedServer_isRunning(iserver)) {
+        Error("Starting server failed!");
+        return NORTH_START_ERROR;
+      }
     }
     Info("start server success");
     m_threadRun = std::thread(&IecServer::Run, this);
@@ -132,8 +147,13 @@ void IecServer::Stop() {
     if (m_threadRun.joinable()) m_threadRun.join();
     if (m_threadMonit.joinable())
       m_threadMonit.join();
-    IedServer_stop(iserver);
-    IedServer_destroy(iserver);
+    if (m_threadNotify.joinable())
+      m_threadNotify.join();
+    {
+      std::lock_guard<std::mutex> guard(m_mutexServer);
+      IedServer_stop(iserver);
+      IedServer_destroy(iserver);
+    }
     IedModel_destroy(imodel);
 
     resourceManager->cleanData();
@@ -156,26 +176,30 @@ void IecServer::Run() {
 
 void IecServer::Moniter() {
   Info("start monit boards");
+  Info("   !!!!!!!!!!!!!!!!!!!!!!!!   ");
   long long int count = 0;
   while (m_run) {
     std::this_thread::sleep_for(500ms);
     count = (count + 1) % 1000;
-    // 20秒检测一次，两次没检测到连接建立停止南向设备采集
-    int flag = 0;
+    // int flag = 0;
     if (count % 40 == 0) {
-      if (IedServer_getNumberOfOpenConnections(iserver) <= 0) {
-        //设备在采则停止，已停止则跳过
-        std::lock_guard<std::mutex> guard(monitDevicesMutex);
-        if (boardflag || !GetBoardStatus(monitDevices, false)) {
-          ControlMonitBoards(monitDevices, false);
-          boardflag = false;
-        }
-      } else {
-        std::lock_guard<std::mutex> guard(monitDevicesMutex);
-        if (!boardflag || !GetBoardStatus(monitDevices, true)) {
-          //设备停止则开启
-          ControlMonitBoards(monitDevices, true);
-          boardflag = true;
+      {
+        std::lock_guard<std::mutex> guard(m_mutexServer);
+        if (IedServer_getNumberOfOpenConnections(iserver) <= 0) {
+          //设备在采则停止，已停止则跳过
+          std::lock_guard<std::mutex> guard(monitDevicesMutex);
+          if (!GetBoardStatus(monitDevices, false)) {
+            ControlMonitBoards(monitDevices, false);
+            // boardflag = false;
+          }
+        } else {
+          std::lock_guard<std::mutex> guard(monitDevicesMutex);
+          if (!GetBoardStatus(monitDevices, true)) {
+            //设备停止则开启
+            Info(" ****** ControlMonitBoards  true  ****** ");
+            ControlMonitBoards(monitDevices, true);
+            // boardflag = true;
+          }
         }
       }
     }
@@ -244,7 +268,10 @@ void IecServer::ProccessSpotValue() {
           if (val_symbol != resourceManager->ref_symbol_map.end()) {
             if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str()) != NULL) {
               ModelNode* modelNode = IedModel_getModelNodeByObjectReference(imodel, m_reference.c_str());
-              MmsValue* mmsvalue = IedServer_getAttributeValue(iserver, (DataAttribute*)modelNode);
+              {
+                std::lock_guard<std::mutex> guard(m_mutexServer);
+                MmsValue* mmsvalue = IedServer_getAttributeValue(iserver, (DataAttribute*)modelNode);
+              }
 
               if (MmsValue_getType(mmsvalue) != MmsType::MMS_BOOLEAN) {
                 //如果是int或float直接更新
@@ -305,25 +332,33 @@ bool IecServer::updateYC(const std::string& ref, const std::string& value) {
     if (ref.back() == 'i' || ref.find("stVal") != std::string::npos) {
       int64_t val = std::strtoll(value.c_str(), NULL, 10);
       mms_value = MmsValue_newIntegerFromInt64(val);
-      IedServer_lockDataModel(iserver);
-      if (dataAttribute_t != nullptr)
-        IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
-      IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
-      IedServer_unlockDataModel(iserver);
+      {
+        std::lock_guard<std::mutex> guard(m_mutexServer);
+        IedServer_lockDataModel(iserver);
+        if (dataAttribute_t != nullptr)
+          IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
+        IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
+        IedServer_unlockDataModel(iserver);
+      }
 
     } else if (ref.back() == 'f') {
       float val = std::stof(value);
-      IedServer_lockDataModel(iserver);
-      mms_value = MmsValue_newFloat(val);
-      IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
-      IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
-      IedServer_unlockDataModel(iserver);
+      {
+        std::lock_guard<std::mutex> guard(m_mutexServer);
+        IedServer_lockDataModel(iserver);
+        mms_value = MmsValue_newFloat(val);
+        IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
+        IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
+        IedServer_unlockDataModel(iserver);
+      }
     } else if (ref.back() == 'd') {
       mms_value = MmsValue_newVisibleString(value.c_str());
-
-      IedServer_lockDataModel(iserver);
-      IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
-      IedServer_unlockDataModel(iserver);
+      {
+        std::lock_guard<std::mutex> guard(m_mutexServer);
+        IedServer_lockDataModel(iserver);
+        IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, mms_value);
+        IedServer_unlockDataModel(iserver);
+      }
     } else {
       Debug("undefined format: {} ", ref);
       return false;
@@ -352,11 +387,14 @@ bool IecServer::updateYX(const std::string& ref, bool val_bool) {
               modelNode = nullptr;
               dataAttribute_t = nullptr;
             }};
-    IedServer_lockDataModel(iserver);
-    IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
+    {
+      std::lock_guard<std::mutex> guard(m_mutexServer);
+      IedServer_lockDataModel(iserver);
+      IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
 
-    IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
-    IedServer_unlockDataModel(iserver);
+      IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, bool_value);
+      IedServer_unlockDataModel(iserver);
+    }
   } else {
     Info("donot find {} in model", ref);
     return false;
@@ -374,22 +412,31 @@ bool IecServer::updateYX(const std::string& ref, const std::string& val) {
           }};
   if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, ref.c_str()) != NULL) {
     ModelNode* modelNode = IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
-    MmsValue* mmsvalue = IedServer_getAttributeValue(iserver, (DataAttribute*)modelNode);
+    {
+      std::lock_guard<std::mutex> guard(m_mutexServer);
+      MmsValue* mmsvalue = IedServer_getAttributeValue(iserver, (DataAttribute*)modelNode);
+    }
     switch (MmsValue_getType(mmsvalue)) {
       case MmsType::MMS_INTEGER: {
         int32_t value = std::stoi(val);
         update_value = MmsValue_newIntegerFromInt32(value);
-        IedServer_lockDataModel(iserver);
-        IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, update_value);
-        IedServer_unlockDataModel(iserver);
+        {
+          std::lock_guard<std::mutex> guard(m_mutexServer);
+          IedServer_lockDataModel(iserver);
+          IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, update_value);
+          IedServer_unlockDataModel(iserver);
+        }
         break;
       }
       case MmsType::MMS_FLOAT: {
         int32_t value = std::stof(val);
         update_value = MmsValue_newFloat(value);
-        IedServer_lockDataModel(iserver);
-        IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, update_value);
-        IedServer_unlockDataModel(iserver);
+        {
+          std::lock_guard<std::mutex> guard(m_mutexServer);
+          IedServer_lockDataModel(iserver);
+          IedServer_updateAttributeValue(iserver, (DataAttribute*)modelNode, update_value);
+          IedServer_unlockDataModel(iserver);
+        }
         break;
       }
       default:
@@ -404,9 +451,12 @@ bool IecServer::updateYX(const std::string& ref, const std::string& val) {
               modelNode = nullptr;
               dataAttribute_t = nullptr;
             }};
-    IedServer_lockDataModel(iserver);
-    IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
-    IedServer_unlockDataModel(iserver);
+    {
+      std::lock_guard<std::mutex> guard(m_mutexServer);
+      IedServer_lockDataModel(iserver);
+      IedServer_updateUTCTimeAttributeValue(iserver, dataAttribute_t, Hal_getTimeInMs());
+      IedServer_unlockDataModel(iserver);
+    }
   } else {
     Info("模型中没有{}", ref);
     return false;
@@ -509,7 +559,7 @@ void IecServer::SetMonitDevices(const std::string& devices) {
       temDevices = monitDevices;
       monitDevices.clear();
       monitDevices = absl::StrSplit(devices, absl::ByAnyChar(","));
-      boardflag = true;
+      // boardflag = true;
     }
     //将之前监控的设备都开启
     ControlMonitBoards(temDevices, true);
@@ -551,6 +601,7 @@ bool IecServer::GetBoardStatus(const std::vector<std::string>& boards, bool expe
   bool res = true;
   auto cli = cinatra::client_factory::instance().new_client();
   auto response = cli->get(url);
+  cli->close();
   if (response.status != 200) {
     Debug("get board status failed");
     return false;
@@ -564,9 +615,12 @@ bool IecServer::GetBoardStatus(const std::vector<std::string>& boards, bool expe
           bool sts = boardJson["is_collect"];
           if (sts != expectStatus) {
             res = false;
+            break;
           }
         }
       }
+    } else {
+      res = false;
     }
     return res;
   }
@@ -598,8 +652,13 @@ void IecServer::notifyToXboard(HTTP_METHOD method, const string& uri, const stri
     }
     cli->close();
   };
+  Info("   $$$$$$$$$$$$$$$$$$$$$$$$$$$   ");
+  Info("   execute notifyToXboards func  ");
+
   thread t1(fn);
-  t1.detach();
+  if (m_threadNotify.joinable())
+    m_threadNotify.join();
+  m_threadNotify.swap(t1);
 }
 
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(
