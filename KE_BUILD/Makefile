@@ -98,8 +98,6 @@ endef
 define create_ect
 	##创建etc目录并拷贝配置为文件到etc/config
 	cd ${ROOT_PATH}
-	rm -rf ./etc
-	cp -rf ./etc_template ./etc
 	cp $(code_path)/configs/*.json ./etc/config
 	rm etc/config/apps.json etc/config/env.json etc/config/north.json
 	cp apps.json env_new.json north.json etc/config
@@ -323,7 +321,6 @@ clean:
 	-rm -f *.tgz *.md5
 	-rm ${ROOT_PATH}/lib/* -rf
 	-rm ${ROOT_PATH}/bin/* -rf
-	-rm ${ROOT_PATH}/etc/* -rf
 	-rm ${ROOT_PATH}/output/* -rf
 
 	
