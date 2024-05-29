@@ -41,8 +41,8 @@ struct TSemaphore : public ISpotContainer<SpotAttr> {
 struct strTSUStatus {
   std::string CPUUsage;
   std::string MEMUsage;
-  std::string SUTime;
-  XPACK(O(CPUUsage, MEMUsage, SUTime));
+  std::string SUDateTime;
+  XPACK(O(CPUUsage, MEMUsage, SUDateTime));
 };
 
 struct TimeInfo {
