@@ -147,8 +147,6 @@ void IecServer::Stop() {
     if (m_threadRun.joinable()) m_threadRun.join();
     if (m_threadMonit.joinable())
       m_threadMonit.join();
-    if (m_threadNotify.joinable())
-      m_threadNotify.join();
     {
       std::lock_guard<std::mutex> guard(m_mutexServer);
       IedServer_stop(iserver);
@@ -164,14 +162,14 @@ void IecServer::Stop() {
 }
 
 void IecServer::Run() {
-  Info("start thread {}", m_run);
+  Info("start IecServer Run thread {}", m_run);
   while (m_run) {
     msleep(600);
     if (spotlist.size() > 0) {
       ProccessSpotValue();
     }
   }
-  Info("thread stop");
+  Info("thread IecServer Run stop");
 }
 
 void IecServer::Moniter() {
@@ -189,6 +187,7 @@ void IecServer::Moniter() {
           //设备在采则停止，已停止则跳过
           std::lock_guard<std::mutex> guard(monitDevicesMutex);
           if (!GetBoardStatus(monitDevices, false)) {
+            Info(" ****** ControlMonitBoards  false  ****** ");
             ControlMonitBoards(monitDevices, false);
             // boardflag = false;
           }
@@ -584,7 +583,7 @@ void IecServer::ControlMonitBoards(const std::vector<std::string>& boards, int s
   std::string reqStr = request.dump();
   notifyToXboard(HTTP_METHOD::HTTP_POST, "/status", reqStr);
 
-  Info("control boards: {} , status: {}", lastdevices, status);
+  Info("control monit boards: {} , status: {}", lastdevices, status);
 }
 
 bool IecServer::GetBoardStatus(const std::vector<std::string>& boards, bool expectStatus) {
@@ -603,7 +602,7 @@ bool IecServer::GetBoardStatus(const std::vector<std::string>& boards, bool expe
   auto response = cli->get(url);
   cli->close();
   if (response.status != 200) {
-    Debug("get board status failed");
+    Info("get board status failed");
     return false;
   } else {
     nlohmann::json jsonResp = nlohmann::json::parse(response.resp_body);
@@ -627,38 +626,29 @@ bool IecServer::GetBoardStatus(const std::vector<std::string>& boards, bool expe
 }
 
 void IecServer::notifyToXboard(HTTP_METHOD method, const string& uri, const string& data) {
-  auto fn = [=]() {
-    cinatra::http_method mtd = cinatra::http_method::GET;
-    switch (method) {
-      case HTTP_GET:
-        mtd = cinatra::http_method::GET;
-        break;
-      case HTTP_POST:
-        mtd = cinatra::http_method::POST;
-        break;
-      case HTTP_PUT:
-        mtd = cinatra::http_method::PUT;
-        break;
-      case HTTP_DELETE:
-        mtd = cinatra::http_method::DEL;
-        break;
-    }
+  cinatra::http_method mtd = cinatra::http_method::GET;
+  switch (method) {
+    case HTTP_GET:
+      mtd = cinatra::http_method::GET;
+      break;
+    case HTTP_POST:
+      mtd = cinatra::http_method::POST;
+      break;
+    case HTTP_PUT:
+      mtd = cinatra::http_method::PUT;
+      break;
+    case HTTP_DELETE:
+      mtd = cinatra::http_method::DEL;
+      break;
+  }
 
-    auto uri_new = "http://127.0.0.1:" + std::to_string(6100) + uri;
-    auto cli = cinatra::client_factory::instance().new_client();
-    auto res_data = cli->request(mtd, uri_new, cinatra::req_content_type::json, 15, data);
-    if (res_data.status != 200) {
-      Error("notifyToXboard control board status fail");
-    }
-    cli->close();
-  };
-  Info("   $$$$$$$$$$$$$$$$$$$$$$$$$$$   ");
-  Info("   execute notifyToXboards func  ");
-
-  thread t1(fn);
-  if (m_threadNotify.joinable())
-    m_threadNotify.join();
-  m_threadNotify.swap(t1);
+  auto uri_new = "http://127.0.0.1:" + std::to_string(6100) + uri;
+  auto cli = cinatra::client_factory::instance().new_client();
+  auto res_data = cli->request(mtd, uri_new, cinatra::req_content_type::json, 15, data);
+  if (res_data.status != 200) {
+    Error("notifyToXboard control board status fail");
+  }
+  cli->close();
 }
 
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(
