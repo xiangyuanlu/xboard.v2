@@ -627,9 +627,9 @@ std::shared_ptr<UserData> CTCCServer::GetSUInfo(const std::shared_ptr<UserData>&
   std::stringstream cpuStream, memStream;
   cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio() << "%";
   memStream << std::fixed << std::setprecision(2) << xbrother::util::GetMemoryUsageRatio1() << "%";
-  respInfo.Status.CPUUsage = cpuStream.str();
-  respInfo.Status.MEMUsage = memStream.str();
-  respInfo.Status.SUDate = xbrother::util::GetLocalTime();
+  respInfo.TSUStatus.CPUUsage = cpuStream.str();
+  respInfo.TSUStatus.MEMUsage = memStream.str();
+  respInfo.TSUStatus.SUTime = xbrother::util::GetLocalTime();
 
   return std::make_shared<UserData>(respInfo);
 }

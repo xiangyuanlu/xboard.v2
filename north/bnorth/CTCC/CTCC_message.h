@@ -38,11 +38,11 @@ struct TSemaphore : public ISpotContainer<SpotAttr> {
   XPACK(X(F(ATTR), Type, SPID, MeasuredVal, Meanings, ReportTime, Status));
 };
 
-struct TSUStatus {
+struct strTSUStatus {
   std::string CPUUsage;
   std::string MEMUsage;
-  std::string SUDate;
-  XPACK(O(CPUUsage, MEMUsage, SUDate));
+  std::string SUTime;
+  XPACK(O(CPUUsage, MEMUsage, SUTime));
 };
 
 struct TimeInfo {
@@ -245,8 +245,8 @@ struct StatusACKInfo {
   std::string Result;        // 1:SUCCESS或 0:FAILURE
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
-  TSUStatus Status;          //状态值
-  XPACK(O(SUID, Result, FailureCode, FailureCause, Status));
+  strTSUStatus TSUStatus;    //状态值
+  XPACK(O(SUID, Result, FailureCode, FailureCause, TSUStatus));
 };
 
 struct SetTimeInfo {
