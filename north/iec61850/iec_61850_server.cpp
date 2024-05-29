@@ -174,7 +174,6 @@ void IecServer::Run() {
 
 void IecServer::Moniter() {
   Info("start monit boards");
-  Info("   !!!!!!!!!!!!!!!!!!!!!!!!   ");
   long long int count = 0;
   while (m_run) {
     std::this_thread::sleep_for(500ms);
@@ -187,7 +186,7 @@ void IecServer::Moniter() {
           //设备在采则停止，已停止则跳过
           std::lock_guard<std::mutex> guard(monitDevicesMutex);
           if (!GetBoardStatus(monitDevices, false)) {
-            Info(" ****** ControlMonitBoards  false  ****** ");
+            Info("  ControlMonitBoards  false   ");
             ControlMonitBoards(monitDevices, false);
             // boardflag = false;
           }
@@ -195,7 +194,7 @@ void IecServer::Moniter() {
           std::lock_guard<std::mutex> guard(monitDevicesMutex);
           if (!GetBoardStatus(monitDevices, true)) {
             //设备停止则开启
-            Info(" ****** ControlMonitBoards  true  ****** ");
+            Info("  ControlMonitBoards  true   ");
             ControlMonitBoards(monitDevices, true);
             // boardflag = true;
           }
@@ -411,10 +410,11 @@ bool IecServer::updateYX(const std::string& ref, const std::string& val) {
           }};
   if ((DataAttribute*)IedModel_getModelNodeByObjectReference(imodel, ref.c_str()) != NULL) {
     ModelNode* modelNode = IedModel_getModelNodeByObjectReference(imodel, ref.c_str());
-
+    MmsValue* mmsvalue;
+    {
       std::lock_guard<std::mutex> guard(m_mutexServer);
-      MmsValue* mmsvalue = IedServer_getAttributeValue(iserver, (DataAttribute*)modelNode);
-
+      mmsvalue = IedServer_getAttributeValue(iserver, (DataAttribute*)modelNode);
+    }
     switch (MmsValue_getType(mmsvalue)) {
       case MmsType::MMS_INTEGER: {
         int32_t value = std::stoi(val);
@@ -645,10 +645,10 @@ void IecServer::notifyToXboard(HTTP_METHOD method, const string& uri, const stri
   auto uri_new = "http://127.0.0.1:" + std::to_string(6100) + uri;
   auto cli = cinatra::client_factory::instance().new_client();
   auto res_data = cli->request(mtd, uri_new, cinatra::req_content_type::json, 15, data);
+  cli->close();
   if (res_data.status != 200) {
     Error("notifyToXboard control board status fail");
   }
-  cli->close();
 }
 
 ControlHandlerResult IecServer::controlHandlerForBinaryOutput(

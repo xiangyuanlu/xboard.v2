@@ -151,8 +151,13 @@ class IecServer {
   std::thread m_threadRun;
 
   std::thread m_threadMonit;
+  std::thread m_threadNotify;
   //线程控制
   std::atomic<bool> m_run;
+<<<<<<< HEAD
+=======
+  // bool m_run;
+>>>>>>> fb4808560938fffc1fdab7c587ae7c2be8e864e0
   bool importFlag;  //导入标志位，如果导入了配置文件置为1，启动或重启后置为0
 };
 
