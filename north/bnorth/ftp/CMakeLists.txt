@@ -7,14 +7,12 @@ set(source b_ftp_service.cpp)
 add_executable(${TARGET_NAME} ${source})
 
 
-# set(CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake;${CMAKE_MODULE_PATH}")
 include(fineftp)
 include(nlohmann_json)
 
 target_link_libraries(${TARGET_NAME} 
 fineftp::server
 nlohmann_json
-# xlib::utils
 )
 
 target_include_directories(${TARGET_NAME} PUBLIC
@@ -22,6 +20,7 @@ target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../../" #根目录
 "${CMAKE_CURRENT_LIST_DIR}/../../../third_party/fineftp-server/fineftp-server/include"
 )
+
 
 # set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
 

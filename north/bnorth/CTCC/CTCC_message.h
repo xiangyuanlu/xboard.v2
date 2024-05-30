@@ -352,8 +352,8 @@ struct SetConfigOptionACKInfo {
 };
 
 struct FilListInfo {
-  std::vector<FileListInfo> ConfigList;
-  XPACK(A(ConfigList, "xml:ConfigList,sbs"));
+  std::vector<FileListInfo> ConfigFile;
+  XPACK(A(ConfigFile, "xml:ConfigFile,sbs"));
 };
 
 struct GetFactoryConfigACKInfo {
@@ -373,7 +373,7 @@ struct FactoryConfigInfo {
   FactoryConfigInfo() = default;
 
   FactoryConfigInfo(const nlohmann::json& args) : SUID(args["SUID"]) {
-    FileList.ConfigList.push_back({args["FileName"]});
+    FileList.ConfigFile.push_back({args["FileName"]});
   }
 };
 

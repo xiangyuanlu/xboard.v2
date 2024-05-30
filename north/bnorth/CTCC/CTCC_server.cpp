@@ -272,7 +272,7 @@ std::shared_ptr<UserData> CTCCServer::GetFactoryConfig(const std::shared_ptr<Use
 
   for (auto& file : vecFiles) {
     // fileListInfo.push_back({file});
-    respInfo.FileList.ConfigList.push_back({file});
+    respInfo.FileList.ConfigFile.push_back({file});
   }
 
   return std::make_shared<UserData>(respInfo);
@@ -286,7 +286,7 @@ std::shared_ptr<UserData> CTCCServer::SetFactoryConfig(const std::shared_ptr<Use
   respInfo.SUID = reqInfo.SUID;
 
   std::vector<std::string> vecFiles;
-  for (auto& file : reqInfo.FileList.ConfigList) {
+  for (auto& file : reqInfo.FileList.ConfigFile) {
     vecFiles.push_back(file.FileName);
   }
 
@@ -299,7 +299,7 @@ std::shared_ptr<UserData> CTCCServer::SetFactoryConfig(const std::shared_ptr<Use
   }
 
   for (auto& file : vecFiles) {
-    respInfo.FileList.SuccessFileList.ConfigList.push_back({file});
+    respInfo.FileList.SuccessFileList.ConfigFile.push_back({file});
   }
 
   return std::make_shared<UserData>(respInfo);
@@ -625,8 +625,8 @@ std::shared_ptr<UserData> CTCCServer::GetSUInfo(const std::shared_ptr<UserData>&
   }
 
   std::stringstream cpuStream, memStream;
-  cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio() << "%";
-  memStream << std::fixed << std::setprecision(2) << xbrother::util::GetMemoryUsageRatio1() << "%";
+  cpuStream << std::fixed << std::setprecision(1) << xbrother::util::GetCpuUsageRatio();
+  memStream << std::fixed << std::setprecision(1) << xbrother::util::GetMemoryUsageRatio1();
   respInfo.TSUStatus.CPUUsage = cpuStream.str();
   respInfo.TSUStatus.MEMUsage = memStream.str();
   respInfo.TSUStatus.SUDateTime = xbrother::util::GetLocalTime();

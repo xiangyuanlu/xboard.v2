@@ -34,10 +34,10 @@ include(GNUInstallDirs)
 ######## Configuration
 
 option(BUILD_BINARY "Build executable" ON)
-option(BUILD_SHARED_LIBS "Build shared library and link executable to it" ON)
+option(BUILD_SHARED_LIBS "Build shared library and link executable to it" OFF)
 
 if (BUILD_SHARED_LIBS)
-	option(BUILD_STATIC "Build static library" ON)
+	option(BUILD_STATIC "Build static library" OFF)
 endif (BUILD_SHARED_LIBS)
 
 configure_file(

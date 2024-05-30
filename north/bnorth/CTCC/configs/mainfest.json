@@ -7,7 +7,6 @@
         "StdSPConfigOptionDic.xml",
         "StdSPDic.xml",
         "ftpserver",
-        "libuchardet.so.0",
         "defaultCmdArgs/",
         "north_interface_plugin_BNorth/"
     ],
@@ -17,9 +16,9 @@
             "type": "expression",
             "command": "/xbrother/north_tmp/armv5/install_required"
         },
-        "clean": "rm -rf /xbrother/app/xweb/web_frontend/north_interface_plugin_BNorth; mv /xbrother/app/xtemplate/norths/CTCCBNorth/north_interface_plugin_BNorth /xbrother/app/xweb/web_frontend;mv /xbrother/app/xtemplate/norths/CTCCBNorth/ftpserver /xbrother/app/xboard.v2/bin; mv /xbrother/app/xtemplate/norths/CTCCBNorth/libuchardet.so.0 /xbrother/app/xboard.v2/libs"
+        "clean": "rm -rf /xbrother/app/xweb/web_frontend/north_interface_plugin_BNorth; mv /xbrother/app/xtemplate/norths/CTCCBNorth/north_interface_plugin_BNorth /xbrother/app/xweb/web_frontend;mv /xbrother/app/xtemplate/norths/CTCCBNorth/ftpserver /xbrother/app/xboard.v2/bin"
     },
-    "version": "1.1.3",
+    "version": "1.1.4",
     "minPlatformVersion": "V300R004C20B003",
     "createTime": "打包时自动更新"
 }

@@ -79,7 +79,9 @@ bool CTCCResourceMgr::CreateCfgInstanceFile(const std::string& path) {
         spNode->append_attribute(
             xmlDoc.allocate_attribute("SPType", xmlDoc.allocate_string(to_string(int(spotAttr.SPType)).c_str())));
         spNode->append_attribute(xmlDoc.allocate_attribute("SPName", spotAttr.SPName.c_str()));
-        spNode->append_attribute(xmlDoc.allocate_attribute("SpNiceName", spotAttr.SpNiceName.c_str()));
+        // spNode->append_attribute(xmlDoc.allocate_attribute("SpNiceName", spotAttr.SpNiceName.c_str()));
+        spNode->append_attribute(xmlDoc.allocate_attribute("AlarmMeanings", spotAttr.AlarmMeanings.c_str()));
+        spNode->append_attribute(xmlDoc.allocate_attribute("NormalMeanings", spotAttr.NormalMeanings.c_str()));
         spNode->append_attribute(
             xmlDoc.allocate_attribute("OptionID", xmlDoc.allocate_string(to_string(int(spotAttr.OptionID)).c_str())));
         spNode->append_attribute(xmlDoc.allocate_attribute("Unit", spotAttr.Unit.c_str()));
