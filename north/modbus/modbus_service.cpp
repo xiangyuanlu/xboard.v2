@@ -49,9 +49,9 @@ int ModbusService::Start() {
 }
 
 void ModbusService::Stop() {
-  m_bRunFlag = false;
-  StopServer();
+  m_bRunFlag.store(false);
   if (m_pollThread.joinable()) m_pollThread.join();
+  StopServer();
 }
 
 int ModbusService::StartServer() {
@@ -82,7 +82,13 @@ void ModbusService::StopServer() {
     //关闭文件
     close(m_modbusSocket);
     m_modbusSocket = -1;
+    for (auto socket : m_set) {
+      if (socket > 0) {
+        close(socket);
+      }
+    }
     modbus_free(m_ctx);
+    Info("modbus server has been closed");
   }
 }
 
@@ -103,7 +109,7 @@ void ModbusService::modbusServerPoll() {
 
   fdmax = m_modbusSocket;
 
-  while (m_bRunFlag) {
+  while (m_bRunFlag.load()) {
     tv_sleep.tv_sec = 1;
     tv_sleep.tv_usec = 0;
 
@@ -149,6 +155,7 @@ void ModbusService::modbusServerPoll() {
           }
           ++connNums;
           FD_SET(newfd, &setfds);
+          m_set.push_back(newfd);
 
           if (newfd > fdmax) {
             /* Keep track of the maximum */
@@ -175,6 +182,13 @@ void ModbusService::modbusServerPoll() {
           /* Remove from reference set */
           FD_CLR(master_socket, &setfds);
 
+          auto it = std::find_if(
+              m_set.begin(), m_set.end(),
+              [&](int socket) -> bool { return socket == master_socket; });
+          if (it != m_set.end()) {
+            m_set.erase(it);
+          }
+
           if (master_socket == fdmax) {
             --fdmax;
           }
@@ -198,6 +212,13 @@ void ModbusService::modbusServerPoll() {
             --connNums;
             /* Remove from reference set */
             FD_CLR(master_socket, &setfds);
+
+            auto it = std::find_if(
+                m_set.begin(), m_set.end(),
+                [&](int socket) -> bool { return socket == master_socket; });
+            if (it != m_set.end()) {
+              m_set.erase(it);
+            }
 
             if (master_socket == fdmax) {
               --fdmax;

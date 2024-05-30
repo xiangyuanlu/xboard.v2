@@ -256,7 +256,7 @@ bool ModbusCenter::UpdateResource(const std::string& flag, int totalStep) {
     ptrQueue->Push(msg);
   }
 
-  if (!resource::SHRCenter::GetInstance().UpdateResource()) {
+  if (!resource::SHRCenter::GetInstance().UpdateResource(true)) {
     //该分支不应该出现，但在xweb接口处理紧张时可能需要
     int retry = 0;
     while (retry < m_cfg->serviceConf.maxRepostNum ||
@@ -272,7 +272,7 @@ bool ModbusCenter::UpdateResource(const std::string& flag, int totalStep) {
 
       std::this_thread::sleep_for(
           std::chrono::seconds(m_cfg->serviceConf.repostInterval));
-      if (resource::SHRCenter::GetInstance().UpdateResource()) return true;
+      if (resource::SHRCenter::GetInstance().UpdateResource(true)) return true;
       Error("modbus update resource from cmdb error, retry {}/{}", retry,
             m_cfg->serviceConf.maxRepostNum);
     }

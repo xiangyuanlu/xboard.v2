@@ -59,7 +59,7 @@ class RegManager : public resource::IResourceSubscriber {
   bool ParseResource(const nlohmann::json& resJson, RidToReg& mapper);
 
   std::vector<std::string> GetRIDFromResource(const nlohmann::json& resJson,
-                                              bool isDiy);
+                                              bool isDefualt);
 
   void ResetResource();
 

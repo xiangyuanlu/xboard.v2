@@ -43,11 +43,12 @@ class ModbusService {
   // std::unique_ptr<ThreadPool> m_processThreadPool;  //处理线程池
   ModbusOption m_option;  // snmp配置
 
-  bool m_bRunFlag;
+  std::atomic_bool m_bRunFlag;
   int m_modbusSocket;   // socket文件描述符
   modbus_t* m_ctx;
   //控制更新配置
   std::mutex m_mutex;
+  std::vector<int> m_set;
 };
 
 }  // namespace xboard

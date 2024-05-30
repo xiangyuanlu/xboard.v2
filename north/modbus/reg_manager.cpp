@@ -530,7 +530,7 @@ bool RegManager::ParseResource(const nlohmann::json& resJson,
  * @return std::vector 资源RID数组
  */
 std::vector<std::string> RegManager::GetRIDFromResource(
-    const nlohmann::json& resJson, bool isDiy) {
+    const nlohmann::json& resJson, bool isDefualt) {
   std::vector<std::string> res;
   try {
     for (std::size_t i = 0, groupSize = resJson.size(); i < groupSize; i++) {
@@ -544,7 +544,7 @@ std::vector<std::string> RegManager::GetRIDFromResource(
         const nlohmann::json& deviceBaseInfo = deviceList[j];
         // 默认规则下，只获取板载IO设备
         std::string protocol = deviceBaseInfo["attributes"]["protocol"];
-        if (!isDiy && protocol != "protocol=rainbowA02" &&
+        if (isDefualt && protocol != "protocol=rainbowA02" &&
             protocol != "protocol=rainbowC02glibc") {
           continue;
         }
@@ -581,7 +581,7 @@ bool RegManager::WithMsg(const std::string& flag) {
 uint16_t RegManager::GetRegOnDefaultRule() { return m_nextReg++; }
 
 bool RegManager::CheckIOResource() {
-  resource::SHRCenter::GetInstance().UpdateResource();
+  resource::SHRCenter::GetInstance().UpdateResource(true);
   bool ret = GetRIDFromResource(
                  resource::SHRCenter::GetInstance().GetResource(), m_defaultReg)
                  .empty();
