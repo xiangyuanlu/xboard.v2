@@ -48,7 +48,7 @@ std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
   // jsData.emplace_back("status", boardInfo->status);
 
   jsData["resource_id"] = boardInfo->resource_id;
-  jsData["real_value"] = boardInfo->value;
+  jsData["value"] = boardInfo->value;
   jsData["timestamp"] = boardInfo->timestamp;
   jsData["status"] = boardInfo->status;
   auto spots = nlohmann::ordered_json::array();
@@ -61,8 +61,9 @@ std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
     // spots[i].emplace_back("quality", (*spotValue)[i].quality);
 
     spots[i]["resource_id"] = (*spotValue)[i].resource_id;
-    spots[i]["real_value"] = (*spotValue)[i].value;
+    spots[i]["value"] = (*spotValue)[i].value;
     spots[i]["timestamp"] = (*spotValue)[i].collect_ms/1000;
+    spots[i]["labels"] = (*spotValue)[i].labels;
     spots[i]["status"] = (*spotValue)[i].status;
     spots[i]["timestamp_ms"] = (*spotValue)[i].collect_ms;
     spots[i]["quality"] = (*spotValue)[i].quality;
@@ -243,7 +244,43 @@ std::string NorthUtil::EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo) {
   resourceInfo->set_device_type(eventInfo->resourceInfo.deviceID);
   resourceInfo->set_name(eventInfo->resourceInfo.name);
   auto resMap = resourceInfo->mutable_extends();
-  return evDes.SerializeAsString();
+
+  std::string ret;
+  nlohmann::ordered_json jsData;
+  jsData["guid"] = eventInfo->guid;
+  jsData["resource_id"] = eventInfo->resourceId;
+  jsData["system_type"] = eventInfo->systemType;
+  jsData["level"] = EventLevel(eventInfo->level);
+  jsData["type"] = EventType(eventInfo->type);
+  jsData["category"] = EventCategory(eventInfo->category);
+  jsData["sub_category"] = EventSubCategory(eventInfo->subCategory);
+  jsData["produce_reason"] = EventProduceReason(eventInfo->produceReason);
+  jsData["suggest"] = eventInfo->suggest;
+
+  nlohmann::ordered_json lifeCycleData;
+  lifeCycleData["status"] = EventStatus(eventInfo->state.status);
+  lifeCycleData["timestamp"] = EventStatus(eventInfo->state.createtime);
+  lifeCycleData["source"] = eventInfo->state.processor;
+  lifeCycleData["source_display_name"] = eventInfo->state.description;
+  lifeCycleData["snapshot"] = eventInfo->state.snapshot;
+  lifeCycleData["description"] = eventInfo->state.description;
+
+  nlohmann::ordered_json resourceInfoData;
+  resourceInfoData["location"] = eventInfo->resourceInfo.location;
+  resourceInfoData["location_display_name"] =
+      eventInfo->resourceInfo.locationDisplayName;
+  resourceInfoData["device_type"] = eventInfo->resourceInfo.deviceID;
+  resourceInfoData["name"] = eventInfo->resourceInfo.name;
+
+  jsData["life_cycle"] = lifeCycleData;
+  jsData["resource_info"] = resourceInfoData;
+  try {
+    ret = jsData.dump(4);
+  } catch (const std::exception& e) {
+    Error("event json error {}", e.what());
+  }
+
+  return ret;
 }
 
 bool NorthUtil::CheckTF() {
@@ -271,7 +308,8 @@ int64_t NorthUtil::GetCurTime_ms() {
   return (int64_t)tv.tv_sec * 1000 + (int64_t)tv.tv_usec / 1000;
 }
 
-int connect_timeout(int sockfd, struct sockaddr* serv_addr, int addrlen, int timeout_ms) {
+int connect_timeout(int sockfd, struct sockaddr* serv_addr, int addrlen,
+                    int timeout_ms) {
   int flags = fcntl(sockfd, F_GETFL, 0);
   fcntl(sockfd, F_SETFL, flags | O_NONBLOCK);
 
