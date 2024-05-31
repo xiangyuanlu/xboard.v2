@@ -69,11 +69,12 @@ bool CTCCCenter::GetStdConfig2Ftp() {
     Error("bnorth GetStdConfig2Ftp error:{}", strCmd);
     return false;
   }
+
   return true;
 }
 
 bool CTCCCenter::SetStdConfigFromFtp() {
-  auto stpRootPath = m_ftpServerMgr->GetLocalPath();
+  /*auto stpRootPath = m_ftpServerMgr->GetLocalPath();
   std::string ftpConfigPath = stpRootPath + "/SCHEMECONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID + "/";
   std::string instanceFile = ftpConfigPath + m_cfg->commonConf.fileConf.SUConfigInstance;
   std::string stdSPConfigOptionFile = ftpConfigPath + m_cfg->commonConf.fileConf.StdSPConfigOption;
@@ -83,7 +84,24 @@ bool CTCCCenter::SetStdConfigFromFtp() {
   if (system(strCmd.c_str()) == -1) {
     Error("bnorth SetStdConfigFromFtp error:{}", strCmd);
     return false;
+  }*/
+  auto stpRootPath = m_ftpServerMgr->GetLocalPath();
+  std::string ftpDataPath = stpRootPath + "/SCHEMECONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID;
+  std::vector<std::string> files;
+  if (!fs::exists(ftpDataPath) || !fs::is_directory(ftpDataPath)) {
+    Error("bnorth file path={} not exists.", ftpDataPath);
+    return false;
   }
+
+  std::string strFiles;
+  for (const auto& entry : fs::directory_iterator(ftpDataPath)) {
+    if (fs::is_regular_file(entry.status())) {
+      std::string file = "./" + entry.path().filename().string();
+      files.push_back(file);
+      strFiles += file + ",";
+    }
+  }
+  Info("bnorth set stdconfig success.path = {},file={}", ftpDataPath, strFiles);
   return true;
 }
 bool CTCCCenter::GetHistoryDataFile() {
@@ -112,13 +130,15 @@ bool CTCCCenter::GetFactoryConfig(std::vector<std::string>& filesPath) {
     Error("bnorth GetFactoryConfig error:{}", strCmd);
     return false;
   }
-  filesPath.push_back(std::string("/FACTORYCONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/" +
-                                  m_cfg->commonConf.fileConf.FactoryConfig));
+  // filesPath.push_back(std::string("/FACTORYCONFIG/UPLOAD/" + m_cfg->localInfoConf.SUID + "/" +
+  //                                 m_cfg->commonConf.fileConf.FactoryConfig));
+  filesPath.push_back(std::string("./" + m_cfg->commonConf.fileConf.FactoryConfig));
+
   return true;
 }
 
-bool CTCCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
-  auto stpRootPath = m_ftpServerMgr->GetLocalPath();
+bool CTCCCenter::SetFactoryConfig(std::vector<std::string>& filesPath) {
+  /*auto stpRootPath = m_ftpServerMgr->GetLocalPath();
   std::string ftpDataPath = stpRootPath + "/FACTORYCONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID + "/";
   std::string ftpDataFile = ftpDataPath + m_cfg->commonConf.fileConf.FactoryConfig;
   xbrother::util::MakePath(ftpDataPath);
@@ -127,7 +147,24 @@ bool CTCCCenter::SetFactoryConfig(const std::vector<std::string>& filesPath) {
   if (system(strCmd.c_str()) == -1) {
     Error("bnorth SetFactoryConfig error:{}", strCmd);
     return false;
+  }*/
+  auto stpRootPath = m_ftpServerMgr->GetLocalPath();
+  std::string ftpDataPath = stpRootPath + "/FACTORYCONFIG/DOWNLOAD/" + m_cfg->localInfoConf.SUID;
+  std::vector<std::string> files;
+  if (!fs::exists(ftpDataPath) || !fs::is_directory(ftpDataPath)) {
+    Error("bnorth file path={} not exists.", ftpDataPath);
+    return false;
   }
+
+  std::string strFiles;
+  for (const auto& entry : fs::directory_iterator(ftpDataPath)) {
+    if (fs::is_regular_file(entry.status())) {
+      std::string file = "./" + entry.path().filename().string();
+      filesPath.push_back(file);
+      strFiles += file + ",";
+    }
+  }
+  Info("bnorth set FactoryConfig success.path ={}, file={}", ftpDataPath, strFiles);
   return true;
 }
 
@@ -203,7 +240,6 @@ int CTCCCenter::UpdateOption(const XnorthOption& option) {
   } else {
     if (!m_clientMgr->AddClient(option.id(), optionJson)) return CONFIG_ERROR;
   }
-
   return StartPlatformThreads();
 }
 
@@ -313,6 +349,7 @@ bool CTCCCenter::InitModule() {
   //注意初始化顺序和可能的失败
   m_storageMgr->Init(m_cfg->localInfoConf.SUID);
   m_ftpServerMgr->Init();
+  m_ftpServerMgr->CreateDefaultPath(m_cfg->localInfoConf.SUID);
   m_clientMgr->Init(&m_context);
   m_server->Init(&m_context);
 

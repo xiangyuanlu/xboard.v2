@@ -40,7 +40,7 @@ class CTCCCenter : public BPlatform {
 
   bool GetFactoryConfig(std::vector<std::string>& filesPath);
 
-  bool SetFactoryConfig(const std::vector<std::string>& filesPath);
+  bool SetFactoryConfig(std::vector<std::string>& filesPath);
 
   bool Control(const std::string& resourceID, const std::string& sValue, std::string& errResult);
 
