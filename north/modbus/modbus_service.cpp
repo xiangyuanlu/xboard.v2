@@ -239,8 +239,6 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
   int slave = req[offset - 1];
   int function = req[offset];
   uint16_t address = (req[offset + 1] << 8) + req[offset + 2];
-  Info("offset {} slave {}, function {}, address {}", offset, slave, function,
-       address);
 
   sft.slave = slave;
   sft.function = function;

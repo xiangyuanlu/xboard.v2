@@ -219,7 +219,6 @@ void modbus_set_float(float f, uint16_t *dest) {
 
 /* Set a uint32_t to 4 bytes for Modbus w/o any conversion (ABCD) */
 void modbus_set_uint32_abcd(uint32_t i, uint16_t *dest) {
-  i = htonl(i);
-  dest[0] = (uint16_t)(i >> 16);
-  dest[1] = (uint16_t)i;
+  dest[0] = (uint16_t)((i >> 16) & 0xFF);
+  dest[1] = (uint16_t)(i & 0xFF);
 }

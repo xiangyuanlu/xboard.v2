@@ -96,6 +96,8 @@ void RegManager::ProcessSpotValue(
       uint16_t ut[2];
       int len = sizeof(uint16_t) * 2;
       modbus_set_uint32_abcd(val, ut);
+      Info("----set uint32 {}", val);
+      Info("----ut[0] {}, ut[1] {}", ut[0], ut[1]);
       m_regValueSnap[deviceIt->second->addressH].value = ut[0];
       m_regValueSnap[deviceIt->second->addressL].value = ut[1];
     } else {
@@ -103,6 +105,8 @@ void RegManager::ProcessSpotValue(
       uint16_t ut[2];
       int len = sizeof(uint16_t) * 2;
       modbus_set_float_abcd(val, ut);
+      Info("----set uint32 {}", val);
+      Info("----ut[0] {}, ut[1] {}", ut[0], ut[1]);
       m_regValueSnap[deviceIt->second->addressH].value = ut[0];
       m_regValueSnap[deviceIt->second->addressL].value = ut[1];
     }
@@ -122,6 +126,8 @@ void RegManager::ProcessSpotValue(
             uint16_t ut[2];
             int len = sizeof(uint16_t) * 2;
             modbus_set_uint32_abcd(val, ut);
+            Info("----set uint32 {}", val);
+            Info("----ut[0] {}, ut[1] {}", ut[0], ut[1]);
             regSpotH.value = ut[0];
             regSpotL.value = ut[1];
           } else {
@@ -129,6 +135,8 @@ void RegManager::ProcessSpotValue(
             uint16_t ut[2];
             int len = sizeof(uint16_t) * 2;
             modbus_set_float_abcd(val, ut);
+            Info("----set uint32 {}", val);
+            Info("----ut[0] {}, ut[1] {}", ut[0], ut[1]);
             regSpotH.value = ut[0];
             regSpotL.value = ut[1];
           }
