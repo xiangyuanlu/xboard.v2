@@ -1,6 +1,8 @@
 #include "reg_manager.h"
 
+#include <arpa/inet.h>
 #include <malloc.h>
+#include <stdlib.h>
 #include <unistd.h>
 
 #include "./modbus/inc/common/modbus-private.h"
@@ -91,25 +93,12 @@ void RegManager::ProcessSpotValue(
   auto deviceIt = m_ridReg.find(boardInfo->resource_id);
   //设备值类型全部视为INTEGER
   if (deviceIt != m_ridReg.end()) {
-    if (m_regValueSnap[deviceIt->second->addressL].isInteger) {
-      uint32_t val = (uint32_t)std::stoi(boardInfo->value);
-      uint16_t ut[2];
-      int len = sizeof(uint16_t) * 2;
-      modbus_set_uint32_abcd(val, ut);
-      Info("----set uint32 {}", val);
-      Info("----ut[0] {}, ut[1] {}", ut[0], ut[1]);
-      m_regValueSnap[deviceIt->second->addressH].value = ut[0];
-      m_regValueSnap[deviceIt->second->addressL].value = ut[1];
-    } else {
-      float val = std::stof(boardInfo->value);
-      uint16_t ut[2];
-      int len = sizeof(uint16_t) * 2;
-      modbus_set_float_abcd(val, ut);
-      Info("----set uint32 {}", val);
-      Info("----ut[0] {}, ut[1] {}", ut[0], ut[1]);
-      m_regValueSnap[deviceIt->second->addressH].value = ut[0];
-      m_regValueSnap[deviceIt->second->addressL].value = ut[1];
-    }
+    uint32_t val = (boardInfo->status != XbrotherStatus::Normal) ? 0 : 1;
+    uint16_t ut[2] = {0};
+    int len = sizeof(uint16_t) * 2;
+    modbus_set_uint32_abcd(val, ut);
+    m_regValueSnap[deviceIt->second->addressL].value = ntohs(ut[0]);
+    m_regValueSnap[deviceIt->second->addressH].value = ntohs(ut[1]);
   }
   //测点
   for (auto& spotValue : *spotValues) {
@@ -123,22 +112,18 @@ void RegManager::ProcessSpotValue(
         case XbrotherStatus::Normal:
           if (regSpotH.isInteger) {
             uint32_t val = (uint32_t)std::stoi(spotValue.value);
-            uint16_t ut[2];
+            uint16_t ut[2] = {0};
             int len = sizeof(uint16_t) * 2;
             modbus_set_uint32_abcd(val, ut);
-            Info("----set uint32 {}", val);
-            Info("----ut[0] {}, ut[1] {}", ut[0], ut[1]);
-            regSpotH.value = ut[0];
-            regSpotL.value = ut[1];
+            regSpotL.value = ntohs(ut[0]);
+            regSpotH.value = ntohs(ut[1]);
           } else {
             float val = std::stof(spotValue.value);
-            uint16_t ut[2];
+            uint16_t ut[2] = {0};
             int len = sizeof(uint16_t) * 2;
-            modbus_set_float_abcd(val, ut);
-            Info("----set uint32 {}", val);
-            Info("----ut[0] {}, ut[1] {}", ut[0], ut[1]);
-            regSpotH.value = ut[0];
-            regSpotL.value = ut[1];
+            modbus_set_float(val, ut);
+            regSpotL.value = ntohs(ut[0]);
+            regSpotH.value = ntohs(ut[1]);
           }
           break;
         case XbrotherStatus::CommunicationError:
@@ -447,7 +432,7 @@ bool RegManager::ParseResource(const nlohmann::json& resJson, bool isDiy) {
                     ->GetDefaultMapperPath());
     return false;
   }
-  Info("modbus update {} resource with default reg rule", regCount);
+  Info("modbus update {} resource", regCount);
   return true;
 }
 

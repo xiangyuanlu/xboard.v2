@@ -245,8 +245,9 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
   sft.t_id = m_ctx->backend->prepare_response_tid(req, &msgLen);
 
   auto addRespData = [&](uint16_t iv, int &regIndex) {
-    rsp[rsp_length++] = (iv >> 8) & 0xFF;
+    iv = htons(iv);
     rsp[rsp_length++] = iv & 0xFF;
+    rsp[rsp_length++] = (iv >> 8) & 0xFF;
     regIndex += 1;
   };
 
@@ -320,9 +321,9 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
               int32_t value = MODBUS_GET_INT32_FROM_INT16(spotValue, 0);
               rc = controlFunc(val.resourceID, std::to_string(value));
             } else {
-              rc =
-                  controlFunc(val.resourceID,
-                              std::to_string(modbus_get_float_abcd(spotValue)));
+              float f;
+              memcpy(&f, spotValue, sizeof(float));
+              rc = controlFunc(val.resourceID, std::to_string(f));
             }
             if (rc) {
               rsp_length =
