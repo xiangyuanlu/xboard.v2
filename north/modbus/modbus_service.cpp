@@ -320,10 +320,12 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
             if (val.isInteger) {
               int32_t value = MODBUS_GET_INT32_FROM_INT16(spotValue, 0);
               rc = controlFunc(val.resourceID, std::to_string(value));
+              Info("Contorl spot {}, int value {}", val.resourceID, value);
             } else {
               float f;
               memcpy(&f, spotValue, sizeof(float));
               rc = controlFunc(val.resourceID, std::to_string(f));
+              Info("Contorl spot {}, float value {}", val.resourceID, f);
             }
             if (rc) {
               rsp_length =
