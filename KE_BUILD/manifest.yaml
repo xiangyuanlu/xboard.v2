@@ -30,6 +30,8 @@ pack:
       - ./bin/linux_arm32/xboard.v2
     lib:
       - ./lib/linux_arm32/
+      - ./lib/linux_arm32/libs
+      - ./lib/linux_arm32/plugins
     # 此处可以写整个etc，也可以写具体的文件，
     etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
@@ -45,6 +47,9 @@ pack:
         - ./lib/linux_arm32/plugins
         - ./lib/linux_arm32/libsystem_embedded
 
+      "driver-pv-storage@/glusterfsdata/mount/xboard/plugins":
+        - ./etc/config/agents.json
+
   arm64:
     # 包相关信息
     # 会以manifest.yaml所在目录为工作目录，将相对工作目录下的文件，拷贝一份到镜像的$WORKSPACE下。
@@ -53,6 +58,8 @@ pack:
       - ./bin/linux_arm64/xboard.v2
     lib:
       - ./lib/linux_arm64/
+      - ./lib/linux_arm64/libs
+      - ./lib/linux_arm64/plugins
     # 此处可以写整个etc，也可以写具体的文件，
     etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
@@ -67,6 +74,9 @@ pack:
         - ./lib/linux_arm64/plugins
         - ./lib/linux_arm64/libsystem_arm64
 
+      "driver-pv-storage@/glusterfsdata/mount/xboard/plugins":
+        - ./etc/config/agents.json
+
   amd64:
     # 包相关信息
     # 会以manifest.yaml所在目录为工作目录，将相对工作目录下的文件，拷贝一份到镜像的$WORKSPACE下。
@@ -75,6 +85,8 @@ pack:
       - ./bin/linux_amd64/xboard.v2
     lib:
       - ./lib/linux_amd64/
+      - ./lib/linux_amd64/libs
+      - ./lib/linux_amd64/plugins
     # 此处可以写整个etc，也可以写具体的文件，
     etc:
       ## 写./etc/* 会把./etc下的东西塞到安装包的etc目录下，如：etc/chart
@@ -88,6 +100,9 @@ pack:
         - ./VERSION
         - ./lib/linux_amd64/plugins
         - ./lib/linux_amd64/libsystem_centos
+
+      "driver-pv-storage@/glusterfsdata/mount/xboard/plugins":
+        - ./etc/config/agents.json
 
 # 运行时信息
 

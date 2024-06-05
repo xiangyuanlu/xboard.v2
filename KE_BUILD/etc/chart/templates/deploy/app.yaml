@@ -10,7 +10,8 @@ spec:
 
   # 启动环境要求，如加载私有的LD_LIBRARY_PATH，v2会追加到console里面
   env:
-    - LD_LIBRARY_PATH=/$WORKSPACE/libs/:$LD_LIBRARY_PATH
+    - name: LD_LIBRARY_PATH
+      value: /$WORKSPACE/libs/:$LD_LIBRARY_PATH
   # 只用于声明服务本身的端口的用途，
   # 默认生成到values.yaml里面，默认让服务的端口是可以被修改的，
   # 同时，服务自身的端口监听配置文件也应引用values.yaml中指定的端口值。
@@ -27,7 +28,6 @@ spec:
     - name: upload-pv-storage
       mountPath: "{{ .Values.runtime.workspace }}/data/upload"
 
-  env: []
 
   ports:
   {{- range $name, $info := .Values.exports.services }}

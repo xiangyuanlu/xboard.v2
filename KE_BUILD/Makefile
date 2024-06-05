@@ -323,7 +323,6 @@ clean:
 	-rm -f *.tgz *.md5
 	-rm ${ROOT_PATH}/lib/* -rf
 	-rm ${ROOT_PATH}/bin/* -rf
-	-rm ${ROOT_PATH}/etc/* -rf
 	-rm ${ROOT_PATH}/output/* -rf
 
 	
