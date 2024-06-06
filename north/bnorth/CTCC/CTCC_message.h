@@ -64,8 +64,10 @@ struct TAlarmInfo {
   std::string StartTime;
   std::string EndTime;
   float TriggerVal;
-  EnumAlarmLevel AlarmLevel;
-  EnumFlag AlarmFlag;
+  // EnumAlarmLevel AlarmLevel;
+  // EnumFlag AlarmFlag;
+  std::string AlarmLevel;
+  std::string AlarmFlag;
   std::string AlarmDesc;
   std::string AlarmFriDesc;
 
@@ -79,8 +81,10 @@ struct TAlarmInfo {
         StartTime(args["StartTime"]),
         EndTime(args["EndTime"]),
         TriggerVal(atof(args["TriggerVal"].get<std::string>().c_str())),
-        AlarmLevel(EnumAlarmLevel(args["AlarmLevel"].get<int>())),
-        AlarmFlag(EnumFlag(args["AlarmFlag"].get<int>())),
+        // AlarmLevel(EnumAlarmLevel(args["AlarmLevel"].get<int>())),
+        // AlarmFlag(EnumFlag(args["AlarmFlag"].get<int>())),
+        AlarmLevel(args["AlarmLevel"]),
+        AlarmFlag(args["AlarmFlag"]),
         AlarmDesc(args["AlarmDesc"]),
         AlarmFriDesc(args["AlarmFriDesc"]) {}
 

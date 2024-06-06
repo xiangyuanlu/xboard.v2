@@ -142,8 +142,9 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
     m_hisIndex = atoi(line.c_str());
     hisFile.close();
   }
-  m_strHisFile = "HisData" + std::to_string(m_hisIndex) + ".xml";
-  m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";
+  //第一个文件不需要加0序号
+  m_strHisFile = "HisData" + (m_hisIndex == 0 ? "" : std::to_string(m_hisIndex)) + ".xml";
+  m_strHistoryFile = "HistoryData" + (m_historyIndex == 0 ? "" : std::to_string(m_historyIndex)) + ".xml";
 
   return SUCCESS_X;
 }
@@ -152,7 +153,7 @@ rapidxml::xml_node<>* CTCCFileXml::CreateDocTitle(rapidxml::xml_document<>& doc)
   rapidxml::xml_node<>* rot =
       doc.allocate_node(rapidxml::node_pi, doc.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   doc.append_node(rot);
-  rapidxml::xml_node<>* supidNode = doc.allocate_node(rapidxml::node_element, "SUID", nullptr);
+  rapidxml::xml_node<>* supidNode = doc.allocate_node(rapidxml::node_element, "SU ID", nullptr);
   rapidxml::xml_node<>* deviceList = doc.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
   supidNode->append_attribute(doc.allocate_attribute(nullptr, m_SUID.c_str()));
   doc.append_node(supidNode);

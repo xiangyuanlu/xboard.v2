@@ -112,7 +112,11 @@ bool CTCCCenter::GetHistoryDataFile() {
   auto stpRootPath = m_ftpServerMgr->GetLocalPath();
   std::string ftpDataFile = stpRootPath + "/TODAYHISDATA/UPLOAD/" + m_cfg->localInfoConf.SUID + "/";
   xbrother::util::MakePath(ftpDataFile);
-  std::string strCmd = "cp -r " + loacalPath + " " + ftpDataFile;
+  std::string strRm = "rm -f " + ftpDataFile + "*.xml";
+  if (std::system(strRm.c_str()) == -1) {
+    Error("bnorth GetHistoryDataFile error:{}", strRm);
+  }
+  std::string strCmd = "cp -rf " + loacalPath + "/* " + ftpDataFile;
   if (system(strCmd.c_str()) == -1) {
     Error("bnorth GetHistoryDataFile error:{}", strCmd);
     return false;
