@@ -1,5 +1,4 @@
 #!/bin/sh
-rm -f /xbrother/app/xtemplate-bk/schema.json
 
 rm -rf /xbrother/app/xboard.v2 /xbrother/app/xweb /xbrother/app/syswatch /xbrother/app/xtemplate
 
