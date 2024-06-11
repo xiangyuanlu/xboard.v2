@@ -59,10 +59,10 @@ bool CTCCFileXml::ParseParam(const std::string& path) {
 int CTCCFileXml::UpdateGUID(const std::string& SUID) {
   //
   m_SUID = SUID;
-  auto nodeHistory = m_docHistory.first_node("SUID");
+  auto nodeHistory = m_docHistory.first_node("SU ID");
   nodeHistory->first_attribute(nullptr)->value(SUID.c_str());
 
-  auto nodeHis = m_docHis.first_node("SUID");
+  auto nodeHis = m_docHis.first_node("SU ID");
   nodeHis->first_attribute(nullptr)->value(SUID.c_str());
 
   return SUCCESS_X;
