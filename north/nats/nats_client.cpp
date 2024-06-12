@@ -125,19 +125,21 @@ void NatsClient::Run() {
 }
 
 void NatsClient::PushValue(const std::string &spotvalue) {
-  if ((natsConnection_Status(m_natsConnect) == NATS_CONN_STATUS_CONNECTED) ||
-      natsConnection_IsDraining(m_natsConnect)) {
+  auto status = natsConnection_Status(m_natsConnect);
+  auto isDraining = natsConnection_IsDraining(m_natsConnect);
+  if ((status == NATS_CONN_STATUS_CONNECTED) || isDraining) {
     lock_guard<std::mutex> lock(m_mutex);
     m_dataList.emplace_back(spotvalue);
   } else {
-    Error("natsConnection_Status or natsConnection_IsDraining error");
+    Error("natsConnection error. natsConnection_Status:{},natsConnection_IsDraining:{}", int(status), isDraining);
   }
 }
 
 void NatsClient::PushValueNew(const std::string &spotvalue) {
   auto err = natsConnection_Publish(m_natsConnect, m_subject.c_str(), spotvalue.c_str(), spotvalue.size());
   if (err != NATS_OK) {
-    Error("natsConnection_Publish error:{}, m_dataList size:{}", err, spotvalue.size());
+    Error("natsConnection_Publish errNo:{}, natsConnection_Status:{}", int(err),
+          int(natsConnection_Status(m_natsConnect)));
   }
 }
 

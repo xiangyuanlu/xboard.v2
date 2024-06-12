@@ -53,7 +53,7 @@ bool UniverseCommandBuilder::parseCommand(std::shared_ptr<Board> board, std::sha
 }
 
 bool UniverseCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
-  board->retry_times_ = 1;
+  board->retry_times_ = 3;
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
 
@@ -63,7 +63,7 @@ bool UniverseCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> t
     if (absl::SimpleAtoi(kv->second, &retryCnt)) {
       board->retry_times_ = retryCnt & Board::MaxTryNum;
     } else {
-      board->retry_times_ = 1;
+      board->retry_times_ = 3;
     }
   }
 

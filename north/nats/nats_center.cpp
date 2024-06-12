@@ -115,12 +115,12 @@ void NatsCenter::RecvSpotValue() {
 #endif
 
 #ifdef PUSHDIRECT
-      if (recvCount % 3000 == 0 || recvCount == 1) {
-        Info(
-            "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
-            "size:{}，recvCount:{}",
-            listsize, wrapper->boardinfo->resource_id, wrapper->spotvalues->size(), recvCount);
-      }
+      // if (recvCount % 3000 == 0 || recvCount == 1) {
+      //  Info(
+      //      "==>RecvSpotValue list size:{}, resource_id:{}, spotvalue "
+      //      "size:{}，recvCount:{}",
+      //      listsize, wrapper->boardinfo->resource_id, wrapper->spotvalues->size(), recvCount);
+      //}
       if (m_isNewVersion) {
         //丢到线程池区处理
         int index = (indexCount % m_topicCount);
@@ -131,12 +131,6 @@ void NatsCenter::RecvSpotValue() {
         } else {
           index = it->second;
         }
-        // if (m_setPrintId.find(wrapper->boardinfo->resource_id) != m_setPrintId.end()) {
-        //   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(std::chrono::system_clock::now())
-        //                     .time_since_epoch()
-        //                     .count();
-        //   OpError("pop deviceID = {}, time(ms) = {}", wrapper->boardinfo->resource_id, now_ms);
-        // }
         if (m_pool) {
           m_pool->enqueue(&NatsCenter::ProcessSpotVaule, this, wrapper->boardinfo, wrapper->spotvalues, index);
         } else {
@@ -188,8 +182,8 @@ void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared
   auto now = std::time(nullptr);
   if (now - timestamp >= 10) {
     timestamp = now;
-    OpError("1 s push {} spot add to buff index:{}, buff size:{} M , {} b.", m_threadSpotCount[index], index,
-            (buffSize_ - lastBuffSize_) / (1024 * 1024), (buffSize_ - lastBuffSize_));
+    // OpError("1 s push {} spot add to buff index:{}, buff size:{} M , {} b.", m_threadSpotCount[index], index,
+    //         (buffSize_ - lastBuffSize_) / (1024 * 1024), (buffSize_ - lastBuffSize_));
 
     lastBuffSize_ = buffSize_;
     m_threadSpotCount[index] = 0;
@@ -202,10 +196,6 @@ void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared
     m_vecVal[index].Clear();
     m_vecNatsClient[index]->PushValueNew(data);
     buffSize_ += data.size();
-
-    // OpError("deviceID:{} push {} spots, cur buf size ={} M,{} b ,total size={} M,{} b to index:{} nats.",
-    //         header->resource_id, curSpotCount, data.size() / (1024 * 1024), data.size(), buffSize_ / (1024 * 1024),
-    //         buffSize_, index);
   }
 }
 
@@ -404,8 +394,8 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
     // auto sp = valbd.add_spots();
     auto sp = m_vecVal[index].add_spots();
     sp->set_resource_id(spot.resource_id);
-    sp->set_timestamp(spot.timestamp);
-    sp->set_timestamp_ms(spot.time_ms);
+    sp->set_timestamp(spot.collect_ms / 1000);
+    sp->set_timestamp_ms(spot.collect_ms);
 
     if (spot.status == XbrotherStatus::Normal) {
       sp->set_val_is_nan(false);

@@ -44,7 +44,7 @@ IEC61850CommandBuilder::~IEC61850CommandBuilder() {
 // 被下面那个调用
 bool IEC61850CommandBuilder::buildBoardBaseInfo(
     std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
-  board->retry_times_ = 1;
+  board->retry_times_ = 3;
   board->is_capture_packet_ = false;
 
   return true;
