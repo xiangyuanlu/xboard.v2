@@ -62,35 +62,5 @@ int SantakResponcePacket::unpack() {
     }
   }
 
-  // 校验包体
-  std::size_t index = 0;
-  for (std::size_t i = 0 + header_.size(); i < buf.size() - tail_.size();
-       ++i, ++index) {
-    if (('a' <= body_[index] && body_[index] <= 'z') ||
-        ('A' <= body_[index] && body_[index] <= 'Z')) {
-      if ((buf[i] < '0' || buf[i] > '9') && (buf[i] != ' ')) {
-        errMsg_ = "BODY_ERR|" + std::to_string(body_[index]) + "|" +
-                  std::to_string(buf[i]);
-        return -1;
-      }
-      if (buf[i] == ' ') {
-        std::size_t dotPos = body_.find_first_of('.', index);
-        std::size_t spacePos = body_.find_first_of(' ', index);
-        if ((dotPos == std::string::npos) || (dotPos == i + 1) ||
-            (spacePos != std::string::npos && dotPos > spacePos)) {
-          errMsg_ = "BODY_ERR|" + std::to_string(body_[index]) + "|" +
-                    std::to_string(buf[i]);
-          return -1;
-        }
-      }
-    } else {
-      if (buf[i] != body_[index]) {
-        errMsg_ = "BODY_ERR|" + std::to_string(body_[index]) + "|" +
-                  std::to_string(buf[i]);
-        return -1;
-      }
-    }
-  }
-
   return sz;
 }
