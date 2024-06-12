@@ -43,7 +43,12 @@ int ModbusCenter::InitNorth(INorthPlatform* pl) {
     return CONFIG_ERROR;
   }
   //应用配置
-  xpack::json::decode_file(cfgFilePath, *m_cfg);
+  try {
+    xpack::json::decode_file(cfgFilePath, *m_cfg);
+  } catch (const std::exception& e) {
+    Error("decode cfg json {} catch exception {}", cfgFilePath, e.what());
+    return CONFIG_ERROR;
+  }
   //初始化文件管理
   m_fileManager = std::make_unique<ModbusFileManager>();
   //初始化服务

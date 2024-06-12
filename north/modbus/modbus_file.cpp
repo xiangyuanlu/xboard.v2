@@ -43,9 +43,16 @@ bool ModbusFile::Valid(const std::string& oriFilePath, std::string& resMsg,
     return false;
   }
   //************************校验REG与测点ID表
-  auto worksheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
-  //************校验表头
-  auto rowHeader = worksheet.row(1);
+  OpenXLSX::XLWorksheet worksheet;
+  OpenXLSX::XLRow rowHeader;
+  try {
+    worksheet = doc.workbook().worksheet(doc.workbook().worksheetNames()[0]);
+    //************校验表头
+    rowHeader = worksheet.row(1);
+  } catch (const std::exception& e) {
+    Error("load sheet {} catch exception {}", oriFilePath, e.what());
+  }
+
   auto colValues = std::vector<OpenXLSX::XLCellValue>(rowHeader.values());
   if (colValues.empty()) {
     resMsg = "表头缺失";
@@ -170,137 +177,96 @@ void ModbusFile::SaveResource(const std::string& targetPath,
   for (int i = 0, groupSize = resJson.size(); i < groupSize; i++) {
     //如果有该设备类型,至少有一组测点和一个设备
     const nlohmann::json& resourceGroup = resJson[i];
-    const nlohmann::json& devicesArray = resourceGroup["devices"];
-    const nlohmann::json& spotsArray = resourceGroup["spots"];
+    try {
+      const nlohmann::json& devicesArray = resourceGroup["devices"];
+      const nlohmann::json& spotsArray = resourceGroup["spots"];
 
-    std::string deviceType = resourceGroup["device_type"];
+      std::string deviceType = resourceGroup["device_type"];
 
-    int j = 0, count = resourceGroup["device_count"];
-    // xi*yi,用来确定当前加载的设备在总量的位置
-    int span = groupSize * count;
-    msg.set_total(4 * span);
+      int j = 0, count = resourceGroup["device_count"];
 
-    for (; j < count; j++) {
-      //每加载一次设备检查是否允许继续（是否被中断)
-      if (!allowed) {
-        Error("the modbus export table action was interrupted!");
-        msg.set_current(1);
-        msg.set_total(1);
-        msg.set_status(MsgStatus::Disabled);
-        msg.set_msg("已中断！");
-        msgQueue->Push(msg);
-        return;
-      }
-      {
-        msg.set_current(span + i * count + j + 1);
-        char buffer[128];
-        snprintf(buffer, 128, "加载类型%s %d/%d\n请勿关闭", deviceType.c_str(),
-                 j + 1, count);
-        msg.set_msg(buffer);
-        msgQueue->Push(msg);
-      }
-      //查找映射表，解析reg
-      const nlohmann::json& deviceBaseInfo = devicesArray[j];
-      std::string device_id = deviceBaseInfo["device_id"];
-      std::string resourceID = deviceBaseInfo["resource_id"];
-      auto& deviceAttrInfo = deviceBaseInfo["attributes"];
+      // xi*yi,用来确定当前加载的设备在总量的位置
+      int span = groupSize * count;
+      msg.set_total(4 * span);
 
-      // 默认规则下，只获取板载IO设备
-      std::string protocol = deviceBaseInfo["attributes"]["protocol"];
-      if (!isDiy && protocol != "protocol=rainbowA02" &&
-          protocol != "protocol=rainbowC02glibc") {
-        continue;
-      }
-
-      uint16_t devReg;
-      nlohmann::json deviceMapper;
-      if (mapper.find(deviceType) != mapper.end()) {
-        deviceMapper = mapper[deviceType];
-      } else {
-        Error("the device type has not been added, device type {}", deviceType);
-        continue;
-      }
-      if (deviceMapper.find(device_id) != deviceMapper.end()) {
-        std::string devRegStr = deviceMapper[device_id];
-        devReg = std::stoi(devRegStr);
-      } else {
-        Error("the device has not been added, device_id {}", device_id);
-        continue;
-      }
-
-      std::string deviceName = deviceAttrInfo["name"];
-      std::string spotName = deviceName + ":采集状态";
-      std::string funCode = "03";
-      std::string regAlia = "";
-      std::string transfer = deviceAttrInfo["transfer"];
-      //默认值
-      std::string valueType = "INTEGER";
-      std::string spotID = "0";
-      std::string access = "r";
-      std::string unit = "";
-      std::string valueEnum = "0=异常;1=正常";
-      //将com=/dev/ttyS1替换为com=COM1
-      std::size_t devParamPos = transfer.find("/dev/ttyS", 20);
-      if (devParamPos != std::string::npos) {
-        transfer.replace(devParamPos, 9, "COM");
-      }
-      uint16_t devRegH = devReg;
-      uint16_t devRegL = (++devReg);
-      std::string devRegHL =
-          std::to_string(devRegH) + "-" + std::to_string(devRegL);
-      //记录行
-      rowIndex++;
-      worksheet_write_string(worksheet, rowIndex, 0, deviceName.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 1, device_id.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 2, spotName.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 3, funCode.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 4, devRegHL.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 5, regAlia.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 6, valueType.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 7, spotID.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 8, access.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 9, unit.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 10, valueEnum.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 11, deviceType.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 12, transfer.c_str(), NULL);
-
-      //解析该设备的一组测点
-      for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
-        const nlohmann::json& spotInfo = spotsArray[si];
-        std::string sid = spotInfo["id"];
-        spotID = resourceID + "_" + sid;
-        // TODO
-        std::string spotFunCode = "03";
-        std::string spotRegAlia;
-        uint16_t spotRegH = (++devReg);
-        uint16_t spotRegL = (++devReg);
-        std::string spotReg =
-            std::to_string(spotRegH) + "-" + std::to_string(spotRegL);
-
-        spotName = spotInfo["name"];
-        //只有int系列类型被视为INTEGER，其余为DisplayString
-        std::string value_type = spotInfo["value_type"];
-        valueType = value_type[0] == 'i' ? "INTEGER" : "DisplayString";
-
-        access = spotInfo["access"];
-        if (access == "r") {
-          spotFunCode = "03";
-        } else {
-          spotFunCode = "03|10";
+      for (; j < count; j++) {
+        //每加载一次设备检查是否允许继续（是否被中断)
+        if (!allowed) {
+          Error("the modbus export table action was interrupted!");
+          msg.set_current(1);
+          msg.set_total(1);
+          msg.set_status(MsgStatus::Disabled);
+          msg.set_msg("已中断！");
+          msgQueue->Push(msg);
+          return;
         }
-        unit = spotInfo["unit"];
-        valueEnum = spotInfo["mapper"];
+        {
+          msg.set_current(span + i * count + j + 1);
+          char buffer[128];
+          snprintf(buffer, 128, "加载类型%s %d/%d\n请勿关闭",
+                   deviceType.c_str(), j + 1, count);
+          msg.set_msg(buffer);
+          msgQueue->Push(msg);
+        }
+        //查找映射表，解析reg
+        const nlohmann::json& deviceBaseInfo = devicesArray[j];
+        std::string device_id = deviceBaseInfo["device_id"];
+        std::string resourceID = deviceBaseInfo["resource_id"];
+        auto& deviceAttrInfo = deviceBaseInfo["attributes"];
+
+        // 默认规则下，只获取板载IO设备
+        std::string protocol = deviceBaseInfo["attributes"]["protocol"];
+        if (!isDiy && protocol != "protocol=rainbowA02" &&
+            protocol != "protocol=rainbowC02glibc") {
+          continue;
+        }
+
+        uint16_t devReg;
+        nlohmann::json deviceMapper;
+        if (mapper.find(deviceType) != mapper.end()) {
+          deviceMapper = mapper[deviceType];
+        } else {
+          Error("the device type has not been added, device type {}",
+                deviceType);
+          continue;
+        }
+        if (deviceMapper.find(device_id) != deviceMapper.end()) {
+          std::string devRegStr = deviceMapper[device_id];
+          devReg = std::stoi(devRegStr);
+        } else {
+          Error("the device has not been added, device_id {}", device_id);
+          continue;
+        }
+
+        std::string deviceName = deviceAttrInfo["name"];
+        std::string spotName = deviceName + ":采集状态";
+        std::string funCode = "03";
+        std::string regAlia = "";
+        std::string transfer = deviceAttrInfo["transfer"];
+        //默认值
+        std::string valueType = "INTEGER";
+        std::string spotID = "0";
+        std::string access = "r";
+        std::string unit = "";
+        std::string valueEnum = "0=异常;1=正常";
+        //将com=/dev/ttyS1替换为com=COM1
+        std::size_t devParamPos = transfer.find("/dev/ttyS", 20);
+        if (devParamPos != std::string::npos) {
+          transfer.replace(devParamPos, 9, "COM");
+        }
+        uint16_t devRegH = devReg;
+        uint16_t devRegL = (++devReg);
+        std::string devRegHL =
+            std::to_string(devRegH) + "-" + std::to_string(devRegL);
         //记录行
         rowIndex++;
         worksheet_write_string(worksheet, rowIndex, 0, deviceName.c_str(),
                                NULL);
         worksheet_write_string(worksheet, rowIndex, 1, device_id.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 2, spotName.c_str(), NULL);
-        worksheet_write_string(worksheet, rowIndex, 3, spotFunCode.c_str(),
-                               NULL);
-        worksheet_write_string(worksheet, rowIndex, 4, spotReg.c_str(), NULL);
-        worksheet_write_string(worksheet, rowIndex, 5, spotRegAlia.c_str(),
-                               NULL);
+        worksheet_write_string(worksheet, rowIndex, 3, funCode.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 4, devRegHL.c_str(), NULL);
+        worksheet_write_string(worksheet, rowIndex, 5, regAlia.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 6, valueType.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 7, spotID.c_str(), NULL);
         worksheet_write_string(worksheet, rowIndex, 8, access.c_str(), NULL);
@@ -310,7 +276,61 @@ void ModbusFile::SaveResource(const std::string& targetPath,
         worksheet_write_string(worksheet, rowIndex, 11, deviceType.c_str(),
                                NULL);
         worksheet_write_string(worksheet, rowIndex, 12, transfer.c_str(), NULL);
+
+        //解析该设备的一组测点
+        for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
+          const nlohmann::json& spotInfo = spotsArray[si];
+          std::string sid = spotInfo["id"];
+          spotID = resourceID + "_" + sid;
+          // TODO
+          std::string spotFunCode = "03";
+          std::string spotRegAlia;
+          uint16_t spotRegH = (++devReg);
+          uint16_t spotRegL = (++devReg);
+          std::string spotReg =
+              std::to_string(spotRegH) + "-" + std::to_string(spotRegL);
+
+          spotName = spotInfo["name"];
+          //只有int系列类型被视为INTEGER，其余为DisplayString
+          std::string value_type = spotInfo["value_type"];
+          valueType = value_type[0] == 'i' ? "INTEGER" : "DisplayString";
+
+          access = spotInfo["access"];
+          if (access == "r") {
+            spotFunCode = "03";
+          } else {
+            spotFunCode = "03|10";
+          }
+          unit = spotInfo["unit"];
+          valueEnum = spotInfo["mapper"];
+          //记录行
+          rowIndex++;
+          worksheet_write_string(worksheet, rowIndex, 0, deviceName.c_str(),
+                                 NULL);
+          worksheet_write_string(worksheet, rowIndex, 1, device_id.c_str(),
+                                 NULL);
+          worksheet_write_string(worksheet, rowIndex, 2, spotName.c_str(),
+                                 NULL);
+          worksheet_write_string(worksheet, rowIndex, 3, spotFunCode.c_str(),
+                                 NULL);
+          worksheet_write_string(worksheet, rowIndex, 4, spotReg.c_str(), NULL);
+          worksheet_write_string(worksheet, rowIndex, 5, spotRegAlia.c_str(),
+                                 NULL);
+          worksheet_write_string(worksheet, rowIndex, 6, valueType.c_str(),
+                                 NULL);
+          worksheet_write_string(worksheet, rowIndex, 7, spotID.c_str(), NULL);
+          worksheet_write_string(worksheet, rowIndex, 8, access.c_str(), NULL);
+          worksheet_write_string(worksheet, rowIndex, 9, unit.c_str(), NULL);
+          worksheet_write_string(worksheet, rowIndex, 10, valueEnum.c_str(),
+                                 NULL);
+          worksheet_write_string(worksheet, rowIndex, 11, deviceType.c_str(),
+                                 NULL);
+          worksheet_write_string(worksheet, rowIndex, 12, transfer.c_str(),
+                                 NULL);
+        }
       }
+    } catch (const std::exception& e) {
+      Error("load json iteam catch exception {}", e.what());
     }
   }
 

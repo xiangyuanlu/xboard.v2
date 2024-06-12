@@ -302,10 +302,10 @@ void RegManager::UpdateResouce(const nlohmann::json& resJson,
     }
   }
   m_noEmptyResource.notify_all();
-  if (withMsg) {
-    //加载完成，延时清除进度信息
-    MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
-  }
+  // if (withMsg) {
+  //   //加载完成，延时清除进度信息
+  //   MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
+  // }
 }
 
 //使用默认规则解析设备、测点资源
@@ -479,7 +479,7 @@ bool RegManager::ParseResource(const nlohmann::json& resJson,
           std::string sid = spotInfo["id"];
           std::string spotResource_id = device_id + "_" + sid;
           if (mapper.find(spotResource_id) == mapper.end()) {
-            Error("sopt {} does not exists", spotResource_id);
+            Info("sopt {} does not need to be send", spotResource_id);
             continue;
           }
           auto& regFuncode = mapper[spotResource_id];

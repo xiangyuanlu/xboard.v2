@@ -71,7 +71,7 @@ int ModbusService::StartServer() {
   } catch (const std::exception &e) {
     Error("init modbus tcp catch exception: {}", e.what());
   }
-
+  m_ctx->debug = 1;
   Info("modbus server fd {} listening at port: {}, max conn nums {}",
        m_modbusSocket, m_option.port, m_option.connNum);
   return SUCCESS_X;
