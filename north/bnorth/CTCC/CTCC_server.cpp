@@ -284,12 +284,13 @@ std::shared_ptr<UserData> CTCCServer::SetFactoryConfig(const std::shared_ptr<Use
   req->GetObject(reqInfo);
   SetFactoryConfigACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
+  respInfo.FailureCode = " ";
+  respInfo.FailureCause = " ";
 
   std::vector<std::string> vecFiles;
-  for (auto& file : reqInfo.FileList.ConfigFile) {
-    vecFiles.push_back(file.FileName);
-  }
-
+  // for (auto& file : reqInfo.FileList.ConfigFile) {
+  //   vecFiles.push_back(file.FileName);
+  // }
   //
 
   if (CTCCCenter::GetInstance().SetFactoryConfig(vecFiles)) {
@@ -302,8 +303,10 @@ std::shared_ptr<UserData> CTCCServer::SetFactoryConfig(const std::shared_ptr<Use
     respInfo.FileList.SuccessFileList.ConfigFile.push_back({file});
   }
 
-  return std::make_shared<UserData>(respInfo);
-  return nullptr;
+  auto userData = std::make_shared<UserData>(respInfo);
+  Info("SetFactoryConfig data:{}", userData->Data());
+  return userData;
+  // return std::make_shared<UserData>(respInfo);
 }
 
 std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<UserData>& req) {

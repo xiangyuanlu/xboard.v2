@@ -59,11 +59,11 @@ bool CTCCFileXml::ParseParam(const std::string& path) {
 int CTCCFileXml::UpdateGUID(const std::string& SUID) {
   //
   m_SUID = SUID;
-  auto nodeHistory = m_docHistory.first_node("SU ID");
-  nodeHistory->first_attribute(nullptr)->value(SUID.c_str());
+  auto nodeHistory = m_docHistory.first_node("SU");
+  nodeHistory->first_attribute("ID")->value(SUID.c_str());
 
-  auto nodeHis = m_docHis.first_node("SU ID");
-  nodeHis->first_attribute(nullptr)->value(SUID.c_str());
+  auto nodeHis = m_docHis.first_node("SU");
+  nodeHis->first_attribute("ID")->value(SUID.c_str());
 
   return SUCCESS_X;
 }
@@ -153,9 +153,9 @@ rapidxml::xml_node<>* CTCCFileXml::CreateDocTitle(rapidxml::xml_document<>& doc)
   rapidxml::xml_node<>* rot =
       doc.allocate_node(rapidxml::node_pi, doc.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   doc.append_node(rot);
-  rapidxml::xml_node<>* supidNode = doc.allocate_node(rapidxml::node_element, "SU ID", nullptr);
+  rapidxml::xml_node<>* supidNode = doc.allocate_node(rapidxml::node_element, "SU", nullptr);
   rapidxml::xml_node<>* deviceList = doc.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
-  supidNode->append_attribute(doc.allocate_attribute(nullptr, m_SUID.c_str()));
+  supidNode->append_attribute(doc.allocate_attribute("ID", m_SUID.c_str()));
   doc.append_node(supidNode);
   supidNode->append_node(deviceList);
   return deviceList;

@@ -393,7 +393,7 @@ struct SetFactoryConfigACKInfo {
   std::string FailureCode;   //失败错误码，有限枚举
   std::string FailureCause;  // 失败原因
   FilListACKInfo FileList;
-  XPACK(O(SUID, FileList));
+  XPACK(O(SUID, Result, FailureCode, FailureCause, FileList));
 };
 
 //获取门禁的配置数据和回复
