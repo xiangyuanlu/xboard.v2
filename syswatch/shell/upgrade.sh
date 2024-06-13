@@ -13,9 +13,9 @@ rm -rf /xbrother/app/xtemplate-bk
 mv /xbrother/app/xtemplate/xtsdb.json /xbrother/app/xboard/config/
 mv /xbrother/app/xtemplate/oplog.db /xbrother/data/
 
-if [ -e /dev/i2c-5 ]                                                                           
-    then                                                                                                           
+if [ -e /dev/i2c-5 ]
+    then
         bash /xbrother/app/install.sh -i
-	else                      
+	else
        sh /xbrother/app/install.sh -i
 fi
