@@ -5,7 +5,7 @@
     "descrption": "modbus北向插件化版本",
     "detail": true,
     "heatbeat": false,
-    "version": "1.1.1",
+    "version": "1.1.2",
     "leftModel": "toggle",
     "progressURI": "/api/v2/configs/xbroker/xnorth:progress",
     "progressAction": [

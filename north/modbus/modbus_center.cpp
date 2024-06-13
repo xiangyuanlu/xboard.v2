@@ -458,7 +458,7 @@ bool ModbusCenter::FileAvailable(const std::string& params, std::string& result,
 bool ModbusCenter::GetCurrentMsg(const std::string& id, std::string& res) {
   std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
   if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(id, ptrQueue))
-    return false;  //获取进度队列超时，则考虑出错
+    return true;  //延时消息队列被清除
   while (ptrQueue->Size() > 1) {
     ptrQueue->Pop();
   }

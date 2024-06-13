@@ -282,7 +282,7 @@ void RegManager::UpdateResouce(const nlohmann::json& resJson,
 
   } else {
     if (withMsg) {
-      msg.set_total(4);
+      msg.set_total(3);
       msg.set_current(2);
       msg.set_msg("正在加载自定义资源表");
       ptrQueue->Push(msg);
@@ -298,14 +298,16 @@ void RegManager::UpdateResouce(const nlohmann::json& resJson,
     if (withMsg) {
       msg.set_msg(parseRes ? "应用自定义规则开启成功!"
                            : "资源解析失败,寄存器将被置空!");
+      msg.set_current(3);
+      msg.set_status(MsgStatus::Finished);
       ptrQueue->Push(msg);
     }
   }
   m_noEmptyResource.notify_all();
-  // if (withMsg) {
-  //   //加载完成，延时清除进度信息
-  //   MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
-  // }
+  if (withMsg) {
+    //加载完成，延时清除进度信息
+    MsgManager<ProgressMsg>::GetInstance().Remove(flag, false);
+  }
 }
 
 //使用默认规则解析设备、测点资源

@@ -232,6 +232,9 @@ void ModbusService::modbusServerPoll() {
 
 //处理收到的包
 int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
+  for (int i = 0; i < msgLen; ++i) {
+    Info("*****query data[{}]: {}", i, req[i]);
+  }
   int rsp_length = 0;
   sft_t sft;
 
