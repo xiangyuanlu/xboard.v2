@@ -185,8 +185,9 @@ void supervise::sendWatchDog() {
     int timeout = 10;
     ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
   });
-  SPDLOG_INFO("watchdog run");
   ioctl(watchDog, WDIOC_KEEPALIVE, 0);
+  SPDLOG_INFO("watchdog run");
+  spdlog::default_logger()->flush();
 }
 void supervise::keepAlive() {
   // auto cli = cinatra::client_factory::instance().new_client();
@@ -263,6 +264,7 @@ void supervise::recovery() {
             count += 10;
             if (count > 3000) {
               SPDLOG_ERROR("reboot system by recovery {0}", strerror(errno));
+              spdlog::default_logger()->flush();
               system("reboot");
             }
           }
@@ -293,7 +295,7 @@ void initLog() {
 
   spdlog::set_default_logger(logger);
   logger->set_pattern("[%m-%d %H:%M:%S][%t][%s:%#][%L] : %v");
-  spdlog::set_level(static_cast<spdlog::level::level_enum>(3));
+  spdlog::set_level(static_cast<spdlog::level::level_enum>(2));
   spdlog::flush_on(static_cast<spdlog::level::level_enum>(3));
 }
 
