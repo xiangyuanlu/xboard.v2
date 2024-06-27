@@ -64,7 +64,7 @@ int TcpTransfer::ConnectNonb() {
   hints.ai_protocol = IPPROTO_IP;
   rc = getaddrinfo(addr_, NULL, &hints, &ainfo);
   if (rc) {
-    Debug("getaddrinfo error: {}", gai_strerror(rc));
+    Error("getaddrinfo error: {}", gai_strerror(rc));
     return -1;
   }
   for (rp = ainfo; rp != NULL; rp = rp->ai_next) {
@@ -73,14 +73,14 @@ int TcpTransfer::ConnectNonb() {
     socketfd_ = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
     if (socketfd_ == -1) {
       rc = -1;
-      Debug("create socket error: {}", strerror(errno));
+      Error("create socket error: {}", strerror(errno));
       continue;
     }
     rc = SetSockOptions();
     if (rc == -1) {
       close(socketfd_);
       socketfd_ = -1;
-      Debug("SetSockOptions error");
+      Error("SetSockOptions error");
       continue;
     }
     if (rp->ai_family == AF_INET) {
@@ -90,7 +90,7 @@ int TcpTransfer::ConnectNonb() {
     } else {
       close(socketfd_);
       socketfd_ = -1;
-      Debug("undefined family tyep {}", rp->ai_family);
+      Error("undefined family tyep {}", rp->ai_family);
       return -1;
     }
 
@@ -107,7 +107,7 @@ int TcpTransfer::ConnectNonb() {
       if (rc <= 0 || pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
         close(socketfd_);
         socketfd_ = -1;
-        Debug("poll failed");
+        Error("poll failed, errno:{}", errno);
         continue;  // TODO(error numb) timeout or failed
       }
       int optval;
@@ -132,7 +132,8 @@ int TcpTransfer::SetSockOptions() {
   int option;
   //  set tcp no delay flag
   option = -1;
-  rc = setsockopt(socketfd_, IPPROTO_TCP, TCP_NODELAY, (const void*)&option, sizeof(int));
+  rc = setsockopt(socketfd_, IPPROTO_TCP, TCP_NODELAY, (const void*)&option,
+                  sizeof(int));
   if (rc == -1) {
     return rc;
   }
@@ -262,7 +263,8 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
   return n;
 }
 
-int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_ready, int exception_ready) {
+int TcpTransfer::HandleReady(int fd, int timeout, int read_ready,
+                             int write_ready, int exception_ready) {
   struct pollfd pfd;
   pfd.fd = fd;
   pfd.events = read_ready ? POLLIN : 0;
@@ -285,9 +287,13 @@ int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_read
   }
 }
 
-int TcpTransfer::HandleReadReady(int fd, int timeout) { return HandleReady(fd, timeout, 1, 0, 0); }
+int TcpTransfer::HandleReadReady(int fd, int timeout) {
+  return HandleReady(fd, timeout, 1, 0, 0);
+}
 
-int TcpTransfer::HandleWriteReady(int fd, int timeout) { return HandleReady(fd, timeout, 0, 1, 0); }
+int TcpTransfer::HandleWriteReady(int fd, int timeout) {
+  return HandleReady(fd, timeout, 0, 1, 0);
+}
 
 void TcpTransfer::Destroy() { return; }
 

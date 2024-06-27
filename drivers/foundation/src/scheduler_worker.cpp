@@ -4,7 +4,9 @@
 
 #include "abstract_agent.h"
 #include "config/collect_config.h"
+#include "internal/pkg/env/env.h"
 #include "log/log.h"
+#include "pkg/util/strings/x_split.h"
 #include "soemodbus/soe_app.h"
 #include "soemodbus/soe_command.h"
 using namespace std;
@@ -13,11 +15,17 @@ SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {}
 
 SchedulerWorker::~SchedulerWorker() {
   disposed_ = true;
-
-  for (auto& thread : threads_) {
-    if (thread.joinable()) {
-      thread.join();
+  {
+    std::lock_guard<std::mutex> lock(mtx_thread_);
+    for (auto& thread : threads_) {
+      if (thread.joinable()) {
+        thread.join();
+      }
     }
+  }
+
+  if (monitor_.joinable()) {
+    monitor_.join();
   }
 }
 
@@ -46,6 +54,50 @@ int SchedulerWorker::Concurrency(int num) {
       std::thread trd = std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
       threads_[index] = std::move(trd);
     }
+    // 启动一个监控线程，监控不是正常的线程退出时应当拉起
+    int waitMillis = 1000 * 60;
+    std::thread th = std::thread([this, waitMillis]() {
+      std::string transParam = agent_.paramLine_;
+      while (!disposed_.load()) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(waitMillis));
+        uint begin = execnum_.load();
+        std::this_thread::sleep_for(std::chrono::milliseconds(waitMillis));
+        uint end = execnum_.load();
+        //两次获取的值一样，说明采集线程没有运行，需要重新拉起
+        if (begin == end) {
+          bool isAllDeleted = true;
+          for (int i = 0; i < agent_.commnds_.size(); ++i) {
+            std::shared_ptr<Board> board = agent_.commnds_[i]->board_.lock();
+            if (board != nullptr) {
+              if (!board->Deleted) {
+                isAllDeleted = false;
+                break;
+              }
+            }
+          }
+          // 设备全部被删除，不再拉起采集线程
+          if (isAllDeleted) {
+            continue;
+          }
+          std::lock_guard<std::mutex> lock(mtx_thread_);
+          Error("collect thread {} stopped, restart....", transParam);
+          if (threads_[0].joinable()) {
+            threads_[0].join();
+          }
+          if (disposed_.load()) {
+            break;
+          }
+          int cmdNum = agent_.commnds_.size();
+          std::thread trd = std::thread([this, id = 0, transParam, cmdNum]() {
+            this->Work(id, transParam, 0, cmdNum);
+          });
+          threads_[0] = std::move(trd);
+          Error("collect thread {} stopped, retarted collect thread",
+                transParam);
+        }
+      }
+    });
+    monitor_ = std::move(th);
   } else {  //缩小线程数量
     concurrency_ = num;
     for (; num < index; ++num) {
@@ -75,16 +127,35 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   Debug("transParams of this scheduler:{}", tranferParam);
   ProcessPriority(cmdIdx, cmdNum, commnds);
   int collect_index = 0;  //首轮所有优先级的命令都要采集一次
-  for (;;) {
-    if (disposed_) return 0;  //整个SchedulerWorker要销毁
 
-    if (id >= concurrency_) return 0;  //本线程不在并发线程数量范围内
+  execnum_ = 0;
+  for (;;) {
+    //整个SchedulerWorker要销毁
+    if (disposed_.load()) {
+      Error("thread {} exit, because SchedulerWorker will be destroyed",
+            tranferParam);
+      return 0;
+    }
+    //本线程不在并发线程数量范围内
+    if (id >= concurrency_) {
+      Error("thread {} exit, because id|{} > concurrency_|{}", tranferParam, id,
+            concurrency_);
+      return 0;
+    }
     if (agent_.commnds_.empty() && agent_.soe_commnds_.empty()) {
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
-
+    int deletedNum = 0;
     for (int i = 0; i < commnds.size();) {
-      if (disposed_) return 0;
+      if (disposed_.load()) {
+        Error("thread {} exit, because SchedulerWorker will be destroyed",
+              tranferParam);
+        return 0;
+      }
+
+      // 用于标记程序还在运行
+      ++execnum_;
+
       auto cmd = commnds[i];
       {
         //优先级采集
@@ -97,7 +168,10 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
 
       std::shared_ptr<Board> board = cmd->board_.lock();
       if (board != nullptr) {
-        if (board->Deleted) return 0;
+        if (board->Deleted) {
+          ++deletedNum;
+          continue;
+        }
         //监察是否存在写命令，优先处理写指令,要从整个Agent去看
         std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
         if (cmdWr != nullptr) {
@@ -112,9 +186,18 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
 
       } else {
         //设备被删除后退出
-        return 0;
+        ++deletedNum;
+        continue;
       }
     }
+
+    if (deletedNum == commnds.size()) {
+      Error("thread {} exit, all board are deleted", tranferParam);
+      return 0;
+    }
+
+    // 用于标记程序还在运行
+    ++execnum_;
 
     //监察是否存在写命令，优先处理写指令,要从整个Agent去看
     std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
@@ -150,6 +233,8 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       }
 
       for (auto& cmd : agent_.soe_commnds_) {
+        // 用于标记程序还在运行
+        ++execnum_;
         if (nullptr != cmd) ins.ProcessSoe(cmd);
       }
     }
