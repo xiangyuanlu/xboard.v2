@@ -3,9 +3,12 @@
 //
 #include "process.h"
 
+#include <dirent.h>
 #include <fcntl.h>
 #include <spdlog/spdlog.h>
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/time.h>
@@ -70,15 +73,18 @@ string processes::stopStore(const std::string &param) {
   SPDLOG_INFO("stop store info param:{0}", param.c_str());
   if (param == "all") {
     for (auto &p : procs) {
-      p.second->processKill();
-      stopProcess_[p.second->getProcessName()] = 0;
+      if (p.second->processKill()) {
+        stopProcess_[p.second->getProcessName()] = 0;
+      }
     }
-  }
-  for (auto &p : procs) {
-    if (p.second->getProcessName() == param) {
-      p.second->processKill();
-      stopProcess_[p.second->getProcessName()] = 0;
-      break;
+  } else {
+    for (auto &p : procs) {
+      if (p.second->getProcessName() == param) {
+        if (p.second->processKill()) {
+          stopProcess_[p.second->getProcessName()] = 0;
+        }
+        break;
+      }
     }
   }
   return status(param);
@@ -90,19 +96,66 @@ string processes::stop(const std::string &param) {
     for (auto &p : procs) {
       p.second->processKill();
     }
-  }
-  for (auto &p : procs) {
-    if (p.second->getProcessName() == param) {
-      p.second->processKill();
-      break;
+  } else {
+    for (auto &p : procs) {
+      if (p.second->getProcessName() == param) {
+        p.second->processKill();
+        break;
+      }
     }
   }
   return status(param);
 }
 
+#define BUF_SIZE 1024
+pid_t process::getPidbyName(const std::string &processName) {
+  DIR *dir;
+  struct dirent *ptr;
+  FILE *fp;
+  char filepath[50];
+  char cur_task_name[50];
+  char buf[BUF_SIZE];
+  pid_t pid;
+  dir = opendir("/proc");
+  if (NULL != dir) {
+    while ((ptr = readdir(dir)) != NULL)  //循环读取/proc下的每一个文件/文件夹
+    {
+      //如果读取到的是"."或者".."则跳过，读取到的不是文件夹名字也跳过
+      if ((strcmp(ptr->d_name, ".") == 0) || (strcmp(ptr->d_name, "..") == 0))
+        continue;
+      if (DT_DIR != ptr->d_type) continue;
+
+      sprintf(filepath, "/proc/%s/status",
+              ptr->d_name);  //生成要读取的文件的路径
+      fp = fopen(filepath, "r");
+      if (NULL != fp) {
+        if (fgets(buf, BUF_SIZE - 1, fp) == NULL) {
+          fclose(fp);
+          continue;
+        }
+        sscanf(buf, "%*s %s", cur_task_name);
+
+        //如果文件内容满足要求则打印路径的名字（即进程的PID）
+        if (!strcmp(processName.c_str(), cur_task_name)) {
+          pid = atoi(ptr->d_name);
+          fclose(fp);
+          break;
+        }
+        fclose(fp);
+      }
+    }
+    closedir(dir);
+  }
+  return pid;
+}
+
 void process::processKillName(const std::string &proName) {
-  string cmd = "killall -9 " + proName;
-  system(cmd.c_str());
+  int pid = getPidbyName(proName);
+  int ret = kill(pid, SIGKILL);
+  if (ret < 0) {
+    SPDLOG_ERROR("kill {0} failed, error {1}", proName.c_str(),
+                 strerror(errno));
+  }
 }
 
 void process::processRunComamnd(const std::string &command, const Args &args,
@@ -148,8 +201,13 @@ void process::processRunComamnd(const std::string &command, const Args &args,
 
 bool process::processKill() {
   if (state_ == "RUNING") {
+    int ret = kill(pid_, SIGKILL);
+    if (ret < 0) {
+      SPDLOG_ERROR("kill {0} failed, error {1}", this->processName_.c_str(),
+                   strerror(errno));
+      return false;
+    }
     setStoping();
-    kill(pid_, SIGKILL);
     SPDLOG_INFO("pricessName:{0} kill", this->processName_.c_str());
     setStoped();
     return true;
@@ -162,7 +220,7 @@ string processes::reload() {
   parseConfig(path_);
   for (auto &cnf : conf) {
     if (isCanStartProcess(cnf.second.programName_)) {
-      start(cnf.second.programName_);
+      stop(cnf.second.programName_);
     }
   }
   for (auto &pro : procs) {
@@ -186,14 +244,16 @@ string processes::start(const std::string &param) {
     if (param != "all" && cnf.second.programName_ != param) {
       continue;
     }
-    if (procs.find(cnf.second.programName_) != procs.end()) {
+    auto it = procs.find(cnf.second.programName_);
+    if (it != procs.end()) {
       if (stopProcess_.find(cnf.second.programName_) != stopProcess_.end()) {
         stopProcess_.erase(cnf.second.programName_);
-        process::processKillName(cnf.second.programName_);
-        del(cnf.second.programName_);
-      } else {
-        continue;
       }
+      processes::restart(cnf.second.programName_);
+      continue;
+    }
+    if (stopProcess_.find(cnf.second.programName_) != stopProcess_.end()) {
+      stopProcess_.erase(cnf.second.programName_);
     }
     auto pro = process::launch(cnf.second.programName_, cnf.second.commandLine_,
                                cnf.second.args_, cnf.second.env_);
@@ -206,6 +266,9 @@ string processes::start(const std::string &param) {
       if (stopProcess_.find(cnf.second.programName_) != stopProcess_.end()) {
         stopProcess_.erase(cnf.second.programName_);
       }
+    } else {
+      SPDLOG_ERROR("fail to create process commandLine:{0}",
+                   cnf.second.commandLine_.c_str());
     }
     if (param != "all") {
       break;
@@ -290,6 +353,7 @@ shared_ptr<process> process::launch(const string &processName,
     for (int i = 3; i < sysconf(_SC_OPEN_MAX); ++i) {
       close(i);
     }
+    SPDLOG_INFO("going to execvp {0}", command.c_str());
     execvp(argv[0], &argv[0]);
     SPDLOG_ERROR("execvp file{0} fail:{1}", command.c_str(), ::strerror(errno));
     _exit(72);
@@ -370,32 +434,33 @@ void processes::parseConfig(string path) {
 
 void processes::waitAll(std::vector<std::string> &processNames) {
   lock_guard<recursive_mutex> lock(lock_);
-  vector<int> pids;
+  std::vector<std::string> tobeDeleted;
   for (auto &pro : procs) {
     int rc;
     int stat;
-    do {
-      rc = waitpid(-1, &stat, WNOHANG);
-      SPDLOG_DEBUG("wait all rc processName:{0} rc:{1} message:{2}",
-                   pro.second->getProcessName().c_str(), rc, strerror(errno));
-    } while (rc < 0 && errno == EINTR);
+    rc = waitpid(pro.second->pid(), &stat, WNOHANG);
+    SPDLOG_DEBUG("wait all rc processName:{0} rc:{1} message:{2}",
+                 pro.second->getProcessName().c_str(), rc, strerror(errno));
     if (rc > 0) {
       SPDLOG_DEBUG("wait sucess all rc processName:{0}",
-                   ro.second->getProcessName().c_str());
-      pids.push_back(rc);
+                   ro.second->sgetProcessName().c_str());
+      processNames.push_back(pro.second->getProcessName());
+      SPDLOG_ERROR("wait all del prlcessName:{0}",
+                   pro.second->getProcessName().c_str());
+      tobeDeleted.push_back(pro.second->getProcessName());
+    } else if (rc < 0) {
+      SPDLOG_ERROR("wait pid error {0}", errno);
     }
   }
-  for (auto &pro : procs) {
-    for (auto &pid : pids) {
-      if (pro.second->pid() == pid) {
-        processNames.push_back(pro.second->getProcessName());
-      }
-    }
+  for (auto &processName : tobeDeleted) {
+    del(processName);
   }
-  for (auto &name : processNames) {
-    SPDLOG_ERROR("wait all del prlcessName:{0}", name.c_str());
-    del(name);
-  }
+}
+
+std::string processes::setLevel(const std::string &param) {
+  lock_guard<recursive_mutex> lock(lock_);
+  spdlog::set_level(static_cast<spdlog::level::level_enum>(std::stoi(param)));
+  return "set log level " + param;
 }
 
 template <class S>

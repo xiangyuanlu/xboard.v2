@@ -33,6 +33,8 @@ class supervise {
   void recovery();
   //根据xbroad的存在确定灯是不是亮的
   void stateLed();
+  // 检测CPU、内存
+  void detectLoad();
   void usage();
   void loopWaitAll();
   //客户端模式显示
@@ -48,5 +50,7 @@ class supervise {
   int eventFD;
   int ledFD;
   std::string storePath_;
+  long coreNums;
+  double loadThreshold;
 };
 #endif  // XBOARD_SUPERVISE_H

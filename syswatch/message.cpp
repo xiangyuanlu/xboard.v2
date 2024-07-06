@@ -18,6 +18,7 @@ const string STOP = "stop";        //进程停止
 const string RESTART = "restart";  //重启
 const string START = "start";
 const string RELOAD = "reload";
+const string SETLEVEL = "setlevel";  // 设置日志级别，便于调试
 
 TimerId message::addTask(int64_t milli, const Task &task, int64_t interval) {
   return base_.runAt(milli, task, interval);
@@ -73,6 +74,8 @@ void message::serverProMessage(const handy::TcpConnPtr &conn, Slice msg) {
     resutMsg = processes::start(params[1].toString());
   } else if (smsg.find(RELOAD) != string::npos) {  //重新加载配置文件
     resutMsg = processes::reload();
+  } else if (smsg.find(SETLEVEL) != string::npos) {  //设置日志级别
+    resutMsg = processes::setLevel(params[1].toString());
   }
   LengthCodec codec;
   codec.encode(Slice(resutMsg), conn->getOutput());

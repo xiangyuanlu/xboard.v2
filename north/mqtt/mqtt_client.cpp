@@ -1295,21 +1295,13 @@ void MqttClient::ReadBreakCache() {
 
       memcpy(tempBuff, pFileBase + file_offset, dataSize);
       if (PushToServer(tempBuff, dataSize, m_topicPubHistory, 1, 0)) {
-        ErrorCount = 0;
         //发送数据成功移动到数据后面下一个数据头位置
         file_offset += dataSize;
       } else {
-        ErrorCount++;
         //发送失败访问指针回退到数据头前面
         file_offset -= sizeof(uint32_t);
       }
 
-      if (ErrorCount > 5) {
-        Error("ReadBreakCache error Count > 5 break Thread, client id:{}", m_option->sId);
-        if (tempBuff) delete[] tempBuff;
-        file.Close();
-        return;
-      }
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     file.Close();

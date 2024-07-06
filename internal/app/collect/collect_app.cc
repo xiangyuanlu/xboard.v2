@@ -2285,7 +2285,7 @@ int CollectApp::addTask(std::string resId, DeviceChangeTaskType taskType) {
       flag = false;
     }
     if (!flag) {  //队列满，需检查CMDB服务
-      Fatal("updateBoard TryPush resID:{} failed:queue is full", resId);
+      Error("updateBoard TryPush resID:{} failed:queue is full", resId);
     }
   }
 
@@ -2310,7 +2310,7 @@ int CollectApp::addUpdateFailToTask(std::string resId) {
   }
 
   if (!flag) {  //队列满，需检查CMDB服务
-    Fatal("updateBoard TryPush resID:{} failed:queue is full", resId);
+    Info("updateBoard TryPush resID:{} failed:queue is full", resId);
   }
 
   return SUCCESS_X;
@@ -2347,8 +2347,7 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   }
 
   auto svPtr = it->second;
-  if ((sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval &&
-       (sv_cp.status == XbrotherStatus::Normal)) ||
+  if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval ||
       sv_cp.status != svPtr->status || sv_cp.value.compare(svPtr->value) != 0 ||
       sv_cp.quality != svPtr->quality ||
       sv_cp.status ==
