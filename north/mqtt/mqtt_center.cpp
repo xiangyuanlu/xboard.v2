@@ -307,12 +307,23 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
     mqttOption->isStandard = option.isstandard();
   }
   // keepAlive
-  nlohmann::json optionJson = nlohmann::json::parse(option.option());
-  if (optionJson["keepAlive"].empty()) {
-    Error("{} keepAlive does not set ,set defalut:10", option.id());
-    mqttOption->keepAlive = 10;
-  } else {
-    mqttOption->keepAlive = optionJson["keepAlive"];
+  try {
+    nlohmann::json optionJson = nlohmann::json::parse(option.option());
+    if (optionJson.contains("keepAlive")) {
+      if (optionJson["keepAlive"].empty()) {
+        Error("{} keepAlive does not set ,set defalut:10", option.id());
+        mqttOption->keepAlive = 10;
+      } else {
+        mqttOption->keepAlive = optionJson["keepAlive"];
+      }
+    } else {
+      mqttOption->keepAlive = 10;
+      Info("north option does not contains keepAlive, option {}",
+           option.option());
+    }
+  } catch (const std::exception& e) {
+    Info("parse north option json from db catch exption {}, option {}",
+         e.what(), option.option());
   }
 
   // Info("clientOption:{}", mqttOption->ToString());

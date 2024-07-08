@@ -58,9 +58,11 @@ int TsdbEngineFile::Init(const StorageStaticConf *staticConf, const StorageDynam
 
   //数据存储目录不存在则创建
   mainDir_ = mountPath + "/" + staticConf->persistenceDir;
-  if (createDir(mainDir_.c_str(), 0755) != 0) {
-    Error("createDir dir:{} failed", mainDir_);
-    return DIR_CREATE_ERROR;
+  if (access(mainDir_.c_str(), F_OK) == -1) {
+    if (createDir(mainDir_.c_str(), 0755) != 0) {
+      Error("createDir dir:{} failed", mainDir_);
+      return DIR_CREATE_ERROR;
+    }
   }
   Info("TsdbEngineFile create main dir {} success", mainDir_);
   //获取时区差值
