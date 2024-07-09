@@ -64,7 +64,7 @@ int TcpTransfer::ConnectNonb() {
   hints.ai_protocol = IPPROTO_IP;
   rc = getaddrinfo(addr_, NULL, &hints, &ainfo);
   if (rc) {
-    Debug("getaddrinfo error: {}", gai_strerror(rc));
+    Error("getaddrinfo error: {}", gai_strerror(rc));
     return -1;
   }
   for (rp = ainfo; rp != NULL; rp = rp->ai_next) {
@@ -73,14 +73,14 @@ int TcpTransfer::ConnectNonb() {
     socketfd_ = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
     if (socketfd_ == -1) {
       rc = -1;
-      Debug("create socket error: {}", strerror(errno));
+      Error("create socket error: {}", strerror(errno));
       continue;
     }
     rc = SetSockOptions();
     if (rc == -1) {
       close(socketfd_);
       socketfd_ = -1;
-      Debug("SetSockOptions error");
+      Error("SetSockOptions error");
       continue;
     }
     if (rp->ai_family == AF_INET) {
@@ -90,7 +90,7 @@ int TcpTransfer::ConnectNonb() {
     } else {
       close(socketfd_);
       socketfd_ = -1;
-      Debug("undefined family tyep {}", rp->ai_family);
+      Error("undefined family tyep {}", rp->ai_family);
       return -1;
     }
 
@@ -107,7 +107,7 @@ int TcpTransfer::ConnectNonb() {
       if (rc <= 0 || pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
         close(socketfd_);
         socketfd_ = -1;
-        Debug("poll failed, errno:{}", errno);
+        Error("poll failed, errno:{}", errno);
         continue;  // TODO(error numb) timeout or failed
       }
       int optval;
