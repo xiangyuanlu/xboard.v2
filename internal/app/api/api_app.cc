@@ -954,9 +954,11 @@ void ApiApp::PostControl(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
+  Info("receive post update device request");
   //检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
+    Error("collect app has not been inited");
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
@@ -972,6 +974,7 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
     return;
   }
   if (request.resource_id_size() == 0) {
+    Error("receive resource is empty");
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
@@ -982,6 +985,7 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
 
   //失败则回复失败
   if (ret != SUCCESS_X) {
+    Error("fail to post device, error {}", ret);
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }

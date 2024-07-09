@@ -33,12 +33,12 @@ int SchedulerWorker::Concurrency(int num) {
   if (num < 0 || num > threads_.size()) return -1;
 
   std::lock_guard<std::mutex> lock(mtx_thread_);
-  if (num == concurrency_) return 0;
-  int index = concurrency_;
+  if (num == concurrency_.load()) return 0;
+  int index = concurrency_.load();
   if (num > index) {  //扩大线程数量
-    concurrency_ = num;
+    concurrency_.store(num);
 
-    int cmdTrdNum = agent_.commnds_.size() / concurrency_;
+    int cmdTrdNum = agent_.commnds_.size() / concurrency_.load();
 
     for (; index < num; ++index) {
       if (threads_[index].joinable()) {
@@ -54,15 +54,31 @@ int SchedulerWorker::Concurrency(int num) {
       std::thread trd = std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
       threads_[index] = std::move(trd);
     }
+    stopMonit_.store(false);
     // 启动一个监控线程，监控不是正常的线程退出时应当拉起
-    int waitMillis = 1000 * 60;
-    std::thread th = std::thread([this, waitMillis]() {
+    std::thread th = std::thread([this]() {
       std::string transParam = agent_.paramLine_;
-      while (!disposed_.load()) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(waitMillis));
+      int waitMillis = 1000 * 60;
+      while (!disposed_.load() && !stopMonit_.load()) {
+        do {
+          if (stopMonit_.load()) {
+            return;
+          }
+          std::this_thread::sleep_for(std::chrono::milliseconds(500));
+          waitMillis -= 500;
+        } while (waitMillis > 0);
         uint begin = execnum_.load();
-        std::this_thread::sleep_for(std::chrono::milliseconds(waitMillis));
+
+        waitMillis = 1000 * 60;
+        do {
+          if (stopMonit_.load()) {
+            return;
+          }
+          std::this_thread::sleep_for(std::chrono::milliseconds(500));
+          waitMillis -= 500;
+        } while (waitMillis > 0);
         uint end = execnum_.load();
+
         //两次获取的值一样，说明采集线程没有运行，需要重新拉起
         if (begin == end) {
           bool isAllDeleted = true;
@@ -75,17 +91,30 @@ int SchedulerWorker::Concurrency(int num) {
               }
             }
           }
+          if (stopMonit_.load()) {
+            return;
+          }
+
+          if (disposed_.load()) {
+            return;
+          }
+
           // 设备全部被删除，不再拉起采集线程
           if (isAllDeleted) {
             continue;
           }
-          std::lock_guard<std::mutex> lock(mtx_thread_);
+
           Error("collect thread {} stopped, restart....", transParam);
-          if (threads_[0].joinable()) {
-            threads_[0].join();
-          }
-          if (disposed_.load()) {
-            break;
+          {
+            std::lock_guard<std::mutex> lock(mtx_thread_);
+            int index = concurrency_.load();
+            concurrency_.store(0);
+            for (int i = 0; i < index; ++i) {
+              if (threads_[i].joinable()) {
+                threads_[i].join();
+              }
+            }
+            concurrency_.store(1);
           }
           int cmdNum = agent_.commnds_.size();
           std::thread trd = std::thread([this, id = 0, transParam, cmdNum]() {
@@ -99,12 +128,19 @@ int SchedulerWorker::Concurrency(int num) {
     });
     monitor_ = std::move(th);
   } else {  //缩小线程数量
-    concurrency_ = num;
+    Info("start join collect thread....");
+    stopMonit_.store(true);
+    concurrency_.store(num);
     for (; num < index; ++num) {
       if (threads_[num].joinable()) {
         threads_[num].join();
       }
     }
+    Info("join collect thread success, index {}, num {}", index, num);
+    if (monitor_.joinable()) {
+      monitor_.join();
+    }
+    Info("join monit thread success");
   }
   return 0;
 }
@@ -137,9 +173,9 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       return 0;
     }
     //本线程不在并发线程数量范围内
-    if (id >= concurrency_) {
+    if (id >= concurrency_.load()) {
       Error("thread {} exit, because id|{} > concurrency_|{}", tranferParam, id,
-            concurrency_);
+            concurrency_.load());
       return 0;
     }
     if (agent_.commnds_.empty() && agent_.soe_commnds_.empty()) {
@@ -170,6 +206,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       if (board != nullptr) {
         if (board->Deleted) {
           ++deletedNum;
+          ++i;
           continue;
         }
         //监察是否存在写命令，优先处理写指令,要从整个Agent去看
@@ -187,6 +224,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       } else {
         //设备被删除后退出
         ++deletedNum;
+        ++i;
         continue;
       }
     }

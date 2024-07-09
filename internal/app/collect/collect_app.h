@@ -62,8 +62,10 @@ using internal::pkg::proto::common::TemplateIDs;
 using internal::pkg::proto::common::UpdateProtocolsReq;
 
 using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetRequest;
-using internal::pkg::proto::setting_group::BeginUpdateSettingGroupPresetResponse;
-using internal::pkg::proto::setting_group::CommitUpdateSettingGroupPresetRequest;
+using internal::pkg::proto::setting_group::
+    BeginUpdateSettingGroupPresetResponse;
+using internal::pkg::proto::setting_group::
+    CommitUpdateSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::EnableSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::GetEnableSettingGroupPresetRequest;
 using internal::pkg::proto::setting_group::GetEnableSettingGroupPresetResponse;
@@ -101,17 +103,22 @@ class CollectApp : public IApp, public ISouthPlatform {
 
   std::string GetVersion() override;
 
-  int PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs) override;
+  int PushValue(const SpotValue& bv,
+                const std::vector<SpotValue>& svs) override;
 
-  int PullValue(const std::vector<std::string>& ids, std::vector<SpotValue>& svs) override;
+  int PullValue(const std::vector<std::string>& ids,
+                std::vector<SpotValue>& svs) override;
 
   int Control(const std::string& spot_id, const std::string& value) override;
 
   IBlobPusher* BlobPusherCreate() override;
   int BlobPusherDestory(IBlobPusher* blobPusher) override;
-  int GetCollectConfig(std::unordered_map<std::string, std::string>& config) override;
-  int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) override;
-  int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) override;
+  int GetCollectConfig(
+      std::unordered_map<std::string, std::string>& config) override;
+  int AdvanceRPCSouth(const std::string& requestJsonStr,
+                      std::string& response) override;
+  int AdvanceRPCNorth(const std::string& requestJsonStr,
+                      std::string& response) override;
 
   int SetSpotStatus(const std::string& spotId, const XbrotherStatus& status);
   int GetSpotStatus(const std::string& spotId, XbrotherStatus& status);
@@ -136,11 +143,13 @@ class CollectApp : public IApp, public ISouthPlatform {
   int PostDevice(const ResourceIDs* request, Empty* response);
   int SynPostDevice(const BoardList* request, CommonMsg2* response);
   int PostTask(const TaskInfo* request, Empty* response);
-  int PostDriverSetting(const PostDriverSettingReq* request, CommonMsg* response);
+  int PostDriverSetting(const PostDriverSettingReq* request,
+                        CommonMsg* response);
   int PostDriverDebug(const PostDriverDebugReq* request, CommonMsg* response);
   int GetDriverDebug(const ResourceDebugID* request, CommonMsg* response);
 
-  // int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg* response);
+  // int PostDevicePrivate(const PostDevicePrivateReq* request, CommonMsg*
+  // response);
 
   int PostUpdateTemplate(const TemplateIDs* request, Empty* response);
   int PostUpdateProtocols(const UpdateProtocolsReq* request, Empty* response);
@@ -153,39 +162,55 @@ class CollectApp : public IApp, public ISouthPlatform {
   int PostConfigUI(const Empty* request, CommonMsg* response);
 
   //定值服务接口实现
-  int ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response);
-  int GetSettingGroupPreset(const GetSettingGroupPresetRequest* request, SettingGroupPreset* response);
-  int GetEnableSettingGroupPreset(const GetEnableSettingGroupPresetRequest* request, GetEnableSettingGroupPresetResponse* response);
-  int BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request, BeginUpdateSettingGroupPresetResponse* response);
-  int CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPresetRequest* request, Empty* response);
-  int EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request, Empty* response);
+  int ListSettingGroups(const ListSettingGroupsRequest* request,
+                        ListSettingGroupsResponse* response);
+  int GetSettingGroupPreset(const GetSettingGroupPresetRequest* request,
+                            SettingGroupPreset* response);
+  int GetEnableSettingGroupPreset(
+      const GetEnableSettingGroupPresetRequest* request,
+      GetEnableSettingGroupPresetResponse* response);
+  int BeginUpdateSettingGroupPreset(
+      const BeginUpdateSettingGroupPresetRequest* request,
+      BeginUpdateSettingGroupPresetResponse* response);
+  int CommitUpdateSettingGroupPreset(
+      const CommitUpdateSettingGroupPresetRequest* request, Empty* response);
+  int EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request,
+                               Empty* response);
 
   //参数设置接口实现
-  int ListSetPoints(const ListSetpointsRequest* request, ListSetpointsResponse* response);
-  int BatchUpdateSetPoints(const BatchUpdateSetpointsRequest* request, BatchUpdateSetpointsResponse* response);
+  int ListSetPoints(const ListSetpointsRequest* request,
+                    ListSetpointsResponse* response);
+  int BatchUpdateSetPoints(const BatchUpdateSetpointsRequest* request,
+                           BatchUpdateSetpointsResponse* response);
 
   // prometheus
   int GetMetrics(const Empty* request, std::string& response);
   //取代
-  int PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request, CommonMsg* response);
-  int PostEnableSubtitute(const BatchEnableSubstitutesRequest* request, CommonMsg* response);
-  int PostDisableSubtitute(const BatchDisableSubstitutesRequest* request, CommonMsg* response);
+  int PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request,
+                          CommonMsg* response);
+  int PostEnableSubtitute(const BatchEnableSubstitutesRequest* request,
+                          CommonMsg* response);
+  int PostDisableSubtitute(const BatchDisableSubstitutesRequest* request,
+                           CommonMsg* response);
 
  private:
   //添加设备的具体实现
   int addBoard(const std::shared_ptr<resource::IBoardItem>& board);
 
   //更新设备的具体实现
-  int updateBoard(const std::string& resID, std::shared_ptr<Agent> agent = nullptr);
+  int updateBoard(const std::string& resID,
+                  std::shared_ptr<Agent> agent = nullptr);
   int synUpdateBoard(const std::shared_ptr<resource::IBoardItem>& bi);
   //删除设备的具体实现
   int deleteBoard(const std::string& resID);
 
   //从IBoardItem构建出完整的Agent内部结构BoardInfo，并返回采集代理名
-  int constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& boardIn, BoardInfo& boardOut, AgentConf*& conf);
+  int constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& boardIn,
+                         BoardInfo& boardOut, AgentConf*& conf);
 
   //返回已创建的采集代理或者创建采集代理
-  std::shared_ptr<Agent> createAgent(const std::string& agentName, bool& newFlag);
+  std::shared_ptr<Agent> createAgent(const std::string& agentName,
+                                     bool& newFlag);
 
   //初始化采集代理
   int initAgent(const std::shared_ptr<Agent>& agent, const AgentConf* conf);
@@ -197,8 +222,10 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::string findNameByAgent(const std::shared_ptr<Agent>& agent);
 
   //按Agent对测点ID分组
-  int groupResourceIDsByAgent(const std::vector<std::string>& ids,
-                              std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>& agentToResIDs);
+  int groupResourceIDsByAgent(
+      const std::vector<std::string>& ids,
+      std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>&
+          agentToResIDs);
 
   //添加board操作任务队列
   int addTask(std::string resId, DeviceChangeTaskType taskType);
@@ -211,7 +238,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   //取代
   bool substitute(SpotValue& sv);
   void initSubstituteConfig();
-  // int getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
+  // int getSpotValue(const std::vector<std::string>& ids,
+  // std::vector<SpotValue>& values);
 
  private:
   static CollectApp* g_pCollectApp;
@@ -221,26 +249,33 @@ class CollectApp : public IApp, public ISouthPlatform {
   bool isV3_;                         // KE版本号
   bool hasEventModule;
 
-  std::shared_ptr<AgentPluginManager> pluginMgr_;                                   //采集插件管理器
-  std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;             //代理名与代理映射
-  std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;             //代理与代理名映射
-  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;              //设备与代理映射
-  std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;  //测点缓存快照
-  std::unordered_map<std::string, std::shared_ptr<std::unordered_set<std::string>>> devToSpots_;  //设备与测点映射
-  std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;  //测点状态，主要存储告警类型。
-  std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;  //测点与取代配置映射
+  std::shared_ptr<AgentPluginManager> pluginMgr_;  //采集插件管理器
+  std::unordered_map<std::string, std::shared_ptr<Agent>>
+      nameToAgent_;  //代理名与代理映射
+  std::unordered_map<std::shared_ptr<Agent>, std::string>
+      agentToName_;  //代理与代理名映射
+  std::map<std::string, std::shared_ptr<Agent>> resToAgent_;  //设备与代理映射
+  std::unordered_map<std::string, std::shared_ptr<SpotValue>>
+      snapshotSpotValues_;  //测点resource_id缓存快照
+  std::unordered_map<std::string, std::unordered_set<std::string>>
+      devToSpots_;  //设备与测点映射
+  std::unordered_map<std::string, XbrotherStatus>
+      m_mapSpotStatus;  //测点状态，主要存储告警类型。
+  std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>>
+      spotToSubstitute_;  //测点与取代配置映射
 
  private:
 #ifdef LIBGO
   co_mutex nameToAgentLock_,
-      resToAgentLock_;                                     //两个映射互斥锁
+      resToAgentLock_;  //两个映射互斥锁
   std::shared_ptr<co_chan<std::string>> updateFailQueue_;  //设备更新失败队列
 #else
 
   std::mutex nameToAgentLock_,
-      resToAgentLock_;                                                                        //两个映射互斥锁
-  std::shared_ptr<std::list<std::pair<std::string, DeviceChangeTaskType>>> updateFailQueue_;  //设备更新队列
-  std::mutex updateFailQueueLock_;                                                            //失败队列互斥锁
+      resToAgentLock_;  //两个映射互斥锁
+  std::shared_ptr<std::list<std::pair<std::string, DeviceChangeTaskType>>>
+      updateFailQueue_;             //设备更新队列
+  std::mutex updateFailQueueLock_;  //失败队列互斥锁
   std::mutex devToSpotsLock_;
   std::mutex snapshotLock_;
   std::mutex spotToSubstituteLock_;
@@ -250,6 +285,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::atomic<bool> collect_main_thread_status_;  //采集服务主线程状态
   IBroker* processApp_;                           //下游的处理器
   std::atomic<int> debugMetricCount;
+  std::atomic<bool> getAllBoards_;
+  std::atomic<bool> getBoardsUpdateTemplate_;
 };
 
 #ifdef __cplusplus
