@@ -32,10 +32,13 @@ class SchedulerWorker {
   int Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum);
   int ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::shared_ptr<ICommand>>& commnds);
 
-  private:
+ private:
   std::atomic<bool> disposed_ = false;  //本对象是否要销毁
   std::mutex mtx_thread_;
   std::atomic<int> concurrency_ = 0;       //并发数量
   std::array<std::thread, 1000> threads_;  //一个Agent下最大支持64个线程
   AbstractAgent& agent_;
+  std::thread monitor_;
+  std::atomic<uint> execnum_;
+  std::atomic<bool> stopMonit_ = false;  //退出采集线程
 };
