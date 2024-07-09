@@ -40,4 +40,5 @@ class SchedulerWorker {
   AbstractAgent& agent_;
   std::thread monitor_;
   std::atomic<uint> execnum_;
+  std::atomic<bool> stopMonit_ = false;  //退出采集线程
 };
