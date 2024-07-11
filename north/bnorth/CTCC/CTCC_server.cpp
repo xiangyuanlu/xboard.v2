@@ -379,14 +379,24 @@ std::shared_ptr<UserData> CTCCServer::GetData(const std::shared_ptr<UserData>& r
   req->GetObject(reqInfo);
   if (reqInfo.DeviceList.empty()) return nullptr;
 
+  /****test****/
+  GetSORecouceInfo soInfo;
+  /****test****/
+
   GetDataAckInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
   //获取全部测点的情况
   if (ctcc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
     m_context->resourceMgr->GetAllResource(respInfo);
+    /****test****/
+    m_context->resourceMgr->GetAllResource(soInfo);
+    /****test****/
   } else {
     for (const auto& deviceSpotID : reqInfo.DeviceList) {
+      /****test****/
+      soInfo.DeviceList.push_back({deviceSpotID.ID});
+      /****test****/
       if (deviceSpotID.SPIDs.empty()) continue;
       bool getSuccess = ctcc_util::CheckSPIDRefersALL(*deviceSpotID.SPIDs.begin())
                             //获取指定设备全部测点的情况
@@ -402,6 +412,18 @@ std::shared_ptr<UserData> CTCCServer::GetData(const std::shared_ptr<UserData>& r
       }
     }
   }
+
+  /****test****/
+  // GetSORecouceInfo soInfo;
+  // soInfo.SUID = "CTZJ0123456";
+  // SODeviceID deviceIDs;
+  // deviceIDs.DeviceID = "1120001";
+  // soInfo.DeviceList.push_back({"1120001"});
+  // soInfo.DeviceList.push_back({"1120002"});
+  auto soreq = std::make_shared<UserData>(soInfo, 2, ' ');
+  GetSOResInfo(soreq);
+  /****test****/
+
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -536,14 +558,14 @@ std::shared_ptr<UserData> CTCCServer::GetSUFtp(const std::shared_ptr<UserData>& 
   respInfo.FTPPort = ftpCfg.port;
 
   /****test****/
-  GetSORecouceInfo soInfo;
-  soInfo.SUID = "CTZJ0123456";
-  SODeviceID deviceIDs;
-  deviceIDs.DeviceID = "1120001";
-  soInfo.DeviceList.push_back({"1120001"});
-  soInfo.DeviceList.push_back({"1120002"});
-  auto soreq = std::make_shared<UserData>(soInfo, 2, ' ');
-  GetSOResInfo(soreq);
+  // GetSORecouceInfo soInfo;
+  // soInfo.SUID = "CTZJ0123456";
+  // SODeviceID deviceIDs;
+  // deviceIDs.DeviceID = "1120001";
+  // soInfo.DeviceList.push_back({"1120001"});
+  // soInfo.DeviceList.push_back({"1120002"});
+  // auto soreq = std::make_shared<UserData>(soInfo, 2, ' ');
+  // GetSOResInfo(soreq);
   /****test****/
 
   return std::make_shared<UserData>(respInfo);

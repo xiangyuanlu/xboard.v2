@@ -593,7 +593,7 @@ struct SODeviceID {
   XPACK(O(DeviceID));
 };
 
-struct GetSORecouceInfo {
+struct GetSORecouceInfo : public IAllResourceContainer<SpotAttr, DeviceAttr> {
   std::string SUID;
   std::vector<SODeviceID> DeviceList;
   // GetSORecouceInfo() {
@@ -604,6 +604,7 @@ struct GetSORecouceInfo {
   //   info.DeviceID = "9999";
   //   DeviceList.push_back(info);
   // }
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
   XPACK(O(SUID, DeviceList));
 };
 

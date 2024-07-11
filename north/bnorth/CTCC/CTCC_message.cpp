@@ -127,6 +127,16 @@ bool GetConfigOptionACKInfo::LoadAll(
   return true;
 }
 
+bool GetSORecouceInfo::LoadAll(
+    const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) {
+  for (auto& deviceSpotIt : nodes) {
+    SODeviceID device;
+    device.DeviceID = deviceSpotIt.first;
+    DeviceList.emplace_back(device);
+  }
+  return true;
+}
+
 bool SODeviceResourceInfo::LoadSpots(
     const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) {
   for (auto& spotIt : spotNodes) {
