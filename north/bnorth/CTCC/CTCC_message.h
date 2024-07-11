@@ -21,7 +21,11 @@ struct SUIDInfo {
   std::string SUID;  // FSU编码
   SUIDInfo() = default;
   //用于调试报文构造
-  SUIDInfo(const nlohmann::json& args) : SUID(args["SUID"]) {}
+  SUIDInfo(const nlohmann::json& args) {
+    if (args.contains("SUID")) {
+      SUID = args["SUID"];
+    }
+  }
   XPACK(O(SUID));
 };
 
@@ -33,6 +37,28 @@ struct TSemaphore : public ISpotContainer<SpotAttr> {
   std::string ReportTime;   // 实时数据时间，YYYY-MM-DD<SPACE键>hh:mm:ss（采用24小时的时间制式）
   EnumState Status;         // 状态
 
+  TSemaphore() = default;
+
+  TSemaphore(const nlohmann::json& args) {
+    if (args.contains("SPID")) {
+      SPID = args["SPID"];
+    }
+    if (args.contains("MeasuredVal")) {
+      MeasuredVal = args["MeasuredVal"];
+    }
+    if (args.contains("Meanings")) {
+      Meanings = args["Meanings"];
+    }
+    if (args.contains("ReportTime")) {
+      ReportTime = args["ReportTime"];
+    }
+    if (args.contains("Type")) {
+      Type = EnumType(atoi(args["Type"].get<std::string>().c_str()));
+    }
+    if (args.contains("Status")) {
+      Status = EnumState(atoi(args["Status"].get<std::string>().c_str()));
+    }
+  }
   bool LoadSpot(const SpotProxy<SpotResource<SpotAttr>>& spotNode) final;
 
   XPACK(X(F(ATTR), Type, SPID, MeasuredVal, Meanings, ReportTime, Status));
@@ -73,20 +99,41 @@ struct TAlarmInfo {
 
   TAlarmInfo() = default;
   //用于调试报文构造
-  TAlarmInfo(const nlohmann::json& args)
-      : SerialNo(args["SerialNo"]),
-        SUID(args["SUID"]),
-        DeviceID(args["DeviceID"]),
-        SPID(args["SPID"]),
-        StartTime(args["StartTime"]),
-        EndTime(args["EndTime"]),
-        TriggerVal(atof(args["TriggerVal"].get<std::string>().c_str())),
-        // AlarmLevel(EnumAlarmLevel(args["AlarmLevel"].get<int>())),
-        // AlarmFlag(EnumFlag(args["AlarmFlag"].get<int>())),
-        AlarmLevel(args["AlarmLevel"]),
-        AlarmFlag(args["AlarmFlag"]),
-        AlarmDesc(args["AlarmDesc"]),
-        AlarmFriDesc(args["AlarmFriDesc"]) {}
+  TAlarmInfo(const nlohmann::json& args) {
+    if (args.contains("SerialNo")) {
+      SerialNo = args["SerialNo"];
+    }
+    if (args.contains("SUID")) {
+      SUID = args["SUID"];
+    }
+    if (args.contains("DeviceID")) {
+      DeviceID = args["DeviceID"];
+    }
+    if (args.contains("SPID")) {
+      SPID = args["SPID"];
+    }
+    if (args.contains("StartTime")) {
+      StartTime = args["StartTime"];
+    }
+    if (args.contains("EndTime")) {
+      EndTime = args["EndTime"];
+    }
+    if (args.contains("TriggerVal")) {
+      TriggerVal = atof(args["TriggerVal"].get<std::string>().c_str());
+    }
+    if (args.contains("AlarmLevel")) {
+      AlarmLevel = args["AlarmLevel"];
+    }
+    if (args.contains("AlarmFlag")) {
+      AlarmFlag = args["AlarmFlag"];
+    }
+    if (args.contains("AlarmDesc")) {
+      AlarmDesc = args["AlarmDesc"];
+    }
+    if (args.contains("AlarmFriDesc")) {
+      AlarmFriDesc = args["AlarmFriDesc"];
+    }
+  }
 
   XPACK(O(SerialNo, SUID, DeviceID, SPID, StartTime, EndTime, TriggerVal, AlarmLevel, AlarmFlag, AlarmDesc,
           AlarmFriDesc));
@@ -154,6 +201,12 @@ struct DeviceSPIDsResult {
 struct DeviceTSemaphores : public ISpotsContainer<SpotAttr> {
   std::string ID;                       //设备ID
   std::vector<TSemaphore> TSemaphores;  //监控点值列表
+  DeviceTSemaphores() = default;
+  DeviceTSemaphores(const nlohmann::json& args) {
+    if (args.contains("ID")) {
+      ID = args["ID"];
+    }
+  }
 
   bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
 
@@ -179,16 +232,35 @@ struct LoginInfo {
   std::string SUSoftVer;  // FSU的软件版本号
   LoginInfo() = default;
   //用于调试报文构造
-  LoginInfo(const nlohmann::json& args)
-      : UserName(args["UserName"]),
-        Password(args["Password"]),
-        SUID(args["SUID"]),
-        SUIP(args["SUIP"]),
-        SUPort(args["SUPort"]),
-        SUVendor(args["SUVendor"]),
-        SUModel(args["SUModel"]),
-        SUHardVer(args["SUHardVer"]),
-        SUSoftVer(args["SUSoftVer"]) {}
+  LoginInfo(const nlohmann::json& args) {
+    if (args.contains("UserName")) {
+      UserName = args["UserName"];
+    }
+    if (args.contains("Password")) {
+      Password = args["Password"];
+    }
+    if (args.contains("SUID")) {
+      SUID = (args["SUID"]);
+    }
+    if (args.contains("SUIP")) {
+      SUIP = (args["SUIP"]);
+    }
+    if (args.contains("SUPort")) {
+      SUPort = (args["SUPort"]);
+    }
+    if (args.contains("SUVendor")) {
+      SUVendor = (args["SUVendor"]);
+    }
+    if (args.contains("SUModel")) {
+      SUModel = (args["SUModel"]);
+    }
+    if (args.contains("SUHardVer")) {
+      SUHardVer = (args["SUHardVer"]);
+    }
+    if (args.contains("SUSoftVer")) {
+      SUSoftVer = (args["SUSoftVer"]);
+    }
+  }
   XPACK(O(UserName, Password, SUID, SUIP, SUPort, SUVendor, SUModel, SUHardVer, SUSoftVer));
 };
 
@@ -300,33 +372,6 @@ struct SPConfigOptionInfo : public ISpotContainer<SpotAttr> {
   XPACK(X(F(ATTR), Type, SPID, OptionID));
 };
 
-// <Response TimeStamp="2023-08-28 16:05:28" Sign="A9549A5A38035CC45E6589A5E45E582041BCE10B8296A83F06ACEAD651B46921">
-//   <PK_Type>
-//     <Name>GET_SPCONFIGOPTION_ACK</Name>
-//     <Code>402</Code>
-//   </PK_Type>
-//   <Info>
-//     <SUID>CTZJ0123456</SUID>
-//     <Result>SUCCESS</Result>
-//     <FailureCode />
-//     <FailureCause />
-//     <Values>
-//       <DeviceList>
-//         <Device ID="2010001">
-//           <TConfigOption Type="2" SPID="12345" OptionID="0" />
-//           <TConfigOption Type="2" SPID="12346" OptionID="0" />
-//           <TConfigOption Type="2" SPID="12347" OptionID="0" />
-//           <TConfigOption Type="2" SPID="12348" OptionID="0" />
-//           <TConfigOption Type="4" SPID="12349" OptionID="0" />
-//           <TConfigOption Type="4" SPID="12350" OptionID="0" />
-//           <TConfigOption Type="4" SPID="12351" OptionID="0" />
-//           <TConfigOption Type="2" SPID="12352" OptionID="0" />
-//           <TConfigOption Type="4" SPID="12353" OptionID="0" />
-//         </Device>
-//       </DeviceList>
-//     </Values>
-//   </Info>
-// </Response>
 struct DeviceConfigOptionInfo {
   std::string ID;
   std::vector<SPConfigOptionInfo> TConfigOption;
@@ -376,7 +421,10 @@ struct FactoryConfigInfo {
 
   FactoryConfigInfo() = default;
 
-  FactoryConfigInfo(const nlohmann::json& args) : SUID(args["SUID"]) {
+  FactoryConfigInfo(const nlohmann::json& args) {
+    if (args.contains("SUID")) {
+      SUID = args["SUID"];
+    }
     FileList.ConfigFile.push_back({args["FileName"]});
   }
 };
@@ -431,13 +479,26 @@ struct CommSmartDoorSetInfo {
   std::string FailureCause;  // 失败原因
 
   CommSmartDoorSetInfo() = default;
-  CommSmartDoorSetInfo(const nlohmann::json& args)
-      : SUID(args["SUID"]),
-        ActionID(args["ActionID"]),
-        DeviceID(args["DeviceID"]),
-        Result(args["Result"]),
-        FailureCode(args["FailureCode"]),
-        FailureCause(args["FailureCause"]) {}
+  CommSmartDoorSetInfo(const nlohmann::json& args) {
+    if (args.contains("SUID")) {
+      SUID = args["SUID"];
+    }
+    if (args.contains("ActionID")) {
+      ActionID = args["ActionID"];
+    }
+    if (args.contains("DeviceID")) {
+      DeviceID = args["DeviceID"];
+    }
+    if (args.contains("Result")) {
+      Result = args["Result"];
+    }
+    if (args.contains("FailureCode")) {
+      FailureCode = args["FailureCode"];
+    }
+    if (args.contains("FailureCause")) {
+      FailureCause = args["FailureCause"];
+    }
+  }
   XPACK(O(SUID, ActionID, DeviceID, Result, FailureCode, FailureCause));
 };
 
@@ -458,7 +519,11 @@ struct SendDoorEventInfo {
   std::vector<SDoorEvent> SDoorEventList;  //智能门禁事件列表
 
   SendDoorEventInfo() = default;
-  SendDoorEventInfo(const nlohmann::json& args) : SUID(args["SUID"]) {}
+  SendDoorEventInfo(const nlohmann::json& args) {
+    if (args.contains("SUID")) {
+      SUID = args["SUID"];
+    }
+  }
 
   XPACK(O(SUID), A(SDoorEventList, "xml:SDoorEventList,vl@SDoorEvent"));
 };
@@ -491,12 +556,23 @@ struct SendSmartDoorUserInfo {
   std::vector<SCardAuth> SDoorAuthDataList;
 
   SendSmartDoorUserInfo() = default;
-  SendSmartDoorUserInfo(const nlohmann::json& args)
-      : SUID(args["SUID"]),
-        DeviceID(args["DeviceID"]),
-        ActionID(args["ActionID"]),
-        EndNumber(args["EndNumber"]),
-        IsComplete(args["IsComplete"]) {}
+  SendSmartDoorUserInfo(const nlohmann::json& args) {
+    if (args.contains("SUID")) {
+      SUID = args["SUID"];
+    }
+    if (args.contains("DeviceID")) {
+      DeviceID = args["DeviceID"];
+    }
+    if (args.contains("ActionID")) {
+      ActionID = args["ActionID"];
+    }
+    if (args.contains("EndNumber")) {
+      EndNumber = args["EndNumber"];
+    }
+    if (args.contains("IsComplete")) {
+      IsComplete = args["IsComplete"];
+    }
+  }
 
   XPACK(O(SUID, DeviceID, ActionID, EndNumber, IsComplete),
         A(SDoorAuthDataList, "xml:SDoorAuthDataList,vl@SDoorAuthData"));
@@ -511,6 +587,75 @@ struct SendSmartDoorUserAckInfo {
   std::string Result;
   XPACK(O(SUID, DeviceID, ActionID, EndNumber, IsComplete, Result));
 };
+
+struct SODeviceID {
+  std::string DeviceID;
+  XPACK(O(DeviceID));
+};
+
+struct GetSORecouceInfo {
+  std::string SUID;
+  std::vector<SODeviceID> DeviceList;
+  // GetSORecouceInfo() {
+  //   SUID = "CTZJ0123456";
+  //   SODeviceID info;
+  //   info.DeviceID = "6666";
+  //   DeviceList.push_back(info);
+  //   info.DeviceID = "9999";
+  //   DeviceList.push_back(info);
+  // }
+  XPACK(O(SUID, DeviceList));
+};
+
+struct SOResourceInfo {
+  std::string SOName;
+  std::string SO_Manufac;
+  std::string SO_Model;
+  std::string SO_OutputCapacity;
+  std::string SO_OutputUnit;
+  std::string SO_StartTime;
+  XPACK(O(SOName, SO_Manufac, SO_Model, SO_OutputCapacity, SO_OutputUnit, SO_StartTime));
+};
+struct SODeviceResourceInfo : public ISpotsContainer<SpotAttr> {
+  std::string ID;
+  SOResourceInfo SOResource;
+  bool LoadSpots(const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) final;
+  XPACK(X(F(ATTR), ID), O(SOResource));
+};
+// SO资源信息
+struct SODeviceResourceList : public IAllResourceContainer<SpotAttr, DeviceAttr> {
+  std::set<std::string> reqDevices;  //请求的device id列表。不加入xml显示
+  std::vector<SODeviceResourceInfo> Device;
+  bool LoadAll(const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) final;
+  XPACK(A(Device, "xml:Device,sbs"));
+};
+
+// 主动发送用户数据
+// struct SendDevicesDataInfo {
+//   std::string ID;                       //设备ID
+//   std::vector<TSemaphore> TSemaphores;  //监控点值列表
+
+//   XPACK(X(F(ATTR), ID), A(TSemaphores, "xml:TSemaphore,sbs"));
+// }
+
+// struct SendDevicesDataList {
+//   std::vector<SendDevicesDataInfo> devices;
+//   XPACK(A(devices, "xml:DeviceList,vl@Device"));
+// };
+
+struct SendDevicesDataInfo {
+  std::string SUID;
+  DeviceList<DeviceTSemaphores> Values;
+  SendDevicesDataInfo() = default;
+  SendDevicesDataInfo(const nlohmann::json& args) {
+    if (args.contains("SUID")) {
+      SUID = args["SUID"];
+    }
+  }
+  XPACK(O(SUID, Values));
+};
+
+// using SendDevicesDataInfo = DeviceList<DeviceTSemaphores>;
 
 }  // namespace xboard
 }  // namespace xbrother

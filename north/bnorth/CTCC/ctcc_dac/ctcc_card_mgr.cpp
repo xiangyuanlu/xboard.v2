@@ -15,6 +15,7 @@
 
 namespace xbrother {
 namespace xboard {
+
 void CTCCCardMgr::SetDelCardCallBack(DelCradFunc func) { m_delCardFunc = func; }
 bool CTCCCardMgr::Init(const std::string &cfgPath) {
   m_runFlag = false;

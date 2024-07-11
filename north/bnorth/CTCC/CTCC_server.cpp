@@ -535,6 +535,17 @@ std::shared_ptr<UserData> CTCCServer::GetSUFtp(const std::shared_ptr<UserData>& 
   respInfo.Password = ftpCfg.scUser.userPwd;
   respInfo.FTPPort = ftpCfg.port;
 
+  /****test****/
+  GetSORecouceInfo soInfo;
+  soInfo.SUID = "CTZJ0123456";
+  SODeviceID deviceIDs;
+  deviceIDs.DeviceID = "1120001";
+  soInfo.DeviceList.push_back({"1120001"});
+  soInfo.DeviceList.push_back({"1120002"});
+  auto soreq = std::make_shared<UserData>(soInfo, 2, ' ');
+  GetSOResInfo(soreq);
+  /****test****/
+
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -656,7 +667,25 @@ std::shared_ptr<UserData> CTCCServer::SetSUReboot(const std::shared_ptr<UserData
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> CTCCServer::GetSOResInfo(const std::shared_ptr<UserData>& req) { return nullptr; }
+std::shared_ptr<UserData> CTCCServer::GetSOResInfo(const std::shared_ptr<UserData>& req) {
+  GetSORecouceInfo reqInfo;
+  req->GetObject(reqInfo);
+  CommonACKInfo<SODeviceResourceList> respInfo;
+  respInfo.SUID = reqInfo.SUID;
+  respInfo.Result = EnumResult::SUCCESS;
+
+  for (auto& reDevice : reqInfo.DeviceList) {
+    SODeviceResourceInfo soDevice;
+    soDevice.ID = reDevice.DeviceID;
+    m_context->resourceMgr->GetSpots(reDevice.DeviceID, soDevice);
+    respInfo.Values.Device.push_back(soDevice);
+  }
+  auto userDataPtr = std::make_shared<UserData>(respInfo);
+  Info("SOResouce req info {}", req->Data());
+  Info("SOResouce resp info {}", userDataPtr->Data());
+
+  return userDataPtr;
+}
 
 //获取所有门配置信息
 std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserData>& req) {

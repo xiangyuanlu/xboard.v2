@@ -12,12 +12,14 @@
 #include "b_storage_factory.h"
 #include "resource/resource_mgr.h"
 #include "src/b_define.h"
+
 namespace xbrother {
 namespace xboard {
 using StrStorageRuleMap = std::unordered_map<std::string, std::string>;
 // using DeviceList = std::vector<std::string>;
 class StorageMgr {
  public:
+  StorageMgr() = default;
   StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgPath);
   ~StorageMgr();
 

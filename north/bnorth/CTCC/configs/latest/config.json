@@ -11,7 +11,7 @@
             "SCwsdlName": "sc.wsdl"
         },
         "webConf": {
-            "commandList": ["LOGIN", "SUREADY", "ASK_SCHEMECONFIG", "ASK_FACTORYCONFIG", "SEND_FACTORYCONFIG", "SEND_ALARM", "SEND_SMARTDOOR", "SEND_DOOREVENT", "SEND_SMARTDOORUSER"],
+            "commandList": ["LOGIN", "SUREADY", "ASK_SCHEMECONFIG", "ASK_FACTORYCONFIG", "SEND_FACTORYCONFIG", "SEND_ALARM", "SEND_SMARTDOOR", "SEND_DOOREVENT", "SEND_SMARTDOORUSER", "SEND_DATA"],
             "debugInterval": 5
         },
         "fileConf": {

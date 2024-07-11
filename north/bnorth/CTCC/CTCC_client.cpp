@@ -567,6 +567,34 @@ void CTCCClient::SendSmartDoorUser(const SendSmartDoorUserInfo& reqInfo) {
   SendToSCWorker(req, resp);
 }
 
+void CTCCClient::SendDevicesData(const SendDevicesDataInfo& reqInfo) {
+  auto userData = std::make_shared<UserData>(reqInfo);
+  SoapMessage req({CTCCPkType::SEND_DATA, CTCCPkType::SEND_DATA_CODE},
+                  /*std::make_shared<UserData>(reqInfo)*/ userData);
+  SoapResponse resp;
+  SendToSCWorker(req, resp);
+  Info("SendDevicesData reqInfo = {}", userData->Data());
+}
+
+void CTCCClient::SendDevicesData(std::unordered_map<std::string, std::set<std::string>>& vecDivices) {
+  SendDevicesDataInfo reqInfo;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
+  for (auto& device : vecDivices) {
+    DeviceTSemaphores deviceInfo;
+    deviceInfo.ID = device.first;
+    if (device.second.empty()) {
+      m_context->resourceMgr->GetSpots(deviceInfo.ID, deviceInfo);
+
+    } else {
+      std::vector<std::string> vecSpids(device.second.begin(), device.second.end());
+      m_context->resourceMgr->GetSpots(deviceInfo.ID, vecSpids, deviceInfo);
+    }
+    reqInfo.Values.devices.push_back(deviceInfo);
+  }
+
+  SendDevicesData(reqInfo);
+}
+
 bool CTCCClient::AskSchemeconfig() {
   if (!CheckSCWorkerAvailable()) {
     Error("bnorth: SC service not available when {}", __FUNCTION__);
@@ -663,6 +691,7 @@ SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohma
     return SoapMessage({pkType, CTCCPkType::SEND_FACTORYCONFIG_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SEND_ALARM) {
     SingleValueInfo<TAlarmList> reqInfo;
+    Info("send alarm args = {}", args.dump());
     TAlarmInfo alarm(args);
     reqInfo.Values.TAlarmList.emplace_back(alarm);
     return SoapMessage({pkType, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
@@ -679,6 +708,14 @@ SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohma
     SCardAuth sCardAuth(args);
     reqInfo.SDoorAuthDataList.emplace_back(sCardAuth);
     return SoapMessage({pkType, CTCCPkType::SEND_SMARTDOORUSER_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCCPkType::SEND_DATA) {
+    Info("send data args = {}", args.dump());
+    SendDevicesDataInfo reqInfo(args);
+    DeviceTSemaphores tDeviceSemaphores(args);
+    TSemaphore tSemaphore(args);
+    tDeviceSemaphores.TSemaphores.push_back(tSemaphore);
+    reqInfo.Values.devices.push_back(tDeviceSemaphores);
+    return SoapMessage({pkType, CTCCPkType::SEND_DATA_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   }
   return SoapMessage();
 }

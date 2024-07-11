@@ -200,7 +200,7 @@ bool ResourceContext::CheckFile(const std::string& path, const std::unordered_ma
   int rowSize = colNames.size();
   //以配置的索引文件为准
   for (const auto& [sub, labelName] : sub2name) {
-    if (sub >= rowSize || labelName != colNames[sub]) {
+    if (sub < rowSize && labelName != colNames[sub]) {
       errorMsg = "第" + std::to_string(sub + 1) + "列:" + colNames[sub] + " 应为:" + labelName;
       return false;
     }

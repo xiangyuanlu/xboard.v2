@@ -78,6 +78,10 @@ class CTCCClient : public BClient, public FailedAlarmRecorder {
 
   void SendSmartDoorUser(const SendSmartDoorUserInfo& reqInfo);
 
+  void SendDevicesData(const SendDevicesDataInfo& reqInfo);
+
+  void SendDevicesData(std::unordered_map<std::string, std::set<std::string>>& vecDivices);
+
   bool CommandLog(const std::string& reqArgs, std::string& result);
 
   bool AskSchemeconfig();

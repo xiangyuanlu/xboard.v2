@@ -127,5 +127,39 @@ bool GetConfigOptionACKInfo::LoadAll(
   return true;
 }
 
+bool SODeviceResourceInfo::LoadSpots(
+    const std::unordered_map<std::string, SpotProxy<SpotResource<SpotAttr>>>& spotNodes) {
+  for (auto& spotIt : spotNodes) {
+    SOResource.SOName = spotIt.second.spotData.spotMessage.SOName;
+    SOResource.SO_Manufac = spotIt.second.spotData.spotMessage.SO_Manufac;
+    SOResource.SO_Model = spotIt.second.spotData.spotMessage.SO_Model;
+    SOResource.SO_OutputCapacity = spotIt.second.spotData.spotMessage.SO_OutputCapacity;
+    SOResource.SO_OutputUnit = spotIt.second.spotData.spotMessage.SO_OutputUnit;
+    SOResource.SO_StartTime = spotIt.second.spotData.spotMessage.SO_StartTime;
+    break;
+  }
+  return true;
+}
+
+bool SODeviceResourceList::LoadAll(
+    const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) {
+  for (auto& deviceSpotIt : nodes) {
+    SODeviceResourceInfo deviceInfo;
+    deviceInfo.ID = deviceSpotIt.first;
+    SOResourceInfo info;
+    for (auto& spotIt : deviceSpotIt.second.spotProxys) {
+      info.SOName = spotIt.second.spotData.spotMessage.SOName;
+      info.SO_Manufac = spotIt.second.spotData.spotMessage.SO_Manufac;
+      info.SO_Model = spotIt.second.spotData.spotMessage.SO_Model;
+      info.SO_OutputCapacity = spotIt.second.spotData.spotMessage.SO_OutputCapacity;
+      info.SO_OutputUnit = spotIt.second.spotData.spotMessage.SO_OutputUnit;
+      info.SO_StartTime = spotIt.second.spotData.spotMessage.SO_StartTime;
+      break;
+    }
+    Device.push_back(deviceInfo);
+  }
+  return true;
+}
+
 }  // namespace xboard
 }  // namespace xbrother

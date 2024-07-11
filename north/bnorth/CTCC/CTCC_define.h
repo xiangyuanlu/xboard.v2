@@ -76,6 +76,9 @@ class CTCCPkType {
   constexpr static const char *SEND_DOOREVENT_CODE = "1207";
   constexpr static const char *SEND_SMARTDOORUSER = "SEND_SMARTDOORUSER";
   constexpr static const char *SEND_SMARTDOORUSER_CODE = "1211";
+
+  constexpr static const char *SEND_DATA = "SEND_DATA";
+  constexpr static const char *SEND_DATA_CODE = "505";
 };
 
 // 资源表属性(表头)，24个属性对应24列，如果需要定义，直接使用值作为变量名
@@ -142,6 +145,12 @@ struct SpotAttr {
   std::string AbsoluteVal;     //变化绝对阀值
   std::string RelativeVal;     //百分比阀值(单位:%)
   std::string Hysteresis;      //告警回差(未使用到)
+  std::string SOName;          //设备名称
+  std::string SO_Manufac;      //设备制造商
+  std::string SO_Model;        //设备型号
+  std::string SO_OutputCapacity;  //设备容量
+  std::string SO_OutputUnit;      //设备容量单位
+  std::string SO_StartTime;       //设备投产时间
 };
 
 }  // namespace xboard

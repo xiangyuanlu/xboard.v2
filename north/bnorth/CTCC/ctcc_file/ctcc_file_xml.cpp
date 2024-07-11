@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 #include <string>
 
+#include "../CTCC_center.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
@@ -18,9 +19,16 @@
 #define ONEHISTORYSIZE 194
 namespace xbrother {
 namespace xboard {
-
-CTCCFileXml::CTCCFileXml() {}
-CTCCFileXml::~CTCCFileXml() {}
+CTCCFileXml::~CTCCFileXml() {
+  if (m_deviceListHistory) {
+    m_deviceListHistory->remove_all_nodes();
+  }
+  if (m_deviceListHis) {
+    m_deviceListHis->remove_all_nodes();
+  }
+  m_docHistory.clear();
+  m_docHis.clear();
+}
 
 int CTCCFileXml::SetParam(const std::string& type, const std::string& param) {
   //
@@ -208,7 +216,22 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
       m_docHistory.allocate_attribute("PeriodEnd", m_docHistory.allocate_string(ctccData.periodEnd.c_str())));
   m_HistorySaveCount++;
 
+  auto deviceIt = m_dataCache.find(ctccData.deviceId);
+  if (deviceIt == m_dataCache.end() && !ctccData.deviceId.empty()) {
+    m_dataCache[ctccData.deviceId] = {};
+    deviceIt = m_dataCache.find(ctccData.deviceId);
+  }
+  auto& spotIDs = deviceIt->second;
+  spotIDs.insert(ctccData.SPID);
+
   if (m_HistorySaveCount * ONEHISTORYSIZE > m_saveSize * 1024) {
+    //主动上报给SC
+    auto clientMgr = CTCCCenter::GetInstance().Context()->clientMgr;
+    for (auto client : clientMgr->GetAllClients()) {
+      client.second->SendDevicesData(m_dataCache);
+    }
+    m_dataCache.clear();
+
     xbrother::util::MakePath(m_filePath);
     std::string strPath = m_filePath + "/" + m_strHistoryFile;
     std::ofstream out(strPath);

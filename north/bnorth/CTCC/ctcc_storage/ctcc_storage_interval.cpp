@@ -2,6 +2,8 @@
 
 #include <unistd.h>
 
+#include <vector>
+
 #include "../ctcc_file/ctcc_file_xml.h"
 #include "file/b_file_csv.h"
 #include "file/b_file_xml.h"
@@ -70,6 +72,26 @@ void CTCCStorageByInterval::Save2File() {
   data.periodStart = Time2String(time_t(m_curStart));
   data.periodEnd = Time2String(time_t(m_curEnd));
   CTCCFileXml::GetInstance().SaveHistory(m_path, data);
+
+  // SendDevicesDataInfo sendInfo;
+  // sendInfo.SUID = m_rule.SUID;
+  // DeviceTSemaphores deviceInfo;
+  // deviceInfo.ID = data.deviceId;
+  // TSemaphore spotInfo;
+  // spotInfo.SPID = m_rule.SPID;
+  // spotInfo.Type = EnumType(atoi(m_rule.SPType.c_str()));
+  // spotInfo.Status = m_rule.deviceInfo.TSemaphores.push_back(spotInfo);
+  // sendInfo.Values.devices.push_back(deviceInfo);
+
+  // std::vector<std::pair<std::string, std::vector<std::string>>> vecDivices;
+  // std::pair<std::string, std::vector<std::string>> device;
+  // std::vector<std::string> vecSpids;
+  // device = std::make_pair(data.deviceId, vecSpids);
+  // vecDivices.push_back(device);
+  // auto clientMgr = CTCCCenter::GetInstance().Context()->clientMgr;
+  // for (auto client : clientMgr->GetAllClients()) {
+  //   client.second->SendDevicesData(vecDivices);
+  // }
 }
 
 std::string CTCCStorageByInterval::Time2String(time_t time) {
