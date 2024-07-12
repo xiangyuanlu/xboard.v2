@@ -8,7 +8,7 @@ PS：
 #include <nlohmann/json.hpp>
 
 #include "CTCC_define.h"
-#include "ctcc_dac/ctcc_dac_define.h"
+#include "ctcc_smartdoor/ctcc_dac_define.h"
 #include "resource/resource_container.h"
 #include "third_party/xpack-1.0.2/xml.h"
 

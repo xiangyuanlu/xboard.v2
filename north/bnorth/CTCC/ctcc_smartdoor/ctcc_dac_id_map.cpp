@@ -5,17 +5,17 @@
 namespace xbrother {
 namespace xboard {
 
-bool CTCCDacIDMap::Init(std::set<int>* dacHLTypes) {
-  if (!dacHLTypes) return false;
-  m_dacHLTypes = dacHLTypes;
+bool CTCCDacIDMap::Init(std::set<std::string>* dacTypes) {
+  if (!dacTypes) return false;
+  m_dacTypes = dacTypes;
   return true;
 }
 
 bool CTCCDacIDMap::LoadAll(
     const std::unordered_map<std::string, DeviceProxy<SpotResource<SpotAttr>, DeviceAttr>>& nodes) {
-  if (!m_dacHLTypes) return false;
+  if (!m_dacTypes) return false;
   for (const auto& devicePair : nodes) {
-    if (m_dacHLTypes->end() != m_dacHLTypes->find(devicePair.second.deviceData.DeviceHLType)) {
+    if (m_dacTypes->end() != m_dacTypes->find(devicePair.second.deviceData.DeviceType)) {
       //选择任意一个测点的ResourceID(如0_12_2)，截取前两段得到设备的ResourceID
       if (devicePair.second.spotProxys.empty()) continue;
       auto rid = bnorth_util::GetParentID(devicePair.second.spotProxys.begin()->second.resourceID);

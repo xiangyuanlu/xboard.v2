@@ -58,7 +58,7 @@
         "defaultTimeGroup": 0,
         "defaultUser": "admin",
         "defaultPwd": "123456",
-        "deviceHLTypes": [160]
+        "deviceType": ["160"]
     },
     "messageType": {
         "clientType": "None",

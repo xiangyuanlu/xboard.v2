@@ -43,8 +43,8 @@ struct DacConf {
   int defaultTimeGroup;         //默认使用的时间组，将被设置为全天可用
   std::string defaultUser;      //默认卡用户名
   std::string defaultPwd;       //默认卡密码
-  std::set<int> deviceHLTypes;  //标识哪些设备类型是门禁控制器
-  XPACK(O(cardType, cardCycle_s, eventCycle_ms, defaultTimeGroup, defaultUser, defaultPwd, deviceHLTypes));
+  std::set<std::string> deviceType;  //标识哪些设备类型是门禁控制器
+  XPACK(O(cardType, cardCycle_s, eventCycle_ms, defaultTimeGroup, defaultUser, defaultPwd, deviceType));
 };
 
 //门

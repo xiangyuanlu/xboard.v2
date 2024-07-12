@@ -3,7 +3,7 @@
 
 #include <memory>
 
-#include "ctcc_dac/ctcc_dac_define.h"
+#include "ctcc_smartdoor/ctcc_dac_define.h"
 #include "src/b_conf.h"
 #include "webservice/soap_server_option.h"
 using namespace xbrother::xboard;

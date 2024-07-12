@@ -15,7 +15,7 @@ bool CTCCDacMgr::Init(CTCCContext* context) {
   if (!context || !context->resourceMgr || !context->cfg) return false;
   m_context = context;
   m_maxCardNumberSize = m_context->cfg->dacConf.cardType * 3;
-  m_idMap.Init(&m_context->cfg->dacConf.deviceHLTypes);
+  m_idMap.Init(&m_context->cfg->dacConf.deviceType);
   //订阅资源表变更
   m_context->resourceMgr->RegisterClearNotic("CTCCDacMgr", std::bind(&CTCCDacMgr::Clear, this));
   m_context->resourceMgr->RegisterFinishNotice("CTCCDacMgr",
@@ -76,6 +76,8 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
     Error("bnorth: SetSmartDoor param error, mgs={}", xpack102::json::encode(reqInfo));
     return false;
   }
+  Info("SetSmartDoor Bnorth: reqInfo={}", xpack102::json::encode(reqInfo));
+  Info("SetSmartDoor http dac: reqInfo={}", req.body);
   auto onResponse = [this, reqInfo](const AdvanceInfo& resp) {
     HttpDacResponse httpResp;
     xpack102::json::decode(resp.body, httpResp);

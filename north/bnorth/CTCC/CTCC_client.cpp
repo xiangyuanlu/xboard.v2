@@ -3,7 +3,7 @@
 #include "CTCC_center.h"
 #include "CTCC_context.h"
 #include "CTCC_define.h"
-#include "ctcc_dac/ctcc_dac_mgr.h"
+#include "ctcc_smartdoor/ctcc_dac_mgr.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
@@ -561,10 +561,12 @@ void CTCCClient::SendDoorEvent(const SendDoorEventInfo& reqInfo) {
 }
 
 void CTCCClient::SendSmartDoorUser(const SendSmartDoorUserInfo& reqInfo) {
+  auto userData = std::make_shared<UserData>(reqInfo);
   SoapMessage req({CTCCPkType::SEND_SMARTDOORUSER, CTCCPkType::SEND_SMARTDOORUSER_CODE},
-                  std::make_shared<UserData>(reqInfo));
+                  /*std::make_shared<UserData>(reqInfo)*/ userData);
   SoapResponse resp;
   SendToSCWorker(req, resp);
+  Info("SendSmartDoorUser reqInfo = {}", userData->Data());
 }
 
 void CTCCClient::SendDevicesData(const SendDevicesDataInfo& reqInfo) {

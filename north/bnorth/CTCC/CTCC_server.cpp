@@ -726,6 +726,15 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserDat
     respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
   }
 
+  /********test*********/
+  GetSmartDoorUserInfo userInfo;
+  userInfo.SUID = m_context->cfg->localInfoConf.SUID;
+  userInfo.ActionID = 104456;
+  userInfo.DeviceID = "1160001";
+  auto useReq = std::make_shared<UserData>(userInfo, 2, ' ');
+  GetSmartDoorUser(useReq);
+  /********test*********/
+
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -766,7 +775,10 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoorUser(const std::shared_ptr<Use
     respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
   }
 
-  return std::make_shared<UserData>(respInfo);
+  auto userData = std::make_shared<UserData>(respInfo);
+  Info("smartdoor user: req = {}", req->Data());
+
+  return userData;
 }
 
 }  // namespace xboard
