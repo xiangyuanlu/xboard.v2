@@ -98,6 +98,13 @@ void supervise::run(int argc, char **args) {
     //注册安健功能
     thread run([this] { recovery(); });
     run.detach();
+
+    thread keepTh([this] { keepAlive(); });
+    keepTh.detach();
+
+    thread detectTh([this] { detectLoad(); });
+    detectTh.detach();
+
     //定时上报syswatch上的机器信息
     // 1000 * 60 * 5); 定时喂狗
     msg.addTask(
@@ -105,12 +112,6 @@ void supervise::run(int argc, char **args) {
     //定期监控进程5分钟作一次
     msg.addTask(
         1000 * 60 * 6, [this] { loopWaitAll(); }, 1000 * 60 * 5);
-    // 30s检测一次进程服务端口是否正常
-    msg.addTask(
-        60 * 1000, [this] { keepAlive(); }, 60000);
-    // 每隔5s检测一次CPU负载，剩余内存，超过警戒线就重启xboard，作为一个兜底策略
-    msg.addTask(
-        60 * 1000 * 5, [this] { detectLoad(); }, 5000);
     //注册wait处理
     msg.getBase().safeCall([this] { wait(); });
     //注册信息
@@ -210,22 +211,26 @@ void supervise::sendWatchDog() {
     if (ret < 0) {
       SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
                    strerror(errno));
-      timeout = 8;
-      ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
-      if (ret < 0) {
-        SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
-                     strerror(errno));
-      } else {
-        SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
-      }
-      timeout = 5;
-      ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
-      if (ret < 0) {
-        SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
-                     strerror(errno));
-      } else {
-        SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
-      }
+      do {
+        timeout = 8;
+        ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
+        if (ret < 0) {
+          SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
+                       strerror(errno));
+        } else {
+          SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
+          break;
+        }
+        timeout = 5;
+        ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
+        if (ret < 0) {
+          SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
+                       strerror(errno));
+        } else {
+          SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
+          break;
+        }
+      } while (false);
     } else {
       SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
     }
@@ -240,22 +245,24 @@ void supervise::sendWatchDog() {
   }
 }
 void supervise::keepAlive() {
-  // auto cli = cinatra::client_factory::instance().new_client();
-  //  std::shared_ptr<void> _(nullptr, [&](auto &&) { cli->close(); });
-  auto conf = processes::getConfigs();
-  for (const auto &cf : conf) {
-    if (cf.second.keep_alive_url != "") {
-      auto cli = cinatra::client_factory::instance().new_client();
-      auto resp = cli->get(cf.second.keep_alive_url, 10);
-      if ((resp.status != 200) &&
-          (processes::getProcessState(cf.second.programName_) == "RUNNING")) {
-        processes::restart(cf.second.programName_);
-        SPDLOG_ERROR(
-            "program:{0} keep-alive detect falied ,rc:{1} ,restart this "
-            "program",
-            cf.second.programName_, resp.status);
+  std::this_thread::sleep_for(std::chrono::milliseconds(60000));
+  while (true) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(60000));
+    auto conf = processes::getConfigs();
+    for (const auto &cf : conf) {
+      if (cf.second.keep_alive_url != "") {
+        auto cli = cinatra::client_factory::instance().new_client();
+        auto resp = cli->get(cf.second.keep_alive_url, 10);
+        if ((resp.status != 200) &&
+            (processes::getProcessState(cf.second.programName_) == "RUNNING")) {
+          processes::restart(cf.second.programName_);
+          SPDLOG_ERROR(
+              "program:{0} keep-alive detect falied ,rc:{1} ,restart this "
+              "program",
+              cf.second.programName_, resp.status);
+        }
+        cli->close();
       }
-      cli->close();
     }
   }
 }
@@ -339,57 +346,61 @@ void supervise::loopWaitAll() {
 }
 
 void supervise::detectLoad() {
-  static std::once_flag onceGetCore;
-  call_once(onceGetCore, [this] {
-    int retry = 3;
-    do {
-      coreNums = sysconf(_SC_NPROCESSORS_ONLN);
+  std::this_thread::sleep_for(std::chrono::milliseconds(5 * 60000));
+  while (true) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+    static std::once_flag onceGetCore;
+    call_once(onceGetCore, [this] {
+      int retry = 3;
+      do {
+        coreNums = sysconf(_SC_NPROCESSORS_ONLN);
+        if (coreNums < 0) {
+          SPDLOG_ERROR("get process online error, errno {0}", strerror(errno));
+        }
+        --retry;
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      } while (coreNums < 0 && retry > 0);
       if (coreNums < 0) {
-        SPDLOG_ERROR("get process online error, errno {0}", strerror(errno));
+        loadThreshold = 0.9;
+      } else {
+        loadThreshold = 0.9 * coreNums;
       }
-      --retry;
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-    } while (coreNums < 0 && retry > 0);
-    if (coreNums < 0) {
-      loadThreshold = 0.9;
+    });
+    // 获取平均负载
+    double loadavg[3];
+    int ret = getloadavg(loadavg, 3);
+    if (ret < 0) {
+      SPDLOG_ERROR("get loadavg error, errno {0}", strerror(errno));
     } else {
-      loadThreshold = 0.9 * coreNums;
-    }
-  });
-  // 获取平均负载
-  double loadavg[3];
-  int ret = getloadavg(loadavg, 3);
-  if (ret < 0) {
-    SPDLOG_ERROR("get loadavg error, errno {0}", strerror(errno));
-  } else {
-    if (loadavg[0] >= loadThreshold || loadavg[1] >= loadThreshold ||
-        loadavg[2] >= loadThreshold) {
-      SPDLOG_ERROR(
-          "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 minute "
-          "{3}",
-          loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
-      // 重启xboard.v2
-      if (processes::getProcessState("xboard.v2") == "RUNNING") {
-        processes::restart("xboard.v2");
-        SPDLOG_ERROR("load average too high restart xboard.v2");
+      if (loadavg[0] >= loadThreshold || loadavg[1] >= loadThreshold ||
+          loadavg[2] >= loadThreshold) {
+        SPDLOG_ERROR(
+            "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 minute "
+            "{3}",
+            loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
+        // 重启xboard.v2
+        if (processes::getProcessState("xboard.v2") == "RUNNING") {
+          processes::restart("xboard.v2");
+          SPDLOG_ERROR("load average too high restart xboard.v2");
+        }
       }
     }
-  }
-  // 获取剩余内存
-  struct sysinfo info;
-  ret = sysinfo(&info);
-  if (ret < 0) {
-    SPDLOG_ERROR("get sysinfo error, errno {0}", strerror(errno));
-  } else {
-    long long totalMemory = info.totalram * info.mem_unit;
-    long long freeMemory = info.freeram * info.mem_unit;
-    double used = (totalMemory - freeMemory) / totalMemory;
-    if (used >= 0.8) {
-      SPDLOG_ERROR("memory used {0}", used);
-      // 重启xboard.v2
-      if (processes::getProcessState("xboard.v2") == "RUNNING") {
-        processes::restart("xboard.v2");
-        SPDLOG_ERROR("memory too high restart xboard.v2");
+    // 获取剩余内存
+    struct sysinfo info;
+    ret = sysinfo(&info);
+    if (ret < 0) {
+      SPDLOG_ERROR("get sysinfo error, errno {0}", strerror(errno));
+    } else {
+      long long totalMemory = info.totalram * info.mem_unit;
+      long long freeMemory = info.freeram * info.mem_unit;
+      double used = (totalMemory - freeMemory) / totalMemory;
+      if (used >= 0.8) {
+        SPDLOG_ERROR("memory used {0}", used);
+        // 重启xboard.v2
+        if (processes::getProcessState("xboard.v2") == "RUNNING") {
+          processes::restart("xboard.v2");
+          SPDLOG_ERROR("memory too high restart xboard.v2");
+        }
       }
     }
   }
