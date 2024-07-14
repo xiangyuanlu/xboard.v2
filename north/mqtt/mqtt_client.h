@@ -35,8 +35,8 @@ using namespace std;
 namespace xbrother {
 namespace xboard {
 
-#define MQTT_MAX_VALUE_LIST_SIZE 262144     //(1024 * 256)
-#define MQTT_MAX_RESOURCE_LIST_SIZE 102400  //(1024 * 100)
+#define MQTT_MAX_VALUE_LIST_SIZE (5 * 1024 * 1024)
+#define MQTT_MAX_RESOURCE_LIST_SIZE (5 * 1024 * 1024)
 
 /*
 KE平台业务逻辑
