@@ -390,12 +390,22 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
   brdVal->set_status(static_cast<ResourceStatus>(header->status));
   brdVal->set_quality(header->quality);
 
+  auto now = std::chrono::system_clock::now();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+
   for (const auto& spot : *body) {
+    auto timestamp_ms = spot.collect_ms;
+    if (timestamp_ms <= 0) {
+      timestamp_ms = spot.time_ms;
+    }
+    if (timestamp_ms <= 0) {
+      timestamp_ms = now_ms;
+    }
     // auto sp = valbd.add_spots();
     auto sp = m_vecVal[index].add_spots();
     sp->set_resource_id(spot.resource_id);
-    sp->set_timestamp(spot.collect_ms / 1000);
-    sp->set_timestamp_ms(spot.collect_ms);
+    sp->set_timestamp(timestamp_ms / 1000);
+    sp->set_timestamp_ms(timestamp_ms);
 
     if (spot.status == XbrotherStatus::Normal) {
       sp->set_val_is_nan(false);
