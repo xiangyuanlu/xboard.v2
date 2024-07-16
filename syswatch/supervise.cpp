@@ -348,7 +348,7 @@ void supervise::loopWaitAll() {
 void supervise::detectLoad() {
   std::this_thread::sleep_for(std::chrono::milliseconds(5 * 60000));
   while (true) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(30000));
     static std::once_flag onceGetCore;
     call_once(onceGetCore, [this] {
       int retry = 3;
@@ -378,11 +378,9 @@ void supervise::detectLoad() {
             "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 minute "
             "{3}",
             loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
-        // 重启xboard.v2
-        if (processes::getProcessState("xboard.v2") == "RUNING") {
-          processes::restart("xboard.v2");
-          SPDLOG_ERROR("load average too high restart xboard.v2");
-        }
+        // 重启xboard.v2  xweb
+        processes::restart("all");
+        SPDLOG_ERROR("memory too high restart xboard.v2 and xweb");
       }
     }
     // 获取剩余内存
@@ -396,11 +394,9 @@ void supervise::detectLoad() {
       double used = (totalMemory - freeMemory) / totalMemory;
       if (used >= 0.8) {
         SPDLOG_ERROR("memory used {0}", used);
-        // 重启xboard.v2
-        if (processes::getProcessState("xboard.v2") == "RUNING") {
-          processes::restart("xboard.v2");
-          SPDLOG_ERROR("memory too high restart xboard.v2");
-        }
+        // 重启xboard.v2  xweb
+        processes::restart("all");
+        SPDLOG_ERROR("memory too high restart xboard.v2 and xweb");
       }
     }
   }
