@@ -254,7 +254,7 @@ void supervise::keepAlive() {
         auto cli = cinatra::client_factory::instance().new_client();
         auto resp = cli->get(cf.second.keep_alive_url, 10);
         if ((resp.status != 200) &&
-            (processes::getProcessState(cf.second.programName_) == "RUNNING")) {
+            (processes::getProcessState(cf.second.programName_) == "RUNING")) {
           processes::restart(cf.second.programName_);
           SPDLOG_ERROR(
               "program:{0} keep-alive detect falied ,rc:{1} ,restart this "
@@ -379,7 +379,7 @@ void supervise::detectLoad() {
             "{3}",
             loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
         // 重启xboard.v2
-        if (processes::getProcessState("xboard.v2") == "RUNNING") {
+        if (processes::getProcessState("xboard.v2") == "RUNING") {
           processes::restart("xboard.v2");
           SPDLOG_ERROR("load average too high restart xboard.v2");
         }
@@ -397,7 +397,7 @@ void supervise::detectLoad() {
       if (used >= 0.8) {
         SPDLOG_ERROR("memory used {0}", used);
         // 重启xboard.v2
-        if (processes::getProcessState("xboard.v2") == "RUNNING") {
+        if (processes::getProcessState("xboard.v2") == "RUNING") {
           processes::restart("xboard.v2");
           SPDLOG_ERROR("memory too high restart xboard.v2");
         }
