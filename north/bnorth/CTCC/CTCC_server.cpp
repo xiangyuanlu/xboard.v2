@@ -379,24 +379,14 @@ std::shared_ptr<UserData> CTCCServer::GetData(const std::shared_ptr<UserData>& r
   req->GetObject(reqInfo);
   if (reqInfo.DeviceList.empty()) return nullptr;
 
-  /****test****/
-  GetSORecouceInfo soInfo;
-  /****test****/
-
   GetDataAckInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
   respInfo.Result = EnumResult::SUCCESS;
   //获取全部测点的情况
   if (ctcc_util::CheckThridDIDRefersALL(reqInfo.DeviceList.begin()->ID)) {
     m_context->resourceMgr->GetAllResource(respInfo);
-    /****test****/
-    m_context->resourceMgr->GetAllResource(soInfo);
-    /****test****/
   } else {
     for (const auto& deviceSpotID : reqInfo.DeviceList) {
-      /****test****/
-      soInfo.DeviceList.push_back({deviceSpotID.ID});
-      /****test****/
       if (deviceSpotID.SPIDs.empty()) continue;
       bool getSuccess = ctcc_util::CheckSPIDRefersALL(*deviceSpotID.SPIDs.begin())
                             //获取指定设备全部测点的情况
@@ -412,18 +402,6 @@ std::shared_ptr<UserData> CTCCServer::GetData(const std::shared_ptr<UserData>& r
       }
     }
   }
-
-  /****test****/
-  // GetSORecouceInfo soInfo;
-  // soInfo.SUID = "CTZJ0123456";
-  // SODeviceID deviceIDs;
-  // deviceIDs.DeviceID = "1120001";
-  // soInfo.DeviceList.push_back({"1120001"});
-  // soInfo.DeviceList.push_back({"1120002"});
-  auto soreq = std::make_shared<UserData>(soInfo, 2, ' ');
-  GetSOResInfo(soreq);
-  /****test****/
-
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -556,17 +534,6 @@ std::shared_ptr<UserData> CTCCServer::GetSUFtp(const std::shared_ptr<UserData>& 
   respInfo.UserName = ftpCfg.scUser.userName;
   respInfo.Password = ftpCfg.scUser.userPwd;
   respInfo.FTPPort = ftpCfg.port;
-
-  /****test****/
-  // GetSORecouceInfo soInfo;
-  // soInfo.SUID = "CTZJ0123456";
-  // SODeviceID deviceIDs;
-  // deviceIDs.DeviceID = "1120001";
-  // soInfo.DeviceList.push_back({"1120001"});
-  // soInfo.DeviceList.push_back({"1120002"});
-  // auto soreq = std::make_shared<UserData>(soInfo, 2, ' ');
-  // GetSOResInfo(soreq);
-  /****test****/
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -726,15 +693,6 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserDat
     respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
   }
 
-  /********test*********/
-  GetSmartDoorUserInfo userInfo;
-  userInfo.SUID = m_context->cfg->localInfoConf.SUID;
-  userInfo.ActionID = 104456;
-  userInfo.DeviceID = "1160001";
-  auto useReq = std::make_shared<UserData>(userInfo, 2, ' ');
-  GetSmartDoorUser(useReq);
-  /********test*********/
-
   return std::make_shared<UserData>(respInfo);
 }
 
@@ -779,6 +737,22 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoorUser(const std::shared_ptr<Use
   Info("smartdoor user: req = {}", req->Data());
 
   return userData;
+}
+
+void CTCCServer::GetSOInfoTest() {
+  GetSORecouceInfo soInfo;
+  m_context->resourceMgr->GetAllResource(soInfo);
+  auto soreq = std::make_shared<UserData>(soInfo, 2, ' ');
+  GetSOResInfo(soreq);
+}
+
+void CTCCServer::GetSmartDoorUserTest() {
+  GetSmartDoorUserInfo userInfo;
+  userInfo.SUID = m_context->cfg->localInfoConf.SUID;
+  userInfo.ActionID = 104456;
+  userInfo.DeviceID = "1160001";
+  auto useReq = std::make_shared<UserData>(userInfo, 2, ' ');
+  GetSmartDoorUser(useReq);
 }
 
 }  // namespace xboard
