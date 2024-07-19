@@ -939,15 +939,13 @@ bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<
 }
 
 void MqttClient::ProccessResource() {
-  if (m_queueResource.empty()) {
-    return;
-  }
-
+  // 防止在推送设备时被插入设备导致缓存结构变化
+  std::lock_guard<std::mutex> guard(m_muResource);
   while (!m_queueResource.empty()) {
     bool isEOF = false;
+    int devNum = 0;
     std::string sPayload = "";
     {
-      std::lock_guard<std::mutex> guard(m_muResource);
       while (!m_queueResource.empty()) {
         string msg = m_queueResource.front();
         m_queueResource.pop();
@@ -960,27 +958,58 @@ void MqttClient::ProccessResource() {
           int totalLen = atoi(msg.substr(4).c_str());
           isEOF = true;
           if (m_allResourceSize != totalLen) {
-            Error("client id:{}, IP:{} Send resource len:{} Recv resource len:{}", m_option->sId, m_option->sIp,
-                  totalLen, m_allResourceSize);
+            Error(
+                "client id:{}, IP:{} Send resource len:{} Recv resource "
+                "len:{}, devices {}",
+                m_option->sId, m_option->sIp, totalLen, m_allResourceSize,
+                devNum);
           }
           break;
         }
         m_allResourceSize += len;
         sPayload += msg;
+        ++devNum;
+        if (sPayload.size() >= (5 * 1024 * 1024)) {
+          Error("devices mem is to big: {} M",
+                (sPayload.size()) / (1024 * 1024));
+          break;
+        }
       }
     }
     if (sPayload != "") {
-      bool ret = PushToServer(sPayload, m_topicPubResource, 1, 0);
-      if (!ret) {
-        Error("client id:{} ,PushToServer Failed", m_option->sId);
-      }
+      bool ret = false;
+      int retry = 3;
+      do {
+        ret = PushToServer(sPayload, m_topicPubResource, 1, 0);
+        if (!ret) {
+          Error("client id:{} ,PushToServer Failed, devices {}", m_option->sId,
+                devNum);
+        } else {
+          Info("push devices {} success", devNum);
+        }
+        --retry;
+      } while (!ret && retry > 0);
+      sPayload.clear();
     }
 
     //发送Resource结束标志
     if (isEOF) {
       string sEOFTopic = m_topicPubResource + "/EOF";
-      Info("==>push resource end, client id:{}, topic:{}", m_option->sId, sEOFTopic);
-      PushToServer("", sEOFTopic, 0, 0);
+      bool ret = false;
+      int retry = 3;
+      do {
+        ret = PushToServer("", sEOFTopic, 0, 0);
+        if (ret) {
+          Info("==>push resource end, client id:{}, topic:{}, devices {}",
+               m_option->sId, sEOFTopic);
+        } else {
+          Error(
+              "==>fail to push resource end, client id:{}, topic:{}, devices "
+              "{}",
+              m_option->sId, sEOFTopic);
+        }
+        --retry;
+      } while (!ret && retry > 0);
     }
   }
 }
@@ -1295,21 +1324,13 @@ void MqttClient::ReadBreakCache() {
 
       memcpy(tempBuff, pFileBase + file_offset, dataSize);
       if (PushToServer(tempBuff, dataSize, m_topicPubHistory, 1, 0)) {
-        ErrorCount = 0;
         //发送数据成功移动到数据后面下一个数据头位置
         file_offset += dataSize;
       } else {
-        ErrorCount++;
         //发送失败访问指针回退到数据头前面
         file_offset -= sizeof(uint32_t);
       }
 
-      if (ErrorCount > 5) {
-        Error("ReadBreakCache error Count > 5 break Thread, client id:{}", m_option->sId);
-        if (tempBuff) delete[] tempBuff;
-        file.Close();
-        return;
-      }
       std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     file.Close();
@@ -1343,7 +1364,8 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
     if (rc == MOSQ_ERR_SUCCESS) {
       return true;
     } else {
-      Debug("PushToServer id:{}, mosquitto_publish error, info:{}", m_option->sId, mosquitto_strerror(rc));
+      Error("PushToServer id:{}, mosquitto_publish error, info:{}",
+            m_option->sId, mosquitto_strerror(rc));
     }
   }
   return false;

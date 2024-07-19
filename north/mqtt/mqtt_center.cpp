@@ -307,12 +307,23 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
     mqttOption->isStandard = option.isstandard();
   }
   // keepAlive
-  nlohmann::json optionJson = nlohmann::json::parse(option.option());
-  if (optionJson["keepAlive"].empty()) {
-    Error("{} keepAlive does not set ,set defalut:10", option.id());
-    mqttOption->keepAlive = 10;
-  } else {
-    mqttOption->keepAlive = optionJson["keepAlive"];
+  try {
+    nlohmann::json optionJson = nlohmann::json::parse(option.option());
+    if (optionJson.contains("keepAlive")) {
+      if (optionJson["keepAlive"].empty()) {
+        Error("{} keepAlive does not set ,set defalut:10", option.id());
+        mqttOption->keepAlive = 10;
+      } else {
+        mqttOption->keepAlive = optionJson["keepAlive"];
+      }
+    } else {
+      mqttOption->keepAlive = 10;
+      Info("north option does not contains keepAlive, option {}",
+           option.option());
+    }
+  } catch (const std::exception& e) {
+    Info("parse north option json from db catch exption {}, option {}",
+         e.what(), option.option());
   }
 
   // Info("clientOption:{}", mqttOption->ToString());
@@ -325,6 +336,7 @@ void MqttCenter::RevcResource() {
     return;
   }
   Info("{} running", __FUNCTION__);
+  int devNum = 0;
   while (m_runResource) {
     std::string buf = "";
     int size = 0;
@@ -352,8 +364,10 @@ void MqttCenter::RevcResource() {
 
     string temStr = buf.substr(pos + 2, size - pos - 2);
     if (buf.find("@EOF") != string::npos) {
+      devNum = 0;
       //含结束符的数据包不做转换，直接push
-      Error("RevcResource data end:{}", temStr.c_str());
+      Error("RevcResource data end:{}, recv devices {}", temStr.c_str(),
+            devNum);
       PushResource(temStr, temStr, token);
     } else {
       //资源resource ID根据上层KE版本转换
@@ -373,6 +387,7 @@ void MqttCenter::RevcResource() {
         }
       }
       resourceBundle.SerializePartialToString(&result);
+      ++devNum;
       PushResource(temStr, result, token);
     }
 

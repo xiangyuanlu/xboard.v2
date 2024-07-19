@@ -76,7 +76,8 @@ CollectApp::CollectApp()
       collect_main_thread_status_(false),
       processApp_(nullptr),
       debugMetricCount(0),
-      appmgr_(nullptr) {}
+      appmgr_(nullptr),
+      getBoardsUpdateTemplate_(false) {}
 
 CollectApp::~CollectApp() {}
 
@@ -197,14 +198,16 @@ int CollectApp::Start() {
       bool flag = false;
       std::string resID;
       int ret = 0;
-      bool getAllBoards = false;
+      getAllBoards_.store(false);
       Info("thread started succes for update board");
-
+      bool firstLoad = true;
       while (collect_main_thread_status_) {
-        if (!getAllBoards) {
+        if (!getAllBoards_.load() || getBoardsUpdateTemplate_.load()) {
           //从CMDB获取所有设备
           std::shared_ptr<resource::IBoardItems> bis;
-          if (SUCCESS_X != (ret = resource::ResourceHelper::getHelper().getResource()->GetAllBoards(bis))) {
+          if (SUCCESS_X != (ret = resource::ResourceHelper::getHelper()
+                                      .getResource()
+                                      ->GetAllBoards(bis))) {
             Error("cmdb ResourceHelper GetAllBoards failed:{}", getErrMsg(ret));
 #ifdef LIBGO
             co_sleep(5000);
@@ -213,30 +216,53 @@ int CollectApp::Start() {
 #endif
             continue;
           }
-          getAllBoards = true;
+          getAllBoards_.store(true);
+          if (getBoardsUpdateTemplate_.load() && !firstLoad) {
+            getBoardsUpdateTemplate_.store(false);
+          }
 
           //转成设备列表
           std::vector<std::shared_ptr<resource::IBoardItem>> boards;
           bis->GetBoardItems(boards);
-          Info("cmdb ResourceHelper GetAllBoards return {} boards", boards.size());
+          std::vector<std::shared_ptr<resource::IBoardItem>> boardsNotLoad;
+          // 过滤掉已经添加的设备
+          {
+            std::lock_guard<std::mutex> lock(resToAgentLock_);
+            for (auto& bd : boards) {
+              if (resToAgent_.find(bd->GetResourceID()) == resToAgent_.end()) {
+                boardsNotLoad.push_back(bd);
+              }
+            }
+          }
+          Info(
+              "cmdb ResourceHelper GetAllBoards return {} boards, not load "
+              "boards {}",
+              boards.size(), boardsNotLoad.size());
           //启动采集代理，加载设备准备采集
-          for (auto& board : boards) {
-            ret = initAddBoard(board);
-            if (ret == SUCCESS_X) {
-              Info("addBoard board:{} success", board->GetResourceID());
+          for (auto& board : boardsNotLoad) {
+            if (firstLoad) {
+              ret = initAddBoard(board);
+              if (ret == SUCCESS_X) {
+                Info("addBoard board:{} success", board->GetResourceID());
+              } else {
+                Error("addBoard board:{} failed", board->GetResourceID());
+                //              return ret;
+              }
             } else {
-              Error("addBoard board:{} failed", board->GetResourceID());
+              addTask(board->GetResourceID(), DEVICE_UPDATE);
+              Info("resourceID {} ready to be add", board->GetResourceID());
+            }
+          }
+          if (firstLoad) {
+            ret = startCollectAfterInit();
+            if (ret == SUCCESS_X) {
+              Info("startCollectAfterInit success");
+            } else {
+              Error("startCollectAfterInit board failed");
               //              return ret;
             }
           }
-
-          ret = startCollectAfterInit();
-          if (ret == SUCCESS_X) {
-            Info("startCollectAfterInit success");
-          } else {
-            Error("startCollectAfterInit board failed");
-            //              return ret;
-          }
+          firstLoad = false;
         }
 
         isReadyCollect_.store(true);
@@ -710,11 +736,34 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
   //调用Agent接口
   const bool& is_collect = request->is_collect() != 0;
   for (auto& pair : agentToResIDs) {
-    if (is_collect) {  //只修改采集状态
-      ret = pair.first->StartBoardCollect(pair.second);
-    } else {  //只修改采集状态
-      ret = pair.first->StopBoardCollect(pair.second);
-    }
+    int retry = 3;
+    do {
+      if (is_collect) {  //只修改采集状态
+        ret = pair.first->StartBoardCollect(pair.second);
+      } else {  //只修改采集状态
+        ret = pair.first->StopBoardCollect(pair.second);
+      }
+
+      if (ret != SUCCESS_X) {
+        Error("{} agent Start/Stop BoardCollect failed:{}",
+              findNameByAgent(pair.first), getErrMsg(ret));
+      } else {
+        Info("{} agent Start/Stop BoardCollect success",
+             findNameByAgent(pair.first));
+      }
+      // 如果设备没有添加，或者被错误删除，重新刷新下设备缓存.这里只对一个设备的做容错
+      if (ret == AGENT_BOARD_ERROR && pair.second.size() == 1) {
+        auto res = updateBoard(pair.second.at(0));
+        if (res) {
+          Error("updateBoard board:{} failed:{}", pair.second.at(0),
+                getErrMsg(res));
+        }
+      }
+      if (pair.second.size() != 1) {
+        retry = 0;
+      }
+      --retry;
+    } while (ret == AGENT_BOARD_ERROR && retry > 0);
 
     if (ret != SUCCESS_X) {
       Error("{} agent Start/Stop BoardCollect failed:{}", findNameByAgent(pair.first), getErrMsg(ret));
@@ -759,6 +808,10 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
   int ret = 0;
   std::string resID;
   int size = request->resource_id_size();
+  if (size <= 0) {
+    Error("post device resource size is error");
+    return PARAMS_ERROR;
+  }
 
   for (int i = 0; i < size; ++i) {
     resID = request->resource_id(i);
@@ -975,6 +1028,8 @@ int CollectApp::PostUpdateTemplate(const TemplateIDs* request, Empty* response) 
       iter.first->UpdateTemplate(dType);
     }
   }
+  /************************ 更新设备缓存 ************************/
+  getBoardsUpdateTemplate_.store(true);
   Info("Upadte Template Success.");
   return SUCCESS_X;
 }
@@ -2260,9 +2315,8 @@ int CollectApp::groupResourceIDsByAgent(
 }
 
 int CollectApp::addTask(std::string resId, DeviceChangeTaskType taskType) {
-  bool find_flag = false;
-
   std::lock_guard<std::mutex> queLock_(updateFailQueueLock_);
+  bool find_flag = false;
   for (auto i = updateFailQueue_->begin(); i != updateFailQueue_->end();) {
     if ((*i).first != resId) {
       i++;
@@ -2285,7 +2339,7 @@ int CollectApp::addTask(std::string resId, DeviceChangeTaskType taskType) {
       flag = false;
     }
     if (!flag) {  //队列满，需检查CMDB服务
-      Fatal("updateBoard TryPush resID:{} failed:queue is full", resId);
+      Error("updateBoard TryPush resID:{} failed:queue is full", resId);
     }
   }
 
@@ -2310,7 +2364,7 @@ int CollectApp::addUpdateFailToTask(std::string resId) {
   }
 
   if (!flag) {  //队列满，需检查CMDB服务
-    Fatal("updateBoard TryPush resID:{} failed:queue is full", resId);
+    Info("updateBoard TryPush resID:{} failed:queue is full", resId);
   }
 
   return SUCCESS_X;
@@ -2347,8 +2401,7 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   }
 
   auto svPtr = it->second;
-  if ((sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval &&
-       (sv_cp.status == XbrotherStatus::Normal)) ||
+  if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval ||
       sv_cp.status != svPtr->status || sv_cp.value.compare(svPtr->value) != 0 ||
       sv_cp.quality != svPtr->quality ||
       sv_cp.status ==
