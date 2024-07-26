@@ -88,13 +88,14 @@ bool CTCCDacMgr::SetSmartDoor(const SetSmartDoorInfo& reqInfo) {
     if (HTTP_DAC_SUCCESS == httpResp.err_code) {
       if (reqInfo.ActionType == ActionTypeStr::ADDUSER) {
         auto cardInfo = reqInfo.Device.SDoorAuthData.front();
-        cardInfo.CardNumber = bnorth_util::TrimLeftZero(cardInfo.CardNumber);
+        // cardInfo.CardNumber = bnorth_util::TrimLeftZero(cardInfo.CardNumber);
         m_cardMgr.AddCard(reqInfo.Device.ID, cardInfo);
         // for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
         //   m_cardMgr.AddCard(reqInfo.Device.ID, cardInfo);
         // }
       } else if (reqInfo.ActionType == ActionTypeStr::REMOVEUSER) {
-        auto cardNumber = bnorth_util::TrimLeftZero(reqInfo.Device.SDoorAuthData.front().CardNumber);
+        // auto cardNumber = bnorth_util::TrimLeftZero(reqInfo.Device.SDoorAuthData.front().CardNumber);
+        auto cardNumber = reqInfo.Device.SDoorAuthData.front().CardNumber;
         m_cardMgr.DelCard(reqInfo.Device.ID, cardNumber);
         // for (auto& cardInfo : reqInfo.Device.SDoorAuthData) {
         //   m_cardMgr.DelCard(reqInfo.Device.ID, cardInfo.CardCode);
@@ -239,6 +240,7 @@ bool CTCCDacMgr::SetSmartDoorInfo2AnvanceInfo(const SetSmartDoorInfo& setInfo, A
   if (setInfo.ActionType == ActionTypeStr::OPEN || setInfo.ActionType == ActionTypeStr::CLOSE) {
     return dac_convert::SetDoorStateRequest(setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::ADDUSER) {
+    SetDefaultTimeGroup();
     return SetSmartDoorInfo2AddCard(setInfo, advanceInfo);
   } else if (setInfo.ActionType == ActionTypeStr::REMOVEUSER) {
     return SetSmartDoorInfo2RemoveCard(setInfo, advanceInfo);
@@ -330,7 +332,8 @@ bool CTCCDacMgr::SetSmartDoorInfo2AddCard(const SetSmartDoorInfo& setInfo, Advan
   advanceInfo.url = DacRequestURL::ADD_CARD;
 
   auto& oneCard = setInfo.Device.SDoorAuthData.front();
-  auto cardNumber = bnorth_util::TrimLeftZero(oneCard.CardNumber);
+  // auto cardNumber = bnorth_util::TrimLeftZero(oneCard.CardNumber);
+  auto cardNumber = oneCard.CardNumber;
   if (!ValidCardNumber(cardNumber)) {
     Error("bnorth: invalid CardNumber:{}", cardNumber);
     return false;
@@ -357,7 +360,8 @@ bool CTCCDacMgr::SetSmartDoorInfo2AddCard(const SetSmartDoorInfo& setInfo, Advan
 bool CTCCDacMgr::SetSmartDoorInfo2RemoveCard(const SetSmartDoorInfo& setInfo, AdvanceInfo& advanceInfo) {
   //需要是适配多张卡同时删除，需要发多个删除指令
   advanceInfo.url = DacRequestURL::DEL_CARD;
-  auto cardNumber = bnorth_util::TrimLeftZero(setInfo.Device.SDoorAuthData.front().CardNumber);
+  // auto cardNumber = bnorth_util::TrimLeftZero(setInfo.Device.SDoorAuthData.front().CardNumber);
+  auto cardNumber = setInfo.Device.SDoorAuthData.front().CardNumber;
   if (!ValidCardNumber(cardNumber)) {
     Error("bnorth: invalid CardNumber:{}", cardNumber);
     return false;
