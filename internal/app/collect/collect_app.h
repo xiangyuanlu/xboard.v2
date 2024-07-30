@@ -257,7 +257,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::map<std::string, std::shared_ptr<Agent>> resToAgent_;  //设备与代理映射
   std::unordered_map<std::string, std::shared_ptr<SpotValue>>
       snapshotSpotValues_;  //测点resource_id缓存快照
-  std::unordered_map<std::string, std::unordered_set<std::string>>
+  std::unordered_map<std::string,
+                     std::shared_ptr<std::unordered_set<std::string>>>
       devToSpots_;  //设备与测点映射
   std::unordered_map<std::string, XbrotherStatus>
       m_mapSpotStatus;  //测点状态，主要存储告警类型。

@@ -291,11 +291,6 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       } else {
         PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
       }
-    } else {
-      // 测试连接是在 XbrotherStatus::StopCollect 状态下，不需要推送数据
-      if (cmdSts == CommandStatus::kStatusOK) {
-        break;
-      }
     }
   }
 
