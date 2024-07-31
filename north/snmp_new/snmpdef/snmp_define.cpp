@@ -1,0 +1,124 @@
+#include "snmp_define.h"
+
+/*** OidNode ***/
+namespace xbrother {
+namespace xboard {
+OidNode::OidNode(std::string _deviceType, std::string _SID, int _index)
+    : deviceType(_deviceType), SID(_SID), index(_index) {
+  rootID = "1.3.6.1.4.1.59326";
+  OID = SID.empty() ? rootID + '.' + _deviceType + ".0." + std::to_string(_index)
+                    : rootID + '.' + _deviceType + '.' + _SID + '.' + std::to_string(_index);
+}
+
+OidNode::OidNode(std::string _OID, std::string _SID) {
+  OID = _OID;
+  SID = _SID.empty() ? "0" : SID;
+  std::size_t i, rootPos, devicePos, SIDPos;
+  for (i = rootPos = 0; i < 7; ++i) {
+    rootPos = OID.find_first_of('.', rootPos + 1);
+  }
+  rootID = OID.substr(0, rootPos);
+  for (devicePos = rootPos + 1; i < 14; ++i) {
+    devicePos = OID.find_first_of('.', devicePos + 1);
+  }
+  deviceType = OID.substr(rootPos + 1, devicePos - rootPos - 1);
+  SIDPos = OID.find_last_of('.');
+  index = std::stoi(OID.substr(SIDPos + 1));
+}
+
+std::string OidNode::GetOIDFromDefault(std::string deviceType, std::string SID, int index) {
+  return "1.3.6.1.4.1.59326." + deviceType + '.' + ConvertIDStyle(SID, '.') + '.' + std::to_string(index);
+}
+
+// OID结构x.x.x.x.x.x.x-rootPos-x.x.x.x.x.x.x-devicePos-xxx-SIDPos-x
+std::string OidNode::GetOIDFromExist(std::string OID, std::string SID) {
+  std::size_t devicePos = 0;
+  for (int i = 0; i < 14; ++i) {
+    devicePos = OID.find_first_of('.', devicePos + 1);
+  }
+  devicePos++;
+  std::size_t SIDPos = OID.find_last_of('.');
+
+  OID.erase(devicePos, SIDPos - devicePos);
+  OID.insert(devicePos, ConvertIDStyle(SID, '.'));
+  return OID;
+}
+
+int OidNode::GetIndexFromExist(const std::string& OID) {
+  std::size_t SIDPos = OID.find_last_of('.');
+  auto indexStr = OID.substr(SIDPos + 1);
+  return std::stoi(indexStr);
+}
+
+/**
+ * @brief 切换id分割符的格式
+ *
+ * @param str id
+ * @param formatChar 需要使用的分割符字符: _ 或 .
+ * @return ** void
+ */
+std::string OidNode::ConvertIDStyle(std::string str, const char formatChar) {
+  switch (formatChar) {
+    case '.':
+      for (auto& s : str) {
+        if (s == '_') s = formatChar;
+      }
+      break;
+    case '_':
+      for (auto& s : str) {
+        if (s == '.') s = formatChar;
+      }
+      break;
+    default:
+      break;
+  }
+  return str;
+}
+
+MibValue::MibValue() : resourceID("-1"), value("-99999"), valueAccess(ValueAccess::VRead), isInteger(false) {}
+
+MibValue::MibValue(std::string _value)
+    : resourceID("-1"), value(_value), valueAccess(ValueAccess::VRead), isInteger(false) {}
+
+//对于设备，value保持为设备名status保持为normal
+//对于测点，只写测点value保持为defaultValue
+//错误的值类型，一律视为DisplayString
+MibValue::MibValue(std::string _resourceID, std::string _access, std::variant<int, std::string> _value, bool _integer)
+    : resourceID(_resourceID), value(_value), isInteger(_integer) {
+  //_access直接来源于cmdb
+  if (_access == "r") {
+    valueAccess = ValueAccess::VRead;
+  } else if (_access == "w") {
+    valueAccess = ValueAccess::VWrite;
+  } else {
+    valueAccess = ValueAccess::VReadWrite;
+  }
+}
+
+void StaticValueMap::SetValue(std::map<std::string, StaticMibValue>&& valueMap) {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  m_valueMap = valueMap;
+}
+
+void StaticValueMap::SetValue(const std::string& sKey, const std::string& sValue) {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  m_valueMap[sKey].value = sValue;
+}
+
+void StaticValueMap::SetValue(const std::string& sKey, const StaticMibValue& sValue) {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  m_valueMap[sKey] = sValue;
+}
+
+const std::map<std::string, StaticMibValue>& StaticValueMap::Content() {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  return m_valueMap;
+}
+
+void StaticValueMap::Clear() {
+  std::lock_guard<std::mutex> locker(m_mtx);
+  m_valueMap.clear();
+}
+
+}  // namespace xboard
+}  // namespace xbrother
