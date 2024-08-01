@@ -72,7 +72,7 @@ void RegManager::Update(const std::string& flag) {
 //让调用线程等待资源
 void RegManager::WaitResource() {
   std::unique_lock<std::mutex> lock(m_mtxNoEmptyResource);
-  m_noEmptyResource.wait(lock);
+  m_noEmptyResource.wait_for(lock, std::chrono::seconds(1));
 }
 
 //清空资源并让所有等待资源的线程放弃等待
@@ -270,11 +270,12 @@ void RegManager::UpdateResouce(const nlohmann::json& resJson,
       msg.set_msg("正在解析资源");
       ptrQueue->Push(msg);
 
-      msg.set_status(MsgStatus::Finished);
+      msg.set_status(MsgStatus::Loading);
       msg.set_current(3);
     }
     bool parseRes = ParseResource(resJson);
     if (withMsg) {
+      msg.set_status(MsgStatus::Finished);
       msg.set_msg(parseRes ? "应用默认规则开启成功!"
                            : "资源解析失败,mib将被置空!");
       ptrQueue->Push(msg);
@@ -284,6 +285,7 @@ void RegManager::UpdateResouce(const nlohmann::json& resJson,
     if (withMsg) {
       msg.set_total(3);
       msg.set_current(2);
+      msg.set_status(MsgStatus::Loading);
       msg.set_msg("正在加载自定义资源表");
       ptrQueue->Push(msg);
     }
@@ -576,7 +578,7 @@ bool RegManager::WithMsg(const std::string& flag) {
 uint16_t RegManager::GetRegOnDefaultRule() { return m_nextReg++; }
 
 bool RegManager::CheckIOResource() {
-  resource::SHRCenter::GetInstance().UpdateResource(true);
+  resource::SHRCenter::GetInstance().UpdateResource();
   bool ret = GetRIDFromResource(
                  resource::SHRCenter::GetInstance().GetResource(), m_defaultReg)
                  .empty();

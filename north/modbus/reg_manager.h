@@ -45,6 +45,9 @@ class RegManager : public resource::IResourceSubscriber {
 
   bool CheckIOResource();
 
+  bool ParseResource(const nlohmann::json& resJson, bool isDiy = false);
+  bool ParseResource(const nlohmann::json& resJson, RidToReg& mapper);
+
  protected:
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids) final;
   void OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) final;
@@ -54,9 +57,6 @@ class RegManager : public resource::IResourceSubscriber {
   void SetDefaultTableOverdue();
   void UpdateResouce(const nlohmann::json& resource, const std::string& flag);
   void UpdateStaticResource();
-
-  bool ParseResource(const nlohmann::json& resJson, bool isDiy = false);
-  bool ParseResource(const nlohmann::json& resJson, RidToReg& mapper);
 
   std::vector<std::string> GetRIDFromResource(const nlohmann::json& resJson,
                                               bool isDefualt);

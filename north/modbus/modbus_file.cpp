@@ -1,8 +1,12 @@
 #include "modbus_file.h"
 
+#include <stdio.h>
+#include <sys/stat.h>
+#include <sys/types.h>
 #include <unistd.h>
 
 #include <regex>
+#include <thread>
 
 #include "internal/pkg/proto/common/common.pb.h"
 #include "modbus_center.h"
@@ -122,8 +126,13 @@ std::vector<std::string>& ModbusFile::GetResourceHeader() {
 void ModbusFile::SaveResource(const std::string& targetPath,
                               const std::string& mapperPath, bool allowed,
                               const nlohmann::json& resJson, bool isDiy) {
-  Info("save reource from cmd: {}", resJson.dump());
-  lxw_workbook* workbook = workbook_new(targetPath.c_str());
+  Debug("save reource from cmd: {}", resJson.dump());
+  // 先写入临时文件
+  int index = targetPath.find_last_of('.');
+  std::string tmpPath =
+      targetPath.substr(0, index) + "_" + targetPath.substr(index);
+  Info("temp excel path {}", tmpPath);
+  lxw_workbook* workbook = workbook_new(tmpPath.c_str());
   lxw_worksheet* worksheet =
       workbook_add_worksheet(workbook, ExcelLabel::Sheet_Resource);
   int rowIndex = 0;
@@ -158,16 +167,6 @@ void ModbusFile::SaveResource(const std::string& targetPath,
   worksheet_write_string(worksheet, rowIndex, 12,
                          ExcelLabel::Label_Transfer_Params_Read, NULL);
 
-  std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
-  if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(
-          isDiy ? MODBUS_EXPORT_DIY : MODBUS_EXPORT, msgQueue)) {
-    //不存在队列ID，一般不会出现
-    Error("unrecognizable update flag when get msg queue!");
-    return;
-  }
-  ProgressMsg msg;
-  msg.set_status(MsgStatus::Loading);
-
   auto mapper =
       isDiy ? ModbusCenter::GetInstance().GetFileManager()->GetDIYMapper()
             : ModbusCenter::GetInstance().GetFileManager()->GetDefaultMapper();
@@ -187,27 +186,8 @@ void ModbusFile::SaveResource(const std::string& targetPath,
 
       // xi*yi,用来确定当前加载的设备在总量的位置
       int span = groupSize * count;
-      msg.set_total(4 * span);
 
       for (; j < count; j++) {
-        //每加载一次设备检查是否允许继续（是否被中断)
-        if (!allowed) {
-          Error("the modbus export table action was interrupted!");
-          msg.set_current(1);
-          msg.set_total(1);
-          msg.set_status(MsgStatus::Disabled);
-          msg.set_msg("已中断！");
-          msgQueue->Push(msg);
-          return;
-        }
-        {
-          msg.set_current(span + i * count + j + 1);
-          char buffer[128];
-          snprintf(buffer, 128, "加载类型%s %d/%d\n请勿关闭",
-                   deviceType.c_str(), j + 1, count);
-          msg.set_msg(buffer);
-          msgQueue->Push(msg);
-        }
         //查找映射表，解析reg
         const nlohmann::json& deviceBaseInfo = devicesArray[j];
         std::string device_id = deviceBaseInfo["device_id"];
@@ -335,12 +315,34 @@ void ModbusFile::SaveResource(const std::string& targetPath,
   }
 
   {
-    msg.set_total(8);
-    msg.set_current(7);
+    std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
+    if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(
+            isDiy ? MODBUS_EXPORT_DIY : MODBUS_EXPORT, msgQueue)) {
+      //不存在队列ID，一般不会出现
+      Error("unrecognizable update flag when get msg queue!");
+      return;
+    }
+    ProgressMsg msg;
+    msg.set_status(MsgStatus::Loading);
+    msg.set_total(1);
+    msg.set_current(0);
     msg.set_msg("正在保存资源\n请勿关闭");
     msgQueue->Push(msg);
   }
-  workbook_close(workbook);
+  if (workbook_close(workbook) != LXW_NO_ERROR) {
+    Error("fail to close workbook {}", tmpPath);
+    return;
+  }
+  try {
+    sync();
+  } catch (const std::exception& e) {
+    Error("catch exception while sync, exception {}", e.what());
+  }
+  // 将临时文件重命名为目标文件
+  if (rename(tmpPath.c_str(), targetPath.c_str()) != 0) {
+    Error("fail to rename {} to {}, errno {}", tmpPath, targetPath,
+          strerror(errno));
+  }
 }
 
 nlohmann::json ModbusFile::GetDIYMapper(const std::string& filePath) {

@@ -18,8 +18,9 @@ struct FileConf {
   std::string diyFile;  //使用的自定义规则资源表(将会在页面显示名称)
   std::string tempFile;  //导入的临时表自定义规则表
   std::string diyMapper;  //自定义映射表
-  XPACK(O(ModbusHome, defaultMapper, defaultFile, diyFile, tempFile,
-          diyMapper));
+  std::string uploadDiyfile;
+  XPACK(O(ModbusHome, defaultMapper, defaultFile, diyFile, tempFile, diyMapper,
+          uploadDiyfile));
 };
 
 struct ModbusServiceConf {

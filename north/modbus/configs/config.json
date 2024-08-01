@@ -11,7 +11,8 @@
         "defaultFile": "modbus_default.xlsx",
         "diyFile": "metric_map.xlsx",
         "tempFile": "modbus_temp.xlsx",
-        "diyMapper": "modbus_diy.json"
+        "diyMapper": "modbus_diy.json",
+        "uploadDiyfile": "0"
     },
     "serviceConf": {
         "processThreadNum": 1,

@@ -21,7 +21,6 @@ ModbusCenter::ModbusCenter() {
   m_valueQueue = nullptr;
   m_cfg = std::make_unique<ModbusConf>();
   m_regManager = std::make_shared<RegManager>();
-  isUpdate = false;
 }
 
 int ModbusCenter::InitNorth(INorthPlatform* pl) {
@@ -56,13 +55,19 @@ int ModbusCenter::InitNorth(INorthPlatform* pl) {
       [pl](const std::string& spot_id, const std::string& value) {
         return pl->Control(spot_id, value);
       });
+
+  // 判断自定义点表是否存在
+  if (m_cfg->fileConf.uploadDiyfile == "upload") {
+    m_fileManager->SetUploadDiy();
+  }
+
   return SUCCESS_X;
 }
 
 //只会将状态改为启动，不会更改配置
 int ModbusCenter::StartOption(const XnorthOption& option) {
   Info("modbus start with option:{}", option.DebugString());
-  if (m_runFlag) return SUCCESS_X;
+  if (m_runFlag.load()) return SUCCESS_X;
   std::lock_guard<std::mutex> lock(m_mutex);
   bool useDIYRule = false;
   try {
@@ -104,11 +109,10 @@ int ModbusCenter::UpdateOption(const XnorthOption& option) {
   if (m_id.empty()) {
     //初次/重新创建时，订阅资源变更消息
     resource::SHRCenter::GetInstance().Attach(m_regManager);
-    isUpdate = false;
   } else {
     if (option.id() != m_id) {
-      Error("modbus north get conflicting id: {} , existing: {}", m_id, option.id());
-      isUpdate = true;
+      Error("modbus north get conflicting id: {} , existing: {}", m_id,
+            option.id());
     }
   }
 
@@ -215,7 +219,7 @@ int ModbusCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string&
       if (m_fileManager->UpdateMetricMapName(
               submitName, m_cfg->fileConf.diyFile, useDIYRule)) {
         //无论上传的文件是否生效，都要把文件名改回应该显示的名字
-        optionJson["diyMetricMap"] = m_fileManager->DIYFileProvided()
+        optionJson["diyMetricMap"] = m_fileManager->IsUploadDiy()
                                          ? m_cfg->fileConf.diyFile
                                          : "请先上传点表";
         XnorthOption northOption;
@@ -261,7 +265,7 @@ bool ModbusCenter::UpdateResource(const std::string& flag, int totalStep) {
     ptrQueue->Push(msg);
   }
 
-  if (!resource::SHRCenter::GetInstance().UpdateResource(true)) {
+  if (!resource::SHRCenter::GetInstance().UpdateResource()) {
     //该分支不应该出现，但在xweb接口处理紧张时可能需要
     int retry = 0;
     while (retry < m_cfg->serviceConf.maxRepostNum ||
@@ -277,7 +281,11 @@ bool ModbusCenter::UpdateResource(const std::string& flag, int totalStep) {
 
       std::this_thread::sleep_for(
           std::chrono::seconds(m_cfg->serviceConf.repostInterval));
-      if (resource::SHRCenter::GetInstance().UpdateResource(true)) return true;
+      if (resource::SHRCenter::GetInstance().UpdateResource()) {
+        m_fileManager->SetDIYFileNeedUpdate();
+        m_fileManager->SetDefaultOverdue();
+        return true;
+      };
       Error("modbus update resource from cmdb error, retry {}/{}", retry,
             m_cfg->serviceConf.maxRepostNum);
     }
@@ -337,7 +345,11 @@ void ModbusCenter::StopValueThread() {
 void ModbusCenter::RecvSpotValue() {
   Info("modbus start receive spot value...");
 
-  if (m_regManager->Empty()) {
+  while (m_regManager->Empty()) {
+    if (!m_runFlag.load()) {
+      Error("do not need to wait resource, recv spot thread exit");
+      return;
+    }
     //等先拉设备信息
     m_regManager->WaitResource();
   }
@@ -396,7 +408,7 @@ void ModbusCenter::AddAsyncUpdateResourceTask(const std::string& flag) {
     msg.set_current(0);
     msg.set_total(1);
     msg.set_status(MsgStatus::Loading);
-    msg.set_msg("正在准备更新");
+    msg.set_msg("等待更新文件");
     msgQueue->Push(msg);
   }
   if (m_resourceThread.joinable()) m_resourceThread.join();
@@ -407,15 +419,6 @@ void ModbusCenter::AddAsyncUpdateResourceTask(const std::string& flag) {
 //添加异步导出默认资源表任务
 //全量测点值更新和导出点表使用同一线程，防止系统过载
 void ModbusCenter::AddAsyncExportTask(bool isDiy) {
-  auto msgQueue =
-      isDiy ? MsgManager<ProgressMsg>::GetInstance().AddQueue(MODBUS_EXPORT_DIY)
-            : MsgManager<ProgressMsg>::GetInstance().AddQueue(MODBUS_EXPORT);
-  ProgressMsg msg;
-  msg.set_total(1);
-  msg.set_current(0);
-  msg.set_status(MsgStatus::Loading);
-  msg.set_msg("等待更新文件");
-  msgQueue->Push(msg);
   if (m_resourceThread.joinable()) m_resourceThread.join();
   std::thread th(isDiy ? &ModbusFileManager::UpdateDIYFile
                        : &ModbusFileManager::UpdateDefaultFile,
@@ -423,29 +426,43 @@ void ModbusCenter::AddAsyncExportTask(bool isDiy) {
   m_resourceThread.swap(th);
 }
 
+void ModbusCenter::AddSyncExportTask(bool isDiy) {
+  if (isDiy) {
+    m_fileManager->UpdateDIYFile();
+  } else {
+    m_fileManager->UpdateDefaultFile();
+  }
+}
+
 //检查文件状态，true时不需要再调currentmsg
 bool ModbusCenter::FileAvailable(const std::string& params, std::string& result,
                                  int& statusCode) {
   if (params == MODBUS_EXPORT) {
     if (m_fileManager->DefaultFileAvailable()) {
-      ProgressMsg msg;
-      msg.set_total(1);
-      msg.set_current(1);
-      msg.set_status(2);
-      msg.set_msg("正在导出点表");
-      result = msg.SerializeAsString();
+      bool resFlag = GetCurrentMsg(params, result);
+      if (!resFlag) {
+        ProgressMsg msg;
+        msg.set_total(2);
+        msg.set_current(1);
+        msg.set_status(MsgStatus::Loading);
+        msg.set_msg("正在导出点表");
+        result = msg.SerializeAsString();
+      }
       statusCode = SUCCESS_X;
       return true;
     }
   } else if (params == MODBUS_EXPORT_DIY) {
     if (m_fileManager->DIYFileAvailable()) {
-      ProgressMsg msg;
-      msg.set_total(1);
-      msg.set_current(1);
-      msg.set_status(2);
-      msg.set_msg("正在导出点表");
+      bool resFlag = GetCurrentMsg(params, result);
+      if (!resFlag) {
+        ProgressMsg msg;
+        msg.set_total(2);
+        msg.set_current(1);
+        msg.set_status(MsgStatus::Loading);
+        msg.set_msg("正在导出点表");
+        result = msg.SerializeAsString();
+      }
       statusCode = SUCCESS_X;
-      result = msg.SerializeAsString();
       return true;
     }
   } else {
@@ -459,8 +476,17 @@ bool ModbusCenter::GetCurrentMsg(const std::string& id, std::string& res) {
   std::shared_ptr<CBlockQueue<ProgressMsg>> ptrQueue;
   if (!MsgManager<ProgressMsg>::GetInstance().GetQueue(id, ptrQueue))
     return true;  //延时消息队列被清除
-  while (ptrQueue->Size() > 1) {
-    ptrQueue->Pop();
+  int retry = 3;
+  while ((ptrQueue->Size() > 1 || ptrQueue->Size() == 0) && retry > 0) {
+    if (ptrQueue->Size() > 1) {
+      ProgressMsg msgTmp;
+      ptrQueue->Pop(msgTmp);
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    --retry;
+  }
+  if (retry <= 0 && ptrQueue->Size() == 0) {
+    return false;
   }
   ProgressMsg msg;
   if (!ptrQueue->Pop(msg)) {

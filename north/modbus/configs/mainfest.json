@@ -8,7 +8,7 @@
     "commands": {
         "clean": "mv /xbrother/app/xtemplate/drivers/modbus* /xbrother/app/xtemplate/norths/ModbusTCPNorth/; rm /xbrother/app/xboard.v2/config/north_modbus.json"
     },
-    "version": "1.1.2",
+    "version": "1.1.3",
     "minPlatformVersion": "V300R004C00B308_CP005B003",
     "createTime": "打包时自动更新"
 }

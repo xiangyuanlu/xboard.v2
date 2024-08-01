@@ -25,6 +25,7 @@ class ModbusFileManager {
   nlohmann::json GetDefaultMapper();
   void SaveDefaultMapper(const nlohmann::json& mapper);
   void SaveDiyMapper(const nlohmann::json& mapper);
+  void SaveCfg(const std::string& cfg, const std::string& path);
 
   nlohmann::json GetDIYMapper();
   RidToReg GetDIYUploadMapper();
@@ -42,12 +43,14 @@ class ModbusFileManager {
   const std::string& GetDefaultMapperPath() { return m_defaultMapperPath; }
   const std::string& GetDiyMapperPath() { return m_diyMapperPath; }
   bool IsUploadDiy() { return m_diyFileUpload; }
+  bool SetUploadDiy() { m_diyFileUpload = true; }
 
   bool DIYFileProvided() { return m_diyFileProvided; }
   void SetDIYFileNeedUpdate() { m_diyFileProvided = false; }
+  void SetDIYFileProvided() { m_diyFileProvided = true; }
 
   void SetDefaultOverdue() { m_defaultOverdue = true; }
-  void StopExport() { m_validExport = false; }
+  void StopExport() { m_exporting = false; }
 
  private:
   uint32_t ResourceCount(const nlohmann::json& resJson);
@@ -57,7 +60,7 @@ class ModbusFileManager {
   std::string m_defaultPath, m_diyPath, m_tempPath, m_defaultMapperPath,
       m_diyMapperPath;
   //导出点表动作合法(用于异常情况提前关闭生成点表行为，如提前关闭北向、导出文件同时更新资源)
-  std::atomic<bool> m_validExport;
+  std::atomic<bool> m_exporting;
   std::atomic<bool> m_defaultOverdue;   //默认点表需要更新
   std::atomic<bool> m_diyFileProvided;  //已经成功保存过自定义点表
   std::atomic<bool> m_diyFileUpload;

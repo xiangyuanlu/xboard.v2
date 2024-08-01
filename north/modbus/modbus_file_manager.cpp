@@ -3,12 +3,15 @@
 #include <malloc.h>
 #include <unistd.h>
 
+#include <fstream>
+
 #include "internal/pkg/proto/common/common.pb.h"
 #include "modbus_center.h"
 #include "modbus_file.h"
 #include "pkg/shared_resource/shr_center.h"
 #include "pkg/util/msg_manager.h"
 #include "pkg/util/sys_util/x_instruction.h"
+#include "third_party/xpack/json.h"
 
 namespace xbrother {
 namespace xboard {
@@ -19,7 +22,7 @@ using internal::pkg::proto::common::ProgressMsg;
 
 //初始条件下需要重新导出默认点表
 ModbusFileManager::ModbusFileManager()
-    : m_validExport(false),
+    : m_exporting(false),
       m_defaultOverdue(true),
       m_diyFileProvided(false),
       m_diyFileUpload(false) {
@@ -39,28 +42,51 @@ ModbusFileManager::ModbusFileManager()
  * @return false 需要更新或正在更新
  */
 bool ModbusFileManager::DefaultFileAvailable() {
-  if (m_defaultOverdue) {
-    if (!m_validExport) {
-      m_validExport = true;
-      ModbusCenter::GetInstance().AddAsyncExportTask();
+  if (!m_exporting.load()) {
+    m_exporting = true;
+    MsgManager<ProgressMsg>::GetInstance().Remove(MODBUS_EXPORT, true);
+    auto msgQueue =
+        MsgManager<ProgressMsg>::GetInstance().AddQueue(MODBUS_EXPORT);
+    ProgressMsg msg;
+    msg.set_total(2);
+    msg.set_current(0);
+    msg.set_status(MsgStatus::Loading);
+    msg.set_msg("等待更新文件");
+    if (msgQueue != nullptr) {
+      msgQueue->Push(msg);
+    } else {
+      Error("there is no msgQueue for {}", "MODBUS_EXPORT");
     }
+    ModbusCenter::GetInstance().AddAsyncExportTask();
     //正在导出资源表，尚未完成
     return false;
+  } else {
+    return true;
   }
-  return true;
 }
 
-//每次检查(应用)时，重置m_diyFileProvided的状态
-//当回显自定义文件名时，检查m_diyFileProvided
 bool ModbusFileManager::DIYFileAvailable() {
-  if (!m_diyFileProvided) {
-    if (!m_validExport) {
-      m_validExport = true;
-      ModbusCenter::GetInstance().AddAsyncExportTask(true);
+  if (!m_exporting.load()) {
+    m_exporting = true;
+    MsgManager<ProgressMsg>::GetInstance().Remove(MODBUS_EXPORT_DIY, true);
+    auto msgQueue =
+        MsgManager<ProgressMsg>::GetInstance().AddQueue(MODBUS_EXPORT_DIY);
+    ProgressMsg msg;
+    msg.set_total(2);
+    msg.set_current(0);
+    msg.set_status(MsgStatus::Loading);
+    msg.set_msg("等待更新文件");
+    if (msgQueue != nullptr) {
+      msgQueue->Push(msg);
+    } else {
+      Error("there is no msgQueue for {}", "MODBUS_EXPORT_DIY");
     }
+    ModbusCenter::GetInstance().AddAsyncExportTask(true);
+    //正在导出资源表，尚未完成
     return false;
+  } else {
+    return true;
   }
-  return true;
 }
 
 bool ModbusFileManager::CheckTempFile(std::string& resultMsg) {
@@ -94,6 +120,15 @@ void ModbusFileManager::SaveDiyMapper(const nlohmann::json& mapper) {
   return ModbusFile::SaveMapper(m_diyMapperPath, mapper);
 }
 
+void ModbusFileManager::SaveCfg(const std::string& cfg,
+                                const std::string& path) {
+  std::lock_guard<std::mutex> lock(m_mtxDIYMapper);
+  std::ofstream ofStream(path);
+  ofStream.write(cfg.c_str(), cfg.size());
+  ofStream.close();
+  Info("save cfg in file {}", path);
+}
+
 nlohmann::json ModbusFileManager::GetDIYMapper() {
   defer _{nullptr, [&](auto&&) { malloc_trim(0); }};
   std::lock_guard<std::mutex> lock(m_mtxDIYMapper);
@@ -117,6 +152,24 @@ bool ModbusFileManager::UpdateMetricMapName(const std::string& submitName,
       const std::unique_ptr<ModbusConf>& cfg =
           ModbusCenter::GetInstance().GetModbusConf();
       UpdateDIYFile();
+      //持久化应用配置
+      std::string cfgFilePath;
+      try {
+        cfg->fileConf.uploadDiyfile = "upload";
+        auto cfgJson = xpack::json::encode(*cfg);
+        cfgFilePath =
+#if defined(__x86_64)
+            "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/"
+            "ModbusTCPNorth/"
+            "config.json";
+#else
+            "/xbrother/app/xtemplate/norths/ModbusTCPNorth/config.json";
+#endif
+        SaveCfg(cfgJson, cfgFilePath);
+      } catch (const std::exception& e) {
+        Error("decode cfg json {} catch exception {}", cfgFilePath, e.what());
+        return false;
+      }
     } else {
       ClearTempFile();
     }
@@ -134,17 +187,33 @@ void ModbusFileManager::UpdateDIYFile() {
   if (m_diyFileUpload) {
     ModbusCenter::GetInstance().GetRegManager()->OnDIYTableUpdate();
     m_diyFileProvided = true;
+    std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
+    MsgManager<ProgressMsg>::GetInstance().GetQueue(MODBUS_EXPORT_DIY,
+                                                    msgQueue);
+    ProgressMsg finshMsg;
+    finshMsg.set_total(2);
+    finshMsg.set_current(2);
+    finshMsg.set_status(MsgStatus::Finished);
+    finshMsg.set_msg("更新文件完毕");
+    if (msgQueue != nullptr) {
+      msgQueue->Push(finshMsg);
+    } else {
+      Error("there is no msgQueue for {}", "MODBUS_EXPORT_DIY");
+    }
   } else if (!m_diyFileUpload) {
     UpdateMapper(true);
     ModbusCenter::GetInstance().GetRegManager()->OnDIYTableUpdate();
     m_diyFileProvided = true;
   }
+  m_exporting = false;
 }
 
-void ModbusFileManager::UpdateDefaultFile() { UpdateMapper(false); }
+void ModbusFileManager::UpdateDefaultFile() {
+  UpdateMapper(false);
+  m_exporting = false;
+}
 
 void ModbusFileManager::UpdateMapper(bool isDiy) {
-  if (!m_validExport) return;
   pthread_setname_np(pthread_self(), "modbus_export");
 
   do {
@@ -179,20 +248,33 @@ void ModbusFileManager::UpdateMapper(bool isDiy) {
       Error("modbus check system memory failed, system may not support it");
     }
     if (!isDiy) {
-      ModbusFile::SaveResource(m_defaultPath, m_defaultMapperPath,
-                               m_validExport, resJson, isDiy);
+      ModbusCenter::GetInstance().GetRegManager()->ParseResource(resJson);
+      ModbusFile::SaveResource(m_defaultPath, m_defaultMapperPath, true,
+                               resJson, isDiy);
       MsgManager<ProgressMsg>::GetInstance().Remove(MODBUS_EXPORT, false);
     } else {
-      ModbusFile::SaveResource(m_diyPath, m_diyMapperPath, m_validExport,
-                               resJson, isDiy);
+      ModbusCenter::GetInstance().GetRegManager()->ParseResource(resJson, true);
+      ModbusFile::SaveResource(m_diyPath, m_diyMapperPath, true, resJson,
+                               isDiy);
       MsgManager<ProgressMsg>::GetInstance().Remove(MODBUS_EXPORT_DIY, false);
     }
-    //正常退出，才更新文件是否最新的状态
-    if (m_validExport && !isDiy) m_defaultOverdue = false;
+    std::shared_ptr<CBlockQueue<ProgressMsg>> msgQueue;
+    MsgManager<ProgressMsg>::GetInstance().GetQueue(
+        isDiy ? MODBUS_EXPORT_DIY : MODBUS_EXPORT, msgQueue);
+    ProgressMsg finshMsg;
+    finshMsg.set_total(2);
+    finshMsg.set_current(2);
+    finshMsg.set_status(MsgStatus::Finished);
+    finshMsg.set_msg("更新文件完毕");
+    if (msgQueue != nullptr) {
+      msgQueue->Push(finshMsg);
+    } else {
+      Error("there is no msgQueue for {}",
+            isDiy ? "MODBUS_EXPORT_DIY" : "MODBUS_EXPORT");
+    }
   } while (0);
 
   malloc_trim(0);
-  m_validExport = false;
 }
 
 //获取资源（设备+测点）数量
