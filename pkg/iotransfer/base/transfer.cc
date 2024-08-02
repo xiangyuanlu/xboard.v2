@@ -63,6 +63,9 @@ ITransfer* CreateTransfer(const char* params) {
   ITransfer* ptr = nullptr;
   try {
     Debug("create transfer params:{}", params);
+    if (maps["timeout"].empty()) {
+      maps["timeout"] = 1000;  // ms
+    }
     if (pos_transfer->second == "TcpTransfer") {
       Debug("create  tcp transfer");
       if (maps["ip"].empty() || maps["port"].empty() || maps["timeout"].empty()) {
@@ -159,7 +162,7 @@ ITransfer* CreateTransfer(const char* params) {
     } else if (pos_transfer->second == "DefaultTransfer") {
       ptr = new VirtualTransfer();
     } else {
-      Error("creat transfer failed!");
+      Error("creat transfer failed, no support transfer: {}!", params);
     }
     return ptr;
   } catch (const std::exception& e) {

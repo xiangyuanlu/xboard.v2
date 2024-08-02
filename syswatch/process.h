@@ -117,7 +117,7 @@ struct processes {
                                         const std::string &chr);
   //能不能死掉后自动重启一个进程
   static bool isCanStartProcess(const std::string &name);
-  static configs &getConfigs() { return conf; }
+  static configs getConfigs() { return conf; }
 
  private:
   static std::map<std::string, std::shared_ptr<process>> procs;

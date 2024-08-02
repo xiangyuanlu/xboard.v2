@@ -99,9 +99,6 @@ void supervise::run(int argc, char **args) {
     thread run([this] { recovery(); });
     run.detach();
 
-    thread keepTh([this] { keepAlive(); });
-    keepTh.detach();
-
     thread detectTh([this] { detectLoad(); });
     detectTh.detach();
 
@@ -372,15 +369,21 @@ void supervise::detectLoad() {
     if (ret < 0) {
       SPDLOG_ERROR("get loadavg error, errno {0}", strerror(errno));
     } else {
-      if (loadavg[0] >= loadThreshold || loadavg[1] >= loadThreshold ||
-          loadavg[2] >= loadThreshold) {
+      if ((loadavg[1] >= (2 * loadThreshold)) ||
+          (loadavg[2] >= loadThreshold)) {
         SPDLOG_ERROR(
             "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 minute "
             "{3}",
             loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
         // 重启xboard.v2  xweb
-        processes::restart("all");
-        SPDLOG_ERROR("memory too high restart xboard.v2 and xweb");
+        auto resutMsg = processes::stopStore("all");
+        vector<string> procNames;
+        processes::waitAll(procNames);
+        //延时启动，让负载下降，但是不能延时过大，这样可能会导致中断告警
+        std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+        resutMsg = processes::start("all");
+        SPDLOG_ERROR("load to high, restart xboard.v2 and xweb");
+        continue;
       }
     }
     // 获取剩余内存
@@ -395,8 +398,13 @@ void supervise::detectLoad() {
       if (used >= 0.8) {
         SPDLOG_ERROR("memory used {0}", used);
         // 重启xboard.v2  xweb
-        processes::restart("all");
-        SPDLOG_ERROR("memory too high restart xboard.v2 and xweb");
+        auto resutMsg = processes::stopStore("all");
+        vector<string> procNames;
+        processes::waitAll(procNames);
+        //延时启动，让负载下降，但是不能延时过大，这样可能会导致中断告警
+        std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+        resutMsg = processes::start("all");
+        SPDLOG_ERROR("memory too high, restart xboard.v2 and xweb");
       }
     }
   }

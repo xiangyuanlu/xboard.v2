@@ -141,6 +141,8 @@ class MqttClient {
   void SetVersion(const std::string& ver);
   void SetConnect(bool flag);
   void UnStandardStep();
+  void SetNotifyWebDev(bool notify);
+  void SetDoRegester(bool reg);
 
  public:
   //断开连接回调
@@ -266,6 +268,8 @@ class MqttClient {
   //清除过期数据时间
   std::chrono::_V2::steady_clock::time_point m_timeLastClean;
   bool localBreakCache;
+  std::atomic<bool> m_isNotifyWebDev;
+  std::atomic<bool> m_isDoRegister;
 };
 
   //参数打包构成通用接口的参数

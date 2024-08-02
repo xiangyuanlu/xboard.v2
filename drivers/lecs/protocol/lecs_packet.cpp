@@ -89,7 +89,7 @@ int LecsRequestPacket::unpack() { return 0; }
 int LecsResponsePacket::pack() { return 0; }
 int LecsResponsePacket::unpack() {
   int size = buf.size();
-  if (size < 5) {
+  if (size < 13) {
     errMsg_ = "DATALEN_ERR";
     return 0;
   }
@@ -97,6 +97,8 @@ int LecsResponsePacket::unpack() {
   int ver = (translate(buf[1]) << 4) | translate(buf[2]);
   int addr = (translate(buf[3]) << 4) | translate(buf[4]);
   int RTN = (translate(buf[7]) << 4) | translate(buf[8]);
+  int msgLen = (translate(buf[10]) << 8) |
+               (translate(buf[11] << 4) | translate(buf[12]));
   if (buf[0] != 0x7E) {
     errMsg_ = "HEAD_ERR|" + std::to_string(0x7E) + "|" + std::to_string(buf[0]);
     return -1;
@@ -118,11 +120,12 @@ int LecsResponsePacket::unpack() {
     errMsg_ = "RTN_RETURN_ERR|" + std::to_string(RTN);
     return -1;
   }
-  if (size < totalLen_) {
-    errMsg_ = "LENGTH_ERR|" + std::to_string(totalLen_) + "|" + std::to_string(size);
+  if (size < totalLen_ + msgLen) {
+    errMsg_ = "LENGTH_ERR|" + std::to_string(totalLen_ + msgLen) + "|" +
+              std::to_string(size);
     return 0;
   }
-  if (buf[totalLen_ - 1] != 0x0D) {
+  if (buf[totalLen_ + msgLen - 1] != 0x0D) {
     errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[totalLen_ - 1]);
     return -1;
   }
