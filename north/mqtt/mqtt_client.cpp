@@ -88,7 +88,8 @@ bool MqttClient::Init() {
 
 bool MqttClient::Connect() {
   if (IsConnect()) return true;
-
+  m_isNotifyWebDev.store(false);
+  m_isDoRegister.store(false);
   m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
   if (m_localIp == "") {
     m_localIp = NorthUtil::getLocalIp();
@@ -120,6 +121,8 @@ bool MqttClient::Connect() {
 }
 
 bool MqttClient::ReConnect() {
+  m_isNotifyWebDev.store(false);
+  m_isDoRegister.store(false);
   SetConnect(false);
   SetReg(false, "");
   m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
@@ -235,6 +238,14 @@ void MqttClient::Run() {
     ProccessSpotValue();
     //处理事件缓存数据
     ProccessEvent();
+    if (IsConnect() && m_isDoRegister.load() && !m_isNotifyWebDev.load()) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(10000));
+      if (!m_isNotifyWebDev.load()) {
+        Info("had not notified web dev after register");
+        MqttCenter::GetInstance().NotifyXwebPushResource(this);
+        m_isNotifyWebDev.store(true);
+      }
+    }
   }
 }
 
@@ -322,6 +333,8 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
     //重连失败，可能KE重启，需要重新发起注册
     Info("OnConnect KE restart, do connect, clientOption:{}", mqtt->GetOption()->ToString());
     mqtt->SetReg(false, "");
+    mqtt->SetNotifyWebDev(false);
+    mqtt->SetDoRegester(false);
     mqtt->Connect();  //后续开启不断重连
   }
 }
@@ -331,10 +344,9 @@ void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code
   Error("==>OnDisConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
         mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
-  if (!mqtt->m_option->isStandard) {
-    mqtt->SetReg(false, "");
-    Info("Unstandard protocol do register when reconnecting");
-  }
+  mqtt->SetReg(false, "");
+  mqtt->SetNotifyWebDev(false);
+  mqtt->SetDoRegester(false);
 }
 
 void MqttClient::Monitor() {
@@ -456,6 +468,7 @@ void MqttClient::DoRegister() {
             m_option->ToString());
     }
   }
+  SetDoRegester(true);
 }
 void MqttClient::UnStandardStep() {
   SetReg(true, m_option->sGuid.c_str());
@@ -502,6 +515,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     }
     //通知推送全量测点信息
     MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
+    mqtt->SetNotifyWebDev(true);
     //订阅下行数据
     mqtt->DoSubscribe();
     //注册成功也加载一次缓存
@@ -1001,12 +1015,12 @@ void MqttClient::ProccessResource() {
         ret = PushToServer("", sEOFTopic, 0, 0);
         if (ret) {
           Info("==>push resource end, client id:{}, topic:{}, devices {}",
-               m_option->sId, sEOFTopic);
+               m_option->sId, sEOFTopic, devNum);
         } else {
           Error(
               "==>fail to push resource end, client id:{}, topic:{}, devices "
               "{}",
-              m_option->sId, sEOFTopic);
+              m_option->sId, sEOFTopic, devNum);
         }
         --retry;
       } while (!ret && retry > 0);
@@ -1404,6 +1418,16 @@ void MqttClient::SetReg(bool reg, const std::string& token) {
   std::lock_guard<std::mutex> lock(m_muOther);
   m_token = token;
   m_isRegister = reg;
+}
+
+void MqttClient::SetNotifyWebDev(bool notify) {
+  std::lock_guard<std::mutex> lock(m_muOther);
+  m_isNotifyWebDev.store(notify);
+}
+
+void MqttClient::SetDoRegester(bool reg) {
+  std::lock_guard<std::mutex> lock(m_muOther);
+  m_isDoRegister.store(reg);
 }
 
 void MqttClient::SetVersion(const std::string& ver) {

@@ -99,9 +99,6 @@ void supervise::run(int argc, char **args) {
     thread run([this] { recovery(); });
     run.detach();
 
-    thread keepTh([this] { keepAlive(); });
-    keepTh.detach();
-
     thread detectTh([this] { detectLoad(); });
     detectTh.detach();
 
@@ -254,7 +251,7 @@ void supervise::keepAlive() {
         auto cli = cinatra::client_factory::instance().new_client();
         auto resp = cli->get(cf.second.keep_alive_url, 10);
         if ((resp.status != 200) &&
-            (processes::getProcessState(cf.second.programName_) == "RUNNING")) {
+            (processes::getProcessState(cf.second.programName_) == "RUNING")) {
           processes::restart(cf.second.programName_);
           SPDLOG_ERROR(
               "program:{0} keep-alive detect falied ,rc:{1} ,restart this "
@@ -348,7 +345,7 @@ void supervise::loopWaitAll() {
 void supervise::detectLoad() {
   std::this_thread::sleep_for(std::chrono::milliseconds(5 * 60000));
   while (true) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(30000));
     static std::once_flag onceGetCore;
     call_once(onceGetCore, [this] {
       int retry = 3;
@@ -372,17 +369,21 @@ void supervise::detectLoad() {
     if (ret < 0) {
       SPDLOG_ERROR("get loadavg error, errno {0}", strerror(errno));
     } else {
-      if (loadavg[0] >= loadThreshold || loadavg[1] >= loadThreshold ||
-          loadavg[2] >= loadThreshold) {
+      if ((loadavg[1] >= (2 * loadThreshold)) ||
+          (loadavg[2] >= loadThreshold)) {
         SPDLOG_ERROR(
             "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 minute "
             "{3}",
             loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
-        // 重启xboard.v2
-        if (processes::getProcessState("xboard.v2") == "RUNNING") {
-          processes::restart("xboard.v2");
-          SPDLOG_ERROR("load average too high restart xboard.v2");
-        }
+        // 重启xboard.v2  xweb
+        auto resutMsg = processes::stopStore("all");
+        vector<string> procNames;
+        processes::waitAll(procNames);
+        //延时启动，让负载下降，但是不能延时过大，这样可能会导致中断告警
+        std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+        resutMsg = processes::start("all");
+        SPDLOG_ERROR("load to high, restart xboard.v2 and xweb");
+        continue;
       }
     }
     // 获取剩余内存
@@ -396,11 +397,14 @@ void supervise::detectLoad() {
       double used = (totalMemory - freeMemory) / totalMemory;
       if (used >= 0.8) {
         SPDLOG_ERROR("memory used {0}", used);
-        // 重启xboard.v2
-        if (processes::getProcessState("xboard.v2") == "RUNNING") {
-          processes::restart("xboard.v2");
-          SPDLOG_ERROR("memory too high restart xboard.v2");
-        }
+        // 重启xboard.v2  xweb
+        auto resutMsg = processes::stopStore("all");
+        vector<string> procNames;
+        processes::waitAll(procNames);
+        //延时启动，让负载下降，但是不能延时过大，这样可能会导致中断告警
+        std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+        resutMsg = processes::start("all");
+        SPDLOG_ERROR("memory too high, restart xboard.v2 and xweb");
       }
     }
   }

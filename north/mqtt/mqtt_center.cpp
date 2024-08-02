@@ -364,11 +364,11 @@ void MqttCenter::RevcResource() {
 
     string temStr = buf.substr(pos + 2, size - pos - 2);
     if (buf.find("@EOF") != string::npos) {
-      devNum = 0;
       //含结束符的数据包不做转换，直接push
       Error("RevcResource data end:{}, recv devices {}", temStr.c_str(),
             devNum);
       PushResource(temStr, temStr, token);
+      devNum = 0;
     } else {
       //资源resource ID根据上层KE版本转换
       std::string result;

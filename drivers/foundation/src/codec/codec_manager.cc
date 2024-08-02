@@ -3936,7 +3936,10 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      value = (int64_t)((int)valBuffer[2] << 24 | (int)valBuffer[3] << 16 | (int)valBuffer[0] << 8 | (int)valBuffer[1]);
+      value = std::to_string((uint64_t)((uint32_t)valBuffer[2] << 24 |
+                                        (uint32_t)valBuffer[3] << 16 |
+                                        (uint32_t)valBuffer[0] << 8 |
+                                        (uint32_t)valBuffer[1]));
       // res = data[2] << 24 | data[3] << 16 | data[0] << 8 | data[1];
       return 0;
     };
