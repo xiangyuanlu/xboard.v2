@@ -1274,6 +1274,8 @@ void MqttClient::ReadBreakCache() {
     }
     int buffLen = 0;
     int ErrorCount = 0;
+    int delay = 100;
+    int maxDelay = 60000;
     while (true) {
       if (m_run == false || IsConnect() == false || IsReg() == false) {
         Error(
@@ -1321,18 +1323,45 @@ void MqttClient::ReadBreakCache() {
           break;
         }
       }
+      m_datasize[dataSize] = make_pair(tempBuff, file_offset);
 
-      memcpy(tempBuff, pFileBase + file_offset, dataSize);
-      if (PushToServer(tempBuff, dataSize, m_topicPubHistory, 1, 0)) {
+      // memcpy(tempBuff, pFileBase + file_offset, dataSize);
+      // if (PushToServer(tempBuff, dataSize, m_topicPubHistory, 1, 0)) {
+      //   //发送数据成功移动到数据后面下一个数据头位置
+      //   file_offset += dataSize;
+      //   std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      // } else {
+      //   //发送失败访问指针回退到数据头前面
+      //   file_offset -= sizeof(uint32_t);
+      //   // todo
+      //   Info(" push history value fail, double the sleep interval ");
+      //   std::this_thread::sleep_for(std::chrono::milliseconds(delay));
+      //   delay = std::min(delay * 2, maxDelay);
+      //   if (delay == maxDelay) {
+      //     delay = 100;
+      //   }
+      // }
+      // std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    for (auto& dataIter : m_datasize) {
+      memcpy(dataIter.second.first, pFileBase + dataIter.second.second, dataIter.first);
+      if (PushToServer(dataIter.second.first, dataIter.first, m_topicPubHistory, 1, 0)) {
         //发送数据成功移动到数据后面下一个数据头位置
-        file_offset += dataSize;
+        dataIter.second.second += dataIter.first;
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
       } else {
         //发送失败访问指针回退到数据头前面
-        file_offset -= sizeof(uint32_t);
+        dataIter.second.second -= sizeof(uint32_t);
+        // todo
+        Info(" push history value fail, double the sleep interval ");
+        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
+        delay = std::min(delay * 2, maxDelay);
+        if (delay == maxDelay) {
+          delay = 100;
+        }
       }
-
-      std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
+
     file.Close();
     FileTool::RemoveFile(value_dir.c_str());
     //读完的文件从记录中删掉
