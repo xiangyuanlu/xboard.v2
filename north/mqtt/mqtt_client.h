@@ -261,7 +261,6 @@ class MqttClient {
 
   //历史数据文件未读取的偏移位置
   unordered_map<string, int> m_fileOffset;
-  std::map<int, std::pair<char*, int>> m_datasize;
   //测点缓存是否已经满了
   bool m_queueSpotValueIsFull;
   //清除过期数据时间

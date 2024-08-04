@@ -1232,7 +1232,7 @@ void MqttClient::ReadBreakCache() {
     // m_option->sId);
     return;
   }
-
+  Info(" 2222222222222222222222222222222222222 ");
   Info("{} begin, client id:{}", __FUNCTION__, m_option->sId);
 
   std::lock_guard<mutex> mu(m_muReadCache);
@@ -1273,9 +1273,12 @@ void MqttClient::ReadBreakCache() {
       Info("ReadBreakCache file: {}, offset: {}", value_dir, file_offset);
     }
     int buffLen = 0;
-    int ErrorCount = 0;
-    int delay = 100;
-    int maxDelay = 60000;
+    // int ErrorCount = 0;
+    int failDelay = 100;
+    int maxDelay = 60000;  // 60s
+    int succDelay = 1000;  // 1s
+    int predataSize = -1;
+    int ratio = 0;
     while (true) {
       if (m_run == false || IsConnect() == false || IsReg() == false) {
         Error(
@@ -1323,42 +1326,39 @@ void MqttClient::ReadBreakCache() {
           break;
         }
       }
-      m_datasize[dataSize] = make_pair(tempBuff, file_offset);
 
-      // memcpy(tempBuff, pFileBase + file_offset, dataSize);
-      // if (PushToServer(tempBuff, dataSize, m_topicPubHistory, 1, 0)) {
-      //   //发送数据成功移动到数据后面下一个数据头位置
-      //   file_offset += dataSize;
-      //   std::this_thread::sleep_for(std::chrono::milliseconds(100));
-      // } else {
-      //   //发送失败访问指针回退到数据头前面
-      //   file_offset -= sizeof(uint32_t);
-      //   // todo
-      //   Info(" push history value fail, double the sleep interval ");
-      //   std::this_thread::sleep_for(std::chrono::milliseconds(delay));
-      //   delay = std::min(delay * 2, maxDelay);
-      //   if (delay == maxDelay) {
-      //     delay = 100;
-      //   }
-      // }
-      // std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    }
-    for (auto& dataIter : m_datasize) {
-      memcpy(dataIter.second.first, pFileBase + dataIter.second.second, dataIter.first);
-      if (PushToServer(dataIter.second.first, dataIter.first, m_topicPubHistory, 1, 0)) {
+      {
+        try {
+          if (predataSize != -1) {
+            ratio = dataSize / predataSize;
+            Info(" dataSize up too much, diff={}, dataSize={}, predataSize={}", ratio, dataSize, predataSize);
+          }
+          predataSize = dataSize;
+          if (ratio > 10) {
+            Info(" ------ dataSize rise too fast, sleep 100ms");
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+          }
+        } catch (const std::exception& e) {
+          Error("error : {}", e.what());
+        }
+      }
+
+      memcpy(tempBuff, pFileBase + file_offset, dataSize);
+      if (PushToServer(tempBuff, dataSize, m_topicPubHistory, 1, 0)) {
         //发送数据成功移动到数据后面下一个数据头位置
-        dataIter.second.second += dataIter.first;
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        file_offset += dataSize;
+        // todo
+        failDelay = 100;
+        std::this_thread::sleep_for(std::chrono::milliseconds(succDelay));
+        Info(" ****** push history value succ, succDelay={}", succDelay);
+        succDelay = std::max(succDelay - 100, 100);
       } else {
         //发送失败访问指针回退到数据头前面
-        dataIter.second.second -= sizeof(uint32_t);
+        file_offset -= sizeof(uint32_t);
         // todo
-        Info(" push history value fail, double the sleep interval ");
-        std::this_thread::sleep_for(std::chrono::milliseconds(delay));
-        delay = std::min(delay * 2, maxDelay);
-        if (delay == maxDelay) {
-          delay = 100;
-        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
+        Info(" ------ push history value fail, double the sleep interval, failDelay={}", failDelay);
+        failDelay = std::min(failDelay * 2, maxDelay);
       }
     }
 
