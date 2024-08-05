@@ -13,8 +13,11 @@ PACKAGE_FILES = build_centos \
 				libsystem_centos \
 				build_embedded \
 				libsystem_embedded \
+				build_arm64 \
+				libsystem_arm64 \
 				xboard.xbrother \
 				xboard.xbrother.embedded \
+				xboard.xbrother.arm64 \
 				VERSION \
 				module.yaml \
 				Makefile \
@@ -55,6 +58,8 @@ x86_c_compiler_path="/usr/bin/x86_64-linux-gnu-gcc"
 x86_cxx_compiler_path="/usr/bin/x86_64-linux-gnu-g++"
 armv7_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc"
 armv7_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
+arm64_c_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc"
+arm64_cxx_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++"
 #-----------------------------------------------------------------
 
 define env_exchange
@@ -113,6 +118,21 @@ build:
 	sed -i "s/@TIMESTAMP@/${TIME}/g" build_centos/config/*
 	cp $(code_path)/init/xboardConsole build_centos/bin
 	chmod 777 build_centos/bin/xboardConsole
+
+	##编译arm64
+	/bin/cmake .. --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE -DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) -DCMAKE_C_COMPILER:FILEPATH=$(arm64_c_compiler_path) -DCMAKE_CXX_COMPILER:FILEPATH=$(arm64_cxx_compiler_path) -H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
+	cd $(code_path)/build;make -j16
+	mkdir -p build_arm64/config
+
+	##移动驱动和北向文件和平台文件
+	cp -r $(code_path)/dist/*  build_arm64
+	
+	cp $(code_path)/configs/*.json build_arm64/config
+	rm build_arm64/config/apps.json build_arm64/config/env.json build_arm64/config/north.json
+	cp apps.json env.json north.json build_arm64/config
+	sed -i "s/@TIMESTAMP@/${TIME}/g" build_arm64/config/*
+	cp $(code_path)/init/xboardConsole build_arm64/bin
+	chmod 777 build_arm64/bin/xboardConsole
 	
 
 	##KE所需要的特殊配置
@@ -122,10 +142,14 @@ build:
 	cp -f ./ctl_xboard.yaml ./build_centos/config
 	cp -f ./xboard.toml ./build_centos/config
 	cp -f ./collect_ke.json.tmpl ./build_centos/config
+	cp -f ./ctl_xboard.yaml ./build_arm64/config
+	cp -f ./xboard.toml ./build_arm64/config
+	cp -f ./collect_ke.json.tmpl ./build_arm64/config
 	
 	##删除不需要的插件
 	rm -rf $(ROOT_PATH)/build_embedded/libs/libmqtt_northor.so
 	rm -rf $(ROOT_PATH)/build_centos/libs/libmqtt_northor.so
+	rm -rf $(ROOT_PATH)/build_arm64/libs/libmqtt_northor.so
 
 	##打包模块
 	rm -f $(PACKAGE_NAME).tgz $(PACKAGE_NAME).md5
@@ -150,6 +174,12 @@ pack:
 	@echo "MD5:`md5sum $(PACKAGE_NAME).tgz | awk -F ' ' '{print $$1}'`" >> $(PACKAGE_NAME).md5
 	@echo "Output MD5 $(PACKAGE_NAME).md5 Success"
 
+	##添加旧采集的tag，避免其他人打包出错
+	echo 1.4.78 > VERSION.txt
+	echo 1.4.80 >> VERSION.txt
+	##生成VERSION文件
+	git for-each-ref --sort=creatordate --format='%(refname)' | grep refs/tags | sed -e 's:refs/tags/::g' >> VERSION.txt
+
 deploy_env backup upgrade: TAG_VERSION := $(shell if [ -f 'VERSION' ]; then cat VERSION | grep 'Tag' | awk -F ':' '{print $$2}'; fi)
 upgrade: DB_VERSION := $(shell if [ -f '$(BACKUP_PATH)/DBVERSION' ]; then cat $(BACKUP_PATH)/DBVERSION | grep 'DBVersion' | awk -F ':' '{print $$2}'; fi)
 restore upgrade: BACKUP_MODE := $(shell if [ -f '$(BACKUP_PATH)/DBVERSION' ]; then cat $(BACKUP_PATH)/DBVERSION | grep 'BackupMode' | awk -F ':' '{print $$2}'; fi)
@@ -167,7 +197,9 @@ dbinit:
 	##数据库初始化
 
 install: deploy_env
-	##安装服务相关配置 示例 make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=gu HARDWARE=general PLATFORM=embedded | make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=ke HARDWARE=general PLATFORM=centos
+	##安装服务相关配置 示例 make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=gu HARDWARE=general PLATFORM=embedded |
+	## make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=ke HARDWARE=general PLATFORM=centos |
+	## make install INSTALL_PATH=/opt/xbrother PRODUCT_NAME=ke HARDWARE=general PLATFORM=arm64
 	rm -rf $(INSTALL_PATH)/$(SERVICE)
 	ln -sf $(shell realpath $(shell pwd)) $(INSTALL_PATH)/$(SERVICE)
 	cp -rf ./build_$(PLATFORM)/* ./
@@ -197,14 +229,24 @@ install: deploy_env
 	## rootless and user install rootfs ,using patchelf cmd, and would modify bin file
 	if [ $(RUNTIME_ROOTLESS) ]; then \
 		if [[ "$(RUNTIME_ROOTLESS)" = "true" ]]; then \
-			patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-x86-64.so.2  ./bin/xboard.v2; \
-			patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
+			if ([[ "$(PLATFORM)" = "embedded" ]]); then \
+				patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-aarch64.so.1  ./bin/xboard.v2; \
+				patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
+			elif ([[ "$(PLATFORM)" = "arm64" ]]); then \
+				patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-aarch64.so.1  ./bin/xboard.v2; \
+				patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
+			else \
+				patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-x86-64.so.2  ./bin/xboard.v2; \
+				patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
+			fi; \
 		fi; \
 	fi;
 
 	##安装服务monit配置
 	if ([[ "$(PLATFORM)" = "embedded" ]]); then \
 		cp -rf $(SERVICE).xbrother.embedded $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
+	elif ([[ "$(PLATFORM)" = "arm64" ]]); then \
+		cp -rf $(SERVICE).xbrother.arm64 $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	else \
 		cp -rf $(SERVICE).xbrother $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	fi;
@@ -287,5 +329,6 @@ clean:
 	-rm -f *.tgz *.md5
 	-rm ${ROOT_PATH}/build_centos/* -rf
 	-rm ${ROOT_PATH}/build_embedded/* -rf
+	-rm ${ROOT_PATH}/build_arm64/* -rf
 
 	
