@@ -490,6 +490,7 @@ void MqttClient::DoRegister() {
   }
 }
 void MqttClient::UnStandardStep() {
+  Info("Unstandard registe step");
   SetReg(true, m_option->sGuid.c_str());
   SetNeedPushDev(true);
   MqttCenter::GetInstance().NotifyXwebPushResource(this);
