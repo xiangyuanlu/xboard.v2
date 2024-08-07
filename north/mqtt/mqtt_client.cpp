@@ -1449,7 +1449,7 @@ void MqttClient::SetNotifyWebDev(bool notify) {
   m_isNotifyWebDev.store(notify);
 }
 
-bool MqttClient::IsNotifyWebDev() { m_isNotifyWebDev.load(); }
+bool MqttClient::IsNotifyWebDev() { return m_isNotifyWebDev.load(); }
 
 void MqttClient::SetNeedPushDev(bool isNeed) { m_isNeedPushDev.store(isNeed); }
 
