@@ -1,0 +1,54 @@
+apiVersion: app.xbrother.com/v1
+kind: SimpleApp
+metadata:
+  name: {{ include "helper.fullname" . }}
+  labels:
+    {{- include "helper.labels" . | nindent 4 }}
+spec:
+  ## 是否自动生成deployment、hpa、service
+  enable: true
+
+  # 启动环境要求，如加载私有的LD_LIBRARY_PATH，v2会追加到console里面
+  env:
+    - name: LD_LIBRARY_PATH
+      value: /$WORKSPACE/libs/:$LD_LIBRARY_PATH
+  # 只用于声明服务本身的端口的用途，
+  # 默认生成到values.yaml里面，默认让服务的端口是可以被修改的，
+  # 同时，服务自身的端口监听配置文件也应引用values.yaml中指定的端口值。
+  # 会用来生成modules.yaml里面的端口
+  ## 打包过程中会将manifest的runtime部分覆盖到values.yaml中
+  ## 【注意！！！】要修改生效是以manifest为准的
+  cmd: "{{ .Values.runtime.workspace }}/bin/xboard.v2 -f {{ .Values.runtime.workspace }}/config/xboard.json -e {{ .Values.runtime.workspace }}/config/env.json"
+  # 挂载路径,共享挂载，xlog启动的时候要的挂载一个upload目录，共享目录
+  volumeMounts:
+    ## 默认引入etc/chart/templates/config/config.yaml中注册的文件.
+    - name: config-volume
+      mountPath: "{{ .Values.runtime.workspace }}/config"
+    ## upload-pv-storage/download-pv-storage/backup-pv-storage/driver-pv-storage
+    - name: upload-pv-storage
+      mountPath: "{{ .Values.runtime.workspace }}/data/upload"
+
+
+  ports:
+  {{- range $name, $info := .Values.exports.services }}
+    - name: {{ $name }}
+      containerPort: {{ $info.port }}
+      protocol: TCP
+  {{- end }}
+  ## 存活探针
+  livenessProbe:
+    httpGet:
+      path: /metrics
+      port: {{ .Values.exports.services.debug.port }}
+
+  ## 就绪探针
+  readinessProbe:
+    httpGet:
+      path: /metrics
+      port: {{ .Values.exports.services.debug.port }}
+
+  ## 启动探针
+  startupProbe:
+    httpGet:
+      path: /metrics
+      port: {{ .Values.exports.services.debug.port }}
