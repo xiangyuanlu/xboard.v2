@@ -481,9 +481,12 @@ void MqttClient::DoRegister() {
   }
 }
 void MqttClient::UnStandardStep() {
+  Info("Unstandard registe step");
   SetReg(true, m_option->sGuid.c_str());
   SetNeedPushDev(true);
   MqttCenter::GetInstance().NotifyXwebPushResource(this);
+  // todo: user+password
+  DoRegister();
   DoSubscribe();
   //注册成功也加载一次缓存
   LoadBreakCache();
