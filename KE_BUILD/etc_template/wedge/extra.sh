@@ -47,3 +47,7 @@ if [ "$SERVICE_HOSTS" ] && [ "$LOCAL_HOST" ]; then
 fi
 
 sed -i 's#@INSTALL_SERVER_NODE@#0#g' $WORKSPACE/../../config/env.json
+
+cp -rf $WORKSPACE/../../etc/config $WORKSPACE/../../
+cp -rf $WORKSPACE/../../lib/libs $WORKSPACE/../../libs
+cp -rf $WORKSPACE/../../lib/plugins $WORKSPACE/../../plugins

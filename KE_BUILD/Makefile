@@ -2,7 +2,7 @@
 include $(RUNTIME_ROOTFS)/etc/xbrother.env
 SERVICE = xboard
 SERVICE_PLATFORM = amd64 arm32 arm64
-SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c
+SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c rainbow_c02pro
 SERVICE_PRODUCT_NAME = au gu ke
 TIME=$(shell date +%s )
 TAG_VERSION = 
@@ -98,8 +98,8 @@ endef
 define create_ect
 	##创建etc目录并拷贝配置为文件到etc/config
 	cd ${ROOT_PATH}
-	rm -rf ./etc
-	cp -rf ./etc_template ./etc
+	#rm -rf ./etc
+	#cp -rf ./etc_template ./etc
 	cp $(code_path)/configs/*.json ./etc/config
 	rm etc/config/apps.json etc/config/env.json etc/config/north.json
 	cp apps.json env_new.json north.json etc/config
