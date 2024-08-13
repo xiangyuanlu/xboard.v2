@@ -64,6 +64,9 @@ message XnorthOption {
   string option = 11 [json_name="option"];
   //是否启用？一般只有服务端类型的北向会使用该字段
   bool enable = 101 [json_name="enable"];
+  string account = 102 [json_name="account"];
+  string pwd = 103 [json_name="pwd"];
+  bool isJsonFormat = 104 [json_name="isJsonFormat"];
 }
 
 //PostXnorthStatus 请求

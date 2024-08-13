@@ -481,9 +481,19 @@ void MqttClient::DoRegister() {
   }
 }
 void MqttClient::UnStandardStep() {
+  Info("Unstandard registe step");
   SetReg(true, m_option->sGuid.c_str());
   SetNeedPushDev(true);
   MqttCenter::GetInstance().NotifyXwebPushResource(this);
+
+  // todo
+  int rc = MOSQ_ERR_SUCCESS;
+  rc = mosquitto_username_pw_set(m_mosq, m_option->account.c_str(), m_option->pwd.c_str());
+  if (rc != MOSQ_ERR_SUCCESS) {
+    Error("DoRegister mosquitto_account_pwd_set error, info:{}, clientOption:{}", mosquitto_strerror(rc),
+          m_option->ToString());
+  }
+
   DoSubscribe();
   //注册成功也加载一次缓存
   LoadBreakCache();
