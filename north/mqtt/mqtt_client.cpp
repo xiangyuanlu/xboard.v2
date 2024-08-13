@@ -299,7 +299,6 @@ void MqttClient::InitTopic(const std::string& SN) {
   //下行取代更新值
   m_topicSubBatchUpdateSubstitutes = "mrpc/request/" + SN + "/bizmod.DownSide/BatchUpdateSubstitutes/";
   m_topicPubBatchUpdateSubstitutes = "mrpc/response/" + SN + "/bizmod.DownSide/BatchUpdateSubstitutes/";
-
 }
 
 void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
@@ -891,7 +890,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     }
 
     mqtt->PushToServer("", pubTopic, 0, 0);
-  }  else {
+  } else {
     Error("{} unknow topic:{}", __FUNCTION__, msg->topic);
   }
 }
