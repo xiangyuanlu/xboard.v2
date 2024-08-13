@@ -35,6 +35,9 @@ struct TNorthOption {
   int needTimingPush;
   int iPushInterval;
   bool isStandard;
+  std::string account;
+  std::string pwd;
+  bool isJsonFormat;
   int keepAlive;
 
   TNorthOption() {
@@ -48,6 +51,9 @@ struct TNorthOption {
     needTimingPush = 0;
     iPushInterval = 0;
     isStandard = true;
+    account = "";
+    pwd = "";
+    isJsonFormat = false;
     keepAlive = 10;
   }
 
@@ -60,6 +66,11 @@ struct TNorthOption {
       temp += "\nisStandard :true";
     } else {
       temp += "\nisStandard :false";
+    }
+    if (isJsonFormat) {
+      temp += "\nisJsonFormat :true";
+    } else {
+      temp += "\nisJsonFormat :false";
     }
     temp += "\nkeepAlive :" + std::to_string(keepAlive);
 
