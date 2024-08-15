@@ -336,6 +336,7 @@ void MqttCenter::RevcResource() {
     return;
   }
   Info("{} running", __FUNCTION__);
+  int devNum = 0;
   while (m_runResource) {
     std::string buf = "";
     int size = 0;
@@ -364,8 +365,10 @@ void MqttCenter::RevcResource() {
     string temStr = buf.substr(pos + 2, size - pos - 2);
     if (buf.find("@EOF") != string::npos) {
       //含结束符的数据包不做转换，直接push
-      Error("RevcResource data end:{}", temStr.c_str());
+      Error("RevcResource data end:{}, recv devices {}", temStr.c_str(),
+            devNum);
       PushResource(temStr, temStr, token);
+      devNum = 0;
     } else {
       //资源resource ID根据上层KE版本转换
       std::string result;
@@ -384,6 +387,7 @@ void MqttCenter::RevcResource() {
         }
       }
       resourceBundle.SerializePartialToString(&result);
+      ++devNum;
       PushResource(temStr, result, token);
     }
 

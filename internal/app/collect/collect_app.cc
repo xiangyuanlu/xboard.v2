@@ -736,11 +736,34 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
   //调用Agent接口
   const bool& is_collect = request->is_collect() != 0;
   for (auto& pair : agentToResIDs) {
-    if (is_collect) {  //只修改采集状态
-      ret = pair.first->StartBoardCollect(pair.second);
-    } else {  //只修改采集状态
-      ret = pair.first->StopBoardCollect(pair.second);
-    }
+    int retry = 3;
+    do {
+      if (is_collect) {  //只修改采集状态
+        ret = pair.first->StartBoardCollect(pair.second);
+      } else {  //只修改采集状态
+        ret = pair.first->StopBoardCollect(pair.second);
+      }
+
+      if (ret != SUCCESS_X) {
+        Error("{} agent Start/Stop BoardCollect failed:{}",
+              findNameByAgent(pair.first), getErrMsg(ret));
+      } else {
+        Info("{} agent Start/Stop BoardCollect success",
+             findNameByAgent(pair.first));
+      }
+      // 如果设备没有添加，或者被错误删除，重新刷新下设备缓存.这里只对一个设备的做容错
+      if (ret == AGENT_BOARD_ERROR && pair.second.size() == 1) {
+        auto res = updateBoard(pair.second.at(0));
+        if (res) {
+          Error("updateBoard board:{} failed:{}", pair.second.at(0),
+                getErrMsg(res));
+        }
+      }
+      if (pair.second.size() != 1) {
+        retry = 0;
+      }
+      --retry;
+    } while (ret == AGENT_BOARD_ERROR && retry > 0);
 
     if (ret != SUCCESS_X) {
       Error("{} agent Start/Stop BoardCollect failed:{}", findNameByAgent(pair.first), getErrMsg(ret));

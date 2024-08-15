@@ -35,8 +35,8 @@ using namespace std;
 namespace xbrother {
 namespace xboard {
 
-#define MQTT_MAX_VALUE_LIST_SIZE 262144     //(1024 * 256)
-#define MQTT_MAX_RESOURCE_LIST_SIZE 102400  //(1024 * 100)
+#define MQTT_MAX_VALUE_LIST_SIZE (5 * 1024 * 1024)
+#define MQTT_MAX_RESOURCE_LIST_SIZE (5 * 1024 * 1024)
 
 /*
 KE平台业务逻辑
@@ -141,6 +141,11 @@ class MqttClient {
   void SetVersion(const std::string& ver);
   void SetConnect(bool flag);
   void UnStandardStep();
+  void SetNotifyWebDev(bool notify);
+  bool IsNotifyWebDev();
+  void SetNeedPushDev(bool isNeed);
+  bool IsNeedPushDev();
+  int GetAllResourceSize();
 
  public:
   //断开连接回调
@@ -266,6 +271,8 @@ class MqttClient {
   //清除过期数据时间
   std::chrono::_V2::steady_clock::time_point m_timeLastClean;
   bool localBreakCache;
+  std::atomic<bool> m_isNotifyWebDev;
+  std::atomic<bool> m_isNeedPushDev;
 };
 
   //参数打包构成通用接口的参数

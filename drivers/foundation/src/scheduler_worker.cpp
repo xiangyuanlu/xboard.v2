@@ -189,6 +189,12 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         return 0;
       }
 
+      if (id >= concurrency_.load()) {
+        Error("thread {} exit, because id|{} > concurrency_|{}", tranferParam,
+              id, concurrency_.load());
+        return 0;
+      }
+
       // 用于标记程序还在运行
       ++execnum_;
 
