@@ -235,7 +235,8 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       }
     }
 
-    if (deletedNum == commnds.size()) {
+    // 兼容只有控制测点，没有读测点的设备
+    if ((commnds.size() > 0) && (deletedNum == commnds.size())) {
       Error("thread {} exit, all board are deleted", tranferParam);
       return 0;
     }
