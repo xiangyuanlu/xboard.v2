@@ -37,7 +37,7 @@ struct TNorthOption {
   bool isStandard;
   std::string account;
   std::string pwd;
-  bool isJsonFormat;
+  std::string isJsonFormat;
   int keepAlive;
 
   TNorthOption() {
@@ -53,7 +53,7 @@ struct TNorthOption {
     isStandard = true;
     account = "";
     pwd = "";
-    isJsonFormat = false;
+    isJsonFormat = "protobuf";
     keepAlive = 10;
   }
 
@@ -67,11 +67,7 @@ struct TNorthOption {
     } else {
       temp += "\nisStandard :false";
     }
-    if (isJsonFormat) {
-      temp += "\nisJsonFormat :true";
-    } else {
-      temp += "\nisJsonFormat :false";
-    }
+    temp += "\nisJsonFormat :" + isJsonFormat;
     temp += "\nkeepAlive :" + std::to_string(keepAlive);
 
     return temp;

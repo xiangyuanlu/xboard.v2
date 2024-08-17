@@ -97,6 +97,7 @@ class MqttClient {
   void ProccessSpotValue();
   //处理事件值缓存
   void ProccessEvent();
+  void ProccessSystemInfo(const std::string& systemInfo);
   //处理设置测点和请求测点信息缓存
   void PreccessRespTopic();
   //调整缓存大小
@@ -188,6 +189,7 @@ class MqttClient {
  public:
   //业务topic
   std::string m_topicPubReg;
+  std::string m_topicPubSystemInfo;
   std::string m_topicPubSpotValue;
   std::string m_topicPubEvent;
   std::string m_topicPubResource;

@@ -107,6 +107,7 @@ class MqttCenter {
   void RecvEvent();
   //共享内存收到了Xweb数据 单独线程
   void RevcResource();
+  void pushSystemInfo();
   //推送测点配置信息
   void PushResource(const std::string& resource, const std::string& resource_transform, const std::string& id = "");
   //推送测点数据

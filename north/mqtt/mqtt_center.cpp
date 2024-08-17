@@ -239,6 +239,7 @@ void MqttCenter::StartThreads() {
   m_runResource = true;
   m_runSpotValue = true;
   m_runEvent = true;
+  pushSystemInfo();
   std::thread thread_recv_resource(&MqttCenter::RevcResource, this);
   thread_recv_resource.detach();
   std::thread thread_recv_spotvalue(&MqttCenter::RecvSpotValue, this);
@@ -296,9 +297,6 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   mqttOption->needTimingPush = option.timingpush();
   mqttOption->dMaxCache = option.continuetime();      //单位天
   mqttOption->iPushInterval = option.pushinterval();  //单位分钟
-  mqttOption->account = option.account();
-  mqttOption->pwd = option.pwd();
-  mqttOption->isJsonFormat = option.isjsonformat();
 
   const auto& ref = option.GetReflection();
   const auto& des = option.GetDescriptor();
@@ -309,6 +307,7 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   } else if (field != nullptr && ref->HasField(option, field)) {
     mqttOption->isStandard = option.isstandard();
   }
+
   // keepAlive
   try {
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
@@ -321,8 +320,41 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
       }
     } else {
       mqttOption->keepAlive = 10;
-      Info("north option does not contains keepAlive, option {}",
-           option.option());
+      Info("north option does not contains keepAlive, option {}", option.option());
+    }
+
+    if (optionJson.contains("account")) {
+      if (optionJson["account"].empty()) {
+        Error("{} account does not set ,set defalut:"" ", option.id());
+        mqttOption->account = "";
+      } else {
+        mqttOption->account = optionJson["account"];
+      }
+    } else {
+      mqttOption->account = "";
+      Info("north option does not contains account, option: {}", option.option());
+    }
+    if (optionJson.contains("pwd")) {
+      if (optionJson["pwd"].empty()) {
+        Error("{} pwd does not set ,set defalut:""  ", option.id());
+        mqttOption->pwd = "";
+      } else {
+        mqttOption->pwd = optionJson["pwd"];
+      }
+    } else {
+      mqttOption->pwd = "";
+      Info("north option does not contains pwd, option: {}", option.option());
+    }
+    if (optionJson.contains("isJsonFormat")) {
+      if (optionJson["isJsonFormat"].empty()) {
+        Error(" {} isJsonFormat does not set ,set defalut:protobuf  ", option.id());
+        mqttOption->isJsonFormat = "protobuf";
+      } else {
+        mqttOption->isJsonFormat = optionJson["isJsonFormat"];
+      }
+    } else {
+      mqttOption->isJsonFormat = "protobuf";
+      Info("north option does not contains isJsonFormat, option: {}", option.option());
     }
   } catch (const std::exception& e) {
     Info("parse north option json from db catch exption {}, option {}",
@@ -383,7 +415,7 @@ void MqttCenter::RevcResource() {
 
       for (auto client : m_clientMgr->GetAllClient()) {
         auto mqttOpt = client.second->GetOption();
-        if (mqttOpt->isStandard) {
+        if (mqttOpt->isJsonFormat == "protobuf") {
           for (int i = 0; i < resourceBundle.resources_size(); i++) {
             if (resourceBundle.resources(i).parent_id() == "project_root") continue;
             nlohmann::json resJs;
@@ -399,7 +431,7 @@ void MqttCenter::RevcResource() {
           ++devNum;
           PushResource(temStr, result, token);
 
-        } else {
+        } else if(mqttOpt->isJsonFormat == "json") {
           for (int i = 0; i < resourceBundle.resources_size(); i++) {
             if (resourceBundle.resources(i).parent_id() == "project_root") continue;
 
@@ -574,6 +606,23 @@ void MqttCenter::RecvEvent() {
   Info("==========>Stop RecvEvent success");
 }
 
+void MqttCenter::pushSystemInfo() {
+  while (true) {
+    for (auto client : m_clientMgr->GetAllClient()) {
+      std::string data;
+      nlohmann::ordered_json sysInfoJson;
+      auto mqttOpt = client.second->GetOption();
+      if (mqttOpt->isJsonFormat == "json") {
+        sysInfoJson["system_name"] = mqttOpt->sName;
+        sysInfoJson["system_id"] = mqttOpt->sGuid;
+
+        data = sysInfoJson.dump(4);
+      }
+      client.second->ProccessSystemInfo(data);
+    }
+  }
+}
+
 void MqttCenter::PushResource(const std::string& resource, const std::string& resource_transform,
                               const std::string& id) {
   // Debug("PushResource, id:{},resource:{}", id, resource);
@@ -608,15 +657,11 @@ void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
       // todo
       std::string data;
       auto mqttOpt = client.second->GetOption();
-      if (mqttOpt->isStandard) {
-        Info(" ---- isStandard=true, PushValue EncodeByProtobuf ");
+      if (mqttOpt->isJsonFormat == "protobuf") {
         data = NorthUtil::EncodeByProtobuf(hSourceCopy, bSourceCopy);
-      } else {
-        Info(" ---- isStandard=false, PushValue EncodeByJson ");
+      } else if(mqttOpt->isJsonFormat == "json"){
         data = NorthUtil::EncodeByJson(hSourceCopy, bSourceCopy);
       }
-      // std::string data = NorthUtil::EncodeByProtobuf(hSourceCopy, bSourceCopy);
-      Info("Push value {}", data);
       client.second->PushValue(data);
       logger->LogPrint(client.first, header, body);
     }
@@ -628,7 +673,6 @@ void MqttCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   for (auto client : m_clientMgr->GetAllClient()) {
     auto eventPtr = std::make_shared<EventInfo>(*eventInfo);
     std::string data = NorthUtil::EncodeEventToPB(eventInfo);
-    Info("Push event {}", data);
     client.second->PushEvent(data);
   }
 }

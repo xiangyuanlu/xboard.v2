@@ -247,6 +247,8 @@ void MqttClient::InitTopic(const std::string& SN) {
   */
   //上行注册
   m_topicPubReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
+  //上行推送系统信息
+  m_topicPubSystemInfo = "xlink/v1/" + SN + "/bizmod.UpSide/PushSystemInfo";
   //上行推送测点值
   m_topicPubSpotValue = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
   //上行推送事件
@@ -481,22 +483,21 @@ void MqttClient::DoRegister() {
   }
 }
 void MqttClient::UnStandardStep() {
-  Info("Unstandard registe step");
   SetReg(true, m_option->sGuid.c_str());
   SetNeedPushDev(true);
-  MqttCenter::GetInstance().NotifyXwebPushResource(this);
 
-  // todo
   int rc = MOSQ_ERR_SUCCESS;
   rc = mosquitto_username_pw_set(m_mosq, m_option->account.c_str(), m_option->pwd.c_str());
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("DoRegister mosquitto_account_pwd_set error, info:{}, clientOption:{}", mosquitto_strerror(rc),
-          m_option->ToString());
+        m_option->ToString());
   }
 
   DoSubscribe();
+  Info("Unstandard registe step");
   //注册成功也加载一次缓存
   LoadBreakCache();
+  MqttCenter::GetInstance().NotifyXwebPushResource(this);
 }
 
 void MqttClient::OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos_count, const int* granted_qos) {
@@ -545,355 +546,377 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
   }
   //下行设置测点值
   else if (strncmp(msg->topic, mqtt->m_topicSubSetSpotValue.c_str(), mqtt->m_topicSubSetSpotValue.size()) == 0) {
-    Valpkg vp;
-    vp.ParseFromArray(msg->payload, msg->payloadlen);
-    auto resource_id = vp.resource_id();
-    auto value = vp.value();
-    auto msgID = std::string(msg->topic + mqtt->m_topicSubSetSpotValue.size());
+      std::string resource_id;
+      std::string value;
+      if (mqtt->m_option->isJsonFormat == "protobuf") {
+        // if (true) {
+        Valpkg vp;
+        vp.ParseFromArray(msg->payload, msg->payloadlen);
+        resource_id = vp.resource_id();
+        value = vp.value();
+      } else if (mqtt->m_option->isJsonFormat == "json") {
+        nlohmann::json payJson;
+        nlohmann::json resId;
+        nlohmann::json val;
+        try {
+          const char* charPtr = static_cast<const char*>(msg->payload);
+          payJson = nlohmann::json::parse(std::string(charPtr, msg->payloadlen));
+        } catch (const std::exception& e) {
+          Info(" ------ msg->payload parse error = {0} ", e.what());
+        }
+        Info(" parsed payJson = {0} ", payJson.dump());
+        if (payJson.contains("resource_id") && payJson.contains("value")) {
+          resource_id = payJson["resource_id"];
+          value = payJson["value"];
+        } else {
+          Error("msg not contain resource_id or value");
+        }
+      }
 
-    Info("OnMessage resource_id:{}, value:{}, client id:{}", resource_id, value, mqtt->m_option->sId);
-    std::string pubTopic = "";
-    //设置值
-    int rc = MqttCenter::GetInstance().Control(resource_id, value);
-    if (rc == 0) {
-      pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/OK";
-    } else {
-      Error("OnMessage Control failed, resource_id:{}, clientOption:{}", resource_id, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/FAIL";
+      auto msgID = std::string(msg->topic + mqtt->m_topicSubSetSpotValue.size());
+      Info("OnMessage resource_id:{}, value:{}, client id:{}", resource_id, value, mqtt->m_option->sId);
+      std::string pubTopic = "";
+      //设置值
+      int rc = MqttCenter::GetInstance().Control(resource_id, value);
+      if (rc == 0) {
+        pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/OK";
+      } else {
+        Error("OnMessage Control failed, resource_id:{}, clientOption:{}", resource_id, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/FAIL";
+      }
+      mqtt->PushToServer("", pubTopic, 0, 0);
+      //回调
+      // mqtt->PushRespTopic(pubTopic);
     }
-    mqtt->PushToServer("", pubTopic, 0, 0);
-    //回调
-    // mqtt->PushRespTopic(pubTopic);
-  }
-  //下行获取测点信息
-  else if (strncmp(msg->topic, mqtt->m_topicSubGetResource.c_str(), mqtt->m_topicSubGetResource.size()) == 0) {
-    std::string topGetResource = msg->topic;
-    std::string req = "request";
-    topGetResource = topGetResource.replace(topGetResource.find("request"), req.size(), "response");
-    topGetResource += "/OK";
-    //调用获取测点信息接口
-    mqtt->SetNotifyWebDev(true);
-    mqtt->SetNeedPushDev(true);
-    MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
-    //回调
-    // mqtt->PushRespTopic(topGetResource);
-    mqtt->PushToServer("", topGetResource, 0, 0);
-  }
-  //下行获取所有定值组定义
-  else if (strncmp(msg->topic, mqtt->m_topicSubListSettingGroups.c_str(), mqtt->m_topicSubListSettingGroups.size()) == 0) {
-    ListSettingGroupsRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string boardID = request.name().data();
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubListSettingGroups.size());
-    std::string pubTopic = "";
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    std::string requestPackage = packageParam(boardID, "ListSettingGroups", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    if (res != SUCCESS_X) {
-      Error("OnMessage ListSettingGroups failed: {}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubListSettingGroups + msgID + "/" + getErrMsg(res);
-    } else
-      pubTopic = mqtt->m_topicPubListSettingGroups + msgID + "/OK";
-    ListSettingGroupsResponse response;
-    google::protobuf::StringPiece sp(responseJson);
-    google::protobuf::util::JsonStringToMessage(sp, &response);
-    std::string responseBuff;
-    response.SerializePartialToString(&responseBuff);
-    mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
-  }
-  //下行获取某个定值组的预设
-  else if (strncmp(msg->topic, mqtt->m_topicSubGetSettingGroupPreset.c_str(), mqtt->m_topicSubGetSettingGroupPreset.size()) == 0) {
-    GetSettingGroupPresetRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string boardID = request.name().data();
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubGetSettingGroupPreset.size());
-    std::string pubTopic = "";
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    //调用回调
-    std::string requestPackage = packageParam(boardID, "GetSettingGroupPreset", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    if (res != SUCCESS_X) {
-      Error("OnMessage GetSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubGetSettingGroupPreset + msgID + "/" + getErrMsg(res);
-    } else
-      pubTopic = mqtt->m_topicPubGetSettingGroupPreset + msgID + "/OK";
-    SettingGroupPreset response;
-    google::protobuf::StringPiece sp(responseJson);
-    google::protobuf::util::JsonStringToMessage(sp, &response);
-    std::string responseBuff;
-    response.SerializePartialToString(&responseBuff);
-    mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
-  }
-  //下行获取激活区
-  else if (strncmp(msg->topic, mqtt->m_topicSubGetEnableSettingGroupPreset.c_str(), mqtt->m_topicSubGetEnableSettingGroupPreset.size()) == 0) {
-    GetEnableSettingGroupPresetRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string boardID = request.name().data();
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubGetEnableSettingGroupPreset.size());
-    std::string pubTopic = "";
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    //调用回调
-    std::string requestPackage = packageParam(boardID, "GetEnableSettingGroupPreset", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    if (res != SUCCESS_X) {
-      Error("OnMessage GetSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubGetEnableSettingGroupPreset + msgID + "/" + getErrMsg(res);
-    } else
-      pubTopic = mqtt->m_topicPubGetEnableSettingGroupPreset + msgID + "/OK";
-    GetEnableSettingGroupPresetResponse response;
-    google::protobuf::StringPiece sp(responseJson);
-    google::protobuf::util::JsonStringToMessage(sp, &response);
-    std::string responseBuff;
-    response.SerializePartialToString(&responseBuff);
-    mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
-  }
-  //下行定值组下装
-  else if (strncmp(msg->topic, mqtt->m_topicSubBeginUpdateSettingGroupPreset.c_str(), mqtt->m_topicSubBeginUpdateSettingGroupPreset.size()) == 0) {
-    BeginUpdateSettingGroupPresetRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string boardID = request.name().data();
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubBeginUpdateSettingGroupPreset.size());
-    std::string pubTopic = "";
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    //调用回调
-    std::string requestPackage = packageParam(boardID, "BeginUpdateSettingGroupPreset", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    if (res != SUCCESS_X) {
-      Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubBeginUpdateSettingGroupPreset + msgID + "/" + getErrMsg(res);
-    } else
-      pubTopic = mqtt->m_topicPubBeginUpdateSettingGroupPreset + msgID + "/OK";
-
-    BeginUpdateSettingGroupPresetResponse response;
-    google::protobuf::StringPiece sp(responseJson);
-    google::protobuf::util::JsonStringToMessage(sp, &response);
-    std::string responseBuff;
-    response.SerializePartialToString(&responseBuff);
-    mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
-  }
-  //下行定值组整定
-  else if (strncmp(msg->topic, mqtt->m_topicSubCommitUpdateSettingGroupPreset.c_str(), mqtt->m_topicSubCommitUpdateSettingGroupPreset.size()) == 0) {
-    CommitUpdateSettingGroupPresetRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string boardID = request.name().data();
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubCommitUpdateSettingGroupPreset.size());
-    std::string pubTopic = "";
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    //调用回调
-    std::string requestPackage = packageParam(boardID, "CommitUpdateSettingGroupPreset", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    if (res != SUCCESS_X) {
-      Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubCommitUpdateSettingGroupPreset + msgID + "/" + getErrMsg(res);
-    } else
-      pubTopic = mqtt->m_topicPubCommitUpdateSettingGroupPreset + msgID + "/OK";
-    mqtt->PushToServer("", pubTopic, 0, 0);
-  }
-  //下行定值组激活
-  else if (strncmp(msg->topic, mqtt->m_topicSubEnableSettingGroupPreset.c_str(), mqtt->m_topicSubEnableSettingGroupPreset.size()) == 0) {
-    EnableSettingGroupPresetRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string boardID = request.name().data();
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubEnableSettingGroupPreset.size());
-    std::string pubTopic = "";
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    //调用回调
-    std::string requestPackage = packageParam(boardID, "EnableSettingGroupPreset", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    if (res != SUCCESS_X) {
-      Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubEnableSettingGroupPreset + msgID + "/" + getErrMsg(res);
-    } else
-      pubTopic = mqtt->m_topicPubEnableSettingGroupPreset + msgID + "/OK";
-    mqtt->PushToServer("", pubTopic, 0, 0);
-  }
-  //下行获取参数值列表
-  else if (strncmp(msg->topic, mqtt->m_topicSubListSetPoints.c_str(), mqtt->m_topicSubListSetPoints.size()) == 0) {
-    ListSetpointsRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string boardID = request.name().data();
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubListSetPoints.size());
-    std::string pubTopic = "";
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    //调用回调
-    std::string requestPackage = packageParam(boardID, "ListSetPoints", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    if (res != SUCCESS_X) {
-      Error("OnMessage ListSetPoints failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubListSetPoints + msgID + "/" + getErrMsg(res);
-    } else
-      pubTopic = mqtt->m_topicPubListSetPoints + msgID + "/OK";
-    ListSetpointsResponse response;
-    google::protobuf::StringPiece sp(responseJson);
-    google::protobuf::util::JsonStringToMessage(sp, &response);
-    std::string responseBuff;
-    response.SerializePartialToString(&responseBuff);
-    mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
-  }
-  //下行设置参数值列表
-  else if (strncmp(msg->topic, mqtt->m_topicSubBatchUpdateSetPoints.c_str(), mqtt->m_topicSubBatchUpdateSetPoints.size()) == 0) {
-    BatchUpdateSetpointsRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string boardID = request.name().data();
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchUpdateSetPoints.size());
-    std::string pubTopic = "";
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    //调用回调
-    std::string requestPackage = packageParam(boardID, "BatchUpdateSetPoints", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    if (res != SUCCESS_X) {
-      Error("OnMessage BatchUpdateSetPoints failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubBatchUpdateSetPoints + msgID + "/" + getErrMsg(res);
-    } else
-      pubTopic = mqtt->m_topicPubBatchUpdateSetPoints + msgID + "/OK";
-    BatchUpdateSetpointsResponse response;
-    google::protobuf::StringPiece sp(responseJson);
-    google::protobuf::util::JsonStringToMessage(sp, &response);
-    std::string responseBuff;
-    response.SerializePartialToString(&responseBuff);
-    mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
-  }
-  //下行事件确认
-  else if (strncmp(msg->topic, mqtt->m_topicSubSetEvent.c_str(), mqtt->m_topicSubSetEvent.size()) == 0) {
-    EventConfirmReq confir;
-
-    confir.ParseFromArray(msg->payload, msg->payloadlen);
-    auto eventID = confir.event_id();
-    auto type = "1";
-    auto msgID = std::string(msg->topic + mqtt->m_topicSubSetEvent.size());
-
-    Info("OnMessage eventID:{}, type:{}, client id:{}", eventID, type, mqtt->m_option->sId);
-    std::string pubTopic = "";
-    //设置值
-    int rc = MqttCenter::GetInstance().EventConfir(eventID, type);
-    if (rc == 0) {
-      pubTopic = mqtt->m_topicPubSetEvent + msgID + "/OK";
-    } else {
-      Error("OnMessage Control failed, evenID:{}, clientOption:{}", eventID, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubSetEvent + msgID + "/FAIL";
+    //下行获取测点信息
+    else if (strncmp(msg->topic, mqtt->m_topicSubGetResource.c_str(), mqtt->m_topicSubGetResource.size()) == 0) {
+      std::string topGetResource = msg->topic;
+      std::string req = "request";
+      topGetResource = topGetResource.replace(topGetResource.find("request"), req.size(), "response");
+      topGetResource += "/OK";
+      //调用获取测点信息接口
+      mqtt->SetNotifyWebDev(true);
+      mqtt->SetNeedPushDev(true);
+      MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
+      //回调
+      // mqtt->PushRespTopic(topGetResource);
+      mqtt->PushToServer("", topGetResource, 0, 0);
     }
-    mqtt->PushToServer("", pubTopic, 0, 0);
-  }
-  //下行取代激活
-  else if (strncmp(msg->topic, mqtt->m_topicSubBatchEnableSubstitutes.c_str(), mqtt->m_topicSubBatchEnableSubstitutes.size()) == 0) {
-    BatchEnableSubstitutesRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchEnableSubstitutes.size());
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    //调用回调
-    std::string requestPackage = packageParam("collect", "BatchEnableSubstitutes", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    std::string pubTopic = "";
-    if (res != SUCCESS_X) {
-      Error("OnMessage BatchEnableSubstitutes failed:{}, clientOption:{}", res, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubBatchEnableSubstitutes + msgID + "/" + getErrMsg(res);
-    } else {
-      pubTopic = mqtt->m_topicPubBatchEnableSubstitutes + msgID + "/OK";
+    //下行获取所有定值组定义
+    else if (strncmp(msg->topic, mqtt->m_topicSubListSettingGroups.c_str(), mqtt->m_topicSubListSettingGroups.size()) == 0) {
+      ListSettingGroupsRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string boardID = request.name().data();
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubListSettingGroups.size());
+      std::string pubTopic = "";
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      std::string requestPackage = packageParam(boardID, "ListSettingGroups", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      if (res != SUCCESS_X) {
+        Error("OnMessage ListSettingGroups failed: {}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubListSettingGroups + msgID + "/" + getErrMsg(res);
+      } else
+        pubTopic = mqtt->m_topicPubListSettingGroups + msgID + "/OK";
+      ListSettingGroupsResponse response;
+      google::protobuf::StringPiece sp(responseJson);
+      google::protobuf::util::JsonStringToMessage(sp, &response);
+      std::string responseBuff;
+      response.SerializePartialToString(&responseBuff);
+      mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
     }
-
-    mqtt->PushToServer("", pubTopic, 0, 0);
-  }
-  //下行取代更新值
-  else if (strncmp(msg->topic, mqtt->m_topicSubBatchUpdateSubstitutes.c_str(), mqtt->m_topicSubBatchUpdateSubstitutes.size()) == 0) {
-    BatchUpdateSubstitutesRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchUpdateSubstitutes.size());
-    std::string pubTopic = "";
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    //调用回调
-    std::string requestPackage = packageParam("collect", "BatchUpdateSubstitutes", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    if (res != SUCCESS_X) {
-      Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, clientOption:{}", res, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubBatchUpdateSubstitutes + msgID + "/" + getErrMsg(res);
-    } else {
-      pubTopic = mqtt->m_topicPubBatchUpdateSubstitutes + msgID + "/OK";
-      responseJson = requestJson;
+    //下行获取某个定值组的预设
+    else if (strncmp(msg->topic, mqtt->m_topicSubGetSettingGroupPreset.c_str(), mqtt->m_topicSubGetSettingGroupPreset.size()) == 0) {
+      GetSettingGroupPresetRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string boardID = request.name().data();
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubGetSettingGroupPreset.size());
+      std::string pubTopic = "";
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      //调用回调
+      std::string requestPackage = packageParam(boardID, "GetSettingGroupPreset", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      if (res != SUCCESS_X) {
+        Error("OnMessage GetSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubGetSettingGroupPreset + msgID + "/" + getErrMsg(res);
+      } else
+        pubTopic = mqtt->m_topicPubGetSettingGroupPreset + msgID + "/OK";
+      SettingGroupPreset response;
+      google::protobuf::StringPiece sp(responseJson);
+      google::protobuf::util::JsonStringToMessage(sp, &response);
+      std::string responseBuff;
+      response.SerializePartialToString(&responseBuff);
+      mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
     }
-
-    BatchUpdateSubstitutesResponse response;
-    google::protobuf::StringPiece sp(responseJson);
-    google::protobuf::util::JsonStringToMessage(sp, &response);
-    std::string responseBuff;
-    response.SerializePartialToString(&responseBuff);
-    mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
-  }
-  //下行取代禁用
-  else if (strncmp(msg->topic, mqtt->m_topicSubBatchDisableSubstitutes.c_str(), mqtt->m_topicSubBatchDisableSubstitutes.size()) == 0) {
-    BatchDisableSubstitutesRequest request;
-    request.ParseFromArray(msg->payload, msg->payloadlen);
-    std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchDisableSubstitutes.size());
-    //构造Json字符串
-    std::string requestJson;
-    std::string responseJson;
-    google::protobuf::util::JsonOptions jsop;
-    jsop.always_print_primitive_fields = true;
-    MessageToJsonString(request, &requestJson, jsop);
-    //调用回调
-    std::string requestPackage = packageParam("collect", "BatchDisableSubstitutes", requestJson);
-    int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
-    std::string pubTopic = "";
-    if (res != SUCCESS_X) {
-      Error("OnMessage BatchDisableSubstitutes failed:{}, clientOption:{}", res, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubBatchDisableSubstitutes + msgID + "/" + getErrMsg(res);
-    } else {
-      pubTopic = mqtt->m_topicPubBatchDisableSubstitutes + msgID + "/OK";
+    //下行获取激活区
+    else if (strncmp(msg->topic, mqtt->m_topicSubGetEnableSettingGroupPreset.c_str(), mqtt->m_topicSubGetEnableSettingGroupPreset.size()) == 0) {
+      GetEnableSettingGroupPresetRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string boardID = request.name().data();
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubGetEnableSettingGroupPreset.size());
+      std::string pubTopic = "";
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      //调用回调
+      std::string requestPackage = packageParam(boardID, "GetEnableSettingGroupPreset", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      if (res != SUCCESS_X) {
+        Error("OnMessage GetSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubGetEnableSettingGroupPreset + msgID + "/" + getErrMsg(res);
+      } else
+        pubTopic = mqtt->m_topicPubGetEnableSettingGroupPreset + msgID + "/OK";
+      GetEnableSettingGroupPresetResponse response;
+      google::protobuf::StringPiece sp(responseJson);
+      google::protobuf::util::JsonStringToMessage(sp, &response);
+      std::string responseBuff;
+      response.SerializePartialToString(&responseBuff);
+      mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
     }
+    //下行定值组下装
+    else if (strncmp(msg->topic, mqtt->m_topicSubBeginUpdateSettingGroupPreset.c_str(), mqtt->m_topicSubBeginUpdateSettingGroupPreset.size()) == 0) {
+      BeginUpdateSettingGroupPresetRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string boardID = request.name().data();
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubBeginUpdateSettingGroupPreset.size());
+      std::string pubTopic = "";
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      //调用回调
+      std::string requestPackage = packageParam(boardID, "BeginUpdateSettingGroupPreset", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      if (res != SUCCESS_X) {
+        Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubBeginUpdateSettingGroupPreset + msgID + "/" + getErrMsg(res);
+      } else
+        pubTopic = mqtt->m_topicPubBeginUpdateSettingGroupPreset + msgID + "/OK";
 
-    mqtt->PushToServer("", pubTopic, 0, 0);
-  }  else {
-    Error("{} unknow topic:{}", __FUNCTION__, msg->topic);
-  }
+      BeginUpdateSettingGroupPresetResponse response;
+      google::protobuf::StringPiece sp(responseJson);
+      google::protobuf::util::JsonStringToMessage(sp, &response);
+      std::string responseBuff;
+      response.SerializePartialToString(&responseBuff);
+      mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
+    }
+    //下行定值组整定
+    else if (strncmp(msg->topic, mqtt->m_topicSubCommitUpdateSettingGroupPreset.c_str(), mqtt->m_topicSubCommitUpdateSettingGroupPreset.size()) == 0) {
+      CommitUpdateSettingGroupPresetRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string boardID = request.name().data();
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubCommitUpdateSettingGroupPreset.size());
+      std::string pubTopic = "";
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      //调用回调
+      std::string requestPackage = packageParam(boardID, "CommitUpdateSettingGroupPreset", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      if (res != SUCCESS_X) {
+        Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubCommitUpdateSettingGroupPreset + msgID + "/" + getErrMsg(res);
+      } else
+        pubTopic = mqtt->m_topicPubCommitUpdateSettingGroupPreset + msgID + "/OK";
+      mqtt->PushToServer("", pubTopic, 0, 0);
+    }
+    //下行定值组激活
+    else if (strncmp(msg->topic, mqtt->m_topicSubEnableSettingGroupPreset.c_str(), mqtt->m_topicSubEnableSettingGroupPreset.size()) == 0) {
+      EnableSettingGroupPresetRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string boardID = request.name().data();
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubEnableSettingGroupPreset.size());
+      std::string pubTopic = "";
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      //调用回调
+      std::string requestPackage = packageParam(boardID, "EnableSettingGroupPreset", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      if (res != SUCCESS_X) {
+        Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubEnableSettingGroupPreset + msgID + "/" + getErrMsg(res);
+      } else
+        pubTopic = mqtt->m_topicPubEnableSettingGroupPreset + msgID + "/OK";
+      mqtt->PushToServer("", pubTopic, 0, 0);
+    }
+    //下行获取参数值列表
+    else if (strncmp(msg->topic, mqtt->m_topicSubListSetPoints.c_str(), mqtt->m_topicSubListSetPoints.size()) == 0) {
+      ListSetpointsRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string boardID = request.name().data();
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubListSetPoints.size());
+      std::string pubTopic = "";
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      //调用回调
+      std::string requestPackage = packageParam(boardID, "ListSetPoints", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      if (res != SUCCESS_X) {
+        Error("OnMessage ListSetPoints failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubListSetPoints + msgID + "/" + getErrMsg(res);
+      } else
+        pubTopic = mqtt->m_topicPubListSetPoints + msgID + "/OK";
+      ListSetpointsResponse response;
+      google::protobuf::StringPiece sp(responseJson);
+      google::protobuf::util::JsonStringToMessage(sp, &response);
+      std::string responseBuff;
+      response.SerializePartialToString(&responseBuff);
+      mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
+    }
+    //下行设置参数值列表
+    else if (strncmp(msg->topic, mqtt->m_topicSubBatchUpdateSetPoints.c_str(), mqtt->m_topicSubBatchUpdateSetPoints.size()) == 0) {
+      BatchUpdateSetpointsRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string boardID = request.name().data();
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchUpdateSetPoints.size());
+      std::string pubTopic = "";
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      //调用回调
+      std::string requestPackage = packageParam(boardID, "BatchUpdateSetPoints", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      if (res != SUCCESS_X) {
+        Error("OnMessage BatchUpdateSetPoints failed:{}, boardID:{}, clientOption:{}", res, boardID, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubBatchUpdateSetPoints + msgID + "/" + getErrMsg(res);
+      } else
+        pubTopic = mqtt->m_topicPubBatchUpdateSetPoints + msgID + "/OK";
+      BatchUpdateSetpointsResponse response;
+      google::protobuf::StringPiece sp(responseJson);
+      google::protobuf::util::JsonStringToMessage(sp, &response);
+      std::string responseBuff;
+      response.SerializePartialToString(&responseBuff);
+      mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
+    }
+    //下行事件确认
+    else if (strncmp(msg->topic, mqtt->m_topicSubSetEvent.c_str(), mqtt->m_topicSubSetEvent.size()) == 0) {
+      EventConfirmReq confir;
+
+      confir.ParseFromArray(msg->payload, msg->payloadlen);
+      auto eventID = confir.event_id();
+      auto type = "1";
+      auto msgID = std::string(msg->topic + mqtt->m_topicSubSetEvent.size());
+
+      Info("OnMessage eventID:{}, type:{}, client id:{}", eventID, type, mqtt->m_option->sId);
+      std::string pubTopic = "";
+      //设置值
+      int rc = MqttCenter::GetInstance().EventConfir(eventID, type);
+      if (rc == 0) {
+        pubTopic = mqtt->m_topicPubSetEvent + msgID + "/OK";
+      } else {
+        Error("OnMessage Control failed, evenID:{}, clientOption:{}", eventID, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubSetEvent + msgID + "/FAIL";
+      }
+      mqtt->PushToServer("", pubTopic, 0, 0);
+    }
+    //下行取代激活
+    else if (strncmp(msg->topic, mqtt->m_topicSubBatchEnableSubstitutes.c_str(), mqtt->m_topicSubBatchEnableSubstitutes.size()) == 0) {
+      BatchEnableSubstitutesRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchEnableSubstitutes.size());
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      //调用回调
+      std::string requestPackage = packageParam("collect", "BatchEnableSubstitutes", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      std::string pubTopic = "";
+      if (res != SUCCESS_X) {
+        Error("OnMessage BatchEnableSubstitutes failed:{}, clientOption:{}", res, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubBatchEnableSubstitutes + msgID + "/" + getErrMsg(res);
+      } else {
+        pubTopic = mqtt->m_topicPubBatchEnableSubstitutes + msgID + "/OK";
+      }
+
+      mqtt->PushToServer("", pubTopic, 0, 0);
+    }
+    //下行取代更新值
+    else if (strncmp(msg->topic, mqtt->m_topicSubBatchUpdateSubstitutes.c_str(), mqtt->m_topicSubBatchUpdateSubstitutes.size()) == 0) {
+      BatchUpdateSubstitutesRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchUpdateSubstitutes.size());
+      std::string pubTopic = "";
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      //调用回调
+      std::string requestPackage = packageParam("collect", "BatchUpdateSubstitutes", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      if (res != SUCCESS_X) {
+        Error("OnMessage BeginUpdateSettingGroupPreset failed:{}, clientOption:{}", res, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubBatchUpdateSubstitutes + msgID + "/" + getErrMsg(res);
+      } else {
+        pubTopic = mqtt->m_topicPubBatchUpdateSubstitutes + msgID + "/OK";
+        responseJson = requestJson;
+      }
+
+      BatchUpdateSubstitutesResponse response;
+      google::protobuf::StringPiece sp(responseJson);
+      google::protobuf::util::JsonStringToMessage(sp, &response);
+      std::string responseBuff;
+      response.SerializePartialToString(&responseBuff);
+      mqtt->PushToServer(responseBuff, pubTopic, 0, 0);
+    }
+    //下行取代禁用
+    else if (strncmp(msg->topic, mqtt->m_topicSubBatchDisableSubstitutes.c_str(), mqtt->m_topicSubBatchDisableSubstitutes.size()) == 0) {
+      BatchDisableSubstitutesRequest request;
+      request.ParseFromArray(msg->payload, msg->payloadlen);
+      std::string msgID = std::string(msg->topic + mqtt->m_topicSubBatchDisableSubstitutes.size());
+      //构造Json字符串
+      std::string requestJson;
+      std::string responseJson;
+      google::protobuf::util::JsonOptions jsop;
+      jsop.always_print_primitive_fields = true;
+      MessageToJsonString(request, &requestJson, jsop);
+      //调用回调
+      std::string requestPackage = packageParam("collect", "BatchDisableSubstitutes", requestJson);
+      int res = MqttCenter::GetInstance().AdvancedExecutor(requestPackage, responseJson);
+      std::string pubTopic = "";
+      if (res != SUCCESS_X) {
+        Error("OnMessage BatchDisableSubstitutes failed:{}, clientOption:{}", res, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubBatchDisableSubstitutes + msgID + "/" + getErrMsg(res);
+      } else {
+        pubTopic = mqtt->m_topicPubBatchDisableSubstitutes + msgID + "/OK";
+      }
+
+      mqtt->PushToServer("", pubTopic, 0, 0);
+    } else {
+      Error("{} unknow topic:{}", __FUNCTION__, msg->topic);
+    }
 }
 
 void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {}
@@ -1142,6 +1165,13 @@ void MqttClient::ProccessEvent() {
         // WriteBreakCache(sPayload.c_str(), sPayload.size());
       }
     }
+  }
+}
+
+void MqttClient::ProccessSystemInfo(const std::string& systemInfo) {
+  bool bRet = PushToServer(systemInfo, m_topicPubSystemInfo, 1, 0);
+  if (!bRet) {
+    Error("{} push to server fail,  topic:{}", __FUNCTION__, m_topicPubSystemInfo);
   }
 }
 
