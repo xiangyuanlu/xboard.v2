@@ -102,19 +102,20 @@ void supervise::run(int argc, char **args) {
     thread detectTh([this] { detectLoad(); });
     detectTh.detach();
 
-    //定时上报syswatch上的机器信息
-    // 1000 * 60 * 5); 定时喂狗
-    msg.addTask(
-        1000, [this] { sendWatchDog(); }, 500);
     //定期监控进程5分钟作一次
     msg.addTask(
         1000 * 60 * 6, [this] { loopWaitAll(); }, 1000 * 60 * 5);
+
+    // 30s检测一次进程服务端口是否正常,防止服务异常，比如出现close_wait
+    msg.addTask(
+        60 * 1000, [this] { keepAlive(); }, 60000);
+
     //注册wait处理
     msg.getBase().safeCall([this] { wait(); });
     //注册信息
     regSignal();
     //开启指定进程
-    auto info = processes::start("all");
+    auto info = processes::start("all", true);
     SPDLOG_ERROR("start process info:{0}", info.c_str());
     //开启server模式
     msg.startServer();
@@ -189,80 +190,25 @@ void supervise::wait() {
   }
 }
 
-void supervise::sendWatchDog() {
-  static std::once_flag onceDo;
-  call_once(onceDo, [this] {
-    int retry = 3;
-    do {
-      process::processKillName("watchdog");
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-      watchDog = open("/dev/watchdog", O_RDWR);
-      if (watchDog == -1) {
-        SPDLOG_ERROR("open watchdog fail, errno {0}", strerror(errno));
-      }
-      --retry;
-    } while (watchDog == -1 && retry > 0);
-
-    int timeout = 10;
-    int ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
-    if (ret < 0) {
-      SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
-                   strerror(errno));
-      do {
-        timeout = 8;
-        ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
-        if (ret < 0) {
-          SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
-                       strerror(errno));
-        } else {
-          SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
-          break;
-        }
-        timeout = 5;
-        ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
-        if (ret < 0) {
-          SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
-                       strerror(errno));
-        } else {
-          SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
-          break;
-        }
-      } while (false);
-    } else {
-      SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
-    }
-  });
-  if (watchDog != -1) {
-    int ret = ioctl(watchDog, WDIOC_KEEPALIVE, 0);
-    if (ret < 0) {
-      SPDLOG_ERROR("watchdog run failed, errno {0}", strerror(errno));
-    } else {
-      SPDLOG_INFO("watchdog run");
-    }
-  }
-}
 void supervise::keepAlive() {
-  std::this_thread::sleep_for(std::chrono::milliseconds(60000));
-  while (true) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(60000));
-    auto conf = processes::getConfigs();
-    for (const auto &cf : conf) {
-      if (cf.second.keep_alive_url != "") {
-        auto cli = cinatra::client_factory::instance().new_client();
-        auto resp = cli->get(cf.second.keep_alive_url, 10);
-        if ((resp.status != 200) &&
-            (processes::getProcessState(cf.second.programName_) == "RUNING")) {
-          processes::restart(cf.second.programName_);
-          SPDLOG_ERROR(
-              "program:{0} keep-alive detect falied ,rc:{1} ,restart this "
-              "program",
-              cf.second.programName_, resp.status);
-        }
-        cli->close();
+  auto conf = processes::getConfigs();
+  for (const auto &cf : conf) {
+    if (cf.second.keep_alive_url != "") {
+      auto cli = cinatra::client_factory::instance().new_client();
+      auto resp = cli->get(cf.second.keep_alive_url, 10);
+      if ((resp.status != 200) &&
+          (processes::getProcessState(cf.second.programName_) == "RUNING")) {
+        processes::restart(cf.second.programName_);
+        SPDLOG_ERROR(
+            "program:{0} keep-alive detect falied ,rc:{1} ,restart this "
+            "program",
+            cf.second.programName_, resp.status);
       }
+      cli->close();
     }
   }
 }
+
 void supervise::stateLed() {
   SPDLOG_DEBUG("set stateLed start");
   static std::once_flag onceDo;
@@ -369,20 +315,23 @@ void supervise::detectLoad() {
     if (ret < 0) {
       SPDLOG_ERROR("get loadavg error, errno {0}", strerror(errno));
     } else {
-      if ((loadavg[1] >= (2 * loadThreshold)) ||
-          (loadavg[2] >= loadThreshold)) {
+      if ((loadavg[1] >= (2.5 * loadThreshold)) ||
+          (loadavg[2] >= (1.5 * loadThreshold))) {
         SPDLOG_ERROR(
             "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 minute "
             "{3}",
             loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
-        // 重启xboard.v2  xweb
-        auto resutMsg = processes::stopStore("all");
-        vector<string> procNames;
-        processes::waitAll(procNames);
-        //延时启动，让负载下降，但是不能延时过大，这样可能会导致中断告警
-        std::this_thread::sleep_for(std::chrono::milliseconds(3000));
-        resutMsg = processes::start("all");
-        SPDLOG_ERROR("load to high, restart xboard.v2 and xweb");
+        auto conf = processes::getConfigs();
+        for (const auto &cf : conf) {
+          if (processes::getProcessState(cf.second.programName_) != "RUNING") {
+            SPDLOG_ERROR("{} does not running, use syswatch to start it",
+                         cf.second.programName_);
+            continue;
+          }
+          // 重启xboard.v2  xweb
+          processes::restart(cf.second.programName_);
+          SPDLOG_ERROR("load to high, restart {}", cf.second.programName_);
+        }
         continue;
       }
     }
@@ -398,13 +347,17 @@ void supervise::detectLoad() {
       if (used >= 0.8) {
         SPDLOG_ERROR("memory used {0}", used);
         // 重启xboard.v2  xweb
-        auto resutMsg = processes::stopStore("all");
-        vector<string> procNames;
-        processes::waitAll(procNames);
-        //延时启动，让负载下降，但是不能延时过大，这样可能会导致中断告警
-        std::this_thread::sleep_for(std::chrono::milliseconds(3000));
-        resutMsg = processes::start("all");
-        SPDLOG_ERROR("memory too high, restart xboard.v2 and xweb");
+        auto conf = processes::getConfigs();
+        for (const auto &cf : conf) {
+          if (processes::getProcessState(cf.second.programName_) != "RUNING") {
+            SPDLOG_ERROR("{} does not running, use syswatch to start it",
+                         cf.second.programName_);
+            continue;
+          }
+          // 重启xboard.v2  xweb
+          processes::restart(cf.second.programName_);
+          SPDLOG_ERROR("memory too high, restart {}", cf.second.programName_);
+        }
       }
     }
   }

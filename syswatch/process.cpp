@@ -71,8 +71,16 @@ string processes::status(const std::string &param) {
 string processes::stopStore(const std::string &param) {
   lock_guard<recursive_mutex> lock(lock_);
   SPDLOG_INFO("stop store info param:{0}", param.c_str());
+  //排除看门狗
+  if (param.find("xwatchdog") != std::string::npos) {
+    return status(param);
+  }
   if (param == "all") {
     for (auto &p : procs) {
+      //排除看门狗
+      if (p.second->getProcessName().find("xwatchdog") != std::string::npos) {
+        continue;
+      }
       if (p.second->processKill()) {
         stopProcess_[p.second->getProcessName()] = 0;
       }
@@ -92,8 +100,16 @@ string processes::stopStore(const std::string &param) {
 
 string processes::stop(const std::string &param) {
   lock_guard<recursive_mutex> lock(lock_);
+  //排除看门狗
+  if (param.find("xwatchdog") != std::string::npos) {
+    return status(param);
+  }
   if (param == "all") {
     for (auto &p : procs) {
+      //排除看门狗
+      if (p.second->getProcessName().find("xwatchdog") != std::string::npos) {
+        continue;
+      }
       p.second->processKill();
     }
   } else {
@@ -219,11 +235,18 @@ string processes::reload() {
   lock_guard<recursive_mutex> lock(lock_);
   parseConfig(path_);
   for (auto &cnf : conf) {
+    //排除看门狗
+    if (cnf.second.programName_.find("xwatchdog") != std::string::npos) {
+      continue;
+    }
     if (isCanStartProcess(cnf.second.programName_)) {
       stop(cnf.second.programName_);
     }
   }
   for (auto &pro : procs) {
+    if (pro.second->getProcessName().find("xwatchdog") != std::string::npos) {
+      continue;
+    }
     bool isNotExist = true;
     for (auto &cnf : conf) {
       if (pro.second->getProcessName() == cnf.second.programName_) {
@@ -237,10 +260,14 @@ string processes::reload() {
   return status("all");
 }
 
-string processes::start(const std::string &param) {
+string processes::start(const std::string &param, bool isInit) {
   lock_guard<recursive_mutex> lock(lock_);
   stringstream msgBuf;
   for (auto &cnf : conf) {
+    if ((!isInit) &&
+        (cnf.second.programName_.find("xwatchdog") != std::string::npos)) {
+      continue;
+    }
     if (param != "all" && cnf.second.programName_ != param) {
       continue;
     }
