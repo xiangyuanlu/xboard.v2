@@ -107,7 +107,8 @@ struct processes {
   static std::string stop(const std::string &param = "all");
   static std::string stopStore(const std::string &param = "all");
   static std::string restart(const std::string &param = "all");
-  static std::string start(const std::string &param = "all");
+  static std::string start(const std::string &param = "all",
+                           bool isInit = false);
   static std::string reload();
   static std::string setLevel(const std::string &param);
   //等待所有的进程

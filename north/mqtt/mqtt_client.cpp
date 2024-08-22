@@ -33,6 +33,7 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   m_run = false;
   localBreakCache = false;
   m_isNeedPushDev.store(true);
+  m_PushDev.store(false);
   m_breakCacheDir = "/media/mmcblk0p1/breakCache/" + m_option->sId;
   if (!NorthUtil::CheckTF() && System::GetMachineType() == "RBC02-PRO") {
     m_breakCacheDir = "/xbrother/app/xtemplate/breakCache/" + m_option->sId;
@@ -354,6 +355,13 @@ void MqttClient::Monitor() {
       }
       if (IsConnect() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
         std::this_thread::sleep_for(std::chrono::milliseconds(60000));
+        if (IsPushedDev()) {
+          Info("devices have been pushed, device number is {}.",
+               GetAllResourceSize());
+          SetNotifyWebDev(true);
+          SetNeedPushDev(true);
+          continue;
+        }
         if (IsConnect() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
           Info("had not notified web dev, start clearing resource in local, all resource size {}", GetAllResourceSize());
           SetNotifyWebDev(true);
@@ -525,9 +533,11 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
       Error("OnMessage mosquitto_reconnect_async error, info:{}", mosquitto_strerror(rc));
     }
     //通知推送全量测点信息
-    mqtt->SetNotifyWebDev(true);
-    mqtt->SetNeedPushDev(true);
-    MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
+    if (!mqtt->IsPushedDev()) {
+      mqtt->SetNotifyWebDev(true);
+      mqtt->SetNeedPushDev(true);
+      MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
+    }
     //订阅下行数据
     mqtt->DoSubscribe();
     //注册成功也加载一次缓存
@@ -562,6 +572,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     topGetResource = topGetResource.replace(topGetResource.find("request"), req.size(), "response");
     topGetResource += "/OK";
     //调用获取测点信息接口
+    mqtt->SetPushedDev(false);
     mqtt->SetNotifyWebDev(true);
     mqtt->SetNeedPushDev(true);
     MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
@@ -1004,6 +1015,7 @@ void MqttClient::ProccessResource() {
         }
       }
     }
+    bool hasPushed = true;
     if (sPayload != "") {
       bool ret = false;
       int retry = 3;
@@ -1022,6 +1034,7 @@ void MqttClient::ProccessResource() {
         //推送失败，需要重新推
         SetNotifyWebDev(false);
         SetNeedPushDev(false);
+        hasPushed = false;
       }
     }
 
@@ -1035,6 +1048,9 @@ void MqttClient::ProccessResource() {
         if (ret) {
           Info("==>push resource end, client id:{}, topic:{}, devices {}",
                m_option->sId, sEOFTopic, devNum);
+          if (hasPushed) {
+            SetPushedDev(true);
+          }
         } else {
           Error(
               "==>fail to push resource end, client id:{}, topic:{}, devices "
@@ -1452,6 +1468,10 @@ void MqttClient::SetNotifyWebDev(bool notify) {
 bool MqttClient::IsNotifyWebDev() { return m_isNotifyWebDev.load(); }
 
 void MqttClient::SetNeedPushDev(bool isNeed) { m_isNeedPushDev.store(isNeed); }
+
+bool MqttClient::IsPushedDev() { return m_PushDev.load(); }
+
+void MqttClient::SetPushedDev(bool isPushed) { m_PushDev.store(isPushed); }
 
 bool MqttClient::IsNeedPushDev() { return m_isNeedPushDev.load(); }
 

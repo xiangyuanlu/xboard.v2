@@ -145,6 +145,8 @@ class MqttClient {
   bool IsNotifyWebDev();
   void SetNeedPushDev(bool isNeed);
   bool IsNeedPushDev();
+  bool IsPushedDev();
+  void SetPushedDev(bool isPushed);
   int GetAllResourceSize();
 
  public:
@@ -273,6 +275,7 @@ class MqttClient {
   bool localBreakCache;
   std::atomic<bool> m_isNotifyWebDev;
   std::atomic<bool> m_isNeedPushDev;
+  std::atomic<bool> m_PushDev;
 };
 
   //参数打包构成通用接口的参数
