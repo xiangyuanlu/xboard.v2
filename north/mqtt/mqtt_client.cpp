@@ -1287,7 +1287,6 @@ void MqttClient::ReadBreakCache() {
     // m_option->sId);
     return;
   }
-
   Info("{} begin, client id:{}", __FUNCTION__, m_option->sId);
 
   std::lock_guard<mutex> mu(m_muReadCache);
@@ -1329,6 +1328,11 @@ void MqttClient::ReadBreakCache() {
     }
     int buffLen = 0;
     int ErrorCount = 0;
+    int failDelay = 100;
+    int maxDelay = 60000;  // 60s
+    int succDelay = 1000;  // 1s
+    int predataSize = -1;
+    int ratio = 0;
     while (true) {
       if (m_run == false || IsConnect() == false || IsReg() == false) {
         Error(
@@ -1377,16 +1381,33 @@ void MqttClient::ReadBreakCache() {
         }
       }
 
+      {
+        try {
+          if (predataSize != -1) {
+            ratio = dataSize / predataSize;
+          }
+          predataSize = dataSize;
+          if (ratio > 10) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+          }
+        } catch (const std::exception& e) {
+          Error("error : {}", e.what());
+        }
+      }
+
       memcpy(tempBuff, pFileBase + file_offset, dataSize);
       if (PushToServer(tempBuff, dataSize, m_topicPubHistory, 1, 0)) {
         //发送数据成功移动到数据后面下一个数据头位置
         file_offset += dataSize;
+        failDelay = 100;  //发送成功后，失败延时重新变为100
+        std::this_thread::sleep_for(std::chrono::milliseconds(succDelay));
+        succDelay = std::max(succDelay - 100, 100);
       } else {
         //发送失败访问指针回退到数据头前面
         file_offset -= sizeof(uint32_t);
+        std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
+        failDelay = std::min(failDelay * 2, maxDelay);
       }
-
-      std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
     file.Close();
     FileTool::RemoveFile(value_dir.c_str());
