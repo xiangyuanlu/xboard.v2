@@ -239,13 +239,13 @@ void MqttCenter::StartThreads() {
   m_runResource = true;
   m_runSpotValue = true;
   m_runEvent = true;
-  pushSystemInfo();
   std::thread thread_recv_resource(&MqttCenter::RevcResource, this);
   thread_recv_resource.detach();
   std::thread thread_recv_spotvalue(&MqttCenter::RecvSpotValue, this);
   thread_recv_spotvalue.detach();
   std::thread thread_recv_event(&MqttCenter::RecvEvent, this);
   thread_recv_event.detach();
+  pushSystemInfo();
 }
 
 void MqttCenter::StopThreads() {
@@ -607,18 +607,22 @@ void MqttCenter::RecvEvent() {
 }
 
 void MqttCenter::pushSystemInfo() {
-  while (true) {
-    for (auto client : m_clientMgr->GetAllClient()) {
-      std::string data;
-      nlohmann::ordered_json sysInfoJson;
-      auto mqttOpt = client.second->GetOption();
-      if (mqttOpt->isJsonFormat == "json") {
-        sysInfoJson["system_name"] = mqttOpt->sName;
-        sysInfoJson["system_id"] = mqttOpt->sGuid;
+  Info(" ---{} begin ", __FUNCTION__);
+  std::lock_guard<std::mutex> lock(m_mutex);
+  for (auto client : m_clientMgr->GetAllClient()) {
+    std::string data;
+    nlohmann::ordered_json sysInfoJson;
+    auto mqttOpt = client.second->GetOption();
+    if (mqttOpt->isJsonFormat == "json") {
+      Info(" ------ 11111111111111 ");
+      sysInfoJson["system_name"] = mqttOpt->sName;
+      sysInfoJson["system_id"] = mqttOpt->sGuid;
 
-        data = sysInfoJson.dump(4);
-      }
-      client.second->ProccessSystemInfo(data);
+      data = sysInfoJson.dump(4);
+      Info(" SystemInfo data:{} ", data);
+
+      client.second->PushSystemInfo(data);
+      Info(" pushSystemInfo end ");
     }
   }
 }

@@ -237,6 +237,8 @@ void MqttClient::Run() {
     ProccessSpotValue();
     //处理事件缓存数据
     ProccessEvent();
+    //处理系统信息缓存数据
+    ProccessSystemInfo();
   }
 }
 
@@ -941,6 +943,12 @@ void MqttClient::PushEvent(const std::string& event) {
   m_eventSize += event.size();
 }
 
+void MqttClient::PushSystemInfo(const std::string& SystemInfo) {
+  std::lock_guard<std::mutex> lock(m_muSystemInfo);
+  m_queueSystemInfo.emplace(SystemInfo);
+  m_systemInfoSize += SystemInfo.size();
+}
+
 bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body) {
   //兼容旧版本以标准化ID构成的resource_id
   if (m_version.empty()) {
@@ -1168,10 +1176,26 @@ void MqttClient::ProccessEvent() {
   }
 }
 
-void MqttClient::ProccessSystemInfo(const std::string& systemInfo) {
-  bool bRet = PushToServer(systemInfo, m_topicPubSystemInfo, 1, 0);
+void MqttClient::ProccessSystemInfo() {
+  // Info(" ---{} begin ", __FUNCTION__);
+  if (m_queueSystemInfo.empty()) {
+    return;
+  }
+  string sysInfo = "";
+  int i_sendcount = 0;
+  while (!m_queueSystemInfo.empty() && i_sendcount < 100 && m_run) {
+    std::lock_guard<std::mutex> guard(m_muSystemInfo);
+    sysInfo += m_queueSystemInfo.front();
+    m_systemInfoSize -= m_queueSystemInfo.front().size();
+    m_queueSystemInfo.pop();
+    ++i_sendcount;
+  }
+
+  bool bRet = PushToServer(sysInfo, m_topicPubSystemInfo, 1, 0);
   if (!bRet) {
-    Error("{} push to server fail,  topic:{}", __FUNCTION__, m_topicPubSystemInfo);
+    Error(" {} push SystemInfo to server fail, topic:{} ", __FUNCTION__, m_topicPubSystemInfo);
+  } else {
+    Info(" {} push SystemInfo success, topic:{} ", __FUNCTION__, m_topicPubSystemInfo);
   }
 }
 
