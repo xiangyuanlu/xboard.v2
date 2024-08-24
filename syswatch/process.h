@@ -52,6 +52,9 @@ class process {
   std::string getCmdLine() { return cmdline_; }
 
  private:
+  static pid_t getPidbyName(const std::string &processName);
+
+ private:
   static std::vector<char> getEnvironmentVariablesBuffer(const Env &env);
   pid_t pid_;
   std::string state_;
@@ -78,7 +81,9 @@ struct processes {
   }
   static void del(std::string name) {
     std::lock_guard<std::recursive_mutex> lock(lock_);
-    procs.erase(name);
+    if (procs.find(name) != procs.end()) {
+      procs.erase(name);
+    }
   }
   static bool isRun(std::string name) {
     std::lock_guard<std::recursive_mutex> lock(lock_);
@@ -91,12 +96,21 @@ struct processes {
     std::lock_guard<std::recursive_mutex> lock(lock_);
     return procs;
   }
+  static std::string getProcessState(const std::string &processName) {
+    std::lock_guard<std::recursive_mutex> lock(lock_);
+    if (procs.find(processName) == procs.end()) {
+      return "";
+    }
+    return procs[processName]->state();
+  }
   static std::string status(const std::string &param = "all");
   static std::string stop(const std::string &param = "all");
   static std::string stopStore(const std::string &param = "all");
   static std::string restart(const std::string &param = "all");
-  static std::string start(const std::string &param = "all");
+  static std::string start(const std::string &param = "all",
+                           bool isInit = false);
   static std::string reload();
+  static std::string setLevel(const std::string &param);
   //等待所有的进程
   static void waitAll(std::vector<std::string> &processNames);
   static void parseConfig(std::string path);
@@ -104,7 +118,7 @@ struct processes {
                                         const std::string &chr);
   //能不能死掉后自动重启一个进程
   static bool isCanStartProcess(const std::string &name);
-  static configs &getConfigs() { return conf; }
+  static configs getConfigs() { return conf; }
 
  private:
   static std::map<std::string, std::shared_ptr<process>> procs;

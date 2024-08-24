@@ -246,7 +246,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::shared_ptr<AgentPluginManager> pluginMgr_;                                   //采集插件管理器
   std::unordered_map<std::string, std::shared_ptr<Agent>> nameToAgent_;             //代理名与代理映射
   std::unordered_map<std::shared_ptr<Agent>, std::string> agentToName_;             //代理与代理名映射
-  std::unordered_map<std::string, std::shared_ptr<Agent>> resToAgent_;              //设备与代理映射
+  std::map<std::string, std::shared_ptr<Agent>> resToAgent_;  //设备与代理映射
   std::unordered_map<std::string, std::shared_ptr<SpotValue>> snapshotSpotValues_;  //测点resource_id缓存快照
   std::unordered_map<std::string, std::unordered_set<std::string>> devToSpots_;     //设备与测点映射
   std::unordered_map<std::string, XbrotherStatus> m_mapSpotStatus;  //测点状态，主要存储告警类型。
@@ -274,6 +274,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::atomic<bool> collect_main_thread_status_;  //采集服务主线程状态
   IBroker* processApp_;                           //下游的处理器
   std::atomic<int> debugMetricCount;
+  std::atomic<bool> getAllBoards_;
+  std::atomic<bool> getBoardsUpdateTemplate_;
 };
 
 #ifdef __cplusplus

@@ -142,6 +142,7 @@ uninstallSyswatchAndXboard(){
 	fi
 	rm -rf /xbrother/app/xboard.v2
 	rm -rf /xbrother/app/syswatch
+	rm -rf /xbrother/app/xwatchdog
 	rm -rf /xbrother/app/xtemplate
 	#rm -rf /xbrother/app/init.sh
 	rm -rf /xbrother/app/install.sh
@@ -203,6 +204,10 @@ start(){
 		kill -9 $xwebInfo
 	fi
 
+	xwatchdog=`ps -A|grep "xwatchdog"|awk '{print $1}'`
+	if [ "$xwatchdog" != "" ];then
+		kill -9 $xwatchdog
+	fi
 
 	info=`ps aux|grep "syswatch"`
 	if [ "$info" != "" ];then
