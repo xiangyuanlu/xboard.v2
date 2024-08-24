@@ -1,0 +1,17 @@
+#模块名称
+module_name: xboard
+#是否是单实例运行 true:单实例运行 false:多实例运行
+single: true
+#是否抑制 true:抑制 false:非抑制 (针对现场定制的模块)
+inhibition: false
+##服务监听端口号，通用key类型为port,依赖xetcd的模块需要修改相关配置文件指定 {{getv "/mariadb/port"}}
+##端口必须是int类型
+server_addr:
+  - xboard:
+      port: 6100
+      envoyproxy: 36100
+##是否默认安装
+default: true
+##协议类型
+protocol_type: http
+## 备份相关
