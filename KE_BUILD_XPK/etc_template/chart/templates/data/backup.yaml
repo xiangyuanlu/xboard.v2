@@ -1,0 +1,56 @@
+# apiVersion: data.xbrother.com/v1beta1
+# kind: Backup
+# spec:
+#   # stages 很多模块有多个可分开备份还原的业务数据，所以是数组
+#   stages:
+#       # name 是业务场景的唯一标识
+#     - name: "xlog"
+#       # displayName 是国际化翻译的展示
+#       displayName:
+#         en: "xlog"
+#         zh-CN: "系统日志"
+#         ru: ""
+#         zh-TW: ""
+#       # minVersion 向后兼任：指新版本应用接受老版本的备份时，最低能兼容对老版本的备份
+#       # 默认不填的话，按semver的兼容规范处理
+#       group: system-mgmt
+#       minVersion:
+#         - "2.3.0"
+#       # minTargetVersion 向前兼容：指新版本的备份，能还原到多老版本的应用程序
+#       # 默认不填的话，按semver的兼容规范处理
+#       minTargetVersion:
+#         - "2.3.0"
+#       # dependencies 定义了备份此业务场景时，对其他的依赖项
+#       dependencies:
+#         - ""
+#       {{- if eq .Values.global.sql.provider "pg" }}
+#       pg:
+#         databases:
+#           - database: "xlog"
+#             # schema 缺省就是自动找全部schema
+#             schema: "t000000"
+#             # tables 表名的数组，如果留空，则会备份数据库下的所有表
+#             tables: [ ]
+#             # triggers 触发器的数组，如果留空，则会备份数据库下的所有表
+#             triggers: [ ]
+#             # views 视图的数组，如果留空，则会备份数据库下的所有表
+#             views: [ ]
+#       {{- else }}
+#       # mysql 备份mysql中的数据
+#       mysql:
+#         databases:
+#           - database: "xlog"
+#             # tables 表名的数组，如果留空，则会备份数据库下的所有表
+#             tables: []
+#             # triggers 触发器的数组，如果留空，则会备份数据库下的所有表
+#             triggers: []
+#             # views 视图的数组，如果留空，则会备份数据库下的所有表
+#             views: []
+#           - database: "gu"
+#             # tables 表名的数组，如果留空，则会备份数据库下的所有表
+#             tables: [ "oplog"]
+#             # triggers 触发器的数组，如果留空，则会备份数据库下的所有表
+#             triggers: [ ]
+#             # views 视图的数组，如果留空，则会备份数据库下的所有表
+#             views: [ ]
+#       {{- end }}

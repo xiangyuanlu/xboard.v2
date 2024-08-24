@@ -213,6 +213,9 @@ int MqttCenter::RefreshOption(const XnorthOption& option) {
     Error("RefreshOption error, client cannot find, clientOption:{}", mqttOpt->ToString());
     return NORTH_REFRESH_ERROR;
   } else {
+    client->SetPushedDev(false);
+    client->SetNotifyWebDev(true);
+    client->SetNeedPushDev(true);
     NotifyXwebPushResource(client.get());
     return SUCCESS_X;
   }

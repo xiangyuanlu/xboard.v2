@@ -173,7 +173,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       return 0;
     }
     //本线程不在并发线程数量范围内
-    if (id >= concurrency_.load()) {
+    if ((id >= concurrency_.load()) || (concurrency_.load() == 0)) {
       Error("thread {} exit, because id|{} > concurrency_|{}", tranferParam, id,
             concurrency_.load());
       return 0;
@@ -189,7 +189,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         return 0;
       }
 
-      if (id >= concurrency_.load()) {
+      if ((id >= concurrency_.load()) || (concurrency_.load() == 0)) {
         Error("thread {} exit, because id|{} > concurrency_|{}", tranferParam,
               id, concurrency_.load());
         return 0;
@@ -235,7 +235,8 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       }
     }
 
-    if (deletedNum == commnds.size()) {
+    // 兼容只有控制测点没有读测点的场景
+    if ((commnds.size() > 0) && (deletedNum == commnds.size())) {
       Error("thread {} exit, all board are deleted", tranferParam);
       return 0;
     }

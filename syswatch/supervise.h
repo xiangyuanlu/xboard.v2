@@ -25,8 +25,6 @@ class supervise {
   void run(int argc, char **argv);
   //监控所有的子进程
   void wait();
-  //向看门狗发送消息
-  void sendWatchDog();
   //心跳监控功能，自监控保活
   void keepAlive();
   //安键功能

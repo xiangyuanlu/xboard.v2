@@ -169,15 +169,21 @@ int TcpTransfer::Send(const char* buf, size_t len) {
   size_t transferred = 0;
   int n = 0;
   // 循环发送所有数据
+  int retryNum = 100;
   for (transferred = 0; transferred < len; transferred += n) {
     n = send(socketfd_, buf + transferred, len - transferred, MSG_NOSIGNAL);
     if (0 == n || -1 == n) {  // 出错或收到EOF
-      if (n == -1 && (errno == EWOULDBLOCK || errno == ENOBUFS)) {
+      if ((n == -1) && (errno == EWOULDBLOCK || errno == ENOBUFS) &&
+          (retryNum > 0)) {
         int rtn = HandleWriteReady(socketfd_, timeout_);
         if (rtn != -1) {
           n = 0;
+          --retryNum;
           continue;
         }
+      }
+      if (retryNum <= 0) {
+        Error("TcpTransfer send retryTimes limiout, errno {}", strerror(errno));
       }
       Close();
       return -1;  // TODO(jzhli) add error code
@@ -209,6 +215,7 @@ int TcpTransfer::Recv(char* buf, size_t len) {
   size_t transferred = 0;
   int n = 0;
   // 循环收取所有数据
+  int retryNum = 100;
   for (transferred = 0; transferred < len; transferred += n) {
     n = recv(socketfd_, buf + transferred, len - transferred, 0);
     if (0 == n) {  // 收到EOF
@@ -216,12 +223,16 @@ int TcpTransfer::Recv(char* buf, size_t len) {
       return -1;
     }
     if (-1 == n) {  // 出错
-      if (errno == EWOULDBLOCK) {
+      if ((errno == EWOULDBLOCK) && (retryNum > 0)) {
         int rtn = HandleReadReady(socketfd_, timeout_);
         if (rtn != -1) {
           n = 0;
+          --retryNum;
           continue;
         }
+      }
+      if (retryNum <= 0) {
+        Error("TcpTransfer recv retryTimes limiout, errno {}", strerror(errno));
       }
       return -1;  // TODO(jzhli) add error code
     }
