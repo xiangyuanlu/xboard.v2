@@ -85,7 +85,7 @@ class MqttClient {
   bool Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body);
   //推送测点信息
   void PushResource(const std::string& resource);
-  //推送系统信息
+  //推送北向系统信息
   void PushSystemInfo(const std::string& SystemInfo);
   //订阅下行数据
   void DoSubscribe();
@@ -244,7 +244,7 @@ class MqttClient {
   int m_eventSize;
   //测点信息字节大小
   int m_resourceSize;
-  //测点信息字节大小
+  //测点北向系统信息字节大小
   int m_systemInfoSize;
   //测点信息缓存锁
   std::mutex m_muSpotValue;
@@ -252,7 +252,6 @@ class MqttClient {
   std::mutex m_muEvent;
   //测点值缓存锁
   std::mutex m_muResource;
-  //测点值缓存锁
   std::mutex m_muSystemInfo;
   //处理应答缓存锁
   std::mutex m_muRespTopic;

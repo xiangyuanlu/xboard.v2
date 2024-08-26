@@ -67,6 +67,8 @@ struct TNorthOption {
     } else {
       temp += "\nisStandard :false";
     }
+    temp += "\naccount :" + account;
+    temp += "\npwd :" + pwd;
     temp += "\nisJsonFormat :" + isJsonFormat;
     temp += "\nkeepAlive :" + std::to_string(keepAlive);
 

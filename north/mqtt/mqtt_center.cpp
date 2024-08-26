@@ -85,6 +85,7 @@ int MqttCenter::AddOption(const XnorthOption& option) {
   if (client == nullptr) {
     if (m_clientMgr->AddClient(mqttOpt)) {
       Info("AddClient success, client id:{}", mqttOpt->sId);
+      pushSystemInfo(mqttOpt);
       return SUCCESS_X;
     }
   } else {
@@ -139,6 +140,7 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
       return AddOption(option);
     }
     client->SetOption(mqttOpt);
+    pushSystemInfo(mqttOpt);
     return SUCCESS_X;
   }
 }
@@ -248,7 +250,6 @@ void MqttCenter::StartThreads() {
   thread_recv_spotvalue.detach();
   std::thread thread_recv_event(&MqttCenter::RecvEvent, this);
   thread_recv_event.detach();
-  pushSystemInfo();
 }
 
 void MqttCenter::StopThreads() {
@@ -401,22 +402,24 @@ void MqttCenter::RevcResource() {
     }
 
     string temStr = buf.substr(pos + 2, size - pos - 2);
-    if (buf.find("@EOF") != string::npos) {
-      //含结束符的数据包不做转换，直接push
-      Error("RevcResource data end:{}, recv devices {}", temStr.c_str(),
-            devNum);
-      PushResource(temStr, temStr, token);
-      devNum = 0;
-    } else {
-      //资源resource ID根据上层KE版本转换
-      std::string result;
-      ResourceBundle resourceBundle;
-      resourceBundle.ParseFromString(temStr);
+    Info(" ------ token={}, temStr={}", token, temStr);
+    for (auto client : m_clientMgr->GetAllClient()) {
+      if (buf.find("@EOF") != string::npos) {
+        //含结束符的数据包不做转换，直接push
+        Error("RevcResource data end:{}, recv devices {}", temStr.c_str(),
+              devNum);
+        PushResource(temStr, temStr, client.second, token);
+        devNum = 0;
+      } else {
+        //资源resource ID根据上层KE版本转换
+        std::string result;
+        ResourceBundle resourceBundle;
+        resourceBundle.ParseFromString(temStr);
+        Info(" ****** origin resourceBundle={}", resourceBundle.DebugString());
 
-      nlohmann::ordered_json jsData;
-      auto res = nlohmann::ordered_json::array();
+        nlohmann::ordered_json jsData;
+        auto res = nlohmann::ordered_json::array();
 
-      for (auto client : m_clientMgr->GetAllClient()) {
         auto mqttOpt = client.second->GetOption();
         if (mqttOpt->isJsonFormat == "protobuf") {
           for (int i = 0; i < resourceBundle.resources_size(); i++) {
@@ -432,9 +435,9 @@ void MqttCenter::RevcResource() {
           }
           resourceBundle.SerializePartialToString(&result);
           ++devNum;
-          PushResource(temStr, result, token);
+          PushResource(temStr, result, client.second, token);
 
-        } else if(mqttOpt->isJsonFormat == "json") {
+        } else if (mqttOpt->isJsonFormat == "json") {
           for (int i = 0; i < resourceBundle.resources_size(); i++) {
             if (resourceBundle.resources(i).parent_id() == "project_root") continue;
 
@@ -456,9 +459,9 @@ void MqttCenter::RevcResource() {
           }
           jsData["resources"] = res;
           try {
-            PushResource(temStr, jsData.dump(4), token);
-            Info("old resourceBundle {}", temStr);
-            Info("resourceBundle {}", jsData.dump(4));
+            PushResource(temStr, jsData.dump(4), client.second, token);
+            Info("old resourceBundle={}", temStr);
+            Info("resourceBundle={}", jsData.dump(4));
           } catch (const std::exception& e) {
             Error("json error {}", e.what());
           }
@@ -609,38 +612,36 @@ void MqttCenter::RecvEvent() {
   Info("==========>Stop RecvEvent success");
 }
 
-void MqttCenter::pushSystemInfo() {
+void MqttCenter::pushSystemInfo(std::shared_ptr<TNorthOption> mqttOpt) {
   Info(" ---{} begin ", __FUNCTION__);
   std::lock_guard<std::mutex> lock(m_mutex);
-  for (auto client : m_clientMgr->GetAllClient()) {
-    std::string data;
-    nlohmann::ordered_json sysInfoJson;
-    auto mqttOpt = client.second->GetOption();
-    if (mqttOpt->isJsonFormat == "json") {
-      Info(" ------ 11111111111111 ");
-      sysInfoJson["system_name"] = mqttOpt->sName;
-      sysInfoJson["system_id"] = mqttOpt->sGuid;
+  std::string data;
+  nlohmann::ordered_json sysInfoJson;
+  if (mqttOpt->isJsonFormat == "json") {
+    sysInfoJson["system_name"] = mqttOpt->sName;
+    sysInfoJson["system_id"] = mqttOpt->sGuid;
 
-      data = sysInfoJson.dump(4);
-      Info(" SystemInfo data:{} ", data);
+    data = sysInfoJson.dump(4);
+    Info(" SystemInfo data:{} ", data);
 
-      client.second->PushSystemInfo(data);
-      Info(" pushSystemInfo end ");
+    auto client = m_clientMgr->GetClient(mqttOpt);
+    if (client != nullptr) {
+      client->PushSystemInfo(data);
     }
   }
 }
 
 void MqttCenter::PushResource(const std::string& resource, const std::string& resource_transform,
-                              const std::string& id) {
-  // Debug("PushResource, id:{},resource:{}", id, resource);
+                              std::shared_ptr<MqttClient> cli, const std::string& id) {
+  // Info("PushResource, id:{},resource={}, resource_transform={}", id, resource, resource_transform);
   if (id.empty()) {
     std::lock_guard<std::mutex> lock(m_mutex);
-    for (auto client : m_clientMgr->GetAllClient()) {
-      if (client.second->IsNewVersionKE())
-        client.second->PushResource(resource);
-      else
-        client.second->PushResource(resource_transform);
-    }
+    // for (auto client : m_clientMgr->GetAllClient()) {
+    if (cli->IsNewVersionKE())
+      cli->PushResource(resource);
+    else
+      cli->PushResource(resource_transform);
+    // }
   } else {
     auto client = m_clientMgr->GetClient(id);
     if (client != nullptr) {
