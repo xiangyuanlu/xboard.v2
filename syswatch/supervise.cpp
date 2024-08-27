@@ -191,21 +191,25 @@ void supervise::wait() {
 }
 
 void supervise::keepAlive() {
-  auto conf = processes::getConfigs();
-  for (const auto &cf : conf) {
-    if (cf.second.keep_alive_url != "") {
-      auto cli = cinatra::client_factory::instance().new_client();
-      auto resp = cli->get(cf.second.keep_alive_url, 10);
-      if ((resp.status != 200) &&
-          (processes::getProcessState(cf.second.programName_) == "RUNING")) {
-        processes::restart(cf.second.programName_);
-        SPDLOG_ERROR(
-            "program:{0} keep-alive detect falied ,rc:{1} ,restart this "
-            "program",
-            cf.second.programName_, resp.status);
+  try {
+    auto conf = processes::getConfigs();
+    for (const auto &cf : conf) {
+      if (cf.second.keep_alive_url != "") {
+        auto cli = cinatra::client_factory::instance().new_client();
+        auto resp = cli->get(cf.second.keep_alive_url, 10);
+        if ((resp.status != 200) &&
+            (processes::getProcessState(cf.second.programName_) == "RUNING")) {
+          processes::restart(cf.second.programName_);
+          SPDLOG_ERROR(
+              "program:{0} keep-alive detect falied ,rc:{1} ,restart this "
+              "program",
+              cf.second.programName_, resp.status);
+        }
+        cli->close();
       }
-      cli->close();
     }
+  } catch (const std::exception &e) {
+    SPDLOG_ERROR("keepalive catch exception: {}", e.what());
   }
 }
 
@@ -293,72 +297,80 @@ void supervise::detectLoad() {
   while (true) {
     std::this_thread::sleep_for(std::chrono::milliseconds(30000));
     static std::once_flag onceGetCore;
-    call_once(onceGetCore, [this] {
-      int retry = 3;
-      do {
-        coreNums = sysconf(_SC_NPROCESSORS_ONLN);
+    try {
+      call_once(onceGetCore, [this] {
+        int retry = 3;
+        do {
+          coreNums = sysconf(_SC_NPROCESSORS_ONLN);
+          if (coreNums < 0) {
+            SPDLOG_ERROR("get process online error, errno {0}",
+                         strerror(errno));
+          }
+          --retry;
+          std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        } while (coreNums < 0 && retry > 0);
         if (coreNums < 0) {
-          SPDLOG_ERROR("get process online error, errno {0}", strerror(errno));
+          loadThreshold = 0.9;
+        } else {
+          loadThreshold = 0.9 * coreNums;
         }
-        --retry;
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-      } while (coreNums < 0 && retry > 0);
-      if (coreNums < 0) {
-        loadThreshold = 0.9;
+      });
+      // 获取平均负载
+      double loadavg[3];
+      int ret = getloadavg(loadavg, 3);
+      if (ret < 0) {
+        SPDLOG_ERROR("get loadavg error, errno {0}", strerror(errno));
       } else {
-        loadThreshold = 0.9 * coreNums;
-      }
-    });
-    // 获取平均负载
-    double loadavg[3];
-    int ret = getloadavg(loadavg, 3);
-    if (ret < 0) {
-      SPDLOG_ERROR("get loadavg error, errno {0}", strerror(errno));
-    } else {
-      if ((loadavg[1] >= (2.5 * loadThreshold)) ||
-          (loadavg[2] >= (1.5 * loadThreshold))) {
-        SPDLOG_ERROR(
-            "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 minute "
-            "{3}",
-            loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
-        auto conf = processes::getConfigs();
-        for (const auto &cf : conf) {
-          if (processes::getProcessState(cf.second.programName_) != "RUNING") {
-            SPDLOG_ERROR("{} does not running, use syswatch to start it",
-                         cf.second.programName_);
-            continue;
+        if ((loadavg[1] >= (2.5 * loadThreshold)) ||
+            (loadavg[2] >= (1.5 * loadThreshold))) {
+          SPDLOG_ERROR(
+              "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 "
+              "minute "
+              "{3}",
+              loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
+          auto conf = processes::getConfigs();
+          for (const auto &cf : conf) {
+            if (processes::getProcessState(cf.second.programName_) !=
+                "RUNING") {
+              SPDLOG_ERROR("{} does not running, use syswatch to start it",
+                           cf.second.programName_);
+              continue;
+            }
+            // 重启xboard.v2  xweb
+            processes::restart(cf.second.programName_);
+            SPDLOG_ERROR("load to high, restart {}", cf.second.programName_);
           }
-          // 重启xboard.v2  xweb
-          processes::restart(cf.second.programName_);
-          SPDLOG_ERROR("load to high, restart {}", cf.second.programName_);
-        }
-        continue;
-      }
-    }
-    // 获取剩余内存
-    struct sysinfo info;
-    ret = sysinfo(&info);
-    if (ret < 0) {
-      SPDLOG_ERROR("get sysinfo error, errno {0}", strerror(errno));
-    } else {
-      long long totalMemory = info.totalram * info.mem_unit;
-      long long freeMemory = info.freeram * info.mem_unit;
-      double used = (totalMemory - freeMemory) / totalMemory;
-      if (used >= 0.8) {
-        SPDLOG_ERROR("memory used {0}", used);
-        // 重启xboard.v2  xweb
-        auto conf = processes::getConfigs();
-        for (const auto &cf : conf) {
-          if (processes::getProcessState(cf.second.programName_) != "RUNING") {
-            SPDLOG_ERROR("{} does not running, use syswatch to start it",
-                         cf.second.programName_);
-            continue;
-          }
-          // 重启xboard.v2  xweb
-          processes::restart(cf.second.programName_);
-          SPDLOG_ERROR("memory too high, restart {}", cf.second.programName_);
+          continue;
         }
       }
+      // 获取剩余内存
+      struct sysinfo info;
+      ret = sysinfo(&info);
+      if (ret < 0) {
+        SPDLOG_ERROR("get sysinfo error, errno {0}", strerror(errno));
+      } else {
+        long long totalMemory = info.totalram * info.mem_unit;
+        long long freeMemory = info.freeram * info.mem_unit;
+        double used = (totalMemory - freeMemory) / totalMemory;
+        if (used >= 0.8) {
+          SPDLOG_ERROR("memory used {0}", used);
+          // 重启xboard.v2  xweb
+          auto conf = processes::getConfigs();
+          for (const auto &cf : conf) {
+            if (processes::getProcessState(cf.second.programName_) !=
+                "RUNING") {
+              SPDLOG_ERROR("{} does not running, use syswatch to start it",
+                           cf.second.programName_);
+              continue;
+            }
+            // 重启xboard.v2  xweb
+            processes::restart(cf.second.programName_);
+            SPDLOG_ERROR("memory too high, restart {}", cf.second.programName_);
+          }
+        }
+      }
+    } catch (const std::exception &e) {
+      SPDLOG_ERROR("detectLoad catch exception: {}", e.what());
     }
   }
 }
