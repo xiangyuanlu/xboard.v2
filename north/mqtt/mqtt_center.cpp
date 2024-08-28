@@ -426,7 +426,22 @@ void MqttCenter::RevcResource() {
         if (mqttOpt->isJsonFormat == "protobuf") {
           Info(" 22222222, sGuid={}, isJsonFormat={} ", mqttOpt->sGuid, mqttOpt->isJsonFormat);
           for (int i = 0; i < resourceBundle.resources_size(); i++) {
-            if (resourceBundle.resources(i).parent_id() == "project_root") continue;
+            if (resourceBundle.resources(i).parent_id() == "project_root") {
+              res[i]["resource_id"] =
+                  resourceBundle.mutable_resources(i)->resource_id();
+              res[i]["parent_id"] =
+                  resourceBundle.mutable_resources(i)->parent_id();
+              res[i]["version"] = resourceBundle.mutable_resources(i)->version();
+              res[i]["deleted"] = resourceBundle.mutable_resources(i)->deleted();
+              try {
+                res[i]["attributes"] =
+                    nlohmann::json::parse(resourceBundle.resources(i).attributes());
+              } catch (const std::exception& e) {
+                Error("json error {}", e.what());
+              }
+              continue;
+            }
+
             nlohmann::json resJs;
             try {
               resJs = nlohmann::json::parse(resourceBundle.resources(i).attributes());
@@ -443,7 +458,21 @@ void MqttCenter::RevcResource() {
         } else if (mqttOpt->isJsonFormat == "json") {
           Info(" 33333333, sGuid={}, isJsonFormat={} ", mqttOpt->sGuid, mqttOpt->isJsonFormat);
           for (int i = 0; i < resourceBundle.resources_size(); i++) {
-            if (resourceBundle.resources(i).parent_id() == "project_root") continue;
+            if (resourceBundle.resources(i).parent_id() == "project_root") {
+              res[i]["resource_id"] =
+                  resourceBundle.mutable_resources(i)->resource_id();
+              res[i]["parent_id"] =
+                  resourceBundle.mutable_resources(i)->parent_id();
+              res[i]["version"] = resourceBundle.mutable_resources(i)->version();
+              res[i]["deleted"] = resourceBundle.mutable_resources(i)->deleted();
+              try {
+                res[i]["attributes"] =
+                    nlohmann::json::parse(resourceBundle.resources(i).attributes());
+              } catch (const std::exception& e) {
+                Error("json error {}", e.what());
+              }
+              continue;
+            }
 
             nlohmann::json attrJs;
             try {
