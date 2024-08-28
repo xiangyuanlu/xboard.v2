@@ -402,7 +402,9 @@ void MqttCenter::RevcResource() {
     }
 
     string temStr = buf.substr(pos + 2, size - pos - 2);
-    Info(" ------ token={}, temStr={}", token, temStr);
+    Info(" ------ token={}, size={} ", token, size);
+    Info(" ------ buf={}, temStr={} ", buf, temStr);
+
     for (auto client : m_clientMgr->GetAllClient()) {
       if (buf.find("@EOF") != string::npos) {
         //含结束符的数据包不做转换，直接push
@@ -415,13 +417,14 @@ void MqttCenter::RevcResource() {
         std::string result;
         ResourceBundle resourceBundle;
         resourceBundle.ParseFromString(temStr);
-        Info(" ****** origin resourceBundle={}", resourceBundle.DebugString());
+        Info(" ****** origin parsed resourceBundle={}", resourceBundle.DebugString());
 
         nlohmann::ordered_json jsData;
         auto res = nlohmann::ordered_json::array();
 
         auto mqttOpt = client.second->GetOption();
         if (mqttOpt->isJsonFormat == "protobuf") {
+          Info(" 22222222, sGuid={}, isJsonFormat={} ", mqttOpt->sGuid, mqttOpt->isJsonFormat);
           for (int i = 0; i < resourceBundle.resources_size(); i++) {
             if (resourceBundle.resources(i).parent_id() == "project_root") continue;
             nlohmann::json resJs;
@@ -438,6 +441,7 @@ void MqttCenter::RevcResource() {
           PushResource(temStr, result, client.second, token);
 
         } else if (mqttOpt->isJsonFormat == "json") {
+          Info(" 33333333, sGuid={}, isJsonFormat={} ", mqttOpt->sGuid, mqttOpt->isJsonFormat);
           for (int i = 0; i < resourceBundle.resources_size(); i++) {
             if (resourceBundle.resources(i).parent_id() == "project_root") continue;
 
@@ -633,26 +637,25 @@ void MqttCenter::pushSystemInfo(std::shared_ptr<TNorthOption> mqttOpt) {
 
 void MqttCenter::PushResource(const std::string& resource, const std::string& resource_transform,
                               std::shared_ptr<MqttClient> cli, const std::string& id) {
-  // Info("PushResource, id:{},resource={}, resource_transform={}", id, resource, resource_transform);
-  if (id.empty()) {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    // for (auto client : m_clientMgr->GetAllClient()) {
-    if (cli->IsNewVersionKE())
-      cli->PushResource(resource);
-    else
-      cli->PushResource(resource_transform);
-    // }
-  } else {
-    auto client = m_clientMgr->GetClient(id);
-    if (client != nullptr) {
-      if (client->IsNewVersionKE())
-        client->PushResource(resource);
-      else
-        client->PushResource(resource_transform);
-    } else {
-      Error("{} unknow client id:{}", __FUNCTION__, id);
-    }
-  }
+  // if (id.empty()) {
+  std::lock_guard<std::mutex> lock(m_mutex);
+  // for (auto client : m_clientMgr->GetAllClient()) {
+  if (cli->IsNewVersionKE())
+    cli->PushResource(resource);
+  else
+    cli->PushResource(resource_transform);
+  // }
+  // } else {
+  //   auto client = m_clientMgr->GetClient(id);
+  //   if (client != nullptr) {
+  //     if (client->IsNewVersionKE())
+  //       client->PushResource(resource);
+  //     else
+  //       client->PushResource(resource_transform);
+  //   } else {
+  //     Error("{} unknow client id:{}", __FUNCTION__, id);
+  //   }
+  // }
 }
 
 void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {

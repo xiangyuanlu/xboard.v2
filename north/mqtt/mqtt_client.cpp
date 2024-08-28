@@ -500,10 +500,12 @@ void MqttClient::UnStandardStep() {
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("DoRegister mosquitto_account_pwd_set error, info:{}, clientOption:{}", mosquitto_strerror(rc),
           m_option->ToString());
+  } else {
+    Info(" ------ Unstandard, mosquitto_username_pw_set succ");
   }
 
   DoSubscribe();
-  Info("Unstandard registe step");
+  Info("Unstandard register step");
   //注册成功也加载一次缓存
   LoadBreakCache();
   MqttCenter::GetInstance().NotifyXwebPushResource(this);
@@ -1443,7 +1445,7 @@ void MqttClient::ProccessSystemInfo() {
   if (!bRet) {
     Error(" SystemInfo PushToServer fail, client id:{}, topic:{} ", m_option->sId, m_topicPubSystemInfo);
   } else {
-    Info(" SystemInfo PushToServersuccess, client id:{}, topic:{} ", m_option->sId, m_topicPubSystemInfo);
+    Info(" SystemInfo PushToServer success, client id:{}, topic:{} ", m_option->sId, m_topicPubSystemInfo);
   }
 }
 
