@@ -18,7 +18,6 @@
 #include <unistd.h>
 
 #include <chrono>
-#include <cinatra.hpp>
 #include <fstream>
 #include <iostream>
 #include <mutex>
@@ -90,7 +89,8 @@ void supervise::run(int argc, char **args) {
   if (argc == 3 && (strcmp(args[1], "-p") == 0)) {
     msgPtr = &msg;
     //先结束配置的进程
-    for (auto &cnf : processes::getConfigs()) {
+    auto cnfigList = processes::getConfigs();
+    for (auto &cnf : cnfigList) {
       SPDLOG_INFO("kill process name:{0}", cnf.second.programName_.c_str());
       process::processKillName(cnf.second.programName_);
     }
@@ -106,7 +106,7 @@ void supervise::run(int argc, char **args) {
     msg.addTask(
         1000 * 60 * 6, [this] { loopWaitAll(); }, 1000 * 60 * 5);
 
-    // 30s检测一次进程服务端口是否正常,防止服务异常，比如出现close_wait
+    // 60s检测一次进程服务端口是否正常,防止服务异常，比如出现close_wait
     msg.addTask(
         60 * 1000, [this] { keepAlive(); }, 60000);
 
@@ -195,8 +195,7 @@ void supervise::keepAlive() {
     auto conf = processes::getConfigs();
     for (const auto &cf : conf) {
       if (cf.second.keep_alive_url != "") {
-        auto cli = cinatra::client_factory::instance().new_client();
-        auto resp = cli->get(cf.second.keep_alive_url, 10);
+        auto resp = cli_->get(cf.second.keep_alive_url, 10);
         if ((resp.status != 200) &&
             (processes::getProcessState(cf.second.programName_) == "RUNING")) {
           processes::restart(cf.second.programName_);
@@ -205,11 +204,12 @@ void supervise::keepAlive() {
               "program",
               cf.second.programName_, resp.status);
         }
-        cli->close();
+        cli_->close();
+        std::this_thread::sleep_for(std::chrono::milliseconds(30000));
       }
     }
-  } catch (const std::exception &e) {
-    SPDLOG_ERROR("keepalive catch exception: {}", e.what());
+  } catch (...) {
+    SPDLOG_ERROR("keepalive catch exception");
   }
 }
 
@@ -369,8 +369,8 @@ void supervise::detectLoad() {
           }
         }
       }
-    } catch (const std::exception &e) {
-      SPDLOG_ERROR("detectLoad catch exception: {}", e.what());
+    } catch (...) {
+      SPDLOG_ERROR("detectLoad catch exception");
     }
   }
 }
@@ -386,6 +386,11 @@ void initLog() {
 }
 
 int main(int argc, char **argv) {
+  //注册信号，通过kill -TERM结束程序，不允许杀死看门狗
+  signal(SIGTERM, [](int sig) {
+    SPDLOG_ERROR("!!!!!!! receive signal [SIGTERM] !!!!!!!");
+  });
+
   supervise sup;
 
   if (argc == 3 && (strcmp(argv[1], "-p") == 0)) {

@@ -30,6 +30,7 @@ CMRC_DECLARE(ini);
 map<string, shared_ptr<process>> processes::procs;
 configs processes::conf;
 recursive_mutex processes::lock_;
+std::mutex processes::confLock_;
 string processes::path_;
 map<std::string, int8_t> processes::stopProcess_;
 
