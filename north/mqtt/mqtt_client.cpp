@@ -330,6 +330,26 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
     mqtt->SetReg(false, "");
     mqtt->SetNotifyWebDev(false);
     mqtt->Connect();  //后续开启不断重连
+  } else if (reason_code == 5) {
+    //开启认证，导致连接失败。
+    Info("====> OnConnect open authorise, connect refused, clientOption:{}", mqtt->GetOption()->ToString());
+    mqtt->SetNotifyWebDev(false);
+
+    int rc = MOSQ_ERR_SUCCESS;
+    rc = mosquitto_username_pw_set(mqtt->m_mosq, mqtt->GetOption()->account.c_str(), mqtt->GetOption()->pwd.c_str());
+    if (rc != MOSQ_ERR_SUCCESS) {
+      Error("OnConnect mosquitto_account_pwd_set error, info:{}, clientOption:{}", mosquitto_strerror(rc),
+            mqtt->GetOption()->ToString());
+    } else {
+      Info(" ------ authorised OnConnect, mosquitto_username_pw_set succ");
+    }
+    //连接
+    int rc2 = mosquitto_connect_async(mqtt->m_mosq, mqtt->GetOption()->sIp.c_str(), mqtt->GetOption()->port, mqtt->GetOption()->keepAlive);
+    if (rc2 != MOSQ_ERR_SUCCESS) {
+      Error("OnConnect mosquitto_connect_async error, erroinfo:{}", mosquitto_strerror(rc));
+    } else {
+      Info(" ------ authorised OnConnect, mosquitto_connect_async succ");
+    }
   }
 }
 
@@ -494,15 +514,6 @@ void MqttClient::DoRegister() {
 void MqttClient::UnStandardStep() {
   SetReg(true, m_option->sGuid.c_str());
   SetNeedPushDev(true);
-
-  int rc = MOSQ_ERR_SUCCESS;
-  rc = mosquitto_username_pw_set(m_mosq, m_option->account.c_str(), m_option->pwd.c_str());
-  if (rc != MOSQ_ERR_SUCCESS) {
-    Error("DoRegister mosquitto_account_pwd_set error, info:{}, clientOption:{}", mosquitto_strerror(rc),
-          m_option->ToString());
-  } else {
-    Info(" ------ Unstandard, mosquitto_username_pw_set succ");
-  }
 
   DoSubscribe();
   Info("Unstandard register step");
