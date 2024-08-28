@@ -130,11 +130,15 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
     if (enableValueRule_) {
       auto board = cmd.board_.lock();
       int errCount = 0;
+      std::vector<std::string> abnormalSpot;
+      std::vector<std::string> allSpot;
+      std::vector<SpotValue> abnormalSpotValList;
       for (auto& c : board->read_commands_) {
         Command& command = dynamic_cast<Command&>(*c);
         auto& spots = command.spots_;
         double tmpValue = 1e-5;
         for (auto& s : spots) {
+          allSpot.push_back(s->resource_id);
           auto result = s->lastValue_;
           switch (result.index()) {
             case 0:
@@ -154,6 +158,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           for(auto &errValue : errValues_){
             if (std::abs(errValue - tmpValue) < epsion) {
             errCount++;
+            abnormalSpot.push_back(s->resource_id);
             break;
             }
           }
@@ -161,8 +166,19 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
       }
       // auto prevSts = xSts_;
       if (errCount < errSpotCount_) {
+        // 对应的测点要标记异常状态
+        SpotValueManager::Instance().GetValue(abnormalSpot,
+                                              abnormalSpotValList);
+        for (auto& val : abnormalSpotValList) {
+          val.status = XbrotherStatus::CommunicationError;
+        }
         xSts_ = tempStatus;  //板卡要恢复通讯正常
       } else {
+        // 所有测点设置为异常
+        SpotValueManager::Instance().GetValue(allSpot, abnormalSpotValList);
+        for (auto& val : abnormalSpotValList) {
+          val.status = XbrotherStatus::CommunicationError;
+        }
         xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
       }
       if (prevSts != xSts_) {
@@ -171,8 +187,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         brdVal.timestamp = std::time(nullptr);
         brdVal.value = std::to_string((int)xSts_);
         brdVal.status = xSts_;
-        std::vector<SpotValue> spotVal;
-        SpotValueManager::Instance().AddValue(brdVal, spotVal);
+        SpotValueManager::Instance().AddValue(brdVal, abnormalSpotValList);
       }
     } else {
       xSts_ = tempStatus;  //板卡要恢复通讯正常
