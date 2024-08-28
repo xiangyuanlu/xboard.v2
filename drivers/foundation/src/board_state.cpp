@@ -181,14 +181,13 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         }
         xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
       }
-      if (prevSts != xSts_) {
-        SpotValue brdVal;
-        brdVal.resource_id = resId;
-        brdVal.timestamp = std::time(nullptr);
-        brdVal.value = std::to_string((int)xSts_);
-        brdVal.status = xSts_;
-        SpotValueManager::Instance().AddValue(brdVal, abnormalSpotValList);
-      }
+      // 每次的测点都有可能变化，需要实时更新
+      SpotValue brdVal;
+      brdVal.resource_id = resId;
+      brdVal.timestamp = std::time(nullptr);
+      brdVal.value = std::to_string((int)xSts_);
+      brdVal.status = xSts_;
+      SpotValueManager::Instance().AddValue(brdVal, abnormalSpotValList);
     } else {
       xSts_ = tempStatus;  //板卡要恢复通讯正常
       if (prevSts != xSts_) {
