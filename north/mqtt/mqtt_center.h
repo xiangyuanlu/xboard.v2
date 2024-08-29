@@ -110,7 +110,7 @@ class MqttCenter {
   //推送北向系统信息
   void pushSystemInfo(std::shared_ptr<TNorthOption> mqttOpt);
   //推送测点配置信息
-  void PushResource(const std::string& resource, const std::string& resource_transform, std::shared_ptr<MqttClient> cli, const std::string& id = "");
+  void PushResource(const std::string& resource, const std::string& resource_transform, std::shared_ptr<MqttClient> cli);
   //推送测点数据
   void PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body);
 
