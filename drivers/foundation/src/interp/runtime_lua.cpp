@@ -75,7 +75,7 @@ std::tuple<int, std::string> RuntimeLua::Read() {
 
   if (transfer_ != nullptr) {
     for (;;) {
-      int newlen = transfer_->Recv(buffer, 2 * 1024, size <= 0 ? -1 : 50);
+      int newlen = transfer_->Recv(buffer, 2 * 1024, size <= 0 ? -1 : 200);
       if (newlen <= 0) break;
       //为res_buffer申请额外的newlen空间并直接复制内存
       res_buffer.resize(size + newlen);
@@ -128,7 +128,8 @@ std::tuple<int, std::string> RuntimeLua::ReadWithParam(const std::map<std::strin
   if (transfer_ != nullptr) {
     transfer_->Flush();
     for (;;) {
-      int newlen = transfer_->RecvWithParam(buffer, param, size <= 0 ? -1 : 50);
+      int newlen =
+          transfer_->RecvWithParam(buffer, param, size <= 0 ? -1 : 200);
       if (newlen <= 0) break;
       //为res_buffer申请额外的newlen空间并直接复制内存
       res_buffer.resize(size + newlen);
