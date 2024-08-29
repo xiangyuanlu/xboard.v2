@@ -102,13 +102,12 @@ void supervise::run(int argc, char **args) {
     thread detectTh([this] { detectLoad(); });
     detectTh.detach();
 
+    thread keepTh([this] { keepAlive(); });
+    keepTh.detach();
+
     //定期监控进程5分钟作一次
     msg.addTask(
         1000 * 60 * 6, [this] { loopWaitAll(); }, 1000 * 60 * 5);
-
-    // 60s检测一次进程服务端口是否正常,防止服务异常，比如出现close_wait
-    msg.addTask(
-        60 * 1000, [this] { keepAlive(); }, 60000);
 
     //注册wait处理
     msg.getBase().safeCall([this] { wait(); });
@@ -191,25 +190,30 @@ void supervise::wait() {
 }
 
 void supervise::keepAlive() {
-  try {
-    auto conf = processes::getConfigs();
-    for (const auto &cf : conf) {
-      if (cf.second.keep_alive_url != "") {
-        auto resp = cli_->get(cf.second.keep_alive_url, 10);
-        if ((resp.status != 200) &&
-            (processes::getProcessState(cf.second.programName_) == "RUNING")) {
-          processes::restart(cf.second.programName_);
-          SPDLOG_ERROR(
-              "program:{0} keep-alive detect falied ,rc:{1} ,restart this "
-              "program",
-              cf.second.programName_, resp.status);
+  std::this_thread::sleep_for(std::chrono::milliseconds(5 * 60000));
+  while (true) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(10 * 60000));
+    try {
+      auto conf = processes::getConfigs();
+      for (const auto &cf : conf) {
+        if (cf.second.keep_alive_url != "") {
+          auto resp = cli_->get(cf.second.keep_alive_url, 10);
+          if ((resp.status != 200) &&
+              (processes::getProcessState(cf.second.programName_) ==
+               "RUNING")) {
+            processes::restart(cf.second.programName_);
+            SPDLOG_ERROR(
+                "program:{0} keep-alive detect falied ,rc:{1} ,restart "
+                "this "
+                "program",
+                cf.second.programName_, resp.status);
+          }
+          cli_->close();
         }
-        cli_->close();
-        std::this_thread::sleep_for(std::chrono::milliseconds(30000));
       }
+    } catch (...) {
+      SPDLOG_ERROR("keepalive catch exception");
     }
-  } catch (...) {
-    SPDLOG_ERROR("keepalive catch exception");
   }
 }
 
@@ -247,34 +251,38 @@ void supervise::recovery() {
   struct input_event ev;
   int isReboot = false;
   while (true) {
-    memset(&ev, 0, sizeof(struct input_event));
-    int ret = read(eventFD, &ev, sizeof(struct input_event));
-    if (ret != sizeof(struct input_event)) {
-      SPDLOG_ERROR("read error, ret: {0}\n", ret);
-      break;
-    }
-
-    if (ev.type == EV_KEY && ev.code == 57) {
-      if (ev.value) {
-        isReboot = true;
-        auto rebootHandle = [&]() {
-          int count = 0;
-          while (isReboot) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            count += 10;
-            if (count > 3000) {
-              SPDLOG_ERROR("reboot system by recovery {0}", strerror(errno));
-              spdlog::default_logger()->flush();
-              std::this_thread::sleep_for(std::chrono::milliseconds(5000));
-              system("reboot");
-            }
-          }
-        };
-        std::thread rbThread(rebootHandle);
-        rbThread.detach();
-      } else {
-        isReboot = false;
+    try {
+      memset(&ev, 0, sizeof(struct input_event));
+      int ret = read(eventFD, &ev, sizeof(struct input_event));
+      if (ret != sizeof(struct input_event)) {
+        SPDLOG_ERROR("read error, ret: {0}\n", ret);
+        break;
       }
+
+      if (ev.type == EV_KEY && ev.code == 57) {
+        if (ev.value) {
+          isReboot = true;
+          auto rebootHandle = [&]() {
+            int count = 0;
+            while (isReboot) {
+              std::this_thread::sleep_for(std::chrono::milliseconds(10));
+              count += 10;
+              if (count > 3000) {
+                SPDLOG_ERROR("reboot system by recovery {0}", strerror(errno));
+                spdlog::default_logger()->flush();
+                std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+                system("reboot");
+              }
+            }
+          };
+          std::thread rbThread(rebootHandle);
+          rbThread.detach();
+        } else {
+          isReboot = false;
+        }
+      }
+    } catch (...) {
+      SPDLOG_ERROR("recovery catch exception");
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
   }
@@ -295,7 +303,7 @@ void supervise::loopWaitAll() {
 void supervise::detectLoad() {
   std::this_thread::sleep_for(std::chrono::milliseconds(5 * 60000));
   while (true) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(30000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(60000));
     static std::once_flag onceGetCore;
     try {
       call_once(onceGetCore, [this] {
