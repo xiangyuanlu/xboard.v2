@@ -10,6 +10,7 @@
 #include <cinatra.hpp>
 #include <memory>
 #include <string>
+#include <unordered_map>
 
 #include "INIReader.h"
 #include "message.h"
@@ -40,7 +41,6 @@ class supervise {
   //客户端模式显示
   void cUsage();
   message *getMsg() { return &msg; }
-  supervise() { cli_ = cinatra::client_factory::instance().new_client(); }
   ~supervise() {
   }
 
@@ -53,6 +53,6 @@ class supervise {
   std::string storePath_;
   long coreNums;
   double loadThreshold;
-  std::shared_ptr<cinatra::http_client> cli_;
+  std::unordered_map<std::string, std::shared_ptr<cinatra::http_client>> cli_;
 };
 #endif  // XBOARD_SUPERVISE_H

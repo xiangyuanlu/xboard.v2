@@ -197,18 +197,23 @@ void supervise::keepAlive() {
       auto conf = processes::getConfigs();
       for (const auto &cf : conf) {
         if (cf.second.keep_alive_url != "") {
-          auto resp = cli_->get(cf.second.keep_alive_url, 10);
+          if (cli_[cf.second.keep_alive_url] == nullptr) {
+            cli_[cf.second.keep_alive_url] =
+                cinatra::client_factory::instance().new_client();
+          }
+          auto resp =
+              cli_[cf.second.keep_alive_url]->get(cf.second.keep_alive_url, 10);
           if ((resp.status != 200) &&
               (processes::getProcessState(cf.second.programName_) ==
                "RUNING")) {
             processes::restart(cf.second.programName_);
             SPDLOG_ERROR(
-                "program:{0} keep-alive detect falied ,rc:{1} ,restart "
+                "program:{0} keep-alive {1} detect falied ,rc:{2} ,restart "
                 "this "
                 "program",
-                cf.second.programName_, resp.status);
+                cf.second.programName_, cf.second.keep_alive_url, resp.status);
           }
-          cli_->close();
+          cli_[cf.second.keep_alive_url]->close();
         }
       }
     } catch (...) {
@@ -223,7 +228,7 @@ void supervise::stateLed() {
   call_once(onceDo, [this] {
     ledFD = open("/sys/class/xbrother/gpio/state-led/value", O_RDWR);
     if (eventFD == -1) {
-      SPDLOG_ERROR("open state led fd fail message:%s", strerror(errno));
+      SPDLOG_ERROR("open state led fd fail message:{0}", strerror(errno));
     }
   });
   if (processes::isRun("xboard")) {
@@ -255,7 +260,7 @@ void supervise::recovery() {
       memset(&ev, 0, sizeof(struct input_event));
       int ret = read(eventFD, &ev, sizeof(struct input_event));
       if (ret != sizeof(struct input_event)) {
-        SPDLOG_ERROR("read error, ret: {0}\n", ret);
+        SPDLOG_ERROR("read error, ret: {0}", ret);
         break;
       }
 
@@ -340,13 +345,13 @@ void supervise::detectLoad() {
           for (const auto &cf : conf) {
             if (processes::getProcessState(cf.second.programName_) !=
                 "RUNING") {
-              SPDLOG_ERROR("{} does not running, use syswatch to start it",
+              SPDLOG_ERROR("{0} does not running, use syswatch to start it",
                            cf.second.programName_);
               continue;
             }
             // 重启xboard.v2  xweb
             processes::restart(cf.second.programName_);
-            SPDLOG_ERROR("load to high, restart {}", cf.second.programName_);
+            SPDLOG_ERROR("load to high, restart {0}", cf.second.programName_);
           }
           continue;
         }
@@ -367,13 +372,14 @@ void supervise::detectLoad() {
           for (const auto &cf : conf) {
             if (processes::getProcessState(cf.second.programName_) !=
                 "RUNING") {
-              SPDLOG_ERROR("{} does not running, use syswatch to start it",
+              SPDLOG_ERROR("{0} does not running, use syswatch to start it",
                            cf.second.programName_);
               continue;
             }
             // 重启xboard.v2  xweb
             processes::restart(cf.second.programName_);
-            SPDLOG_ERROR("memory too high, restart {}", cf.second.programName_);
+            SPDLOG_ERROR("memory too high, restart {0}",
+                         cf.second.programName_);
           }
         }
       }
