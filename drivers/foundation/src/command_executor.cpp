@@ -379,9 +379,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       }
     } else {
       // 测试连接是在 XbrotherStatus::StopCollect 状态下，不需要推送数据
-      if (cmdSts == CommandStatus::kStatusOK) {
-        break;
-      }
+      break;
     }
   }
 
