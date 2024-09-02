@@ -92,7 +92,8 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
 
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      SpotValueManager::Instance().AddValue(brdVal, valList);
+      SpotValueManager::Instance().AddValue(
+          brdVal, valList, !board->status_.IsEnableValueRule());
     }
 
     // 命令采集间隔
@@ -118,5 +119,6 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
 
   board->capture_.Capture(command);
+  board->status_.SetCommandState(board->board_info_->resource_id, command);
   return 0;
 }

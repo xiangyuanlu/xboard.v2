@@ -192,7 +192,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      SpotValueManager::Instance().AddValue(brdVal, valList);
+      SpotValueManager::Instance().AddValue(brdVal, valList,
+                                            !brd->status_.IsEnableValueRule());
     }
   }
   return 0;
