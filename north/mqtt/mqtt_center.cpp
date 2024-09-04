@@ -219,6 +219,7 @@ int MqttCenter::RefreshOption(const XnorthOption& option) {
     client->SetNotifyWebDev(true);
     client->SetNeedPushDev(true);
     NotifyXwebPushResource(client.get());
+    pushSystemInfo(mqttOpt);
     return SUCCESS_X;
   }
 }
@@ -488,8 +489,6 @@ void MqttCenter::RevcResource() {
           jsData["resources"] = res;
           try {
             PushResource(temStr, jsData.dump(4), client.second);
-            // Info("old resourceBundle={}", temStr);
-            Info("resourceBundle={}", jsData.dump(4));
           } catch (const std::exception& e) {
             Error("json error {}", e.what());
           }
