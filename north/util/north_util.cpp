@@ -63,9 +63,7 @@ std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
   // jsData.emplace_back("spots", spots);
   jsData["spots"] = spots;
 
-  auto jsArray = nlohmann::ordered_json::array();
-  jsArray.push_back(jsData);
-  return jsArray.dump(4);
+  return jsData.dump(4);
 }
 
 std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {

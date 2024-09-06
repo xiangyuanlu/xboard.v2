@@ -572,43 +572,68 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
   else if (strncmp(msg->topic, mqtt->m_topicSubSetSpotValue.c_str(), mqtt->m_topicSubSetSpotValue.size()) == 0) {
     std::string resource_id;
     std::string value;
+    std::string pubTopic;
+    std::string msgID;
     if (mqtt->m_option->isJsonFormat == "protobuf") {
       // if (true) {
       Valpkg vp;
       vp.ParseFromArray(msg->payload, msg->payloadlen);
       resource_id = vp.resource_id();
       value = vp.value();
+      msgID = std::string(msg->topic + mqtt->m_topicSubSetSpotValue.size());
+      Info("OnMessage resource_id:{}, value:{}, client id:{}", resource_id,
+           value, mqtt->m_option->sId);
+      //设置值
+      int rc = MqttCenter::GetInstance().Control(resource_id, value);
+      if (rc == 0) {
+        pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/OK";
+      } else {
+        Error("OnMessage Control failed, resource_id:{}, clientOption:{}",
+              resource_id, mqtt->m_option->ToString());
+        pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/FAIL";
+      }
+      mqtt->PushToServer("", pubTopic, 0, 0);
     } else if (mqtt->m_option->isJsonFormat == "json") {
       nlohmann::json payJson;
       nlohmann::json resId;
       nlohmann::json val;
+      int rc = -1;
+      msgID = std::string(msg->topic + mqtt->m_topicSubSetSpotValue.size());
       try {
         const char* charPtr = static_cast<const char*>(msg->payload);
         payJson = nlohmann::json::parse(std::string(charPtr, msg->payloadlen));
+        Info("parsed payJson = {} ", payJson.dump());
+        for (const auto& obj : payJson) {
+          rc = -1;
+          if (obj.contains("resource_id") && obj.contains("real_value")) {
+            resource_id = obj["resource_id"];
+            value = obj["real_value"];
+          } else {
+            Error("msg not contain resource_id or real_value");
+            break;
+          }
+          Info("OnMessage resource_id:{}, value:{}, client id:{}", resource_id,
+               value, mqtt->m_option->sId);
+          //设置值
+          rc = MqttCenter::GetInstance().Control(resource_id, value);
+          if (rc != 0) {
+            break;
+          }
+        }
+        if (rc == 0) {
+          pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/OK";
+        } else {
+          Error("OnMessage Control failed, resource_id:{}, clientOption:{}",
+                resource_id, mqtt->m_option->ToString());
+          pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/FAIL";
+        }
+        mqtt->PushToServer("", pubTopic, 0, 0);
       } catch (const std::exception& e) {
-        Info(" ------ msg->payload parse error = {0} ", e.what());
-      }
-      Info(" parsed payJson = {0} ", payJson.dump());
-      if (payJson.contains("resource_id") && payJson.contains("real_value")) {
-        resource_id = payJson["resource_id"];
-        value = payJson["real_value"];
-      } else {
-        Error("msg not contain resource_id or real_value");
+        Error(" ------ msg->payload parse error = {} ", e.what());
+        pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/FAIL";
+        mqtt->PushToServer("", pubTopic, 0, 0);
       }
     }
-
-    auto msgID = std::string(msg->topic + mqtt->m_topicSubSetSpotValue.size());
-    Info("OnMessage resource_id:{}, value:{}, client id:{}", resource_id, value, mqtt->m_option->sId);
-    std::string pubTopic = "";
-    //设置值
-    int rc = MqttCenter::GetInstance().Control(resource_id, value);
-    if (rc == 0) {
-      pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/OK";
-    } else {
-      Error("OnMessage Control failed, resource_id:{}, clientOption:{}", resource_id, mqtt->m_option->ToString());
-      pubTopic = mqtt->m_topicPubSetSpotValue + msgID + "/FAIL";
-    }
-    mqtt->PushToServer("", pubTopic, 0, 0);
     //回调
     // mqtt->PushRespTopic(pubTopic);
   }
