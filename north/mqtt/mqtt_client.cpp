@@ -1383,7 +1383,7 @@ void MqttClient::ReadBreakCache() {
 
       {
         try {
-          if (predataSize != -1) {
+          if (predataSize > 0) {
             ratio = dataSize / predataSize;
           }
           predataSize = dataSize;
