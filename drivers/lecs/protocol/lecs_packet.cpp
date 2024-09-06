@@ -2,10 +2,19 @@
 
 #include "lecs_packet.h"
 
-static const char HexASCII[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+static const char HexASCII[] = {'0', '1', '2', '3', '4', '5', '6', '7',
+                                '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
-LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver, int cid1, int cid2, int size, std::string cmdInfo)
-    : mode_(mode), addr_(addr), ver_(ver), cid1_(cid1), cid2_(cid2), size_(size), cmdInfo_(cmdInfo) {
+LecsRequestPacket::LecsRequestPacket(CommandType mode, int addr, int ver,
+                                     int cid1, int cid2, int size,
+                                     std::string cmdInfo)
+    : mode_(mode),
+      addr_(addr),
+      ver_(ver),
+      cid1_(cid1),
+      cid2_(cid2),
+      size_(size),
+      cmdInfo_(cmdInfo) {
   check_ = CheckManager::GetInstance().GetCheckFunc("checksum");
 }
 int LecsRequestPacket::pack() {
@@ -89,7 +98,7 @@ int LecsRequestPacket::unpack() { return 0; }
 int LecsResponsePacket::pack() { return 0; }
 int LecsResponsePacket::unpack() {
   int size = buf.size();
-  if (size < 5) {
+  if (size < 13) {
     errMsg_ = "DATALEN_ERR";
     return 0;
   }
@@ -103,7 +112,8 @@ int LecsResponsePacket::unpack() {
   }
   if (buf[size - 1] != 0x0D) {
     //可能还没有收包完全
-    errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[size - 1]);
+    errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" +
+              std::to_string(buf[size - 1]);
     return 0;
   }
   if (ver != ver_) {
@@ -119,12 +129,9 @@ int LecsResponsePacket::unpack() {
     return -1;
   }
   if (size < totalLen_) {
-    errMsg_ = "LENGTH_ERR|" + std::to_string(totalLen_) + "|" + std::to_string(size);
+    errMsg_ =
+        "LENGTH_ERR|" + std::to_string(totalLen_) + "|" + std::to_string(size);
     return 0;
-  }
-  if (buf[totalLen_ - 1] != 0x0D) {
-    errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[totalLen_ - 1]);
-    return -1;
   }
   return totalLen_;
 }
@@ -140,9 +147,12 @@ inline static void LecsLen(const int& length, uint8_t* buf) {
   sum = (~sum + 1) & 0x000F;
   sum = (sum << 12) + length;
 
-  buf[0] = ((sum >> 12) & 0xF) > 9 ? ((sum >> 12) & 0xF) + 0x37 : ((sum >> 12) & 0xF) + 0x30;
-  buf[1] = ((sum >> 8) & 0xF) > 9 ? ((sum >> 8) & 0xF) + 0x37 : ((sum >> 8) & 0xF) + 0x30;
-  buf[2] = ((sum >> 4) & 0xF) > 9 ? ((sum >> 4) & 0xF) + 0x37 : ((sum >> 4) & 0xF) + 0x30;
+  buf[0] = ((sum >> 12) & 0xF) > 9 ? ((sum >> 12) & 0xF) + 0x37
+                                   : ((sum >> 12) & 0xF) + 0x30;
+  buf[1] = ((sum >> 8) & 0xF) > 9 ? ((sum >> 8) & 0xF) + 0x37
+                                  : ((sum >> 8) & 0xF) + 0x30;
+  buf[2] = ((sum >> 4) & 0xF) > 9 ? ((sum >> 4) & 0xF) + 0x37
+                                  : ((sum >> 4) & 0xF) + 0x30;
   buf[3] = (sum & 0xF) > 9 ? (sum & 0xF) + 0x37 : (sum & 0xF) + 0x30;
   return;
 }
