@@ -118,7 +118,10 @@ struct processes {
                                         const std::string &chr);
   //能不能死掉后自动重启一个进程
   static bool isCanStartProcess(const std::string &name);
-  static configs getConfigs() { return conf; }
+  static configs getConfigs() {
+    std::lock_guard<std::mutex> lock(confLock_);
+    return conf;
+  }
 
  private:
   static std::map<std::string, std::shared_ptr<process>> procs;
@@ -127,6 +130,7 @@ struct processes {
   static configs conf;
   static std::string path_;
   static std::recursive_mutex lock_;
+  static std::mutex confLock_;
 };
 
 #endif  // XBOARD_UTIL_H

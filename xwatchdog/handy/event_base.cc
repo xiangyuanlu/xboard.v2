@@ -96,7 +96,7 @@ void EventBase::wakeup(){ imp_->wakeup(); }
 void EventBase::loop() { imp_->loop(); }
 
 void EventBase::loop_once(int waitMs) { imp_->loop_once(waitMs); }
-int EventBase::loop_onceWait(int waitMs) { imp_->loop_onceWait(waitMs); }
+int EventBase::loop_onceWait(int waitMs) { return imp_->loop_onceWait(waitMs); }
 
 bool EventBase::cancel(TimerId timerid) { return imp_ && imp_->cancel(timerid); }
 
