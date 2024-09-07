@@ -1401,7 +1401,7 @@ void MqttClient::ProccessSpotValue() {
     {
       std::lock_guard<std::mutex> guard(m_muSpotValue);
       int i_sendcount = 0;
-      while (!m_queueSpotValue.empty() && i_sendcount < 100 && m_run) {
+      while (!m_queueSpotValue.empty() && i_sendcount < 1 && m_run) {
         sPayload += m_queueSpotValue.front();
         m_spotValueSize -= m_queueSpotValue.front().size();
         m_queueSpotValue.pop();
@@ -1416,6 +1416,7 @@ void MqttClient::ProccessSpotValue() {
         WriteBreakCache(sPayload.c_str(), sPayload.size());
       }
     }
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }
 }
 
