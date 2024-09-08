@@ -2,11 +2,13 @@
 
 #include "resource_context.h"
 
+#include <iconv.h>
 #include <malloc.h>
 #include <unistd.h>
 
 #include "pkg/util/log/log.h"
 #include "src/common_util.h"
+#include "third_party/uchardet-master/src/uchardet.h"
 
 namespace xbrother {
 namespace xboard {
@@ -59,6 +61,125 @@ bool ResourceContext::LoadFile(const std::string& path, std::shared_ptr<IDAccess
   return true;
 }
 
+std::string ResourceContext::GetFileEncodeType(const std::string& filePath) {
+  std::string type;
+  int MAX_SIZE = 2048;
+  FILE* file = fopen(filePath.c_str(), "rt");
+  if (!file) {
+    Info("Failed to open file {}", filePath);
+    return NULL;
+  }
+
+  uchardet_t ud = uchardet_new();
+  if (!ud) {
+    Error("Failed to create uchardet handle {}", filePath);
+    fclose(file);
+    return NULL;
+  }
+
+  char buffer[MAX_SIZE];
+  size_t bytesRead;
+  while ((bytesRead = fread(buffer, 1, MAX_SIZE, file)) > 0) {
+    if (uchardet_handle_data(ud, buffer, bytesRead) != 0) {
+      Error("Failed to handle data");
+      fclose(file);
+      uchardet_delete(ud);
+      return NULL;
+    }
+  }
+
+  uchardet_data_end(ud);
+  const char* encoding = uchardet_get_charset(ud);
+  if (!encoding) {
+    // fprintf(stderr, "Failed to detect encoding\n");
+    Error("Failed to detect encoding");
+    fclose(file);
+    uchardet_delete(ud);
+    return NULL;
+  }
+
+  type = std::string(encoding);
+  fclose(file);
+  uchardet_delete(ud);
+  printf("detectFileEncoding:%s\n", type.c_str());
+  return type;
+}
+
+bool ResourceContext::Convert2UTF8(const std::string& filePath, const std::string& encode) {
+  Info("{} src file encode = {} , need to convert to utf8", filePath, encode);
+
+  FILE* file = fopen(filePath.c_str(), "r");
+  if (!file) {
+    // fprintf(stderr, "Failed to open file for reading\n");
+    Error("Failed to open file for reading");
+    return false;
+  }
+
+  FILE* tempFile = tmpfile();
+  if (!tempFile) {
+    // fprintf(stderr, "Failed to create temporary file\n");
+    Error("Failed to create temporary file");
+    fclose(file);
+    return false;
+  }
+
+  iconv_t cd = iconv_open("UTF-8", encode.c_str());
+  if (cd == (iconv_t)-1) {
+    // fprintf(stderr, "Failed to create iconv conversion descriptor\n");
+    Error("Failed to create iconv conversion descriptor");
+    fclose(file);
+    fclose(tempFile);
+    return false;
+  }
+
+  char buffer[4096];
+  size_t bytesRead;
+  while ((bytesRead = fread(buffer, 1, sizeof(buffer), file)) > 0) {
+    char* inbuf = buffer;
+    size_t inbytesleft = bytesRead;
+    char outbuf[4096];  // Assuming output buffer size
+
+    char* outptr = outbuf;
+    size_t outbytesleft = sizeof(outbuf);
+
+    if (iconv(cd, &inbuf, &inbytesleft, &outptr, &outbytesleft) == (size_t)-1) {
+      // fprintf(stderr, "Failed to convert: %d\n", errno);
+      // fprintf(stderr, "Failed to convert\n");
+      Error("Failed to convert. errNo = {}", errno);
+      iconv_close(cd);
+      fclose(file);
+      fclose(tempFile);
+      return false;
+    }
+
+    fwrite(outbuf, sizeof(char), sizeof(outbuf) - outbytesleft, tempFile);
+  }
+
+  iconv_close(cd);
+  fclose(file);
+
+  fseek(tempFile, 0, SEEK_SET);
+
+  file = fopen(filePath.c_str(), "wb");
+  if (!file) {
+    // fprintf(stderr, "Failed to reopen file for writing\n");
+    Error("Failed to reopen file for writing");
+    fclose(tempFile);
+    return false;
+  }
+
+  while ((bytesRead = fread(buffer, 1, sizeof(buffer), tempFile)) > 0) {
+    fwrite(buffer, 1, bytesRead, file);
+  }
+
+  fclose(tempFile);
+  fclose(file);
+
+  printf("file is now UTF-8 encoded.\n");
+  Info("file is now UTF-8 encoded.");
+  return true;
+}
+
 /**
  * @brief 校验配置表,去除ID前后空格和空行
  * 表头必须是配置的表头，每行要么为空，要么rowsize与表头相同
@@ -70,12 +191,16 @@ bool ResourceContext::LoadFile(const std::string& path, std::shared_ptr<IDAccess
  */
 bool ResourceContext::CheckFile(const std::string& path, const std::unordered_map<int, std::string>& sub2name,
                                 std::string& errorMsg) {
+  auto type = GetFileEncodeType(path);
+  if (type != "UTF-8") {
+    Convert2UTF8(path, type);
+  }
   rapidcsv::Document tempDoc(path);
   auto colNames = tempDoc.GetColumnNames();
   int rowSize = colNames.size();
   //以配置的索引文件为准
   for (const auto& [sub, labelName] : sub2name) {
-    if (sub >= rowSize || labelName != colNames[sub]) {
+    if (sub < rowSize && labelName != colNames[sub]) {
       errorMsg = "第" + std::to_string(sub + 1) + "列:" + colNames[sub] + " 应为:" + labelName;
       return false;
     }

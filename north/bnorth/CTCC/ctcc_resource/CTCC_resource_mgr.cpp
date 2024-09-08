@@ -20,7 +20,10 @@ bool CTCCResourceMgr::Init(CTCCContext* context) {
     Error("bnorth: resource index config failed, source file:{}", indexPath);
     return false;
   }
-  if (!m_ctccIndexer.Load(m_sourceIndex.indexs)) return false;
+  if (!m_ctccIndexer.Load(m_sourceIndex.indexs)) {
+    Error("index error. check north::resourceIndex.json file");
+    return false;
+  }
   m_resourceContext.RegisterParseNotic("CTCCResource",
                                        std::bind(&CTCCResourceMgr::ParseResource, this, std::placeholders::_1));
   m_resourceContext.RegisterClearNotic("CTCCResource", std::bind(&CTCCResourceMgr::Clear, this));
@@ -79,10 +82,12 @@ bool CTCCResourceMgr::CreateCfgInstanceFile(const std::string& path) {
         spNode->append_attribute(
             xmlDoc.allocate_attribute("SPType", xmlDoc.allocate_string(to_string(int(spotAttr.SPType)).c_str())));
         spNode->append_attribute(xmlDoc.allocate_attribute("SPName", spotAttr.SPName.c_str()));
-        spNode->append_attribute(xmlDoc.allocate_attribute("SpNiceName", spotAttr.SpNiceName.c_str()));
+        spNode->append_attribute(xmlDoc.allocate_attribute("AlarmMeanings", spotAttr.AlarmMeanings.c_str()));
+        spNode->append_attribute(xmlDoc.allocate_attribute("NormalMeanings", spotAttr.NormalMeanings.c_str()));
         spNode->append_attribute(
             xmlDoc.allocate_attribute("OptionID", xmlDoc.allocate_string(to_string(int(spotAttr.OptionID)).c_str())));
         spNode->append_attribute(xmlDoc.allocate_attribute("Unit", spotAttr.Unit.c_str()));
+        spNode->append_attribute(xmlDoc.allocate_attribute("Describe", spotAttr.SpNiceName.c_str()));
         deviceNode->append_node(spNode);
       }
     }
@@ -120,6 +125,14 @@ void CTCCResourceMgr::Row2TargetSpot(const std::vector<std::string>& rowData, Sp
   spotData.AbsoluteVal = rowData[m_ctccIndexer.AbsoluteVal()];
   spotData.RelativeVal = rowData[m_ctccIndexer.RelativeVal()];
   spotData.Hysteresis = rowData[m_ctccIndexer.Hysteresis()];
+  if (rowData.size() >= m_ctccIndexer.SO_StartTime()) {
+    spotData.SOName = rowData[m_ctccIndexer.SOName()];
+    spotData.SO_Manufac = rowData[m_ctccIndexer.SO_Manufac()];
+    spotData.SO_Model = rowData[m_ctccIndexer.SO_Model()];
+    spotData.SO_OutputCapacity = rowData[m_ctccIndexer.SO_OutputCapacity()];
+    spotData.SO_OutputUnit = rowData[m_ctccIndexer.SO_OutputUnit()];
+    spotData.SO_StartTime = rowData[m_ctccIndexer.SO_StartTime()];
+  }
 }
 
 //当设备属性更新时，传入最新数据通知其他模块(TODO:比较更新效率)
@@ -180,6 +193,12 @@ void CTCCResourceMgr::Spot2Row(const SpotAttr& spotData, std::vector<std::string
   rowData[m_ctccIndexer.AbsoluteVal()] = spotData.AbsoluteVal;
   rowData[m_ctccIndexer.RelativeVal()] = spotData.RelativeVal;
   rowData[m_ctccIndexer.Hysteresis()] = spotData.Hysteresis;
+  rowData[m_ctccIndexer.SOName()] = spotData.SOName;
+  rowData[m_ctccIndexer.SO_Manufac()] = spotData.SO_Manufac;
+  rowData[m_ctccIndexer.SO_Model()] = spotData.SO_Model;
+  rowData[m_ctccIndexer.SO_OutputCapacity()] = spotData.SO_OutputCapacity;
+  rowData[m_ctccIndexer.SO_OutputUnit()] = spotData.SO_OutputUnit;
+  rowData[m_ctccIndexer.SO_StartTime()] = spotData.SO_StartTime;
 }
 
 }  // namespace xboard

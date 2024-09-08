@@ -18,7 +18,7 @@
         },
         "clean": "rm -rf /xbrother/app/xweb/web_frontend/north_interface_plugin_BNorth; mv /xbrother/app/xtemplate/norths/CTCCBNorth/north_interface_plugin_BNorth /xbrother/app/xweb/web_frontend;mv /xbrother/app/xtemplate/norths/CTCCBNorth/ftpserver /xbrother/app/xboard.v2/bin"
     },
-    "version": "1.1.2",
+    "version": "1.1.7",
     "minPlatformVersion": "V300R004C20B003",
     "createTime": "打包时自动更新"
 }

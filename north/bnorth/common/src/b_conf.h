@@ -52,3 +52,13 @@ struct BCommonConf {
   FileConf fileConf;       //文件路径配置
   XPACK(O(BNorthHome, serverConf, clientConf, webConf, fileConf));
 };
+
+struct BMessageType {
+  std::string clientType;
+  std::string serverType;
+  std::string password;
+  bool verifyTimestamp;
+  bool verifySign;
+  std::string desc;
+  XPACK(O(clientType, serverType, password, verifyTimestamp, verifySign, desc));
+};

@@ -80,6 +80,10 @@ bool ResourceManager::ParseResource(const nlohmann::json& recourceJs) {
 
         //解析该设备的一组测点
         std::vector<std::string> spots;
+        // std::string strDeviceInfoLog;
+        // strDeviceInfoLog += "deviceID=" + deviceRecource.resourceID;
+        // strDeviceInfoLog += ";deviceName=" + deviceRecource.deviceName;
+        // strDeviceInfoLog += ";spots=";
         for (std::size_t si = 0, sn = spotsArray.size(); si < sn; si++) {
           EventResourceInfo spotResource;
           const nlohmann::json& spotInfo = spotsArray[si];
@@ -102,10 +106,12 @@ bool ResourceManager::ParseResource(const nlohmann::json& recourceJs) {
           spotResource.valueType = spotInfo["value_type"];
           m_mapSpotToDeviceInfo[spotResource.resourceID] = spotResource;
           spots.push_back(spotResource.resourceID);
+          // strDeviceInfoLog += spotResource.resourceID + ",";
         }
         if (!deviceRecource.resourceID.empty() && !spots.empty()) {
           m_mapDeviceToSpot[deviceRecource.resourceID] = spots;
         }
+        // Info("add a device to map.device info =({})", strDeviceInfoLog);
       }
     }
   } catch (const std::exception& e) {

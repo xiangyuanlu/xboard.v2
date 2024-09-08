@@ -29,10 +29,10 @@ target_sources(${TARGET_NAME} PRIVATE
 ./ctcc_storage/ctcc_storage_mgr.cpp
 ./ctcc_file/ctcc_file_xml.cpp
 
-./ctcc_dac/ctcc_dac_convert.cpp
-./ctcc_dac/ctcc_dac_id_map.cpp
-./ctcc_dac/ctcc_card_mgr.cpp
-./ctcc_dac/ctcc_dac_mgr.cpp
+./ctcc_smartdoor/ctcc_dac_convert.cpp
+./ctcc_smartdoor/ctcc_dac_id_map.cpp
+./ctcc_smartdoor/ctcc_card_mgr.cpp
+./ctcc_smartdoor/ctcc_dac_mgr.cpp
 
 ../common/smartdoor/dac_mgr.cpp
 ../common/smartdoor/http/http_dac.cpp
