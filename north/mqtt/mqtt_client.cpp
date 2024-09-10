@@ -259,7 +259,7 @@ void MqttClient::InitTopic(const std::string& SN) {
   //上行推送测点信息
   m_topicPubResource = "xlink/v1/" + SN + "/bizmod.UpSide/PushResource";
   //下行设置测点值 请求
-  m_topicSubSetSpotValue = "mrpc/request/" + SN + "/bizmod.DownSide/SetValue/";
+  m_topicSubSetSpotValue = "mrpc.request." + SN + ".bizmod/DownSide.SetValue";
   //下行设置测点值 回调
   m_topicPubSetSpotValue = "mrpc/response/" + SN + "/bizmod.DownSide/SetValue/";
   //下行获取测点信息 请求
@@ -469,7 +469,7 @@ void MqttClient::PrintPubCount(const std::string& topic) {
 void MqttClient::DoSubscribe() {
   Info("{} client id:{}", __FUNCTION__, m_option->sId);
   //订阅下行设置数据
-  int rc = mosquitto_subscribe(m_mosq, NULL, (m_topicSubSetSpotValue + "#").c_str(), 1);
+  int rc = mosquitto_subscribe(m_mosq, NULL, m_topicSubSetSpotValue.c_str(), 1);
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("DoSubscribe mosquitto_subscribe error, info:{}", mosquitto_strerror(rc));
   }
