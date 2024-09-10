@@ -42,14 +42,14 @@ std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
                                     std::shared_ptr<std::vector<SpotValue>> spotValue) {
   nlohmann::ordered_json jsData;
   jsData["resource_id"] = boardInfo->resource_id;
-  jsData["real_value"] = boardInfo->value;
+  jsData["value"] = boardInfo->value;
   jsData["timestamp"] = boardInfo->timestamp;
   jsData["status"] = boardInfo->status;
 
   auto spots = nlohmann::ordered_json::array();
   for (int i = 0; i < (*spotValue).size(); i++) {
     spots[i]["resource_id"] = (*spotValue)[i].resource_id;
-    spots[i]["real_value"] = (*spotValue)[i].value;
+    spots[i]["value"] = (*spotValue)[i].value;
     spots[i]["timestamp"] = (*spotValue)[i].collect_ms / 1000;
     spots[i]["status"] = (*spotValue)[i].status;
     spots[i]["labels"] = (*spotValue)[i].labels;
