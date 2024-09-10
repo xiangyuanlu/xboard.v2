@@ -605,11 +605,11 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
         Info("parsed payJson = {} ", payJson.dump());
         for (const auto& obj : payJson) {
           rc = -1;
-          if (obj.contains("resource_id") && obj.contains("real_value")) {
+          if (obj.contains("resource_id") && obj.contains("value")) {
             resource_id = obj["resource_id"];
-            value = obj["real_value"];
+            value = obj["value"];
           } else {
-            Error("msg not contain resource_id or real_value");
+            Error("msg not contain resource_id or value");
             break;
           }
           Info("OnMessage resource_id:{}, value:{}, client id:{}", resource_id,
