@@ -44,6 +44,10 @@ class ResourceContext {
 
   bool CheckFile(const std::string& path, const std::unordered_map<int, std::string>& sub2name, std::string& errorMsg);
 
+  std::string GetFileEncodeType(const std::string& filePath);
+
+  bool Convert2UTF8(const std::string& filePath, const std::string& encode);
+
   void Clear();
 
   void Release();

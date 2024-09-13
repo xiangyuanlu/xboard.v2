@@ -57,6 +57,48 @@ class SafetyStringConverter : public StringConverter {
   std::string m_password;
 };
 
+//添加时间戳和签名的string转换器
+class TimeStampStringConverter : public StringConverter {
+ public:
+  TimeStampStringConverter(const std::shared_ptr<SoapTemplate>& soapTemplate) : StringConverter(soapTemplate) {}
+
+  virtual ~TimeStampStringConverter() = default;
+
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader);
+
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader, std::string& outStr);
+};
+
+class SignStringConverter : public StringConverter {
+ public:
+  SignStringConverter(const std::shared_ptr<SoapTemplate>& soapTemplate, const std::string& password = "")
+      : StringConverter(soapTemplate), m_password(password) {}
+
+  virtual ~SignStringConverter() = default;
+
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader);
+
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader, std::string& outStr);
+
+ private:
+  std::string m_password;
+};
+
+class AllStringConverter : public StringConverter {
+ public:
+  AllStringConverter(const std::shared_ptr<SoapTemplate>& soapTemplate, const std::string& password = "")
+      : StringConverter(soapTemplate), m_password(password) {}
+
+  virtual ~AllStringConverter() = default;
+
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader);
+
+  virtual std::string ToSoapString(const SoapMessage& soapMessage, const std::string& reqHeader, std::string& outStr);
+
+ private:
+  std::string m_password;
+};
+
 // string转成SoapMessage
 
 class SoapMessageConverter : public ISoapMessageConverter {
@@ -87,6 +129,57 @@ class SafetySoapMessageConverter : public SoapMessageConverter {
   std::string m_password;
   //验证开关，在非必须情况下关闭签名验证以继续流程
   bool m_varifyEnable;
+};
+
+//添加时间戳的SoapMessage转换器
+class TimestampSoapMessageConverter : public SoapMessageConverter {
+ public:
+  TimestampSoapMessageConverter(const std::shared_ptr<SoapTemplate>& soapTemplate, bool verifyTimestamp = false)
+      : SoapMessageConverter(soapTemplate), m_verifyTimestamp(verifyTimestamp) {}
+
+  virtual ~TimestampSoapMessageConverter() = default;
+
+  virtual bool ToSoapMessage(const std::string_view& str, SoapMessage& result);
+
+ private:
+  bool m_verifyTimestamp;
+};
+
+//添加签名的SoapMessage转换器
+class SignSoapMessageConverter : public SoapMessageConverter {
+ public:
+  SignSoapMessageConverter(const std::shared_ptr<SoapTemplate>& soapTemplate, const std::string& password = "",
+                           bool varifySign = false)
+      : SoapMessageConverter(soapTemplate), m_password(password), m_varifySign(varifySign) {}
+
+  virtual ~SignSoapMessageConverter() = default;
+
+  virtual bool ToSoapMessage(const std::string_view& str, SoapMessage& result);
+
+ private:
+  std::string m_password;
+  //验证开关，在非必须情况下关闭签名验证以继续流程
+  bool m_varifySign;
+};
+
+class AllSoapMessageConverter : public SoapMessageConverter {
+ public:
+  AllSoapMessageConverter(const std::shared_ptr<SoapTemplate>& soapTemplate, const std::string& password = "",
+                          bool varifyTimestamp = false, bool varifySign = false)
+      : SoapMessageConverter(soapTemplate),
+        m_password(password),
+        m_verifyTimestamp(varifyTimestamp),
+        m_varifySign(varifySign) {}
+
+  virtual ~AllSoapMessageConverter() = default;
+
+  virtual bool ToSoapMessage(const std::string_view& str, SoapMessage& result);
+
+ private:
+  std::string m_password;
+  //验证开关，在非必须情况下关闭签名验证以继续流程
+  bool m_verifyTimestamp;
+  bool m_varifySign;
 };
 
 }  // namespace xboard

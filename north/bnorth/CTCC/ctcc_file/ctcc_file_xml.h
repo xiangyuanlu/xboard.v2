@@ -1,6 +1,8 @@
 #pragma once
 #include <mutex>
+#include <set>
 #include <string>
+#include <unordered_map>
 
 #include "file/b_file_xml.h"
 #include "third_party/xpack-1.0.2/rapidxml/rapidxml.hpp"
@@ -12,8 +14,7 @@ namespace xboard {
 
 class CTCCFileXml : public BFileXml {
  public:
-  // CTCCFileXml();
-  // ~CTCCFileXml();
+  ~CTCCFileXml();
   static CTCCFileXml& GetInstance() {
     static CTCCFileXml instance;
     return instance;
@@ -32,8 +33,8 @@ class CTCCFileXml : public BFileXml {
   std::string GetBasePath() { return m_basePath; }
 
  private:
-  CTCCFileXml();
-  ~CTCCFileXml();
+  CTCCFileXml()=default;
+
   int UpdateGUID(const std::string& SUID);
   bool ParseParam(const std::string& path);
   void RemoveExpireDir();
@@ -41,6 +42,9 @@ class CTCCFileXml : public BFileXml {
   void SaveConf2File(const std::string filePath, const std::string savePath);
 
   rapidxml::xml_node<>* CreateDocTitle(rapidxml::xml_document<>& doc);
+
+  // SC平台业务在数据罗盘的时候主动上报一份数据
+  void SendData2SC();
 
  private:
   std::string m_SUID;
@@ -66,6 +70,7 @@ class CTCCFileXml : public BFileXml {
   int m_HisSplitCount;
   int m_HistorySaveCount;
   int m_HistorySplitCount;
+  std::unordered_map<std::string, std::set<std::string>> m_dataCache;
 };
 }  // namespace xboard
 }  // namespace xbrother

@@ -43,6 +43,8 @@ class BFtpServerMgr {
 
   bool SynFTPPath2File(const std::string &filePath, const std::string &ftpPath);
 
+  int CreateDefaultPath(const std::string &SUID);
+
  private:
   int StartServer(int thrdNum = 1);
   int StopServer();

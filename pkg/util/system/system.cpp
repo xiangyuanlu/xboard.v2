@@ -33,7 +33,7 @@ std::string GetHardwareModel() {
   if (access("/dev/fb0", F_OK) == F_OK) {
     return "XBM";
   } else if (access("/dev/i2c-1", F_OK) == F_OK && access("/dev/i2c-0", F_OK) != F_OK) {
-    return "FSU-AGO1";
+    return "FSU-FSU01";
   } else if (access("/dev/i2c-5", F_OK) == F_OK) {
     return "RBC02-PRO";
   } else if (access("/dev/i2c-2", F_OK) == F_OK) {

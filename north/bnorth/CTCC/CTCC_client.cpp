@@ -3,7 +3,7 @@
 #include "CTCC_center.h"
 #include "CTCC_context.h"
 #include "CTCC_define.h"
-#include "ctcc_dac/ctcc_dac_mgr.h"
+#include "ctcc_smartdoor/ctcc_dac_mgr.h"
 #include "pkg/util/log/log.h"
 #include "pkg/util/system/system.h"
 #include "src/common_util.h"
@@ -28,9 +28,35 @@ std::string CTCCClient::GetStatusDescription(BClientState clientState) {
 
 void CTCCClient::InitMessageProxy() {
   //发送的包带时间戳和签名,回复的包不要求带时间戳和签名
-  auto messageProxy = std::make_shared<SoapMessageProxy>(
-      std::make_shared<SafetyStringConverter>(m_soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
-      std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
+  std::shared_ptr<SoapMessageProxy> messageProxy;
+  if (m_context->cfg->messageType.clientType == "None") {
+    messageProxy = std::make_shared<SoapMessageProxy>(
+        std::make_shared<StringConverter>(m_soapTemplateMgr.GetInputTemplate()),
+        std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
+  } else if (m_context->cfg->messageType.clientType == "Timestamps") {
+    messageProxy = std::make_shared<SoapMessageProxy>(
+        std::make_shared<TimeStampStringConverter>(m_soapTemplateMgr.GetInputTemplate()),
+        std::make_shared<TimestampSoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate(),
+                                                        m_context->cfg->messageType.verifyTimestamp));
+  } else if (m_context->cfg->messageType.clientType == "Sign") {
+    messageProxy = std::make_shared<SoapMessageProxy>(
+        std::make_shared<SignStringConverter>(m_soapTemplateMgr.GetInputTemplate(),
+                                              m_context->cfg->messageType.password),
+        std::make_shared<SignSoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate(),
+                                                   m_context->cfg->messageType.password,
+                                                   m_context->cfg->messageType.verifySign));
+  } else if (m_context->cfg->messageType.clientType == "All") {
+    messageProxy = std::make_shared<SoapMessageProxy>(
+        std::make_shared<AllStringConverter>(m_soapTemplateMgr.GetInputTemplate(),
+                                             m_context->cfg->messageType.password),
+        std::make_shared<AllSoapMessageConverter>(
+            m_soapTemplateMgr.GetOutputTemplate(), m_context->cfg->messageType.password,
+            m_context->cfg->messageType.verifyTimestamp, m_context->cfg->messageType.verifySign));
+  } else {  //工具用到的
+    messageProxy = std::make_shared<SoapMessageProxy>(
+        std::make_shared<SafetyStringConverter>(m_soapTemplateMgr.GetInputTemplate(), m_registerConf.password),
+        std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetOutputTemplate()));
+  }
   m_clientFactory.UpdateMessageProxy(messageProxy);
 }
 
@@ -535,10 +561,40 @@ void CTCCClient::SendDoorEvent(const SendDoorEventInfo& reqInfo) {
 }
 
 void CTCCClient::SendSmartDoorUser(const SendSmartDoorUserInfo& reqInfo) {
+  auto userData = std::make_shared<UserData>(reqInfo);
   SoapMessage req({CTCCPkType::SEND_SMARTDOORUSER, CTCCPkType::SEND_SMARTDOORUSER_CODE},
-                  std::make_shared<UserData>(reqInfo));
+                  /*std::make_shared<UserData>(reqInfo)*/ userData);
   SoapResponse resp;
   SendToSCWorker(req, resp);
+  Info("SendSmartDoorUser reqInfo = {}", userData->Data());
+}
+
+void CTCCClient::SendDevicesData(const SendDevicesDataInfo& reqInfo) {
+  auto userData = std::make_shared<UserData>(reqInfo);
+  SoapMessage req({CTCCPkType::SEND_DATA, CTCCPkType::SEND_DATA_CODE},
+                  /*std::make_shared<UserData>(reqInfo)*/ userData);
+  SoapResponse resp;
+  SendToSCWorker(req, resp);
+  Info("SendDevicesData reqInfo = {}", userData->Data());
+}
+
+void CTCCClient::SendDevicesData(std::unordered_map<std::string, std::set<std::string>>& vecDivices) {
+  SendDevicesDataInfo reqInfo;
+  reqInfo.SUID = m_context->cfg->localInfoConf.SUID;
+  for (auto& device : vecDivices) {
+    DeviceTSemaphores deviceInfo;
+    deviceInfo.ID = device.first;
+    if (device.second.empty()) {
+      m_context->resourceMgr->GetSpots(deviceInfo.ID, deviceInfo);
+
+    } else {
+      std::vector<std::string> vecSpids(device.second.begin(), device.second.end());
+      m_context->resourceMgr->GetSpots(deviceInfo.ID, vecSpids, deviceInfo);
+    }
+    reqInfo.Values.devices.push_back(deviceInfo);
+  }
+
+  SendDevicesData(reqInfo);
 }
 
 bool CTCCClient::AskSchemeconfig() {
@@ -637,6 +693,7 @@ SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohma
     return SoapMessage({pkType, CTCCPkType::SEND_FACTORYCONFIG_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   } else if (pkType == CTCCPkType::SEND_ALARM) {
     SingleValueInfo<TAlarmList> reqInfo;
+    Info("send alarm args = {}", args.dump());
     TAlarmInfo alarm(args);
     reqInfo.Values.TAlarmList.emplace_back(alarm);
     return SoapMessage({pkType, CTCCPkType::SEND_ALARM_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
@@ -653,6 +710,14 @@ SoapMessage CTCCClient::CreateRequestMsg(const std::string& pkType, const nlohma
     SCardAuth sCardAuth(args);
     reqInfo.SDoorAuthDataList.emplace_back(sCardAuth);
     return SoapMessage({pkType, CTCCPkType::SEND_SMARTDOORUSER_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
+  } else if (pkType == CTCCPkType::SEND_DATA) {
+    Info("send data args = {}", args.dump());
+    SendDevicesDataInfo reqInfo(args);
+    DeviceTSemaphores tDeviceSemaphores(args);
+    TSemaphore tSemaphore(args);
+    tDeviceSemaphores.TSemaphores.push_back(tSemaphore);
+    reqInfo.Values.devices.push_back(tDeviceSemaphores);
+    return SoapMessage({pkType, CTCCPkType::SEND_DATA_CODE}, std::make_shared<UserData>(reqInfo, 2, ' '));
   }
   return SoapMessage();
 }

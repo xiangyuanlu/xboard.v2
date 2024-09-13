@@ -9,6 +9,7 @@
 #include <nlohmann/json.hpp>
 #include <string>
 
+#include "../CTCC_center.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/file/file.h"
 #include "pkg/util/log/log.h"
@@ -18,9 +19,16 @@
 #define ONEHISTORYSIZE 194
 namespace xbrother {
 namespace xboard {
-
-CTCCFileXml::CTCCFileXml() {}
-CTCCFileXml::~CTCCFileXml() {}
+CTCCFileXml::~CTCCFileXml() {
+  if (m_deviceListHistory) {
+    m_deviceListHistory->remove_all_nodes();
+  }
+  if (m_deviceListHis) {
+    m_deviceListHis->remove_all_nodes();
+  }
+  m_docHistory.clear();
+  m_docHis.clear();
+}
 
 int CTCCFileXml::SetParam(const std::string& type, const std::string& param) {
   //
@@ -59,11 +67,11 @@ bool CTCCFileXml::ParseParam(const std::string& path) {
 int CTCCFileXml::UpdateGUID(const std::string& SUID) {
   //
   m_SUID = SUID;
-  auto nodeHistory = m_docHistory.first_node("SUID");
-  nodeHistory->first_attribute(nullptr)->value(SUID.c_str());
+  auto nodeHistory = m_docHistory.first_node("SU");
+  nodeHistory->first_attribute("ID")->value(SUID.c_str());
 
-  auto nodeHis = m_docHis.first_node("SUID");
-  nodeHis->first_attribute(nullptr)->value(SUID.c_str());
+  auto nodeHis = m_docHis.first_node("SU");
+  nodeHis->first_attribute("ID")->value(SUID.c_str());
 
   return SUCCESS_X;
 }
@@ -142,8 +150,9 @@ int CTCCFileXml::Init(const std::string& path, const std::string& SUID) {
     m_hisIndex = atoi(line.c_str());
     hisFile.close();
   }
-  m_strHisFile = "HisData" + std::to_string(m_hisIndex) + ".xml";
-  m_strHistoryFile = "HistoryData" + std::to_string(m_historyIndex) + ".xml";
+  //第一个文件不需要加0序号
+  m_strHisFile = "HisData" + (m_hisIndex == 0 ? "" : std::to_string(m_hisIndex)) + ".xml";
+  m_strHistoryFile = "HistoryData" + (m_historyIndex == 0 ? "" : std::to_string(m_historyIndex)) + ".xml";
 
   return SUCCESS_X;
 }
@@ -152,9 +161,9 @@ rapidxml::xml_node<>* CTCCFileXml::CreateDocTitle(rapidxml::xml_document<>& doc)
   rapidxml::xml_node<>* rot =
       doc.allocate_node(rapidxml::node_pi, doc.allocate_string("xml version= '1.0' encoding= 'utf-8'"));
   doc.append_node(rot);
-  rapidxml::xml_node<>* supidNode = doc.allocate_node(rapidxml::node_element, "SUID", nullptr);
+  rapidxml::xml_node<>* supidNode = doc.allocate_node(rapidxml::node_element, "SU", nullptr);
   rapidxml::xml_node<>* deviceList = doc.allocate_node(rapidxml::node_element, "DeviceList", nullptr);
-  supidNode->append_attribute(doc.allocate_attribute(nullptr, m_SUID.c_str()));
+  supidNode->append_attribute(doc.allocate_attribute("ID", m_SUID.c_str()));
   doc.append_node(supidNode);
   supidNode->append_node(deviceList);
   return deviceList;
@@ -207,7 +216,22 @@ int CTCCFileXml::SaveHistory(const std::string& path, const BaseData& data) {
       m_docHistory.allocate_attribute("PeriodEnd", m_docHistory.allocate_string(ctccData.periodEnd.c_str())));
   m_HistorySaveCount++;
 
+  auto deviceIt = m_dataCache.find(ctccData.deviceId);
+  if (deviceIt == m_dataCache.end() && !ctccData.deviceId.empty()) {
+    m_dataCache[ctccData.deviceId] = {};
+    deviceIt = m_dataCache.find(ctccData.deviceId);
+  }
+  auto& spotIDs = deviceIt->second;
+  spotIDs.insert(ctccData.SPID);
+
   if (m_HistorySaveCount * ONEHISTORYSIZE > m_saveSize * 1024) {
+    //主动上报给SC
+    auto clientMgr = CTCCCenter::GetInstance().Context()->clientMgr;
+    for (auto client : clientMgr->GetAllClients()) {
+      client.second->SendDevicesData(m_dataCache);
+    }
+    m_dataCache.clear();
+
     xbrother::util::MakePath(m_filePath);
     std::string strPath = m_filePath + "/" + m_strHistoryFile;
     std::ofstream out(strPath);
