@@ -99,12 +99,6 @@ void supervise::run(int argc, char **args) {
     thread run([this] { recovery(); });
     run.detach();
 
-    thread keepTh([this] { keepAlive(); });
-    keepTh.detach();
-
-    thread detectTh([this] { detectLoad(); });
-    detectTh.detach();
-
     //定时上报syswatch上的机器信息
     // 1000 * 60 * 5); 定时喂狗
     msg.addTask(
