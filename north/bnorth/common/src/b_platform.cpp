@@ -111,7 +111,7 @@ void BPlatform::RecvSpotValue() {
     }
 #endif
     else {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
   }
   //退出线程，自动取消订阅

@@ -49,7 +49,9 @@ void SpotCache::UpdateValue(const std::shared_ptr<SpotValue>& boardInfo,
       auto spotIt = device2postsIt->second.find(spotValue.resource_id);
       if (spotIt != device2postsIt->second.end()) {
         //值队列推送的是数组指针，不去猜测实现方式，直接复制一份测点值SpotValue
-        spotIt->second->spotValue = spotValue;
+        if (spotIt->second->spotValue.timestamp < spotValue.timestamp) {
+          spotIt->second->spotValue = spotValue;
+        }
       }
     }
   }
