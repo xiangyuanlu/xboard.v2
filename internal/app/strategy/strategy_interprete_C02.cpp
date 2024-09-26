@@ -330,7 +330,8 @@ int StrategyInfoC02::Run(int hms, const ActionCallBack &cb) {
 
   //满足条件则调用回调函数
   if (res) return cb(action_.key(), action_.value());
-  return CONDITION_NOT_SATISFIED;
+  //策略没有达到执行条件应当是正常的
+  return SUCCESS_X;
 }
 
 StrategyInterpreteC02::StrategyInterpreteC02() {}
