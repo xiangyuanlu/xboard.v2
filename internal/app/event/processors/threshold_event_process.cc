@@ -133,6 +133,9 @@ void ThresholdEventProcesss::Alarmstatus(float value, bool& recove) {
       recove = true;
       SetCurStatus(ThresholdState::Ready);
     }
+  } else {
+    recove = true;
+    SetCurStatus(ThresholdState::Ready);
   }
 }
 
