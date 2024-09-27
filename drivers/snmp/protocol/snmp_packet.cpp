@@ -38,9 +38,16 @@ int SnmpRequestPacket::pack() {
   snmp_version version = snmp_version(ver_enum);
   //comminuty=public|ver=3|level=2
   int pos = comm_.find("|");
-  std::string true_com = "public";
+  std::string true_com = comm_;
+  std::string write_com = true_com;
   if(std::string::npos != pos){
     true_com = comm_.substr(0, pos);
+    write_com = true_com;
+    if ((pos + 1) < comm_.size()) {
+      if (comm_.substr(pos + 1) != "") {
+        write_com = comm_.substr(pos + 1);
+      }
+    }
   }
   OctetStr community(true_com.c_str());
   //读命令
@@ -56,6 +63,7 @@ int SnmpRequestPacket::pack() {
     }
     pdu.set_type(sNMP_PDU_GET);
   } else if (CommandType::WriteCommand == mode_) {
+    community = write_com.c_str();
     switch (val_type_) {
       case SVInt: {
         if (0 == args.index()) {
