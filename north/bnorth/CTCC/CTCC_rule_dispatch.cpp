@@ -23,11 +23,18 @@ bool CTCCSpotData::LoadAll(
       spotData.resourceID = spotIt.second.resourceID;
       spotData.spotAttr = spotIt.second.spotData.spotMessage;
       spotData.SPID = spotIt.second.spid;
+      Info(
+          "bnorth:alarm rule spot {}, alarmlevel {}, alarmthreshold {}, "
+          "operator {}, start {}, end {}",
+          spotData.resourceID, spotData.spotAttr.AlarmLevel,
+          spotData.spotAttr.AlarmThreshold, spotData.spotAttr.Operator,
+          spotData.spotAttr.StartDelay, spotData.spotAttr.EndDelay);
       if (spotData.spotAttr.AlarmLevel != EnumAlarmLevel::NOALARM && !spotData.spotAttr.AlarmThreshold.empty() &&
           !spotData.spotAttr.Operator.empty() && spotData.spotAttr.StartDelay >= 0 && spotData.spotAttr.EndDelay >= 0) {
         CTCCRuleDispatch::Resource2AlarmRule(spotData, alarmRule);
         AlarmDataConvert::BitchBAlarmRule2Json(alarmRule, alarmJs);
         alarmRuleCount++;
+        Info("bnorth:alarm rule spot {}", spotData.resourceID);
       }
 
       if (!spotData.spotAttr.AbsoluteVal.empty() || !spotData.spotAttr.RelativeVal.empty() ||
