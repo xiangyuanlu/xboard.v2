@@ -1,0 +1,59 @@
+#!/bin/sh
+
+export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/local/bin:/usr/local/sbin:$PATH
+SVRNAME="xboard"
+WORKSPACE=$(cd "$(dirname "$0")"; pwd)
+echo $WORKSPACE
+
+export LD_LIBRARY_PATH=/opt/app/lib/linux_arm64/libsystem_arm64:/opt/app/lib/linux_arm64/libs:/opt/app/lib/linux_arm64/plugins:$LD_LIBRARY_PATH
+
+
+CMDLINE="/opt/app/bin/xboard.v2 -f /opt/app/config/xboard.json -e /opt/app/config/env.json"
+REGEX="^.*xboard.v2.*env.json$"
+
+do_start()
+{
+        $CMDLINE
+        echo "started $SVRNAME service"
+}
+
+do_stop()
+{
+    count=0
+    while [[ ${count} -le 10 ]]; do
+        ps -ef | grep "$CMDLINE\|$REGEX" | grep -v "grep" | awk '{print $2}' | while read pid
+        do
+            kill -15 ${pid}
+        done
+        if [ -z `ps -ef | grep -e "$CMDLINE\|$REGEX" | grep -v "grep" | awk '{print $2}'` ]; then
+            echo "kill 15  success"
+            count=10
+        fi
+        count=$((count+1))
+        sleep 1
+    done
+    ps -ef | grep "$CMDLINE\|$REGEX" | grep -v "grep" | awk '{print $2}' | while read pid
+    do
+        if [[ ! -z ${pid} ]]; then
+            kill -9 ${pid}
+            echo "kill -9 $pid"
+        fi
+    done
+    echo "stopped $SVRNAME service"
+}
+
+case "$1" in
+        start)
+                do_start
+                ;;
+        stop)
+                do_stop
+                ;;
+        restart)
+                do_stop
+                do_start
+                ;;
+        *)
+                do_start
+                ;;
+esac

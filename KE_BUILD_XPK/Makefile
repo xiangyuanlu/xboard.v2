@@ -88,7 +88,7 @@ define compile_by_platform
 		cp -rf libsystem_centos lib/linux_$(1); \
 	else \
 		echo "arm64 call"; \
-		cp -rf libsystem_arm64 lib/linux_$(1); \
+		cp -rfP libsystem_arm64 lib/linux_$(1); \
 		cp -f libsystem_arm64/libatomic.so.1 lib/linux_$(1)/libs; \
 	fi
 

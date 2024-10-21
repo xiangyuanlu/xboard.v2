@@ -28,6 +28,7 @@ pack:
     # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时)
     bin:
       - ./bin/linux_arm32/xboard.v2
+      - ./Console
     lib:
       - ./lib/linux_arm32/
       - ./lib/linux_arm32/libs
@@ -42,12 +43,12 @@ pack:
     # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
     others:
 
-      "driver-pv-storage@/glusterfsdata/mount/xboard/":
+      "driver-pv-storage@/xboard/":
         - ./VERSION
         - ./lib/linux_arm32/plugins
         - ./lib/linux_arm32/libsystem_embedded
 
-      "driver-pv-storage@/glusterfsdata/mount/xboard/plugins":
+      "driver-pv-storage@/xboard/plugins":
         - ./etc/config/agents.json
 
   arm64:
@@ -56,6 +57,7 @@ pack:
     # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时)
     bin:
       - ./bin/linux_arm64/xboard.v2
+      - ./Console
     lib:
       - ./lib/linux_arm64/
       - ./lib/linux_arm64/libs
@@ -67,15 +69,6 @@ pack:
     # 将本镜像的$WORKSPACE/lib/t.so扔到xanole的$WORKSPACE/lib中，例：丢到/opt/xbrother/xanole/lib/xboard.v2.so
     # crd类型无需使用others，如权限的menu，ingress-nginx，数据初始化的sql等，
     # 共享目录也是有主负责模块的，比如upload、和download、都是由xapigo管理，创建。丢共享upload的，就是丢xapigo@/data/upload
-    others:
-
-      "driver-pv-storage@/glusterfsdata/mount/xboard/":
-        - ./VERSION
-        - ./lib/linux_arm64/plugins
-        - ./lib/linux_arm64/libsystem_arm64
-
-      "driver-pv-storage@/glusterfsdata/mount/xboard/plugins":
-        - ./etc/config/agents.json
 
   amd64:
     # 包相关信息
@@ -83,6 +76,7 @@ pack:
     # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时)
     bin:
       - ./bin/linux_amd64/xboard.v2
+      - ./Console
     lib:
       - ./lib/linux_amd64/
       - ./lib/linux_amd64/libs

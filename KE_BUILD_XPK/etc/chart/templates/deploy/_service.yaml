@@ -1,0 +1,20 @@
+{{- if .Values.exports.services }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "helper.fullname" . }}
+  labels:
+  {{- include "helper.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+  {{- range $name, $info := .Values.exports.services }}
+    - port: {{ $info.port }}
+      targetPort: {{ $info.port }}
+      protocol: TCP
+      name: {{ $name }}
+  {{- end }}
+  sessionAffinity: ClientIP
+  selector:
+  {{- include "helper.selectorLabels" . | nindent 4 }}
+{{- end }}

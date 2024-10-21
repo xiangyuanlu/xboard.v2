@@ -1,7 +1,7 @@
 image:
   imagePullPolicy: IfNotPresent
   imageRegistry: xboard
-  tag: 2.3.0
+  tag: 2.4.40
 replicaCount: 1
 runtime:
   ## 运行时工作目录。默认为空

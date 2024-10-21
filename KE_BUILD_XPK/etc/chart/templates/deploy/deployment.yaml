@@ -1,0 +1,164 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "helper.fullname" . }}
+  labels:
+    {{- include "helper.labels" . | nindent 4 }}
+spec:
+  {{- if .Values.runtime.autoscaling.enabled | default .Values.global.runtime.autoscaling.enabled }}
+  replicas: {{ .Values.runtime.autoscaling.minReplicas | default .Values.global.runtime.autoscaling.minReplicas }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "helper.selectorLabels" . | nindent 6 }}
+  strategy:
+    type: {{ .Values.runtime.strategyType | default "RollingUpdate" }}
+  template:
+    metadata:
+      annotations:
+      {{- with .Values.runtime.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.global.runtime.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "helper.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.global.runtime.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "helper.serviceAccountName" . }}
+      securityContext:
+      {{- if .Values.runtime.podSecurityContext }}
+        {{- toYaml .Values.runtime.podSecurityContext | nindent 8 }}
+      {{- else if .Values.global.runtime.podSecurityContext }}
+        {{- toYaml .Values.global.runtime.podSecurityContext | nindent 8 }}
+      {{- end }}
+      volumes:
+      {{- if .Values.global.runtime.volumes }}
+        {{- toYaml .Values.global.runtime.volumes | nindent 8 }}
+      {{- end }}
+        - name: config-volume
+          configMap:
+            name: {{ include "helper.fullname" . }}
+        - name: log-volume
+          hostPath:
+            path: {{ .Values.runtime.log.path | default "/opt/log" }}
+            type: DirectoryOrCreate
+        - name: timezone-volume
+          hostPath:
+            path: /etc/localtime
+        {{ .CustomVolumes }}
+      containers:
+        - name: {{ include "helper.name" . }}
+          securityContext:
+          {{- if .Values.runtime.securityContext }}
+            {{- toYaml .Values.runtime.securityContext | nindent 12 }}
+          {{- else if .Values.global.runtime.securityContext }}
+            {{- toYaml .Values.global.runtime.securityContext | nindent 12 }}
+          {{- end }}
+
+          image: "{{- include "helper.image" . }}"
+          imagePullPolicy: {{ .Values.runtime.image.pullPolicy | default .Values.global.runtime.image.pullPolicy }}
+
+          # 挂载路径,共享挂载，xlog启动的时候要的挂载一个upload目录，共享目录
+          volumeMounts:
+            {{- if .Values.global.runtime.mounts }}
+              {{- toYaml .Values.global.runtime.mounts | nindent 12 }}
+            {{- end }}
+            ## 默认引入etc/chart/templates/config/config.yaml中注册的文件.
+            - name: config-volume
+              mountPath: "{{ .Values.runtime.workspace }}/config"
+            - name: log-volume
+              mountPath: "{{ .Values.runtime.log.path |default "/opt/log" }}"
+            - name: timezone-volume
+              mountPath: /etc/localtime
+              readOnly: true
+            {{ .CustomVolumeMounts }}
+            ## upload-pv-storage/download-pv-storage/backup-pv-storage/driver-pv-storage
+            #- name: upload-pv-storage
+            #  mountPath: "{{ .Values.runtime.workspace }}/data/upload"
+          env:
+          {{- if .Values.global.runtime.env }}
+            {{- toYaml .Values.global.runtime.env | nindent 12 }}
+          {{- end }}
+            {{ .CustomEnv }}
+
+          ports:
+          {{- range $name, $info := .Values.exports.services }}
+            - name: {{ $name }}
+              containerPort: {{ $info.port }}
+              protocol: TCP
+          {{- end }}
+          ## 存活探针
+          livenessProbe:
+            httpGet:
+              path: {{ .LivenessProbePath }}
+              port: {{ .LivenessProbePort }}
+            initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.runtime.healthProbe.timeoutSeconds | default .Values.global.runtime.healthProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.runtime.healthProbe.failureThreshold | default .Values.global.runtime.healthProbe.failureThreshold }}
+            successThreshold: {{ .Values.runtime.healthProbe.successThreshold | default .Values.global.runtime.healthProbe.successThreshold }}
+          ## 就绪探针
+          readinessProbe:
+            httpGet:
+              path: {{ .ReadinessProbePath }}
+              port: {{ .ReadinessProbePort }}
+            initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.runtime.healthProbe.timeoutSeconds | default .Values.global.runtime.healthProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.runtime.healthProbe.failureThreshold | default .Values.global.runtime.healthProbe.failureThreshold }}
+            successThreshold: {{ .Values.runtime.healthProbe.successThreshold | default .Values.global.runtime.healthProbe.successThreshold }}
+          ## 启动探针
+          startupProbe:
+            httpGet:
+              path: {{ .StartupProbePath }}
+              port: {{ .StartupProbePort }}
+            initialDelaySeconds: {{ .Values.runtime.healthProbe.initialDelaySeconds | default .Values.global.runtime.healthProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.runtime.healthProbe.periodSeconds | default .Values.global.runtime.healthProbe.periodSeconds }}
+            timeoutSeconds: {{ .Values.runtime.healthProbe.timeoutSeconds | default .Values.global.runtime.healthProbe.timeoutSeconds }}
+            failureThreshold: {{ .Values.runtime.healthProbe.failureThreshold | default .Values.global.runtime.healthProbe.failureThreshold }}
+            successThreshold: {{ .Values.runtime.healthProbe.successThreshold | default .Values.global.runtime.healthProbe.successThreshold }}
+
+          resources:
+          {{- if .Values.runtime.resources }}
+            {{- toYaml .Values.runtime.resources | nindent 12 }}
+          {{- else if .Values.global.runtime.resources }}
+            {{- toYaml .Values.global.runtime.resources | nindent 12 }}
+          {{- end }}
+
+      ## 节点选择器
+      nodeSelector:
+      {{- if .Values.runtime.nodeSelector }}
+        {{- toYaml .Values.runtime.nodeSelector | nindent 8 }}
+      {{- else if .Values.global.runtime.nodeSelector }}
+        {{- toYaml .Values.global.runtime.nodeSelector | nindent 8 }}
+      {{- end }}
+      ## 亲和性
+      affinity:
+      {{- if .Values.runtime.affinity }}
+        {{- toYaml .Values.runtime.affinity | nindent 8 }}
+      {{- if not .Values.runtime.affinity.podAntiAffinity }}
+        {{- include "helper.podAntiAffinity" . | nindent 8 }}
+      {{- end }}
+
+      {{- else if .Values.global.runtime.affinity }}
+        {{- toYaml .Values.global.runtime.affinity | nindent 8 }}
+      {{- if not .Values.global.runtime.affinity.podAntiAffinity }}
+        {{- include "helper.podAntiAffinity" . | nindent 8 }}
+      {{- end }}
+
+      {{- else }}
+        {{- include "helper.podAntiAffinity" . | nindent 8 }}
+      {{- end }}
+
+      ## 污点调度
+      tolerations:
+      {{- if .Values.tolerations }}
+        {{- toYaml .Values.tolerations | nindent 8 }}
+      {{- else if .Values.global.tolerations }}
+        {{- toYaml .Values.global.tolerations | nindent 8 }}
+      {{- end }}

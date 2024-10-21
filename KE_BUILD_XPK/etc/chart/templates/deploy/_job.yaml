@@ -1,0 +1,58 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "helper.fullname" . }}
+  labels:
+    {{- include "helper.labels" . | nindent 4 }}
+spec:
+  ## 此处默认是1，需要调整吗？一个成功就是成功？
+  completions: 1
+  template:
+    spec:
+      {{- with .Values.global.runtime.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      serviceAccountName: {{ include "helper.serviceAccountName" . }}
+      securityContext:
+      {{- if .Values.runtime.podSecurityContext }}
+      {{- toYaml .Values.runtime.podSecurityContext | nindent 8 }}
+      {{- else if .Values.global.runtime.podSecurityContext }}
+      {{- toYaml .Values.global.runtime.podSecurityContext | nindent 8 }}
+      {{- end }}
+      volumes:
+      {{- if .Values.global.runtime.volumes }}
+      {{- toYaml .Values.global.runtime.volumes | nindent 8 }}
+      {{- end }}
+        {{ .CustomVolumes }}
+      containers:
+        - name: {{ include "helper.name" . }}
+          securityContext:
+          {{- if .Values.runtime.securityContext }}
+          {{- toYaml .Values.runtime.securityContext | nindent 12 }}
+          {{- else if .Values.global.runtime.securityContext }}
+          {{- toYaml .Values.global.runtime.securityContext | nindent 12 }}
+          {{- end }}
+          image: "{{- include "helper.image" . }}"
+          imagePullPolicy: {{ .Values.runtime.image.pullPolicy | default .Values.global.runtime.image.pullPolicy }}
+
+          # 挂载路径,共享挂载，xlog启动的时候要的挂载一个upload目录，共享目录
+          volumeMounts:
+            ## 默认引入etc/chart/templates/config/config.yaml中注册的文件.
+            {{ .CustomVolumeMounts }}
+
+          env:
+          {{- if .Values.global.runtime.env }}
+          {{- toYaml .Values.global.runtime.env | nindent 12 }}
+          {{- end }}
+          {{ .CustomEnv }}
+
+          command:  ["/bin/sh"]
+          args:
+            - -c
+            - | 
+              set +e
+             {{ .CustomJobCmd }}
+              set -e
+      ## 需要动态修改吗？自动重启的话有点危险
+      restartPolicy: Never
