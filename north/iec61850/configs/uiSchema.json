@@ -5,7 +5,7 @@
     "descrption": "IEC61850北向插件,2023-04-17",
     "detail": true,
     "heatbeat": false,
-    "version": "1.0.6",
+    "version": "1.1.1",
     "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"name\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (value.length > 32) {\n return \"字符长度不能超过32位\";\n }\n },\n },\n {\n rule: \"port\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 65535 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~65535之间的有效端口\";\n }\n },\n },\n {\n rule: \"filePath\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n }else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n } else if (/\\S[\\s]+\\S/g.test(value)) {\n return \"字符中间不能有空格\";\n }\n },\n },\n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
     "leftModel": "toggle",
     "progressURI": "/api/v2/configs/xbroker/xnorth:progress",
@@ -45,6 +45,17 @@
                 },
                 "title": "文件服务路径",
                 "type": "string"
+            },
+            "monitDevices": {
+                "default": "",
+                "err:options": {
+                    "required": ""
+                },
+                "title": "设备id",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "被监控设备id,多个用英文逗号隔开"
+                }
             },
             "modelFile": {
                 "title": "模型文件上传",
@@ -151,9 +162,9 @@
                     }
                 }
             },
-            "required": ["name", "port", "protocol", "filePath"],
+            "required": ["name", "port", "protocol", "filePath", "monitDevices"],
             "type": "object",
-            "ui:order": ["name", "port", "protocol", "filePath", "modelFile", "dataMap"]
+            "ui:order": ["name", "port", "protocol", "filePath", "monitDevices", "modelFile", "dataMap"]
         }
     }
 }
