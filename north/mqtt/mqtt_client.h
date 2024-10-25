@@ -85,6 +85,8 @@ class MqttClient {
   bool Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body);
   //推送测点信息
   void PushResource(const std::string& resource);
+  //推送北向系统信息
+  void PushSystemInfo(const std::string& SystemInfo);
   //订阅下行数据
   void DoSubscribe();
   //初始化业务接口
@@ -97,6 +99,7 @@ class MqttClient {
   void ProccessSpotValue();
   //处理事件值缓存
   void ProccessEvent();
+  void ProccessSystemInfo();
   //处理设置测点和请求测点信息缓存
   void PreccessRespTopic();
   //调整缓存大小
@@ -190,6 +193,7 @@ class MqttClient {
  public:
   //业务topic
   std::string m_topicPubReg;
+  std::string m_topicPubSystemInfo;
   std::string m_topicPubSpotValue;
   std::string m_topicPubEvent;
   std::string m_topicPubResource;
@@ -230,6 +234,8 @@ class MqttClient {
   std::queue<std::string> m_queueEvent;
   //测点值缓存
   std::queue<std::string> m_queueResource;
+  //系统信息缓存
+  std::queue<std::string> m_queueSystemInfo;
   //设置测点值和请求测点信息缓存响应
   std::queue<std::string> m_queueRespTopic;
   //测点值字节大小
@@ -238,12 +244,15 @@ class MqttClient {
   int m_eventSize;
   //测点信息字节大小
   int m_resourceSize;
+  //测点北向系统信息字节大小
+  int m_systemInfoSize;
   //测点信息缓存锁
   std::mutex m_muSpotValue;
   //事件信息缓存锁
   std::mutex m_muEvent;
   //测点值缓存锁
   std::mutex m_muResource;
+  std::mutex m_muSystemInfo;
   //处理应答缓存锁
   std::mutex m_muRespTopic;
   //其他锁

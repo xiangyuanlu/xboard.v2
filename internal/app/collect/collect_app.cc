@@ -1394,6 +1394,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
 
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;
+  bool boardValueChanged = false;
   for (auto& sv : svs) {
     {
       auto itSpot = devToSpots_[bv.resource_id].find(sv.resource_id);
@@ -1412,12 +1413,20 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
         Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv.resource_id, sv_cp.value, sv.value,
               sv_cp.quality, sv.quality);
       }
-      svsNew.push_back(sv_cp);
+      boardValueChanged = true;
     }
   }
 
   //设备也是一个测点，当设备和测点信息无变化时，就不推送了
-  if ((!checkSpotValueIsSend(bv)) && svsNew.size() == 0) {
+  if ((!checkSpotValueIsSend(bv)) && !boardValueChanged) {
+    return ret;
+  }
+
+  try {
+    svsNew.resize(svs.size());
+    std::copy(svs.begin(), svs.end(), svsNew.begin());
+  } catch (const std::exception& e) {
+    Error("reserve mem for spots catch exception: {}", e.what());
     return ret;
   }
 
