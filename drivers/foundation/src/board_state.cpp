@@ -76,6 +76,8 @@ void BoardState::virDevInterrupt() { xSts_ = XbrotherStatus::CommunicationError;
 
 void BoardState::virDevNormal() { xSts_ = XbrotherStatus::UnKown; }
 
+bool BoardState::IsEnableValueRule() { return enableValueRule_; }
+
 void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
   if (xSts_ == XbrotherStatus::StopCollect) return;  //停止采集的状态下不对板卡状态做更新
   if ((cmd.cmdSts_ & 0xff) == 0) {
@@ -165,18 +167,26 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         }
       }
       // auto prevSts = xSts_;
+      std::vector<SpotValue> allSpotVal;
+      SpotValueManager::Instance().GetValue(allSpot, allSpotVal);
       if (errCount < errSpotCount_) {
         // 对应的测点要标记异常状态
         SpotValueManager::Instance().GetValue(abnormalSpot,
                                               abnormalSpotValList);
         for (auto& val : abnormalSpotValList) {
           val.status = XbrotherStatus::CommunicationError;
+          auto it = std::find_if(allSpotVal.begin(), allSpotVal.end(),
+                                 [val](const SpotValue& spot) -> bool {
+                                   return val.resource_id == spot.resource_id;
+                                 });
+          if (it != allSpotVal.end()) {
+            it->status = XbrotherStatus::CommunicationError;
+          }
         }
         xSts_ = tempStatus;  //板卡要恢复通讯正常
       } else {
         // 所有测点设置为异常
-        SpotValueManager::Instance().GetValue(allSpot, abnormalSpotValList);
-        for (auto& val : abnormalSpotValList) {
+        for (auto& val : allSpotVal) {
           val.status = XbrotherStatus::CommunicationError;
         }
         xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
@@ -187,7 +197,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
       brdVal.timestamp = std::time(nullptr);
       brdVal.value = std::to_string((int)xSts_);
       brdVal.status = xSts_;
-      SpotValueManager::Instance().AddValue(brdVal, abnormalSpotValList);
+      SpotValueManager::Instance().AddValue(brdVal, allSpotVal);
     } else {
       xSts_ = tempStatus;  //板卡要恢复通讯正常
       if (prevSts != xSts_) {

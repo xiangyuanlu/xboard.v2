@@ -5,9 +5,11 @@ SpotValueManager::SpotValueManager() {}
 
 SpotValueManager::~SpotValueManager() {}
 
-int SpotValueManager::AddValue(const SpotValue& boardVal, const std::vector<SpotValue>& valList) {
+int SpotValueManager::AddValue(const SpotValue& boardVal,
+                               const std::vector<SpotValue>& valList,
+                               bool isContorl) {
   // if (valList.size() < 1) return 0;
-  if (spotChangedHandler_ != nullptr) {
+  if (spotChangedHandler_ != nullptr && isContorl) {
     spotChangedHandler_(boardVal, valList);
   }
   std::unique_lock<std::shared_mutex> lock(mtxValMap);

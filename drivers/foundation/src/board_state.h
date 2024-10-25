@@ -21,7 +21,9 @@ class BoardState {
 
   void virDevNormal();  // 虚拟设备模拟中断恢复
 
-  private:
+  bool IsEnableValueRule();
+
+ private:
   std::atomic<int> errNum_{0};  //连续错误次数
   int CfgNum_{5};               //用户配置的连续出错次数
   bool enableValueRule_;        //是否开启异常值判断
