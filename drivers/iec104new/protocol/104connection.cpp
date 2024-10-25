@@ -912,7 +912,8 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
       brdVal.status = XbrotherStatus::Normal;
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      SpotValueManager::Instance().AddValue(brdVal, spotValues);
+      SpotValueManager::Instance().AddValue(
+          brdVal, spotValues, !iec104Board->status_.IsEnableValueRule());
     }
   }
   return true;

@@ -261,7 +261,8 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      SpotValueManager::Instance().AddValue(brdVal, valList);
+      SpotValueManager::Instance().AddValue(brdVal, valList,
+                                            !brd->status_.IsEnableValueRule());
     }
     valList.clear();
   }
@@ -337,7 +338,8 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             brdVal.status = brd->status_.Value();
             brdVal.value = std::to_string((int)brdVal.status);
             brdVal.timestamp = std::time(nullptr);
-            SpotValueManager::Instance().AddValue(brdVal, valList);
+            SpotValueManager::Instance().AddValue(
+                brdVal, valList, !brd->status_.IsEnableValueRule());
           }
           valList.clear();
         }

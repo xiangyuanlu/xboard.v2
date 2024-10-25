@@ -85,7 +85,8 @@ bool IEC61850reader::readoperate() {
   brdVal.status = XbrotherStatus::Normal;
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = std::time(nullptr);
-  SpotValueManager::Instance().AddValue(brdVal, valList);
+  SpotValueManager::Instance().AddValue(
+      brdVal, valList, !iec61850_board->status_.IsEnableValueRule());
   return true;
 }
 

@@ -14,7 +14,8 @@
 using SpotChangedHandler = std::function<void(const SpotValue& brd, const std::vector<SpotValue>& spots)>;
 class SpotValueManager {
  public:
-  int AddValue(const SpotValue& boardVal, const std::vector<SpotValue>& valList);
+  int AddValue(const SpotValue& boardVal, const std::vector<SpotValue>& valList,
+               bool isContorl = true);
   int AddSpotChangedHandler(SpotChangedHandler handler);
   int RemoveValue(const std::string& resourceId);
 

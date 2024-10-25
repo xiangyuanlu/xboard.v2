@@ -277,7 +277,8 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   brdVal.status = XbrotherStatus::Normal;
   brdVal.value = std::to_string((int)brdVal.status);
   brdVal.timestamp = std::time(nullptr);
-  SpotValueManager::Instance().AddValue(brdVal, valList);
+  SpotValueManager::Instance().AddValue(
+      brdVal, valList, !iec61850_board->status_.IsEnableValueRule());
 }
 
 void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
