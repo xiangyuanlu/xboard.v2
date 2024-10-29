@@ -35,20 +35,4 @@ spec:
       containerPort: {{ $info.port }}
       protocol: TCP
   {{- end }}
-  ## 存活探针
-  livenessProbe:
-    httpGet:
-      path: /metrics
-      port: {{ .Values.exports.services.debug.port }}
 
-  ## 就绪探针
-  readinessProbe:
-    httpGet:
-      path: /metrics
-      port: {{ .Values.exports.services.debug.port }}
-
-  ## 启动探针
-  startupProbe:
-    httpGet:
-      path: /metrics
-      port: {{ .Values.exports.services.debug.port }}
