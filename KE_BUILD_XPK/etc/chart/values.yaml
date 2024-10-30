@@ -24,6 +24,12 @@ runtime:
     sizeKB: 20000 # 20M
     level: INFO
     totalKB: 2000000 # 2G
+##### exports 是本模块服务自身运行时的可调参数段 #####
+exports:
+  services:
+    debug:
+      port: "6100"
+      description: "xboard keep_alive 端口"
 
 ##### global 是保留段，由平台系统自动充填 #####
 global:
