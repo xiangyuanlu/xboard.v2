@@ -1,5 +1,6 @@
 #pragma once
 #include <functional>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <variant>
@@ -50,8 +51,12 @@ class codecmanager {
   DecodeFunc GetDecode(const std::string &name);
 
  private:
-  std::unordered_map<std::string, std::function<EncodeFunc(const std::vector<std::string_view> &args)>> EncodeFuncMap;
-  std::unordered_map<std::string, std::function<DecodeFunc(const std::vector<std::string_view> &args)>> DecodeFuncMap;
+  std::unordered_map<std::string, std::function<EncodeFunc(
+                                      const std::vector<std::string> &args)>>
+      EncodeFuncMap;
+  std::unordered_map<std::string, std::function<DecodeFunc(
+                                      const std::vector<std::string> &args)>>
+      DecodeFuncMap;
 
  private:
   codecmanager(/* args */);

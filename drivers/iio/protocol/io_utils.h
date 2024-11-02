@@ -3,8 +3,8 @@
 #include <linux/ioctl.h>
 #include <linux/types.h>
 
+#include <string>
 #include <tuple>
-
 #define TAIO_IOCTL_BASE 'A'
 
 #define SET_ALARM_LED_STA _IOWR(TAIO_IOCTL_BASE, 0, int)

@@ -13,7 +13,7 @@
 #include <cstring>
 #include <iostream>
 #include <nlohmann/json.hpp>
-#include <string_view>
+#include <string>
 
 #include "log/log.h"
 namespace drivers {
@@ -58,7 +58,7 @@ inline static double ToFloat(const IntDoubleString &value) {
   }
   return valInt;
 }
-inline static IntDoubleString JsonParser(const std::vector<std::string_view> &params, const uint8_t *buf, const int &size) {
+inline static IntDoubleString JsonParser(const std::vector<std::string> &params, const uint8_t *buf, const int &size) {
   IntDoubleString value;
   std::string jsonData;
   for (int i = 0; i < size; i++) {
@@ -141,7 +141,8 @@ codecmanager::~codecmanager() {}
 EncodeFunc codecmanager::GetEncode(const std::string &name) {
   if (name == "") return nullptr;
 
-  std::vector<std::string_view> params = absl::StrSplit(name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
+  std::vector<std::string> params = absl::StrSplit(
+      name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
 
   if (params.size() <= 0) return nullptr;
 
@@ -156,7 +157,8 @@ EncodeFunc codecmanager::GetEncode(const std::string &name) {
 DecodeFunc codecmanager::GetDecode(const std::string &name) {
   if (name == "") return nullptr;
 
-  std::vector<std::string_view> params = absl::StrSplit(name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
+  std::vector<std::string> params = absl::StrSplit(
+      name, absl::ByAnyChar(R"((,)-（，）"“”)"), absl::SkipEmpty());
 
   if (params.size() <= 0) return nullptr;
 
@@ -170,7 +172,8 @@ DecodeFunc codecmanager::GetDecode(const std::string &name) {
 }
 
 void codecmanager::Init() {
-  EncodeFuncMap["Dummy"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["Dummy"] =
+      [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int { return 0; };
     return bf;
   };
@@ -182,7 +185,8 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["UBInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["UBInt8"] =
+      [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
 
@@ -199,7 +203,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["StrDecToHEX"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["StrDecToHEX"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     int ByteLen = -1;
 
     for (const auto &arg : args) {
@@ -272,7 +276,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["UBInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["UBInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = valInt >> 8;
@@ -289,7 +293,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["UBInt24"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["UBInt24"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
 
@@ -309,7 +313,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["UBInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["UBInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
 
@@ -330,7 +334,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["UBInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["UBInt64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
 
@@ -355,7 +359,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["ULInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["ULInt8"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
 
@@ -373,7 +377,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["ULInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["ULInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
 
@@ -391,7 +395,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["ULInt24"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["ULInt24"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[2] = valInt >> 16;
@@ -409,7 +413,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["ULInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["ULInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[3] = valInt >> 24;
@@ -429,7 +433,7 @@ void codecmanager::Init() {
    * @param buf 生成的8位二进制数据
    */
 
-  EncodeFuncMap["ULInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["ULInt64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[7] = valInt >> 56;
@@ -453,7 +457,7 @@ void codecmanager::Init() {
    * @param buf 生成的1位二进制数据
    */
 
-  EncodeFuncMap["SBInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SBInt8"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = valInt;
@@ -470,7 +474,7 @@ void codecmanager::Init() {
    * @param buf 生成的2位二进制数据
    */
 
-  EncodeFuncMap["SBInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SBInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = valInt >> 8;
@@ -488,7 +492,7 @@ void codecmanager::Init() {
    * @param buf 生成的3位二进制数据
    */
 
-  EncodeFuncMap["SBInt24"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SBInt24"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = valInt >> 16;
@@ -507,7 +511,7 @@ void codecmanager::Init() {
    * @param buf 生成的4位二进制数据
    */
 
-  EncodeFuncMap["SBInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SBInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = valInt >> 24;
@@ -527,7 +531,7 @@ void codecmanager::Init() {
    * @param buf 生成的8位二进制数据
    */
 
-  EncodeFuncMap["SBInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SBInt64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = valInt >> 56;
@@ -551,7 +555,7 @@ void codecmanager::Init() {
    * @param buf 生成的1位二进制数据
    */
 
-  EncodeFuncMap["SLInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SLInt8"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = valInt;
@@ -568,7 +572,7 @@ void codecmanager::Init() {
    * @param buf 生成的2位二进制数据
    */
 
-  EncodeFuncMap["SLInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SLInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[1] = valInt >> 8;
@@ -586,7 +590,7 @@ void codecmanager::Init() {
    * @param buf 生成的3位二进制数据
    */
 
-  EncodeFuncMap["SLInt24"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SLInt24"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[2] = valInt >> 16;
@@ -605,7 +609,7 @@ void codecmanager::Init() {
    * @param buf 生成的4位二进制数据
    */
 
-  EncodeFuncMap["SLInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SLInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[3] = valInt >> 24;
@@ -625,7 +629,7 @@ void codecmanager::Init() {
    * @param buf 生成的8位二进制数据
    */
 
-  EncodeFuncMap["SLInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SLInt64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[7] = valInt >> 56;
@@ -649,7 +653,7 @@ void codecmanager::Init() {
    * @param buf 生成的16进制
    */
 
-  EncodeFuncMap["BB30"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["BB30"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 2) return -1;
       std::string res = std::get<2>(value);
@@ -670,7 +674,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["HEXSTRBFloat32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HEXSTRBFloat32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToFloat(value);
       float fval = valInt;
@@ -707,7 +711,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["HEXSTRLFloat32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HEXSTRLFloat32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToFloat(value);
       float fval = valInt;
@@ -745,7 +749,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["HEXSTRBFloat64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HEXSTRBFloat64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToFloat(value);
       double fval = valInt;
@@ -795,7 +799,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["HEXSTRLFloat64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HEXSTRLFloat64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToFloat(value);
       double fval = valInt;
@@ -845,7 +849,7 @@ void codecmanager::Init() {
    * @param buf 生成的16进制
    */
 
-  EncodeFuncMap["HB"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HB"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 2) return -1;
       std::string res = std::get<2>(value);
@@ -892,7 +896,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["BH"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["BH"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       uint8_t data[256] = {0};
@@ -931,7 +935,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["HSBInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HSBInt8"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = Asciival((valInt >> 4) & 0x0F);
@@ -949,7 +953,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["HSBInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HSBInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = Asciival(((valInt >> 8) >> 4) & 0x0F);
@@ -969,7 +973,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["HSBInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HSBInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = Asciival(((valInt >> 24) >> 4) & 0x0F);
@@ -992,7 +996,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成16进制数据
    */
-  EncodeFuncMap["HSBInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HSBInt64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = Asciival(((valInt >> 56) >> 4) & 0x0F);
@@ -1023,7 +1027,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成16进制数据
    */
-  EncodeFuncMap["HSLInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HSLInt8"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = Asciival((valInt >> 4) & 0x0F);
@@ -1041,7 +1045,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["HSLInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HSLInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
@@ -1061,7 +1065,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["HSLInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HSLInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[6] = Asciival(((valInt >> 24) >> 4) & 0x0F);
@@ -1085,7 +1089,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["HSLInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HSLInt64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[14] = Asciival(((valInt >> 56) >> 4) & 0x0F);
@@ -1117,7 +1121,7 @@ void codecmanager::Init() {
    * @param buf 生成16进制数据
    */
 
-  EncodeFuncMap["AsciiToHex"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["AsciiToHex"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 2) return -1;
       std::string data = std::get<2>(value);
@@ -1148,7 +1152,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["BFloat32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["BFloat32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToFloat(value);
       float fval = valInt;
@@ -1169,7 +1173,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["BFloat64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["BFloat64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToFloat(value);
       double fval = valInt;
@@ -1195,7 +1199,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["LFloat32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["LFloat32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToFloat(value);
       float fval = valInt;
@@ -1217,7 +1221,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["LFloat64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["LFloat64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToFloat(value);
       double fval = valInt;
@@ -1242,7 +1246,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["SHBInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SHBInt8"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       if (valInt >= 0) {
@@ -1261,7 +1265,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["SHBInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SHBInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = valInt >> 8;
@@ -1284,7 +1288,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["SHBInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SHBInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = valInt >> 24;
@@ -1311,7 +1315,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["SHBInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SHBInt64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = valInt >> 56;
@@ -1346,7 +1350,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["SHLInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SHLInt8"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       if (valInt >= 0) {
@@ -1365,7 +1369,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["SHLInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SHLInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[1] = valInt >> 8;
@@ -1389,7 +1393,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["SHLInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SHLInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[3] = valInt >> 24;
@@ -1416,7 +1420,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["SHLInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["SHLInt64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[7] = valInt >> 56;
@@ -1452,7 +1456,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HUBInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HUBInt8"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = ((uint8_t)(valInt >> 4)) | 0x30;
@@ -1469,7 +1473,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HUBInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HUBInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = ((uint8_t)((valInt >> 8) >> 4)) | 0x30;
@@ -1488,7 +1492,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HUBInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HUBInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = ((uint8_t)((valInt >> 24) >> 4)) | 0x30;
@@ -1511,7 +1515,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HUBInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HUBInt64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = ((uint8_t)((valInt >> 56) >> 4)) | 0x30;
@@ -1543,7 +1547,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HULInt8"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HULInt8"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[1] = ((uint8_t)(valInt >> 4)) | 0x30;
@@ -1560,7 +1564,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HULInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HULInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[3] = ((uint8_t)((valInt >> 8) >> 4)) | 0x30;
@@ -1579,7 +1583,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HULInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HULInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[7] = ((uint8_t)((valInt >> 24) >> 4)) | 0x30;
@@ -1602,7 +1606,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HULInt64"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HULInt64"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[15] = ((uint8_t)((valInt >> 56) >> 4)) | 0x30;
@@ -1633,7 +1637,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["Low16H"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["Low16H"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[1] = valInt >> 8;
@@ -1650,7 +1654,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["L2"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["L2"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[2] = valInt >> 24;
@@ -1669,7 +1673,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["L2SInt16"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["L2SInt16"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[1] = valInt >> 8;
@@ -1686,7 +1690,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["L2SInt32"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["L2SInt32"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[2] = valInt >> 24;
@@ -1705,7 +1709,7 @@ void codecmanager::Init() {
   //  * @param params 不需要
   //  * @param buf 生成的8位二进制数据
   //  */
-  // EncodeFuncMap["L2Float"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  // EncodeFuncMap["L2Float"] = [](const std::vector<std::string> &args) -> EncodeFunc {
   //   auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
   //     auto valInt = ToInt(value);
   //     buf[2] = valInt >> 24;
@@ -1724,7 +1728,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["L2Float"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["L2Float"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToFloat(value);
       float fval = valInt;
@@ -1745,7 +1749,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HEXSTRUBInt"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HEXSTRUBInt"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       switch (param.count) {
@@ -1805,7 +1809,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HEXSTRULInt"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HEXSTRULInt"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       switch (param.count) {
@@ -1865,7 +1869,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HEXSTRSBInt"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HEXSTRSBInt"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       switch (param.count) {
@@ -1925,7 +1929,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的8位二进制数据
    */
-  EncodeFuncMap["HEXSTRSLInt"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["HEXSTRSLInt"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       switch (param.count) {
@@ -1977,7 +1981,7 @@ void codecmanager::Init() {
 
     return bf;
   };
-  EncodeFuncMap["String"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["String"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     int ByteLen = -1;
 
     for (const auto &arg : args) {
@@ -2016,7 +2020,7 @@ void codecmanager::Init() {
     return bf;
   };
 
-  EncodeFuncMap["CodeConvert"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["CodeConvert"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     std::string in_encode;
     std::string out_encode;
     for (const auto &arg : args) {
@@ -2060,7 +2064,7 @@ void codecmanager::Init() {
     return bf;
   };
 
-  EncodeFuncMap["RawString"] = [](const std::vector<std::string_view> &args) -> EncodeFunc {
+  EncodeFuncMap["RawString"] = [](const std::vector<std::string> &args) -> EncodeFunc {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 2) {
         return -1;
@@ -2084,7 +2088,7 @@ void codecmanager::Init() {
    * @param value 生成的值为一个字节的整数
    */
 
-  DecodeFuncMap["UBInt8"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["UBInt8"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2106,7 +2110,7 @@ void codecmanager::Init() {
    * @param value 生成的值为两个字节大小的整数
    */
 
-  DecodeFuncMap["UBInt16"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["UBInt16"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2127,7 +2131,7 @@ void codecmanager::Init() {
    * @param value 生成的值为三个字节大小的整数
    */
 
-  DecodeFuncMap["UBInt24"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["UBInt24"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2148,7 +2152,7 @@ void codecmanager::Init() {
    * @param value 生成的值为四个字节大小的整数
    */
 
-  DecodeFuncMap["UBInt32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["UBInt32"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2169,7 +2173,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为八个字节大小的整数
    */
-  DecodeFuncMap["UBInt64"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["UBInt64"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2191,7 +2195,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为一个字节大小的整数
    */
-  DecodeFuncMap["ULInt8"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["ULInt8"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2212,7 +2216,7 @@ void codecmanager::Init() {
    * @param value 生成的值为两个字节大小的整数
    */
 
-  DecodeFuncMap["ULInt16"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["ULInt16"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2233,7 +2237,7 @@ void codecmanager::Init() {
    * @param value 生成的值为3个字节大小的整数
    */
 
-  DecodeFuncMap["ULInt24"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["ULInt24"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2253,7 +2257,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为4个字节大小的整数
    */
-  DecodeFuncMap["ULInt32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["ULInt32"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2273,7 +2277,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为8个字节大小的整数
    */
-  DecodeFuncMap["ULInt64"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["ULInt64"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2296,7 +2300,7 @@ void codecmanager::Init() {
    * @param params 参数格式1：(pos)；格式2：(start,end)
    * @param value 生成的值为int64整数
    */
-  DecodeFuncMap["Bit"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["Bit"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     int bitoffset = -1;
 
     for (const auto &arg : args) {
@@ -2335,7 +2339,7 @@ void codecmanager::Init() {
     return bf;
   };
 
-  DecodeFuncMap["BitField"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["BitField"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     int firstBit = -1;
     int secondBit = -1;
     for (const auto &arg : args) {
@@ -2376,7 +2380,7 @@ void codecmanager::Init() {
     return bf;
   };
 
-  DecodeFuncMap["HexToChar"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HexToChar"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       if (buf == nullptr) return -1;
       std::string res;
@@ -2412,7 +2416,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为1个字节大小的整数
    */
-  DecodeFuncMap["SBInt8"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SBInt8"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2434,7 +2438,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为2个字节大小的整数
    */
-  DecodeFuncMap["SBInt16"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SBInt16"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2455,7 +2459,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为3个字节大小的整数
    */
-  DecodeFuncMap["SBInt24"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SBInt24"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2481,7 +2485,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为4个字节大小的整数
    */
-  DecodeFuncMap["SBInt32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SBInt32"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2502,7 +2506,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为8个字节大小的整数
    */
-  DecodeFuncMap["SBInt64"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SBInt64"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2525,7 +2529,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为2个字节大小的整数
    */
-  DecodeFuncMap["SHBInt16"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SHBInt16"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2549,7 +2553,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为2个字节大小的整数
    */
-  DecodeFuncMap["SHLInt16"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SHLInt16"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2574,7 +2578,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为1个字节大小的整数
    */
-  DecodeFuncMap["SLInt8"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SLInt8"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2600,7 +2604,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为2个字节大小的整数
    */
-  DecodeFuncMap["SLInt16"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SLInt16"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2627,7 +2631,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为3个字节大小的整数
    */
-  DecodeFuncMap["SLInt24"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SLInt24"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2654,7 +2658,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为4个字节大小的整数
    */
-  DecodeFuncMap["SLInt32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SLInt32"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2681,7 +2685,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为8个字节大小的整数
    */
-  DecodeFuncMap["SLInt64"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SLInt64"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2708,7 +2712,7 @@ void codecmanager::Init() {
   //  * @param params 不需要
   //  * @param value 生成长度为原来一半的整数
   //  */
-  DecodeFuncMap["HB"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HB"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     int startPos = -1;
     int size = -1;
     for (const auto &arg : args) {
@@ -2761,7 +2765,7 @@ void codecmanager::Init() {
   //  * @param params 不需要
   //  * @param value 生成长度为原来一半的整数
   //  */
-  DecodeFuncMap["BH"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["BH"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2800,7 +2804,7 @@ void codecmanager::Init() {
   //  * @param params 不需要
   //  * @param value 生成长度为原来一半的整数
   //  */
-  DecodeFuncMap["BB30"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["BB30"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2840,7 +2844,7 @@ void codecmanager::Init() {
   //  * @param params 不需要
   //  * @param value 生成二倍字节长度的整数
   //  */
-  DecodeFuncMap["B30B"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["B30B"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2869,7 +2873,7 @@ void codecmanager::Init() {
   //  * @param params 不需要
   //  * @param value 生成ascii字符每个字节减30后对应的字符串
   //  */
-  DecodeFuncMap["HEXB30"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HEXB30"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2896,7 +2900,7 @@ void codecmanager::Init() {
   //  * @param params 不需要
   //  * @param value 生成的值为和hex数组一样的字符串
   //  */
-  DecodeFuncMap["HexDirect"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HexDirect"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2936,7 +2940,7 @@ void codecmanager::Init() {
   //  * @param params 不需要
   //  * @param value 生成的值为ascii码对应的字符串
   //  */
-  DecodeFuncMap["AsciiString"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["AsciiString"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2967,7 +2971,7 @@ void codecmanager::Init() {
    //  * @param params 不需要
    //  * @param value 生成的值为四个字节大小的整数
    //  */
-  DecodeFuncMap["BFloat32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["BFloat32"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -2991,7 +2995,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为八个字节大小的整数
    */
-  DecodeFuncMap["BFloat64"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["BFloat64"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3016,7 +3020,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为八个字节大小的整数
    */
-  DecodeFuncMap["LFloat32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["LFloat32"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3040,7 +3044,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为八个字节大小的整数
    */
-  DecodeFuncMap["LFloat64"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["LFloat64"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3066,7 +3070,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为两个字节大小的整数
    */
-  DecodeFuncMap["Low16H"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["Low16H"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3087,7 +3091,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为float型数据
    */
-  DecodeFuncMap["HEXSTRBFloat32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HEXSTRBFloat32"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3117,7 +3121,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为float型数据
    */
-  DecodeFuncMap["HEXSTRLFloat32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HEXSTRLFloat32"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3147,7 +3151,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为float型数据
    */
-  DecodeFuncMap["HEXSTRBFloat64"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HEXSTRBFloat64"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3177,7 +3181,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为float型数据
    */
-  DecodeFuncMap["HEXSTRLFloat64"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HEXSTRLFloat64"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3207,7 +3211,7 @@ void codecmanager::Init() {
    * @param params 需要传入计算数据长度
    * @param value 生成的值为int型数据
    */
-  DecodeFuncMap["B30UBInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["B30UBInt"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3246,7 +3250,7 @@ void codecmanager::Init() {
    * @param params 需要传入计算数据长度
    * @param value 生成的值为int型数据
    */
-  DecodeFuncMap["B30ULInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["B30ULInt"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3287,7 +3291,7 @@ void codecmanager::Init() {
    * @param params 需要传入计算数据长度
    * @param value 生成的值为int型数据
    */
-  DecodeFuncMap["B30SBInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["B30SBInt"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3326,7 +3330,7 @@ void codecmanager::Init() {
    * @param params 需要传入计算数据长度
    * @param value 生成的值为int型数据
    */
-  DecodeFuncMap["B30SLInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["B30SLInt"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3367,7 +3371,7 @@ void codecmanager::Init() {
    * @param params 需要传入计算数据长度
    * @param value 生成的值为int型数据
    */
-  DecodeFuncMap["B30UBInt8"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["B30UBInt8"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3399,7 +3403,7 @@ void codecmanager::Init() {
    * @param params 截取数据长度及偏移量
    * @param value 生成的值为string型数据
    */
-  DecodeFuncMap["HexString"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HexString"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     int firstarg = -1;
     int secondarg = -1;
     for (const auto &arg : args) {
@@ -3473,7 +3477,7 @@ void codecmanager::Init() {
    * @param params 数据长度及偏移量
    * @param value 生成的值为int型数据
    */
-  DecodeFuncMap["HexStrBitStruct"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HexStrBitStruct"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     int firstarg = -1;
     int secondarg = -1;
     for (const auto &arg : args) {
@@ -3539,7 +3543,7 @@ void codecmanager::Init() {
    * @param params 数据长度
    * @param value 生成的值为float型数据
    */
-  DecodeFuncMap["FloatStr"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["FloatStr"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3564,7 +3568,7 @@ void codecmanager::Init() {
    * @param params 数据长度
    * @param value 生成的值为Hex型数据
    */
-  DecodeFuncMap["IntStr"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["IntStr"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3587,7 +3591,7 @@ void codecmanager::Init() {
     return bf;
   };
 
-  DecodeFuncMap["LecsLen"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["LecsLen"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3611,7 +3615,7 @@ void codecmanager::Init() {
     return bf;
   };
 
-  DecodeFuncMap["LecsLenHex"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["LecsLenHex"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3641,7 +3645,7 @@ void codecmanager::Init() {
    * @param params 数据长度及相比较数据和大小端
    * @param value 生成的值为int型数据
    */
-  DecodeFuncMap["IsEqual"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["IsEqual"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     int firstarg = -1;
     int secondarg = -1;
     for (const auto &arg : args) {
@@ -3695,7 +3699,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的值为8个字节大小的整数
    */
-  DecodeFuncMap["HEXSTRUBInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HEXSTRUBInt"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3758,7 +3762,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的值为8个字节大小的整数
    */
-  DecodeFuncMap["HEXSTRULInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HEXSTRULInt"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3815,7 +3819,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的值为8个字节大小的整数
    */
-  DecodeFuncMap["HEXSTRSBInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HEXSTRSBInt"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3872,7 +3876,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的值为8个字节大小的整数
    */
-  DecodeFuncMap["HEXSTRSLInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["HEXSTRSLInt"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3929,7 +3933,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为四个字节大小的整数
    */
-  DecodeFuncMap["L2"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["L2"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3953,7 +3957,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param buf 生成的值为四个字节大小的整数
    */
-  DecodeFuncMap["L2SInt16"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["L2SInt16"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -3979,7 +3983,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为四个字节大小的整数
    */
-  DecodeFuncMap["L2SInt32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["L2SInt32"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -4005,7 +4009,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为浮点型数
    */
-  DecodeFuncMap["L2Float"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["L2Float"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -4028,7 +4032,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为浮点型数
    */
-  DecodeFuncMap["JKQFloat30"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["JKQFloat30"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -4061,7 +4065,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为浮点型数
    */
-  DecodeFuncMap["XTDFloat32"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["XTDFloat32"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
@@ -4103,7 +4107,7 @@ void codecmanager::Init() {
    * @param params 参数格式1：(pos)；参数格式2：(start,end)
    * @param value 生成的值为int64
    */
-  DecodeFuncMap["BytesOneInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["BytesOneInt"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     int start = -1;
     int end = -1;
     for (const auto &arg : args) {
@@ -4153,7 +4157,7 @@ void codecmanager::Init() {
    * @param params 参数格式：(start, end, replace_char)
    * @param value 生成的值为字符串
    */
-  DecodeFuncMap["SantakStr"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["SantakStr"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     int start = -1;
     int end = -1;
     std::string rep_str = "";
@@ -4205,7 +4209,7 @@ void codecmanager::Init() {
    * @param params 不需要
    * @param value 生成的值为浮点型数
    */
-  DecodeFuncMap["Dummy"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["Dummy"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int { return 0; };
 
     return bf;
@@ -4218,7 +4222,7 @@ void codecmanager::Init() {
    * @param params 需要寻找的字段
    * @param value 生成的值为八个字节大小的整数
    */
-  DecodeFuncMap["JsonInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["JsonInt"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     std::string tag;
     for (const auto &a : args) {
       if (!a.empty() && a != "JsonInt") {
@@ -4228,7 +4232,7 @@ void codecmanager::Init() {
     }
 
     auto bf = [tag](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
+      std::vector<std::string> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
 
       value = JsonParser(params, buf, param.count);
       if (value.index() == 2) return -1;
@@ -4245,7 +4249,7 @@ void codecmanager::Init() {
    * @param params 需要寻找的字段
    * @param value 生成的值为八个字节大小的double数据
    */
-  DecodeFuncMap["JsonFloat"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["JsonFloat"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     std::string tag;
     for (const auto &a : args) {
       if (!a.empty() && a != "JsonFloat") {
@@ -4254,7 +4258,7 @@ void codecmanager::Init() {
       }
     }
     auto bf = [tag](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
+      std::vector<std::string> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
 
       value = JsonParser(params, buf, param.count);
       if (value.index() == 2) return -1;
@@ -4270,7 +4274,7 @@ void codecmanager::Init() {
    * @param params 需要寻找的字段
    * @param value 生成的值为字符串
    */
-  DecodeFuncMap["JsonString"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["JsonString"] = [](const std::vector<std::string> &args) -> DecodeFunc {
     std::string tag;
     for (const auto &a : args) {
       if (!a.empty() && a != "JsonString") {
@@ -4279,7 +4283,7 @@ void codecmanager::Init() {
       }
     }
     auto bf = [tag](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
-      std::vector<std::string_view> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
+      std::vector<std::string> params = absl::StrSplit(tag, absl::ByAnyChar(R"(:：)"), absl::SkipEmpty());
 
       value = JsonParser(params, buf, param.count);
       return 0;

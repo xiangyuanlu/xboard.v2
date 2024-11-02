@@ -18,7 +18,7 @@ void IEC104frame::init(const CS101_AppLayerParameters& protocolParam, TypeID typ
   /* encode COT 错误原因 */
   setNextByte((uint8_t)cot);
   if (protocolParam.sizeOfCOT == 2) {
-    setNextByte((uint)protocolParam.originatorAddress);
+    setNextByte((uint32_t)protocolParam.originatorAddress);
   }
 
   /* encode CA 公共地址*/
