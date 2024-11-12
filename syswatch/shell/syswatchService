@@ -26,7 +26,8 @@ SCRIPTNAME=/etc/init.d/$NAME
 # Exit if the package is not installed
 [ -x "$DAEMON" ] || exit 0
 
-
+export LD_LIBRARY_PATH=/lib/arm-linux-gnueabi:$LD_LIBRARY_PATH
+systemctl daemon-reload
 # Define LSB log_* functions.
 . /lib/lsb/init-functions
 
