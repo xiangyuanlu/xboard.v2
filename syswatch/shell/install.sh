@@ -48,6 +48,8 @@ installXweb(){
 	then 
 	ln -sf /usr/share/zoneinfo/posix/Hongkong /etc/localtime
 	fi
+	cp /xbrother/app/xweb/ntpdate /usr/sbin
+	chmod +x /usr/sbin/ntpdate
 }
 
 uninstallXweb(){
