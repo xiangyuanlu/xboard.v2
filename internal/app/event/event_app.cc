@@ -180,11 +180,14 @@ int EventApp::AnalyseRuleFile(const std::string& path) {
   //移除临时文件夹
   auto RemoveTmpRule = [&]() {
     std::string strRestore = "rm -rf " + strTmpRule;
+    putenv("LD_LIBRARY_PATH=/lib");
     system(strRestore.c_str());
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   };
-
+  putenv("LD_LIBRARY_PATH=/lib");
   //解压
   system(strTar.c_str());
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
 
   if (!FileExist(strRuleMap)) {
     RemoveTmpRule();
@@ -214,7 +217,7 @@ int EventApp::AnalyseCompressFile(const std::string& path) {
   xbrother::util::MakePath(strTmpRule);
   //解压到临时文件夹
   std::string strTar = std::string("tar -xvf ") + strPath + std::string(" -C ") + strTmpRule;
-
+  putenv("LD_LIBRARY_PATH=/lib");
   //移除临时文件夹
   auto RemoveTmpRule = [&]() {
     std::string strRestore = "rm -rf " + strTmpRule;
@@ -223,6 +226,7 @@ int EventApp::AnalyseCompressFile(const std::string& path) {
 
   //解压
   system(strTar.c_str());
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
 
   if (!FileExist(strRuleMap)) {
     RemoveTmpRule();

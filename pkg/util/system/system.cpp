@@ -100,7 +100,9 @@ int Reboot() {
   //异步延迟一分钟在重启
   auto future = std::async(std::launch::async, []() {
     std::this_thread::sleep_for(std::chrono::seconds(10));
+    putenv("LD_LIBRARY_PATH=/lib");
     std::system("reboot");
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   });
 
   future.wait();

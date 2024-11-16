@@ -270,7 +270,9 @@ void ResourceContext::BackupFile(const std::string& path) {
   m_backupPath = path + ".backup";
   std::string cmd = "cp " + path + " " + m_backupPath;
   OpDebug("bnorth: execute backup file command: {}", cmd);
+  putenv("LD_LIBRARY_PATH=/lib");
   system(cmd.c_str());
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
 }
 
 bool ResourceContext::RecoverFile(const std::string& path) {
@@ -278,9 +280,11 @@ bool ResourceContext::RecoverFile(const std::string& path) {
   std::string cmd = "mv " + m_backupPath + " " + path;
   m_backupPath.clear();
   Info("bnorth: execute recover file command: {}", cmd);
+  putenv("LD_LIBRARY_PATH=/lib");
   if (system(cmd.c_str()) != 0) {
     Error("bnorth: executed recover buckup file command: {} failed", cmd);
   }
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   return true;
 }
 

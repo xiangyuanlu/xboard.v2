@@ -140,6 +140,7 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
     board->cmdById_[spot->resource_id] = cmdVirtual;
   }
   if (!is_exist) {
+    putenv("LD_LIBRARY_PATH=/lib");
     if (access("/xbrother/data/oplog.db", F_OK) == 0) {
       if (access("/xbrother/data/limit", F_OK) != 0) system("mkdir -p /xbrother/data/limit");
       std::ofstream("/xbrother/data/limit/" + board->board_info_->resource_id + ".json") << std::setw(4) << jsLimit;
@@ -150,6 +151,7 @@ int VirtualCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> tem
       if (access(limitPath.c_str(), F_OK) != 0) system(limitCmd.c_str());
       std::ofstream(limitPath + "/" + board->board_info_->resource_id + ".json") << std::setw(4) << jsLimit;
     }
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   }
 
   return 0;

@@ -21,5 +21,6 @@ aux_source_directory("./" curs)
 # add_definitions(-D OS_LINUX)
 
 add_executable(${PROJECT_NAME} ${curs} ${handy})
+target_link_options(${PROJECT_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_embedded/ld-linux-armhf.so.3,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_embedded")
 
 target_link_libraries(${TARGET_NAME} PRIVATE  atomic spdlog::spdlog stdc++fs)

@@ -69,7 +69,7 @@ normalInstallSyswatchAndXboard(){
 	syswatchinfo=`cat $config|grep "init.sh"`
 	#step1增加开机启动
 	if [ "$syswatchinfo" = "" ];then
-		echo '/xbrother/app/init.sh'>>$config
+		echo 'sh /xbrother/app/init.sh'>>$config
 	fi
 	#step 2增加到系统的软连接
 	if [ ! -f "/bin/syswatch" ];then
@@ -87,10 +87,18 @@ normalInstallSyswatchAndXboard(){
 
 proInstallSyswatchAndXboard(){
 	#开机自启
-	
+	if [ -f "/etc/init.d/syswatchService" ];then
+        chattr -i /etc/init.d/syswatchService
+        rm -f /etc/init.d/syswatchService
+    fi
 	cp /xbrother/app/syswatchService /etc/init.d
-	systemctl enable syswatchService
+	#systemctl enable syswatchService
 	chmod 755 /etc/init.d/syswatchService
+	if [ -f "/etc/rc5.d/S102syswatchService" ];then
+		chattr -i /etc/rc5.d/S102syswatchService
+        rm -f /etc/rc5.d/S102syswatchService
+	fi
+	ln -s /etc/init.d/syswatchService /etc/rc5.d/S102syswatchService
 	#step 2增加到系统的软连接
 	if [ ! -f "/bin/syswatch" ];then
 		ln -s /xbrother/app/syswatch/syswatch  /bin/syswatch
@@ -116,15 +124,14 @@ proInstallSyswatchAndXboard(){
 
 stopService(){
 	echo "停止服务......"
-	/bin/syswatch -s
+	LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib /bin/syswatch -s
 }
 
 uninstallSyswatchAndXboard(){
 	stopService
-	if [ "$hardware" = "rainbowC02-PRO" ]; then
-	systemctl disable syswatchService
-	rm -rf /etc/init.d/syswatchService
- 	fi		
+	#systemctl disable syswatchService
+	chattr -i /etc/init.d/syswatchService
+	rm -f /etc/init.d/syswatchService
 	#config="/etc/init.d/rcS"
 	#syswatchinfo=`cat $config|grep "init.sh"`
 	#if [ "$syswatchinfo" != "" ];then
@@ -133,12 +140,14 @@ uninstallSyswatchAndXboard(){
 	syswatconfiglink="/etc/syswatch.ini"
 	#step 2增加配置文件的软连接
 	if [ -f "$syswatconfiglink" ];then
-		rm -rf  /etc/syswatch.ini
+		chattr -i /etc/syswatch.ini
+		rm -f  /etc/syswatch.ini
 	fi
 	syswatchlink="/bin/syswatch"
 	#step 2增加配置文件的软连接
 	if [ -f "$syswatchlink" ];then
-		rm -rf $syswatchlink
+		chattr -i $syswatchlink
+		rm -f $syswatchlink
 	fi
 	rm -rf /xbrother/app/xboard.v2
 	rm -rf /xbrother/app/syswatch
@@ -163,13 +172,31 @@ uninstallSyswatchAndXboard(){
 
 install(){
 	echo "安装开始......."
+	chattr -i /etc
+	chattr -i /bin
+	chattr -i /etc/init.d
+	chattr -i /etc/init.d/rcS
+	chattr -i /etc/rc3.d/
+	chattr -i /etc/rc5.d
+	if [ -f "/etc/init.d/supervisord" ];then
+		chattr -i /etc/init.d/supervisord
+		rm -f /etc/init.d/supervisord
+	fi
 	getHardware
+	if [ -f "/xbrother/app/sysLibs.tar.gz" ];then
+        tar -zxf /xbrother/app/sysLibs.tar.gz
+        rm -f /xbrother/app/sysLibs.tar.gz
+    fi
 	if [ "$hardware" != "rainbowC02-PRO" ];then
-	normalInstallSyswatchAndXboard
+	proInstallSyswatchAndXboard
 	else
 	proInstallSyswatchAndXboard
 	fi
 	installXweb
+	if [ ! -d "/opt/data/glusterfsdata/mount/xboard/libsystem_embedded" ];then
+		mkdir -p /opt/data/glusterfsdata/mount/xboard/libsystem_embedded
+	fi
+	cp -rP /xbrother/app/lib/ld-linux-armhf.so.3 /opt/data/glusterfsdata/mount/xboard/libsystem_embedded
 	echo "安装完成开机重启倒计时5秒......"
     i=5
     while [ $i -ge 0 ]
@@ -185,11 +212,17 @@ install(){
 
 uninstall(){
 	echo "开始卸载......."
+	chattr -i /etc
+	chattr -i /bin
+	chattr -i /etc/init.d
+	chattr -i /etc/init.d/rcS
 	getHardware
 	uninstallSyswatchAndXboard
 	#调用其它的脚本
 	uninstallXweb
 	uninstallXtsdb
+	rm -rf /xbrother/app/lib
+	rm -rf /xbrother/app/usr/
 	echo "卸载完成......."
 }
 

@@ -273,7 +273,10 @@ void supervise::recovery() {
                 SPDLOG_ERROR("reboot system by recovery {0}", strerror(errno));
                 spdlog::default_logger()->flush();
                 std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+                putenv("LD_LIBRARY_PATH=/lib");
                 system("reboot");
+                putenv(
+                    "LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
               }
             }
           };

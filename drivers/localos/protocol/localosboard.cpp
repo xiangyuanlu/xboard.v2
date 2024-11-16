@@ -201,6 +201,7 @@ void LocalOSBoard::GetRuntime(std::map<std::string, std::string>& valMap) {
 void LocalOSBoard::GetOSInfo(std::map<std::string, std::string>& valMap) {
   std::string strTmp = "";
   char szBuf[100] = {0};
+  putenv("LD_LIBRARY_PATH=/lib");
   FILE* fp = popen("uname -o", "r");
   if (fp != NULL) {
     memset(szBuf, 0, sizeof(szBuf));
@@ -230,6 +231,7 @@ void LocalOSBoard::GetOSInfo(std::map<std::string, std::string>& valMap) {
     strTmp = szBuf;
     valMap["SYS_5"] = strTmp;
   }
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
 }
 
 void LocalOSBoard::GetCoreInfo(std::map<std::string, std::string>& valMap) {
@@ -580,12 +582,14 @@ void LocalOSBoard::GetTop(std::map<std::string, std::string>& valMap) {
   memset(szCmd, 0, sizeof(szCmd));
   snprintf(szCmd, sizeof(szCmd), "top -n 1 |grep Cpu");
   Info("{}", szCmd);
-
+  putenv("LD_LIBRARY_PATH=/lib");
   FILE* fp = popen(szCmd, "r");
   if (fp == NULL) {
     Error("popen error!");
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
     return;
   }
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   char szBuf[1000] = {0};
   memset(szBuf, 0, sizeof(szBuf));
   while (fgets(szBuf, sizeof(szBuf) - 1, fp) != 0) {
@@ -620,10 +624,11 @@ void LocalOSBoard::GetTop(std::map<std::string, std::string>& valMap) {
     memset(szBuf, 0, sizeof(szBuf));
   }
   pclose(fp);
-
+  putenv("LD_LIBRARY_PATH=/lib");
   fp = popen("ls -al", "r");
   if (fp == NULL) {
     Error("popen error!");
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
     return;
   }
   memset(szBuf, 0, sizeof(szBuf));
@@ -634,6 +639,7 @@ void LocalOSBoard::GetTop(std::map<std::string, std::string>& valMap) {
     memset(szBuf, 0, sizeof(szBuf));
   }
   pclose(fp);
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
 }
 
 void LocalOSBoard::GetDirInfo(std::map<std::string, std::string>& valMap) {
@@ -643,8 +649,9 @@ void LocalOSBoard::GetDirInfo(std::map<std::string, std::string>& valMap) {
     memset(szCmd, 0, sizeof(szCmd));
     snprintf(szCmd, sizeof(szCmd), "df -h %s >> %s", strDir.c_str(), systemDFInfoFile.c_str());
     // printf("%s\n", szCmd);
-
+    putenv("LD_LIBRARY_PATH=/lib");
     system(szCmd);
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
 
     FILE* fp = fopen(systemDFInfoFile.c_str(), "r");
     if (fp == NULL) return;

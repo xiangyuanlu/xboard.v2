@@ -24,6 +24,7 @@ aux_source_directory("./pipe" pipe)
 # add_definitions(-D OS_LINUX)
 
 add_executable(${PROJECT_NAME} ${curs} ${handy} ${pipe})
+target_link_options(${PROJECT_NAME} PUBLIC "LINKER:-disable-new-dtags,--no-as-needed,--dynamic-linker=/opt/data/glusterfsdata/mount/xboard/libsystem_embedded/ld-linux-armhf.so.3,-rpath=/opt/data/glusterfsdata/mount/xboard/libsystem_embedded")
 
 include(cinatra)
 include(asio)

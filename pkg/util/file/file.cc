@@ -14,13 +14,16 @@ bool MakePath(const std::string &path) {
   if (access(path.c_str(), F_OK) == -1) {
     // ret = mkdir(path.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);
     std::string strCmd = "mkdir -p " + path;
+    putenv("LD_LIBRARY_PATH=/lib");
     ret = system(strCmd.c_str());
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   }
   return ret != -1;
 }
 
 bool RemovePath(const std::string &path) {
   //目录或者文件存在则删除
+  putenv("LD_LIBRARY_PATH=/lib");
   struct stat buf;
   if (stat(path.c_str(), &buf) != 0) return false;
   if (S_ISDIR(buf.st_mode)) {
@@ -30,6 +33,7 @@ bool RemovePath(const std::string &path) {
     std::string stdCmd = "rm -f " + path;
     system(stdCmd.c_str());
   }
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   return true;
 }
 

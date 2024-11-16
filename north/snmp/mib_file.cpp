@@ -268,7 +268,7 @@ void MibFile::SaveResource(const std::string& targetPath, const std::string& map
       std::string _unit = "";
       std::string valueEnum = "0=异常;1=正常";
       //将com=/dev/ttyS1替换为com=COM1
-      std::size_t devParamPos = transfer.find("/dev/ttyS", 20);
+      std::size_t devParamPos = transfer.find("/dev/ttyO", 20);
       if (devParamPos != std::string::npos) {
         transfer.replace(devParamPos, 9, "COM");
       }

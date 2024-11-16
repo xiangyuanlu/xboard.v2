@@ -6,9 +6,11 @@
 using namespace std;
 
 bool writeSystemCmdWithResultOriginal(const string &cmd, string &result) {
+  putenv("LD_LIBRARY_PATH=/lib");
   FILE *stream = NULL;
   stream = popen(cmd.c_str(), "r");  //以只读方式打开
   if (stream == NULL) {              //判断是否打开失败
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
     return false;
   }
 
@@ -20,13 +22,16 @@ bool writeSystemCmdWithResultOriginal(const string &cmd, string &result) {
   }
 
   pclose(stream);
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   return true;
 }
 //输出结果去掉\n，适合于命令执行结果只有单行
 bool writeSystemCmdWithResultNoEndl(const string &cmd, string &result) {
+  putenv("LD_LIBRARY_PATH=/lib");
   FILE *stream = NULL;
   stream = popen(cmd.c_str(), "r");  //以只读方式打开
   if (stream == NULL) {              //判断是否打开失败
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
     return false;
   }
 
@@ -41,7 +46,12 @@ bool writeSystemCmdWithResultNoEndl(const string &cmd, string &result) {
   }
 
   pclose(stream);
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   return true;
 }
 
-void ExecCmdWithoutResult(const string &cmd) { system(cmd.c_str()); }
+void ExecCmdWithoutResult(const string &cmd) {
+  putenv("LD_LIBRARY_PATH=/lib");
+  system(cmd.c_str());
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
+}

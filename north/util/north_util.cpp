@@ -247,9 +247,11 @@ std::string NorthUtil::EncodeEventToPB(std::shared_ptr<EventInfo> eventInfo) {
 }
 
 bool NorthUtil::CheckTF() {
+  putenv("LD_LIBRARY_PATH=/lib");
   FILE* pp = popen("cat /proc/mounts | grep \"/media/mmcblk\"", "r");
   if (!pp) {
     Errorf("SetOption openFile Failed");
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
     return false;
   } else {
     char tmp[1024];
@@ -258,10 +260,12 @@ bool NorthUtil::CheckTF() {
     } else {
       Error("CheckTF, None TF Card ");
       pclose(pp);
+      putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
       return false;
     }
   }
   pclose(pp);
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   return true;
 }
 

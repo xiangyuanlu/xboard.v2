@@ -442,7 +442,9 @@ void processes::parseConfig(string path) {
     if (fd >= 0) {
       write(fd, cfgIni.cbegin(), cfgIni.size());
       close(fd);
+      putenv("LD_LIBRARY_PATH=/lib");
       system("sync");
+      putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
     }
   }
 

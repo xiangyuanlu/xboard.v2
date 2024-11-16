@@ -3212,7 +3212,9 @@ void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
   //先备份
   if (xbrother::util::FileExist(strNew)) {
     std::string strNewToBak = "mv " + strNew + " " + strBak;
+    putenv("LD_LIBRARY_PATH=/lib");
     system(strNewToBak.c_str());
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   }
 
   int ret = -1;
@@ -3229,10 +3231,14 @@ void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
   if (ret != SUCCESS_X) {
     if (xbrother::util::FileExist(strBak)) {
       std::string strBakToNew = "mv " + strBak + " " + strNew;
+      putenv("LD_LIBRARY_PATH=/lib");
       system(strBakToNew.c_str());
+      putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
     } else {
       std::string strRm = "rm " + strNew;
+      putenv("LD_LIBRARY_PATH=/lib");
       system(strRm.c_str());
+      putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
     }
     sendERROR(conn, ret, getErrMsg(ret));
     return;
@@ -3241,7 +3247,9 @@ void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
   //成功则删除备份
   if (xbrother::util::FileExist(strBak)) {
     std::string strRemove = "rm -f " + strBak;
+    putenv("LD_LIBRARY_PATH=/lib");
     system(strRemove.c_str());
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   }
 
   //成功则构造返回值
@@ -3381,7 +3389,9 @@ void ApiApp::PostRuleSchema(const handy::HttpConnPtr &conn) {
   //先备份
   if (xbrother::util::FileExist(newFile)) {
     std::string strNewToBak = "mv " + newFile + " " + oldFile;
+    putenv("LD_LIBRARY_PATH=/lib");
     system(strNewToBak.c_str());
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   }
 
   int ret = -1;

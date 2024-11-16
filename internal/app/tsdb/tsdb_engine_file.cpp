@@ -99,7 +99,9 @@ int TsdbEngineFile::Init(const StorageStaticConf *staticConf, const StorageDynam
   do {  //加载文件
     if (access(csv_path.c_str(), F_OK) != 0) {
       if (access(mainDir_.c_str(), F_OK) != 0) {
+        putenv("LD_LIBRARY_PATH=/lib");
         system(std::string("mkdir -p " + mainDir_).c_str());
+        putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
       }
       break;
     }

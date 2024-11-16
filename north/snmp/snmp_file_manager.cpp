@@ -106,11 +106,14 @@ bool SnmpFileManager::UpdateMetricMapName(const std::string& submitName,
 bool SnmpFileManager::UpdateDIYFile() {
   std::lock_guard<std::mutex> locker(m_mtxDIYMapper);
   std::string cmd = "mv " + m_tempPath + " " + m_diyPath;
+  putenv("LD_LIBRARY_PATH=/lib");
   if (0 == system(cmd.c_str())) {
     m_diyFileProvided = true;
     SnmpCenter::GetInstance().GetMibManager()->OnDIYTableUpdate();
+    putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
     return true;
   };
+  putenv("LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib");
   return false;
 }
 
