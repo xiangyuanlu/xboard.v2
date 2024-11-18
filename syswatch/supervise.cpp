@@ -102,9 +102,6 @@ void supervise::run(int argc, char **args) {
     thread detectTh([this] { detectLoad(); });
     detectTh.detach();
 
-    thread keepTh([this] { keepAlive(); });
-    keepTh.detach();
-
     //定期监控进程5分钟作一次
     msg.addTask(
         1000 * 60 * 6, [this] { loopWaitAll(); }, 1000 * 60 * 5);

@@ -26,34 +26,10 @@ runtime:
     totalKB: 2000000 # 2G
 ##### exports 是本模块服务自身运行时的可调参数段 #####
 exports:
-  ## 数据库参数，与上面保持一致
-  sql:
-    database: "" # 默认是v2老版本所使用的database，在新版隔离安装的时候会自动充填
-    schema: ""
-  # 用于声明服务本身的端口的用途，
-  # 同时，服务自身的端口监听配置文件也应引用values.yaml中指定的端口值。
   services:
-    grpc:
-      port: "15004"
-      description: "grpc接口"
     debug:
-      port: "12345"
-      description: "space view rpc端口"
-    nats:
-      port: "4321"
-      description: "xapigo 实现 xalarm rpc端口"
-    web:
-      port: "4343"
-      description: "http服务的端口"
-
-##### global 是本模块的外部引用，根据依赖关系【自动充填！！！】 #####
-imports:
-  opengauss:
-    hosts: 127.0.0.1
-    port: 15401
-  mariadb:
-    hosts: 192.168.29.166
-    port: 3306
+      port: "6100"
+      description: "xboard keep_alive 端口"
 
 ##### global 是保留段，由平台系统自动充填 #####
 global:
