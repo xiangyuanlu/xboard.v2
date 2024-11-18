@@ -45,15 +45,12 @@ std::shared_ptr<TAlarmInfo> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eve
   alarmInfo->StartTime = util::GetLocalTime(eventInfo->state.createtime);
   alarmInfo->EndTime = util::GetLocalTime(eventInfo->state.recovetime);
   alarmInfo->TriggerVal = atof(eventInfo->state.snapshot.c_str());
-  // alarmInfo->AlarmLevel = EnumAlarmLevel(eventInfo->level);
-  alarmInfo->AlarmLevel = AlarmLevel2String(eventInfo->level);
+  alarmInfo->AlarmLevel = EnumAlarmLevel(eventInfo->level);
   if (eventInfo->state.status == Status::Born) {
-    // alarmInfo->AlarmFlag = EnumFlag::BEGIN;
-    alarmInfo->AlarmFlag = "BEGIN";
+    alarmInfo->AlarmFlag = EnumFlag::BEGIN;
     alarmInfo->localID = eventInfo->guid + "0";
   } else {
-    // alarmInfo->AlarmFlag = EnumFlag::END;
-    alarmInfo->AlarmFlag = "END";
+    alarmInfo->AlarmFlag = EnumFlag::END;
     alarmInfo->localID = eventInfo->guid + "1";
   }
   alarmInfo->AlarmFriDesc = eventInfo->description;
@@ -75,36 +72,17 @@ bool EventInfo2TAlarmInfo(const EventInfo& eventInfo, const std::string& SUID, T
   result.StartTime = util::GetLocalTime(eventInfo.state.createtime);
   result.EndTime = util::GetLocalTime(eventInfo.state.recovetime);
   result.TriggerVal = atof(eventInfo.state.snapshot.c_str());
-  // result.AlarmLevel = EnumAlarmLevel(eventInfo.level);
-  result.AlarmLevel = AlarmLevel2String(eventInfo.level);
+  result.AlarmLevel = EnumAlarmLevel(eventInfo.level);
   if (eventInfo.state.status == Status::Born) {
-    // result.AlarmFlag = EnumFlag::BEGIN;
-    result.AlarmFlag = "BEGIN";
+    result.AlarmFlag = EnumFlag::BEGIN;
     result.localID = eventInfo.guid + "0";
   } else {
-    // result.AlarmFlag = EnumFlag::END;
-    result.AlarmFlag = "END";
+    result.AlarmFlag = EnumFlag::END;
     result.localID = eventInfo.guid + "1";
   }
   result.AlarmFriDesc = eventInfo.description;
   result.AlarmDesc = eventInfo.description + "(" + eventInfo.state.snapshot + ")";
   return true;
-}
-
-std::string AlarmLevel2String(int level) {
-  std::string strLevel = "NOALARM";
-  if (level == 0) {
-    strLevel = "NOALARM";
-  } else if (level == 1) {
-    strLevel = "CRITICAL";
-  } else if (level == 2) {
-    strLevel = "MAJOR";
-  } else if (level == 3) {
-    strLevel = "MINOR";
-  } else if (level == 4) {
-    strLevel = "HINT";
-  }
-  return strLevel;
 }
 
 }  // namespace ctcc_util

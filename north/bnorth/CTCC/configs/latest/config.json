@@ -11,7 +11,7 @@
             "SCwsdlName": "sc.wsdl"
         },
         "webConf": {
-            "commandList": ["LOGIN", "SUREADY", "ASK_SCHEMECONFIG", "ASK_FACTORYCONFIG", "SEND_FACTORYCONFIG", "SEND_ALARM", "SEND_SMARTDOOR", "SEND_DOOREVENT", "SEND_SMARTDOORUSER", "SEND_DATA"],
+            "commandList": ["LOGIN", "SUREADY", "ASK_SCHEMECONFIG", "ASK_FACTORYCONFIG", "SEND_FACTORYCONFIG", "SEND_ALARM", "SEND_SMARTDOOR", "SEND_DOOREVENT", "SEND_SMARTDOORUSER"],
             "debugInterval": 5
         },
         "fileConf": {
@@ -55,17 +55,9 @@
         "cardType": 4,
         "cardCycle_s": 1,
         "eventCycle_ms": 1000,
-        "defaultTimeGroup": 0,
+        "defaultTimeGroup": 1,
         "defaultUser": "admin",
         "defaultPwd": "123456",
-        "deviceType": ["160"]
-    },
-    "messageType": {
-        "clientType": "None",
-        "serverType": "None",
-        "password": "",
-        "verifyTimestamp": false,
-        "verifySign": false,
-        "desc": "Tool:工具测试的类型;None:无时间戳无签名; Timestamps:有时间戳无签名; Sign:有签名无时间戳； All:有时间戳有签名; 前面的消息为是否在报文中添加字段,verifyTimestamp和verifySign是否开启验证"
+        "deviceHLTypes": [160]
     }
 }

@@ -1595,7 +1595,7 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
     }
   } else {
     //调用Agent接口
-    return agent->AdvancedRPC(param, url, requestData, response);
+    return agent->AdvancedRPC(param, url, requestJsonStr, response);
   }
   return FUNCTION_NOT_EXIST_ERROR;
 }

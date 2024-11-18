@@ -16,7 +16,6 @@ StorageMgr::StorageMgr(const std::string &dbCfgPath, const std::string &fileCfgP
 }
 
 StorageMgr::~StorageMgr() {
-  m_reid2Storage.clear();
   if (m_timerThread.joinable()) m_timerThread.join();
 }
 

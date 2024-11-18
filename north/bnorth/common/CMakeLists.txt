@@ -48,7 +48,6 @@ include(rapidcsv)
 include(nlohmann_json)
 # include(fineftp)
 include(sqlite3)
-include(uchardet)
 
 target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}"
@@ -62,6 +61,5 @@ target_link_libraries(${TARGET_NAME} PUBLIC
     rapidcsv
     # fineftp::server
     sqlite3
-    libuchardet
 )
 

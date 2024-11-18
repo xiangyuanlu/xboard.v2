@@ -34,13 +34,6 @@ bool CTCCResourceIndexer::Load(std::unordered_map<std::string, int>& sourceIndex
   INDEXER_MEMBER_ASSIGN_1(RelativeVal)
   INDEXER_MEMBER_ASSIGN_1(Hysteresis)
 
-  INDEXER_MEMBER_ASSIGN_1(SOName)
-  INDEXER_MEMBER_ASSIGN_1(SO_Manufac)
-  INDEXER_MEMBER_ASSIGN_1(SO_Model)
-  INDEXER_MEMBER_ASSIGN_1(SO_OutputCapacity)
-  INDEXER_MEMBER_ASSIGN_1(SO_OutputUnit)
-  INDEXER_MEMBER_ASSIGN_1(SO_StartTime)
-
   return true;
 }
 

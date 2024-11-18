@@ -22,11 +22,5 @@
     "Period": ["20", "存储周期(单位:分钟)"],
     "AbsoluteVal": ["21", "变化绝对阀值"],
     "RelativeVal": ["22", "百分比阀值(单位:%)"],
-    "Hysteresis": ["23", "告警回差"],
-    "SOName": ["24", "SOName"],
-    "SO_Manufac": ["25", "SO_Manufac"],
-    "SO_Model": ["26", "SO_Model"],
-    "SO_OutputCapacity": ["27", "SO_OutputCapacity"],
-    "SO_OutputUnit": ["28", "SO_OutputUnit"],
-    "SO_StartTime": ["29", "SO_StartTime"]
+    "Hysteresis": ["23", "告警回差"]
 }
