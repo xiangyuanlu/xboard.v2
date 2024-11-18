@@ -31,25 +31,10 @@ int BFtpServerMgr::Init() {
     Error("bnorth: ftp start error:{}", strCmd);
     return PARAMS_ERROR;
   }
+  //   return PARAMS_ERROR;
+  // }
 
   Info("ftp start success");
-  return SUCCESS_X;
-}
-
-int BFtpServerMgr::CreateDefaultPath(const std::string &SUID) {
-  //创建默认路径
-  auto stpRootPath = GetLocalPath();
-  std::string ftpDataPath = stpRootPath + "/FACTORYCONFIG/DOWNLOAD/" + SUID + "/";
-  if (!xbrother::util::MakePath(ftpDataPath)) {
-    Error("bnorth: create factoryconfig error,path={}", ftpDataPath);
-  }
-  Info("bnorth: create factoryconfig success,path={}", ftpDataPath);
-
-  ftpDataPath = stpRootPath + "/SCHEMECONFIG/DOWNLOAD/" + SUID + "/";
-  if (!xbrother::util::MakePath(ftpDataPath)) {
-    Error("bnorth: create schemeconfig error,path={}", ftpDataPath);
-  }
-  Info("bnorth: create schemeconfig success,path={}", ftpDataPath);
   return SUCCESS_X;
 }
 

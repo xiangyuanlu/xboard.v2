@@ -17,8 +17,6 @@ std::shared_ptr<TAlarmInfo> EventInfo2TAlarmInfo(std::shared_ptr<EventInfo>& eve
 
 bool EventInfo2TAlarmInfo(const EventInfo& eventInfo, const std::string& SUID, TAlarmInfo& result);
 
-std::string AlarmLevel2String(int level);
-
 }  // namespace ctcc_util
 }  // namespace xboard
 // namespace ctcc_util

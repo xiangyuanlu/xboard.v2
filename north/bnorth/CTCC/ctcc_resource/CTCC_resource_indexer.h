@@ -38,13 +38,6 @@ class CTCCResourceIndexer {
   INDEXER_MEMBER_DEFINE(AbsoluteVal)
   INDEXER_MEMBER_DEFINE(RelativeVal)
   INDEXER_MEMBER_DEFINE(Hysteresis)
-
-  INDEXER_MEMBER_DEFINE(SOName)
-  INDEXER_MEMBER_DEFINE(SO_Manufac)
-  INDEXER_MEMBER_DEFINE(SO_Model)
-  INDEXER_MEMBER_DEFINE(SO_OutputCapacity)
-  INDEXER_MEMBER_DEFINE(SO_OutputUnit)
-  INDEXER_MEMBER_DEFINE(SO_StartTime)
 };
 
 }  // namespace xboard

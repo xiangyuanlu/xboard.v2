@@ -155,36 +155,10 @@ void CTCCServer::InitRoute() {
 }
 
 void CTCCServer::InitMessageProxy() {
-  std::shared_ptr<SoapMessageProxy> messageProxy;
-  if (m_context->cfg->messageType.serverType == "None") {
-    messageProxy = std::make_shared<SoapMessageProxy>(
-        std::make_shared<StringConverter>(m_soapTemplateMgr.GetOutputTemplate()),
-        std::make_shared<SoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate()));
-  } else if (m_context->cfg->messageType.serverType == "Timestamps") {
-    messageProxy = std::make_shared<SoapMessageProxy>(
-        std::make_shared<TimeStampStringConverter>(m_soapTemplateMgr.GetOutputTemplate()),
-        std::make_shared<TimestampSoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(),
-                                                        m_context->cfg->messageType.verifyTimestamp));
-  } else if (m_context->cfg->messageType.serverType == "Sign") {
-    messageProxy = std::make_shared<SoapMessageProxy>(
-        std::make_shared<SignStringConverter>(m_soapTemplateMgr.GetOutputTemplate(),
-                                              m_context->cfg->messageType.password),
-        std::make_shared<SignSoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(),
-                                                   m_context->cfg->messageType.password,
-                                                   m_context->cfg->messageType.verifySign));
-  } else if (m_context->cfg->messageType.serverType == "All") {
-    messageProxy = std::make_shared<SoapMessageProxy>(
-        std::make_shared<AllStringConverter>(m_soapTemplateMgr.GetOutputTemplate(),
-                                             m_context->cfg->messageType.password),
-        std::make_shared<AllSoapMessageConverter>(
-            m_soapTemplateMgr.GetInputTemplate(), m_context->cfg->messageType.password,
-            m_context->cfg->messageType.verifyTimestamp, m_context->cfg->messageType.verifySign));
-  } else {  //工具用到的
-    messageProxy = std::make_shared<SoapMessageProxy>(
-        std::make_unique<SafetyStringConverter>(m_soapTemplateMgr.GetOutputTemplate(), ""),
-        std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
-                                                     m_context->cfg->debugConf.varifySign));
-  }
+  auto messageProxy = std::make_shared<SoapMessageProxy>(
+      std::make_unique<SafetyStringConverter>(m_soapTemplateMgr.GetOutputTemplate(), ""),
+      std::make_unique<SafetySoapMessageConverter>(m_soapTemplateMgr.GetInputTemplate(), "",
+                                                   m_context->cfg->debugConf.varifySign));
   m_router->InitMessageProxy(messageProxy);
 }
 
@@ -272,7 +246,7 @@ std::shared_ptr<UserData> CTCCServer::GetFactoryConfig(const std::shared_ptr<Use
 
   for (auto& file : vecFiles) {
     // fileListInfo.push_back({file});
-    respInfo.FileList.ConfigFile.push_back({file});
+    respInfo.FileList.ConfigList.push_back({file});
   }
 
   return std::make_shared<UserData>(respInfo);
@@ -284,13 +258,12 @@ std::shared_ptr<UserData> CTCCServer::SetFactoryConfig(const std::shared_ptr<Use
   req->GetObject(reqInfo);
   SetFactoryConfigACKInfo respInfo;
   respInfo.SUID = reqInfo.SUID;
-  respInfo.FailureCode = " ";
-  respInfo.FailureCause = " ";
 
   std::vector<std::string> vecFiles;
-  // for (auto& file : reqInfo.FileList.ConfigFile) {
-  //   vecFiles.push_back(file.FileName);
-  // }
+  for (auto& file : reqInfo.FileList.ConfigList) {
+    vecFiles.push_back(file.FileName);
+  }
+
   //
 
   if (CTCCCenter::GetInstance().SetFactoryConfig(vecFiles)) {
@@ -300,13 +273,11 @@ std::shared_ptr<UserData> CTCCServer::SetFactoryConfig(const std::shared_ptr<Use
   }
 
   for (auto& file : vecFiles) {
-    respInfo.FileList.SuccessFileList.ConfigFile.push_back({file});
+    respInfo.FileList.SuccessFileList.ConfigList.push_back({file});
   }
 
-  auto userData = std::make_shared<UserData>(respInfo);
-  Info("SetFactoryConfig data:{}", userData->Data());
-  return userData;
-  // return std::make_shared<UserData>(respInfo);
+  return std::make_shared<UserData>(respInfo);
+  return nullptr;
 }
 
 std::shared_ptr<UserData> CTCCServer::GetSPConfigOption(const std::shared_ptr<UserData>& req) {
@@ -628,11 +599,11 @@ std::shared_ptr<UserData> CTCCServer::GetSUInfo(const std::shared_ptr<UserData>&
   }
 
   std::stringstream cpuStream, memStream;
-  cpuStream << std::fixed << std::setprecision(1) << xbrother::util::GetCpuUsageRatio();
-  memStream << std::fixed << std::setprecision(1) << xbrother::util::GetMemoryUsageRatio1();
-  respInfo.TSUStatus.CPUUsage = cpuStream.str();
-  respInfo.TSUStatus.MEMUsage = memStream.str();
-  respInfo.TSUStatus.SUDateTime = xbrother::util::GetLocalTime();
+  cpuStream << std::fixed << std::setprecision(2) << xbrother::util::GetCpuUsageRatio() << "%";
+  memStream << std::fixed << std::setprecision(2) << xbrother::util::GetMemoryUsageRatio1() << "%";
+  respInfo.Status.CPUUsage = cpuStream.str();
+  respInfo.Status.MEMUsage = memStream.str();
+  respInfo.Status.SUDate = xbrother::util::GetLocalTime();
 
   return std::make_shared<UserData>(respInfo);
 }
@@ -656,25 +627,7 @@ std::shared_ptr<UserData> CTCCServer::SetSUReboot(const std::shared_ptr<UserData
   return std::make_shared<UserData>(respInfo);
 }
 
-std::shared_ptr<UserData> CTCCServer::GetSOResInfo(const std::shared_ptr<UserData>& req) {
-  GetSORecouceInfo reqInfo;
-  req->GetObject(reqInfo);
-  CommonACKInfo<SODeviceResourceList> respInfo;
-  respInfo.SUID = reqInfo.SUID;
-  respInfo.Result = EnumResult::SUCCESS;
-
-  for (auto& reDevice : reqInfo.DeviceList) {
-    SODeviceResourceInfo soDevice;
-    soDevice.ID = reDevice.DeviceID;
-    m_context->resourceMgr->GetSpots(reDevice.DeviceID, soDevice);
-    respInfo.Values.Device.push_back(soDevice);
-  }
-  auto userDataPtr = std::make_shared<UserData>(respInfo);
-  Info("SOResouce req info {}", req->Data());
-  Info("SOResouce resp info {}", userDataPtr->Data());
-
-  return userDataPtr;
-}
+std::shared_ptr<UserData> CTCCServer::GetSOResInfo(const std::shared_ptr<UserData>& req) { return nullptr; }
 
 //获取所有门配置信息
 std::shared_ptr<UserData> CTCCServer::GetSmartDoor(const std::shared_ptr<UserData>& req) {
@@ -733,26 +686,7 @@ std::shared_ptr<UserData> CTCCServer::GetSmartDoorUser(const std::shared_ptr<Use
     respInfo.FailureCode = EnmuFailure::OTHER_ERROR;
   }
 
-  auto userData = std::make_shared<UserData>(respInfo);
-  Info("smartdoor user: req = {}", req->Data());
-
-  return userData;
-}
-
-void CTCCServer::GetSOInfoTest() {
-  GetSORecouceInfo soInfo;
-  m_context->resourceMgr->GetAllResource(soInfo);
-  auto soreq = std::make_shared<UserData>(soInfo, 2, ' ');
-  GetSOResInfo(soreq);
-}
-
-void CTCCServer::GetSmartDoorUserTest() {
-  GetSmartDoorUserInfo userInfo;
-  userInfo.SUID = m_context->cfg->localInfoConf.SUID;
-  userInfo.ActionID = 104456;
-  userInfo.DeviceID = "1160001";
-  auto useReq = std::make_shared<UserData>(userInfo, 2, ' ');
-  GetSmartDoorUser(useReq);
+  return std::make_shared<UserData>(respInfo);
 }
 
 }  // namespace xboard
