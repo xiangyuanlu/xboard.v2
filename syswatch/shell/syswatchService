@@ -22,6 +22,15 @@ LEGIONLOGD=syswatch
 DAEMON=/xbrother/app/syswatch/syswatch
 PIDFILE=/run/syswatch.pid
 
+chattr -i /etc
+chattr -i /bin
+chattr -i /etc/init.d
+chattr -i /etc/init.d/rcS
+chattr -i /etc/rc3.d/
+chattr -i /etc/rc5.d
+chattr -i /home
+chattr -i /etc/network/interfaces
+
 SCRIPTNAME=/etc/init.d/$NAME
 
 # Exit if the package is not installed

@@ -178,20 +178,21 @@ install(){
 	chattr -i /etc/init.d/rcS
 	chattr -i /etc/rc3.d/
 	chattr -i /etc/rc5.d
+	chattr -i /home
 	if [ -f "/etc/init.d/supervisord" ];then
 		chattr -i /etc/init.d/supervisord
 		rm -f /etc/init.d/supervisord
 	fi
 	getHardware
-	if [ -f "/xbrother/app/sysLibs.tar.gz" ];then
-        tar -zxf /xbrother/app/sysLibs.tar.gz
-        rm -f /xbrother/app/sysLibs.tar.gz
-    fi
 	if [ "$hardware" != "rainbowC02-PRO" ];then
 	proInstallSyswatchAndXboard
 	else
 	proInstallSyswatchAndXboard
 	fi
+	if [ -f "/xbrother/app/sysLibs.tar.gz" ];then
+        tar -zxf /xbrother/app/sysLibs.tar.gz
+        rm -f /xbrother/app/sysLibs.tar.gz
+    fi
 	installXweb
 	if [ ! -d "/opt/data/glusterfsdata/mount/xboard/libsystem_embedded" ];then
 		mkdir -p /opt/data/glusterfsdata/mount/xboard/libsystem_embedded

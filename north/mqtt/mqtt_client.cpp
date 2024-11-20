@@ -406,20 +406,7 @@ std::string MqttClient::GetConnectStatus() {
 }
 
 std::string MqttClient::StringForRegister(std::string& sLocalIp) {
-  std::string sHardWare = System::GetMachineType();
-  if (sHardWare == "RBC02") {
-    sHardWare = "彩虹C02";
-  } else if (sHardWare == "RBC02-PRO") {
-    sHardWare = "彩虹C02-PRO";
-  } else if (sHardWare == "RBC02-PHX") {
-    sHardWare = "彩虹C02凤凰端子";
-  } else if (sHardWare == "FSU-FSU01") {
-    sHardWare = "彩虹C02-AGO1";
-  } else if (sHardWare == "RBA02") {
-    sHardWare = "彩虹A02";
-  } else {
-    Error("{} wrong hardware type, client id:{}", __FUNCTION__, m_option->sId);
-  }
+  std::string sHardWare = "AU-O";
 
   RootAttributes rootAttributes;
   rootAttributes.set_device_id(m_option->sGuid);
