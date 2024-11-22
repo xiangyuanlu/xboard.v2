@@ -410,8 +410,13 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
     if (spot.status == XbrotherStatus::Normal) {
       sp->set_val_is_nan(false);
       try {
-        sp->set_val(std::stod(spot.value));
-        sp->set_is_str(false);
+        if (ValueIsString(spot.value)) {
+          sp->set_str(spot.value);
+          sp->set_is_str(true);
+        } else {
+          sp->set_val(std::stod(spot.value));
+          sp->set_is_str(false);
+        }
       } catch (const std::exception& e) {
         sp->set_is_str(true);
         sp->set_str(spot.value);
@@ -423,6 +428,15 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
     sp->set_status(static_cast<ResourceStatus>(spot.status));
     sp->set_quality(spot.quality);
   }
+}
+
+bool NatsCenter::ValueIsString(const std::string& value) {
+  for (char c : value) {
+    if (std::isalpha(c)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 std::string NatsCenter::Encode2PB() {

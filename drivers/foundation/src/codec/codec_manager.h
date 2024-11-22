@@ -15,8 +15,9 @@ struct CodecParam {
   uint16_t bitoffset;
   // 位解析的数量，多用于状态量，比如偏移量为9，数量为3表示从
   uint16_t bitcount;
+  uint16_t size;
 
-  CodecParam() : offset(0), count(0), bitoffset(0), bitcount(0) {}
+  CodecParam() : offset(0), count(0), bitoffset(0), bitcount(0), size(0) {}
 };
 using IntDoubleString = std::variant<int64_t, double, std::string>;
 

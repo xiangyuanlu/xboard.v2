@@ -36,6 +36,7 @@ BinarySpotParser::~BinarySpotParser() {}
 
 bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<int64_t, double, std::string> &result) {
   if (decode_ != nullptr) {
+    codecparam.size = t;
     auto rc = decode_(data, codecparam, result);
 
     if (rc != 0) return false;
