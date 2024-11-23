@@ -86,6 +86,8 @@ class NatsCenter {
   std::vector<uint64_t> m_threadSpotCount;
   std::set<std::string> m_setPrintId;
 
+  bool ValueIsString(const std::string& value);
+
  public:
   //启动收取数据
   void StartThreads();

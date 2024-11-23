@@ -13,6 +13,7 @@
 #include <cstring>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <string>
 #include <string_view>
 
 #include "log/log.h"
@@ -4270,7 +4271,8 @@ void codecmanager::Init() {
    * @param params 需要寻找的字段
    * @param value 生成的值为字符串
    */
-  DecodeFuncMap["JsonString"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["JsonString"] =
+      [](const std::vector<std::string_view> &args) -> DecodeFunc {
     std::string tag;
     for (const auto &a : args) {
       if (!a.empty() && a != "JsonString") {
@@ -4285,6 +4287,32 @@ void codecmanager::Init() {
       return 0;
     };
 
+    return bf;
+  };
+  /**
+   * @brief 保持输入字符串不变，去除头尾部不是字符串的部分
+   * @example
+   * @param buf  字符串
+   * @param param 不需要
+   * @param value 输出字符串
+   */
+  DecodeFuncMap["KeepStr"] =
+      [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param,
+                 IntDoubleString &value) -> int {
+      uint8_t *valBuffer = (uint8_t *)(buf);
+      std::string res = "";
+      for (int i = 0; i < param.size; ++i) {
+        if ((valBuffer[i] != 0) &&
+            (std::isalnum(static_cast<char>(valBuffer[i])) ||
+             std::ispunct(static_cast<char>(valBuffer[i])) ||
+             std::isspace(static_cast<char>(valBuffer[i])))) {
+          res.push_back(static_cast<char>(valBuffer[i]));
+        }
+      }
+      value = res;
+      return 0;
+    };
     return bf;
   };
 }
