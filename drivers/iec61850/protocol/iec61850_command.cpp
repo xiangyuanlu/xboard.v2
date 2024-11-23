@@ -91,7 +91,7 @@ int IEC61850Command::DO(int sts) {
   if (mmsVal == nullptr) return kStatusSkiped;
 
   // 3. 进行控制
-  int result = streamFunc(model, iec61850spot->ref, mmsVal);
+  int result = streamFunc(model, iec61850spot->ref, mmsVal, iec61850spot->id);
 
   MmsValue_delete(mmsVal);
   if (result) {
