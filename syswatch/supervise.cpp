@@ -331,8 +331,8 @@ void supervise::detectLoad() {
       if (ret < 0) {
         SPDLOG_ERROR("get loadavg error, errno {0}", strerror(errno));
       } else {
-        if ((loadavg[1] >= (2.5 * loadThreshold)) ||
-            (loadavg[2] >= (1.5 * loadThreshold))) {
+        if ((loadavg[1] >= (6 * loadThreshold)) &&
+            (loadavg[2] >= (6 * loadThreshold))) {
           SPDLOG_ERROR(
               "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 "
               "minute "
