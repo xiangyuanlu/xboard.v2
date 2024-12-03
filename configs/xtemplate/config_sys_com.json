@@ -1,9 +1,9 @@
 {
     "data": {
-        "/dev/ttyO1": "COM1",
-        "/dev/ttyO2": "COM2",
-        "/dev/ttyO3": "COM3",
-        "/dev/ttyO4": "COM4"
+        "/dev/ttyO2": "COM1",
+        "/dev/ttyO4": "COM2",
+        "/dev/ttyO1": "COM3",
+        "/dev/ttyO3": "COM4"
     },
     "error_code": "00",
     "error_msg": "Succeed"

@@ -292,13 +292,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   char buffer[2048];
   command.response_->buf.clear();
   int parseResult = 0;
-  //收包不全时的重试次数,防止死循环
-  int retyTimes = 100;
   for (;;) {
-    if (retyTimes <= 0) {
-      Error("recv response retryTimes limiout.");
-      break;
-    }
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
     int sz = transfer.Recv(buffer, 2048, firstRcv ? -1 : 250);
     firstRcv = false;
@@ -319,7 +313,6 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     if (parseResult < 0) {
       break;
     }
-    --retyTimes;
   }
   std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
   std::string pkgTxtResp = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));

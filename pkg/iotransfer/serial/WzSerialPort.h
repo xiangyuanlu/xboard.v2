@@ -10,20 +10,32 @@ namespace xbrother {
 namespace transfer {
 class WzSerialPort {
   public:
-  WzSerialPort(int timeout, const std::string &commName, int baudrate, int parity, const std::string &addr, int databit, int stopbit, int flow_control)
-      : pHandle(-1),
-        commName_(commName),
-        baudrate_(baudrate),
-        parity_(parity),
-        addr_(addr),
-        databit_(databit),
-        stopbit_(stopbit),
-        flow_control_(flow_control),
-        timeout_(timeout),
-        synchronizeflag(0),
-        xonxoff_(false),
-        rtscts_(false),
-        rts_base_(0) {}
+   WzSerialPort(int timeout, const std::string &commName, int baudrate,
+                int parity, const std::string &addr, int databit, int stopbit,
+                int flow_control)
+       : pHandle(-1),
+         commName_(commName),
+         baudrate_(baudrate),
+         parity_(parity),
+         addr_(addr),
+         databit_(databit),
+         stopbit_(stopbit),
+         flow_control_(flow_control),
+         timeout_(timeout),
+         synchronizeflag(0),
+         xonxoff_(false),
+         rtscts_(false),
+         rts_base_(0) {
+     if (commName_ == "/dev/ttyO1") {
+       commName_ = "/dev/ttyO2";
+     } else if (commName_ == "/dev/ttyO2") {
+       commName_ = "/dev/ttyO4";
+     } else if (commName_ == "/dev/ttyO3") {
+       commName_ = "/dev/ttyO1";
+     } else if (commName_ == "/dev/ttyO4") {
+       commName_ = "/dev/ttyO3";
+     }
+   }
 
   ~WzSerialPort() {}
   // 打开串口,成功返回true，失败返回false

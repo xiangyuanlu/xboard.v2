@@ -179,6 +179,7 @@ install(){
 	chattr -i /etc/rc3.d/
 	chattr -i /etc/rc5.d
 	chattr -i /home
+	chattr -i /usr/share/
 	if [ -f "/etc/init.d/supervisord" ];then
 		chattr -i /etc/init.d/supervisord
 		rm -f /etc/init.d/supervisord
@@ -192,6 +193,17 @@ install(){
 	if [ -f "/xbrother/app/sysLibs.tar.gz" ];then
         tar -zxf /xbrother/app/sysLibs.tar.gz
         rm -f /xbrother/app/sysLibs.tar.gz
+    fi
+	if [ ! -f "/usr/share/zoneinfo/posix/Hongkong" ];then
+		if [ ! -d "/usr/share/zoneinfo/posix" ];then
+			mkdir -p /usr/share/zoneinfo/posix
+		fi
+		if [ -f "/usr/lib/python2.7/site-packages/pytz/zoneinfo/Hongkong" ];then
+			cp -f /usr/lib/python2.7/site-packages/pytz/zoneinfo/Hongkong /usr/share/zoneinfo/posix
+		else
+			cp -f /xbrother/app/Hongkong /usr/share/zoneinfo/posix
+		fi
+		chmod +r /usr/share/zoneinfo/posix/Hongkong
     fi
 	installXweb
 	if [ ! -d "/opt/data/glusterfsdata/mount/xboard/libsystem_embedded" ];then

@@ -586,6 +586,15 @@ int WzSerialPort::send(const void *buf, int len) {
 void WzSerialPort::reset(std::string commName, int baudrate, int parity, std::string addr, int databit, int stopbit, int flow_control, int timeout) {
   timeout_ = timeout;
   commName_ = commName;
+  if (commName_ == "/dev/ttyO1") {
+    commName_ = "/dev/ttyO2";
+  } else if (commName_ == "/dev/ttyO2") {
+    commName_ = "/dev/ttyO4";
+  } else if (commName_ == "/dev/ttyO3") {
+    commName_ = "/dev/ttyO1";
+  } else if (commName_ == "/dev/ttyO4") {
+    commName_ = "/dev/ttyO3";
+  }
   baudrate_ = baudrate;
   parity_ = parity;
   addr_ = addr;
