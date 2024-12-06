@@ -95,9 +95,10 @@ void TcpConn::cleanup(const TcpConnPtr &con) {
     if (statecb_) {
         statecb_(con);
     }
-    if (reconnectInterval_ >= 0 && !getBase()->exited()) {  // reconnect
-        reconnect();
-        return;
+    if (isClient() && reconnectInterval_ >= 0 &&
+        !getBase()->exited()) {  // reconnect
+      reconnect();
+      return;
     }
     for (auto &idle : idleIds_) {
         handyUnregisterIdle(getBase(), idle);
@@ -283,7 +284,7 @@ int TcpServer::bind(const std::string &host, unsigned short port, bool reusePort
     r = listen(fd, 20);
     hfatalif(r, "listen failed %d %s", errno, strerror(errno));
     hinfo("fd %d listening at %s", fd, addr_.toString().c_str());
-    listen_channel_ = new Channel(base_, fd, kReadEvent);
+    listen_channel_ = new Channel(bases_->allocBaseForListen(), fd, kReadEvent);
     listen_channel_->onRead([this] { handleAccept(); });
     return 0;
 }

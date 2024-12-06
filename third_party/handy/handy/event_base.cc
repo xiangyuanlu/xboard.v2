@@ -283,8 +283,13 @@ void MultiBase::loop() {
     int sz = bases_.size();
     vector<thread> ths(sz - 1);
     for (int i = 0; i < sz - 1; i++) {
-        thread t([this, i] { bases_[i].loop(); });
-        ths[i].swap(t);
+      thread t([this, i] {
+        if (i == 0) {
+          pthread_setname_np(pthread_self(), "xboard_accpet");
+        };
+        bases_[i].loop();
+      });
+      ths[i].swap(t);
     }
     bases_.back().loop();
     for (int i = 0; i < sz - 1; i++) {

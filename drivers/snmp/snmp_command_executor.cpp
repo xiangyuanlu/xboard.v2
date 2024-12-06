@@ -306,6 +306,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
 
   char buffer[2048];
   bool done = false;
+  command.response_->buf.clear();
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
     int sz = transfer.Recv(buffer, 2048, -1);
@@ -314,8 +315,9 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
       break;
     }
 
-    command.response_->buf.resize(sz);
-    memcpy(&(command.response_->buf[0]), buffer, sz);
+    int length = command.response_->buf.size();
+    command.response_->buf.resize(sz + length);
+    std::memcpy(&command.response_->buf[length], buffer, sz);
     int parseResult = command.response_->unpack();
     if (parseResult > 0) {
       done = true;
@@ -343,25 +345,38 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
 int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
-  int cmdSts = Do(cmd, transfer);
-  if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
-    cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
-  }
-  if (brd->status_.Value() != XbrotherStatus::StopCollect) {
-    if (cmdSts == CommandStatus::kStatusOK) {
-      command.retryNum_ = 0;
-      PushValue(command, XbrotherStatus::Normal);                      //正常数据
-    } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
-      if (brd->retry_times_ > 1) {
-        Error("brd:{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}",
-              brd->board_info_->resource_id, command.id_, command.retryNum_, brd->retry_times_);
-      }
+  int cmdSts;
+  int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
+  for (int i = 0; i < retry_times; ++i) {
+    cmdSts = Do(cmd, transfer);
+    if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
+      cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+    }
+    if (brd->status_.Value() != XbrotherStatus::StopCollect) {
+      if (cmdSts == CommandStatus::kStatusOK) {
+        command.retryNum_ = 0;
+        PushValue(command, XbrotherStatus::Normal);  //正常数据
+        break;
+      } else if ((cmdSts & 0xff00) ==
+                 CommandStatus::kStatusLimitOut) {  //重试超限
+        if (brd->retry_times_ > 1) {
+          Error(
+              "brd:{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach "
+              "retryTimes:{}",
+              brd->board_info_->resource_id, command.id_, command.retryNum_,
+              brd->retry_times_);
+        }
 
-      if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
-        PushValue(command, XbrotherStatus::ErrorData);  //回包错误
-      } else {
-        PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+        if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+          PushValue(command, XbrotherStatus::ErrorData);  //回包错误
+        } else {
+          PushValue(command,
+                    XbrotherStatus::CommunicationError);  //无回包或者发送失败
+        }
       }
+    } else {
+      // 测试连接是在 XbrotherStatus::StopCollect 状态下，不需要推送数据
+      break;
     }
   }
   command.Notify(cmdSts);

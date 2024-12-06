@@ -11,6 +11,7 @@ typedef std::function<void(const TcpConnPtr &, Slice msg)> MsgCallBack;
 
 struct EventBases : private noncopyable {
     virtual EventBase *allocBase() = 0;
+    virtual EventBase *allocBaseForListen() = 0;
 };
 
 //事件派发器，可管理定时器，连接，超时连接
@@ -43,6 +44,7 @@ struct EventBase : public EventBases {
     void safeCall(const Task &task) { safeCall(Task(task)); }
     //分配一个事件派发器
     virtual EventBase *allocBase() { return this; }
+    virtual EventBase *allocBaseForListen() { return this; }
 
    public:
     std::unique_ptr<EventsImp> imp_;
@@ -52,9 +54,12 @@ struct EventBase : public EventBases {
 struct MultiBase : public EventBases {
     MultiBase(int sz) : id_(0), bases_(sz) {}
     virtual EventBase *allocBase() {
-        int c = id_++;
-        return &bases_[c % bases_.size()];
+      int num = ++id_;
+      int c = (num % bases_.size()) != 0 ? (num % bases_.size())
+                                         : ((++id_) % bases_.size());
+      return &bases_[c];
     }
+    virtual EventBase *allocBaseForListen() { return &bases_[0]; }
     void loop();
     MultiBase &exit() {
         for (auto &b : bases_) {
