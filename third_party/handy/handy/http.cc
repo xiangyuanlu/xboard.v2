@@ -197,6 +197,7 @@ void HttpConnPtr::handleRead(const HttpCallBack &cb) const {
             hinfo("http request: %s %s %s", req.method.c_str(), req.query_uri.c_str(), req.version.c_str());
             htrace("http request:\n%.*s", (int) tcp->input_.size(), tcp->input_.data());
             cb(*this);
+            // TODO close
         }
     } else {
         HttpResponse &resp = getResponse();

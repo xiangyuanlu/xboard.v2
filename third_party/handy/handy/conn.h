@@ -96,7 +96,7 @@ struct TcpConn : public std::enable_shared_from_this<TcpConn>, private noncopyab
     TimerId timeoutId_;
     AutoContext ctx_, internalCtx_;
     std::string destHost_, localIp_;
-    int destPort_, connectTimeout_, reconnectInterval_;
+    int destPort_ = -1, connectTimeout_, reconnectInterval_;
     int64_t connectedTime_;
     std::unique_ptr<CodecBase> codec_;
     void handleRead(const TcpConnPtr &con);

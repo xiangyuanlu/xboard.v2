@@ -16,7 +16,15 @@ SoeFlow::SoeFlow(const std::map<std::string, std::string>& argsUsr, const std::s
 sol::optional<sol::table> SoeFlow::DO(RuntimeLua& runtime) {
   runtime.LoadParam(args_);
 
-  runtime.Call(flowId_, nodeId_);
+  int res = runtime.Call(flowId_, nodeId_);
+  if (res < 0) {
+    std::string param;
+    for (auto& kv : args_) {
+      param += kv.first + " -----> " + kv.second;
+    }
+    std::string errorStr = "lua call failed! lua param " + param;
+    throw std::runtime_error(errorStr);
+  }
 
   return runtime.Result();
 }

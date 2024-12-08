@@ -241,12 +241,18 @@ int CollectApp::Start() {
           //启动采集代理，加载设备准备采集
           for (auto& board : boardsNotLoad) {
             if (firstLoad) {
-              ret = initAddBoard(board);
-              if (ret == SUCCESS_X) {
-                Info("addBoard board:{} success", board->GetResourceID());
-              } else {
-                Error("addBoard board:{} failed", board->GetResourceID());
-                //              return ret;
+              try {
+                ret = initAddBoard(board);
+                if (ret == SUCCESS_X) {
+                  Info("addBoard board:{} success", board->GetResourceID());
+                } else {
+                  Error("addBoard board:{} failed", board->GetResourceID());
+                  //              return ret;
+                }
+              } catch (const std::exception& e) {
+                Error("adding board in initing catches exception {}", e.what());
+              } catch (...) {
+                Error("adding board in initing catches exception");
               }
             } else {
               addTask(board->GetResourceID(), DEVICE_UPDATE);
@@ -254,12 +260,18 @@ int CollectApp::Start() {
             }
           }
           if (firstLoad) {
-            ret = startCollectAfterInit();
-            if (ret == SUCCESS_X) {
-              Info("startCollectAfterInit success");
-            } else {
-              Error("startCollectAfterInit board failed");
-              //              return ret;
+            try {
+              ret = startCollectAfterInit();
+              if (ret == SUCCESS_X) {
+                Info("startCollectAfterInit success");
+              } else {
+                Error("startCollectAfterInit board failed");
+                //              return ret;
+              }
+            } catch (const std::exception& e) {
+              Error("startCollectAfterInit catches exception {}", e.what());
+            } catch (...) {
+              Error("startCollectAfterInit catches exception");
             }
           }
           firstLoad = false;

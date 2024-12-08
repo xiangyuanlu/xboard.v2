@@ -217,16 +217,20 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         }
         //监察是否存在写命令，优先处理写指令,要从整个Agent去看
         std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
-        if (cmdWr != nullptr) {
-          agent_.executor_->Exec(*cmdWr, *transfer);
-          continue;
+        try {
+          if (cmdWr != nullptr) {
+            agent_.executor_->Exec(*cmdWr, *transfer);
+            continue;
+          }
+          int rc = agent_.executor_->Exec(*cmd, *transfer);
+          if (CommandFinished(rc)) {
+            i++;
+          }
+        } catch (const std::exception& e) {
+          Error("exec cath exception {}", e.what());
+        } catch (...) {
+          Error("exec cath exception!!!");
         }
-
-        int rc = agent_.executor_->Exec(*cmd, *transfer);
-        if (CommandFinished(rc)) {
-          i++;
-        }
-
       } else {
         //设备被删除后退出
         ++deletedNum;
@@ -247,7 +251,13 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
     //监察是否存在写命令，优先处理写指令,要从整个Agent去看
     std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
     if (cmdWr != nullptr) {
-      agent_.executor_->Exec(*cmdWr, *transfer);
+      try {
+        agent_.executor_->Exec(*cmdWr, *transfer);
+      } catch (const std::exception& e) {
+        Error("exec cath exception {}", e.what());
+      } catch (...) {
+        Error("exec cath exception!!!");
+      }
     }
 
     ++collect_index;
@@ -281,7 +291,13 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       for (auto& cmd : agent_.soe_commnds_) {
         // 用于标记程序还在运行
         ++execnum_;
-        if (nullptr != cmd) ins.ProcessSoe(cmd);
+        try {
+          if (nullptr != cmd) ins.ProcessSoe(cmd);
+        } catch (const std::exception& e) {
+          Error("exec cath exception {}", e.what());
+        } catch (...) {
+          Error("exec cath exception!!!");
+        }
       }
     }
   }
