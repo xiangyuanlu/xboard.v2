@@ -17,4 +17,38 @@ class IIOCommandExecutor : public CommandExecutor {
   std::mutex mtxWaits_;
   std::queue<int> waitQ_;
   std::unique_ptr<PeriodCommandHandler> periodCommandHandler_;
+  std::unordered_map<std::string, std::string> ioLed = {
+      {"/sys/class/am335x_adc/chan1",
+       "/sys/devices/platform/leds-gpio/leds/D177-U/brightness"},
+      {"/sys/class/am335x_adc/chan3",
+       "/sys/devices/platform/leds-gpio/leds/D176-U/brightness"},
+      {"/sys/class/am335x_adc/chan5",
+       "/sys/devices/platform/leds-gpio/leds/D175-U/brightness"},
+      {"/sys/class/am335x_adc/chan7",
+       "/sys/devices/platform/leds-gpio/leds/D174-U/brightness"},
+      {"/sys/class/am335x_adc/chan0",
+       "/sys/devices/platform/leds-gpio/leds/D177-D/brightness"},
+      {"/sys/class/am335x_adc/chan2",
+       "/sys/devices/platform/leds-gpio/leds/D176-D/brightness"},
+      {"/sys/class/am335x_adc/chan4",
+       "/sys/devices/platform/leds-gpio/leds/D175-D/brightness"},
+      {"/sys/class/am335x_adc/chan6",
+       "/sys/devices/platform/leds-gpio/leds/D174-D/brightness"},
+      {"/dev/do2", "/sys/devices/platform/leds-gpio/leds/D141/brightness"},
+      {"/dev/do4", "/sys/devices/platform/leds-gpio/leds/D142/brightness"},
+      {"/dev/do1", "/sys/devices/platform/leds-gpio/leds/D143/brightness"},
+      {"/dev/do3", "/sys/devices/platform/leds-gpio/leds/D144/brightness"}};
+  std::unordered_map<std::string, int> ledValue = {
+      {"/sys/devices/platform/leds-gpio/leds/D177-U/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D176-U/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D175-U/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D174-U/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D177-D/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D176-D/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D175-D/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D174-D/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D141/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D142/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D143/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D144/brightness", 0}};
 };

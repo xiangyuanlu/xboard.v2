@@ -314,6 +314,20 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
             case IIOType::kIIORBCRJ45: {
               auto [rc, value] = IOUtils::GetIO(std::get<2>(param));
 
+              // 点亮指示灯
+              std::string led = ioLed[std::get<2>(param)];
+              if (value > 50) {
+                if (ledValue[led] != 1) {
+                  ledValue[led] = 1;
+                  IOUtils::SetIO(led, 1);
+                }
+              } else {
+                if (ledValue[led] != 0) {
+                  ledValue[led] = 0;
+                  IOUtils::SetIO(led, 0);
+                }
+              }
+
               std::variant<int64_t, double, std::string> iioResult = (int64_t)(value == 0 ? 0 : 1);
               unsigned char dummyData[4];
               if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
@@ -372,28 +386,12 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       if (arg1 == "do") {
         std::string& ioPath = std::get<2>(param);
         IOUtils::SetIO(ioPath, ioValue);
-        switch (command.type_) {
-          case IIOType::kIIORBC02: {                             //彩绘C02 io 有锁存，必须先打开锁存
-            IOUtils::SetIO("/sys/class/gpio/gpio174/value", 0);  // OE ->0
-            IOUtils::SetIO("/sys/class/gpio/gpio173/value", 1);  // LE->1
-          } break;
-        }
 
-        switch (command.type_) {
-          case IIOType::kIIORBC02: {
-            IOUtils::SetIO("/sys/class/gpio/gpio173/value", 0);  // LE->0 lock io
-          }
-
-          break;
-        }
-
-        switch (command.type_) {
-          case IIOType::kIIOLightingA: {
-            std::string& channel = std::get<3>(param);
-            IOUtils::SetThunderAIO(ioPath, channel, ioValue);
-          }
-
-          break;
+        // 点亮指示灯
+        std::string led = ioLed[std::get<2>(param)];
+        if (ioValue != ledValue[led]) {
+          ledValue[led] = ioValue;
+          IOUtils::SetIO(led, ioValue);
         }
       }
     }
