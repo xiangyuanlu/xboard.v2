@@ -38,7 +38,7 @@ class IIOCommandExecutor : public CommandExecutor {
       {"/dev/do4", "/sys/devices/platform/leds-gpio/leds/D142/brightness"},
       {"/dev/do1", "/sys/devices/platform/leds-gpio/leds/D143/brightness"},
       {"/dev/do3", "/sys/devices/platform/leds-gpio/leds/D144/brightness"}};
-  std::unordered_map<std::string, int> ledValue = {
+  std::map<std::string, int> ledValue = {
       {"/sys/devices/platform/leds-gpio/leds/D177-U/brightness", 0},
       {"/sys/devices/platform/leds-gpio/leds/D176-U/brightness", 0},
       {"/sys/devices/platform/leds-gpio/leds/D175-U/brightness", 0},
@@ -51,4 +51,10 @@ class IIOCommandExecutor : public CommandExecutor {
       {"/sys/devices/platform/leds-gpio/leds/D142/brightness", 0},
       {"/sys/devices/platform/leds-gpio/leds/D143/brightness", 0},
       {"/sys/devices/platform/leds-gpio/leds/D144/brightness", 0}};
+  std::map<std::string, std::string> alarmLed = {
+      {"COM1", "/sys/devices/platform/leds-gpio/leds/D181-R/brightness"},
+      {"COM2", "/sys/devices/platform/leds-gpio/leds/D180-R/brightness"},
+      {"COM3", "/sys/devices/platform/leds-gpio/leds/D179-R/brightness"},
+      {"COM4", "/sys/devices/platform/leds-gpio/leds/D178-R/brightness"},
+      {"alarm", "/sys/devices/platform/leds-gpio/leds/D12-R/brightness"}};
 };

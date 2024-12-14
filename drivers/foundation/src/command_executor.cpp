@@ -1,15 +1,17 @@
+#include <absl/strings/numbers.h>
 #include <board.h>
 #include <command_executor.h>
 #include <config/collect_config.h>
 #include <spdlog/fmt/fmt.h>
-#include <absl/strings/numbers.h>
 
 #include <cstring>
 #include <functional>
 
+#include "./util/io_utils.h"
 #include "command_log.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
+
 using defer = std::shared_ptr<void>;
 
 PeriodCommandHandler::PeriodCommandHandler() : repeatPushInterval_(60){
@@ -353,6 +355,34 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       if (cmdSts == CommandStatus::kStatusOK) {
         command.retryNum_ = 0;
         PushValue(command, XbrotherStatus::Normal);  //正常数据
+        if (transfer.isCom) {
+          auto [ret, val] = IOUtils::GetIO(alarmLed[transfer.comName]);
+          if (ret == 0 && val != 0) {
+            IOUtils::SetIO(alarmLed[transfer.comName], 0);
+          }
+          auto [ret1, val1] = IOUtils::GetIO(alarmLed["alarm"]);
+          if (ret1 == 0 && val1 != 0) {
+            bool anyAlarm = false;
+            for (auto& it : ledValue) {
+              auto [ret2, value2] = IOUtils::GetIO(it.first);
+              if (ret2 == 0 && value2 == 1) {
+                anyAlarm = true;
+              }
+            }
+            for (auto& it : alarmLed) {
+              if (it.first == "alarm" || it.first == transfer.comName) {
+                continue;
+              }
+              auto [ret2, value2] = IOUtils::GetIO(it.second);
+              if (ret2 == 0 && value2 == 1) {
+                anyAlarm = true;
+              }
+            }
+            if (!anyAlarm) {
+              IOUtils::SetIO(alarmLed["alarm"], 0);
+            }
+          }
+        }
         break;
       } else if ((cmdSts & 0xff00) ==
                  CommandStatus::kStatusLimitOut) {  //重试超限
@@ -363,7 +393,16 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
               brd->board_info_->resource_id, command.id_, command.retryNum_,
               brd->retry_times_);
         }
-
+        if (transfer.isCom) {
+          auto [ret, val] = IOUtils::GetIO(alarmLed[transfer.comName]);
+          if (ret == 0 && val != 1) {
+            IOUtils::SetIO(alarmLed[transfer.comName], 1);
+          }
+          auto [ret1, val1] = IOUtils::GetIO(alarmLed["alarm"]);
+          if (ret1 == 0 && val1 != 1) {
+            IOUtils::SetIO(alarmLed["alarm"], 1);
+          }
+        }
         if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
           PushValue(command, XbrotherStatus::ErrorData);  //回包错误
         } else {
@@ -382,8 +421,64 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
 
   if ((cmdSts & 0xff) == 0) {
     command.xSts_ = XbrotherStatus::Normal;
+    if (transfer.isCom) {
+      auto [ret, val] = IOUtils::GetIO(alarmLed[transfer.comName]);
+      if (ret == 0 && val != 0) {
+        IOUtils::SetIO(alarmLed[transfer.comName], 0);
+      }
+      auto [ret1, val1] = IOUtils::GetIO(alarmLed["alarm"]);
+      if (ret1 == 0 && val1 != 0) {
+        bool anyAlarm = false;
+        for (auto& it : ledValue) {
+          auto [ret2, value2] = IOUtils::GetIO(it.first);
+          if (ret2 == 0 && value2 == 1) {
+            anyAlarm = true;
+          }
+        }
+        for (auto& it : alarmLed) {
+          if (it.first == "alarm" || it.first == transfer.comName) {
+            continue;
+          }
+          auto [ret2, value2] = IOUtils::GetIO(it.second);
+          if (ret2 == 0 && value2 == 1) {
+            anyAlarm = true;
+          }
+        }
+        if (!anyAlarm) {
+          IOUtils::SetIO(alarmLed["alarm"], 0);
+        }
+      }
+    }
   } else if ((cmdSts & 0xff) == CommandStatus::kStatusStop) {
     command.xSts_ = XbrotherStatus::StopCollect;
+    if (transfer.isCom) {
+      auto [ret, val] = IOUtils::GetIO(alarmLed[transfer.comName]);
+      if (ret == 0 && val != 0) {
+        IOUtils::SetIO(alarmLed[transfer.comName], 0);
+      }
+      auto [ret1, val1] = IOUtils::GetIO(alarmLed["alarm"]);
+      if (ret1 == 0 && val1 != 0) {
+        bool anyAlarm = false;
+        for (auto& it : ledValue) {
+          auto [ret2, value2] = IOUtils::GetIO(it.first);
+          if (ret2 == 0 && value2 == 1) {
+            anyAlarm = true;
+          }
+        }
+        for (auto& it : alarmLed) {
+          if (it.first == "alarm" || it.first == transfer.comName) {
+            continue;
+          }
+          auto [ret2, value2] = IOUtils::GetIO(it.second);
+          if (ret2 == 0 && value2 == 1) {
+            anyAlarm = true;
+          }
+        }
+        if (!anyAlarm) {
+          IOUtils::SetIO(alarmLed["alarm"], 0);
+        }
+      }
+    }
   } else if ((cmdSts & 0x0100) == CommandStatus::kStatusLimitOut) {
     command.xSts_ = XbrotherStatus::CommunicationError;
   }

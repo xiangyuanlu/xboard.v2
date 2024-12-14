@@ -13,6 +13,7 @@
 #else
 #include "pkg/iotransfer/macro.h"
 #endif
+#include <atomic>
 #include <map>
 #include <string>
 #include <vector>
@@ -75,6 +76,9 @@ class ITransfer {
 
   virtual int SendWithParam(const std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param);
   virtual int RecvWithParam(std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param, int tmo_ms = 0);
+
+  std::atomic_bool isCom = false;
+  std::string comName;
 };
 #ifdef __cplusplus
 extern "C" {

@@ -5,8 +5,9 @@
 
 #include <string_view>
 
+#include "./util/io_utils.h"
+#include "log/log.h"
 #include "scheduler_worker.h"
-
 using namespace std;
 
 AbstractAgent::AbstractAgent(const BoardInfo& info) {
@@ -30,6 +31,8 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
 
     boards_.push_back(board);
     boards_by_id_[board->board_info_->resource_id] = board;
+    idProtocol_[board->board_info_->resource_id] =
+        board->board_info_->transfer_param;
   }
   int threadNum = 1;
   std::map<std::string_view, std::string_view> KVMap = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
@@ -54,6 +57,8 @@ int AbstractAgent::InitAddBoard(std::shared_ptr<Board> board) {
 
     boards_.push_back(board);
     boards_by_id_[board->board_info_->resource_id] = board;
+    idProtocol_[board->board_info_->resource_id] =
+        board->board_info_->transfer_param;
   }
   int threadNum = 1;
   std::map<std::string_view, std::string_view> KVMap =
@@ -81,15 +86,82 @@ int AbstractAgent::DelBoard(string resource_id) {
 
   if (brd == boards_by_id_.end()) return 0;
   //及时释放
+  std::string transfer;
+  std::string comName;
+  std::map<std::string_view, std::string_view> KVMap;
   {
     std::lock_guard<std::mutex> lock(mtx_boards_);
+    KVMap = absl::StrSplit(idProtocol_[resource_id], absl::ByAnyChar(";="));
+    transfer = KVMap["transfer"];
+    if (transfer == "ComTransfer") {
+      if (KVMap["com"] == "/dev/ttyO1") {
+        comName = "COM1";
+      } else if (KVMap["com"] == "/dev/ttyO2") {
+        comName = "COM2";
+      } else if (KVMap["com"] == "/dev/ttyO3") {
+        comName = "COM3";
+      } else if (KVMap["com"] == "/dev/ttyO4") {
+        comName = "COM4";
+      }
+    }
     brd->second->Deleted = true;
     brd->second->agent_.reset();
     boards_.remove(brd->second);
     boards_by_id_.erase(brd);
+    idProtocol_.erase(resource_id);
   }
 
   Reset();
+  if (transfer == "ComTransfer") {
+    int retry = 100;
+    int ret = -1;
+    while (retry > 0 && ret < 0) {
+      --retry;
+      ret = IOUtils::SetIO(alarmLed[comName], 0);
+      Info("delboard ret {}", ret);
+      std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    }
+    retry = 100;
+    while (retry > 0) {
+      --retry;
+      auto [ret1, val1] = IOUtils::GetIO(alarmLed["alarm"]);
+      if (ret1 < 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        continue;
+      }
+      if (ret1 == 0 && val1 != 0) {
+        bool anyAlarm = false;
+        for (auto& it : ledValue) {
+          auto [ret2, value2] = IOUtils::GetIO(it.first);
+          if (ret2 == 0 && value2 == 1) {
+            anyAlarm = true;
+            break;
+          } else if (ret2 < 0) {
+            anyAlarm = true;
+            break;
+          }
+        }
+        for (auto& it : alarmLed) {
+          if (it.first == "alarm" || it.first == comName) {
+            continue;
+          }
+          auto [ret2, value2] = IOUtils::GetIO(it.second);
+          if (ret2 == 0 && value2 == 1) {
+            anyAlarm = true;
+            break;
+          } else if (ret2 < 0) {
+            anyAlarm = true;
+            break;
+          }
+        }
+        if (!anyAlarm) {
+          IOUtils::SetIO(alarmLed["alarm"], 0);
+          break;
+        }
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(500));
+    }
+  }
   return 0;
 }
 

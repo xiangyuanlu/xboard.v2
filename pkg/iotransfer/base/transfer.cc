@@ -137,6 +137,16 @@ ITransfer* CreateTransfer(const char* params) {
         //采集不设置串口参数
         ptr = new ComTransfer(maps["com"], stoi(maps["timeout"]));
       }
+      ptr->isCom = true;
+      if (maps["com"] == "/dev/ttyO1") {
+        ptr->comName = "COM1";
+      } else if (maps["com"] == "/dev/ttyO2") {
+        ptr->comName = "COM2";
+      } else if (maps["com"] == "/dev/ttyO3") {
+        ptr->comName = "COM3";
+      } else if (maps["com"] == "/dev/ttyO4") {
+        ptr->comName = "COM4";
+      }
 
     } else if (pos_transfer->second == "UdpTransfer") {
       Debug("create  udp transfer");

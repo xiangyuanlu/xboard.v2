@@ -49,6 +49,7 @@ target_link_libraries(${TARGET_NAME} PUBLIC
 drivers::check
 drivers::codec
 drivers::calc
+drivers::util
 drivers::interp
 drivers::config
 xlib::drvinf

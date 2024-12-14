@@ -63,4 +63,24 @@ class AbstractAgent : public IAgent, public std::enable_shared_from_this<Abstrac
   std::shared_ptr<SchedulerWorker> worker_;    //命令调度器
   int threadNum_;                              //线程数
   bool isInit_;
+  std::map<std::string, int> ledValue = {
+      {"/sys/devices/platform/leds-gpio/leds/D177-U/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D176-U/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D175-U/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D174-U/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D177-D/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D176-D/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D175-D/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D174-D/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D141/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D142/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D143/brightness", 0},
+      {"/sys/devices/platform/leds-gpio/leds/D144/brightness", 0}};
+  std::map<std::string, std::string> alarmLed = {
+      {"COM1", "/sys/devices/platform/leds-gpio/leds/D181-R/brightness"},
+      {"COM2", "/sys/devices/platform/leds-gpio/leds/D180-R/brightness"},
+      {"COM3", "/sys/devices/platform/leds-gpio/leds/D179-R/brightness"},
+      {"COM4", "/sys/devices/platform/leds-gpio/leds/D178-R/brightness"},
+      {"alarm", "/sys/devices/platform/leds-gpio/leds/D12-R/brightness"}};
+  std::map<std::string, std::string> idProtocol_;
 };

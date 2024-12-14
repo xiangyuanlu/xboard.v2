@@ -316,19 +316,79 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
               // 点亮指示灯
               std::string led = ioLed[std::get<2>(param)];
-              if (value > 50) {
+              if (value > 50 && arg1 == "di") {
                 if (ledValue[led] != 1) {
                   ledValue[led] = 1;
                   IOUtils::SetIO(led, 1);
+                  IOUtils::SetIO(alarmLed["alarm"], 1);
                 }
-              } else {
+              } else if (value <= 50 && arg1 == "di") {
                 if (ledValue[led] != 0) {
                   ledValue[led] = 0;
                   IOUtils::SetIO(led, 0);
+                  bool anyAlarm = false;
+                  for (auto& it : ledValue) {
+                    if (it.first == led) {
+                      continue;
+                    }
+                    auto [ret, value] = IOUtils::GetIO(it.first);
+                    if (ret == 0 && value == 1) {
+                      anyAlarm = true;
+                    }
+                  }
+                  for (auto& it : alarmLed) {
+                    if (it.first == "alarm") {
+                      continue;
+                    }
+                    auto [ret, value] = IOUtils::GetIO(it.second);
+                    if (ret == 0 && value == 1) {
+                      anyAlarm = true;
+                    }
+                  }
+                  if (!anyAlarm) {
+                    IOUtils::SetIO(alarmLed["alarm"], 0);
+                  }
                 }
               }
 
-              std::variant<int64_t, double, std::string> iioResult = (int64_t)(value == 0 ? 0 : 1);
+              std::variant<int64_t, double, std::string> iioResult =
+                  (int64_t)(value == 0 ? 0 : 1);
+              if (arg1 == "di") {
+                iioResult = (int64_t)(value <= 50 ? 0 : 1);
+              }
+              if (arg1 == "do") {
+                int64_t val = (int64_t)(value == 0 ? 0 : 1);
+                if (ledValue[led] != val) {
+                  ledValue[led] = val;
+                  IOUtils::SetIO(led, val);
+                  if (val == 0) {
+                    bool anyAlarm = false;
+                    for (auto& it : ledValue) {
+                      if (it.first == led) {
+                        continue;
+                      }
+                      auto [ret, value] = IOUtils::GetIO(it.first);
+                      if (ret == 0 && value == 1) {
+                        anyAlarm = true;
+                      }
+                    }
+                    for (auto& it : alarmLed) {
+                      if (it.first == "alarm") {
+                        continue;
+                      }
+                      auto [ret, value] = IOUtils::GetIO(it.second);
+                      if (ret == 0 && value == 1) {
+                        anyAlarm = true;
+                      }
+                    }
+                    if (!anyAlarm) {
+                      IOUtils::SetIO(alarmLed["alarm"], 0);
+                    }
+                  } else {
+                    IOUtils::SetIO(alarmLed["alarm"], 1);
+                  }
+                }
+              }
               unsigned char dummyData[4];
               if (spot->spot_parser_->Parse(dummyData, 4, iioResult)) {
                 spot->lastValue_ = iioResult;
@@ -392,6 +452,32 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         if (ioValue != ledValue[led]) {
           ledValue[led] = ioValue;
           IOUtils::SetIO(led, ioValue);
+          if (ioValue == 0) {
+            bool anyAlarm = false;
+            for (auto& it : ledValue) {
+              if (it.first == led) {
+                continue;
+              }
+              auto [ret, value] = IOUtils::GetIO(it.first);
+              if (ret == 0 && value == 1) {
+                anyAlarm = true;
+              }
+            }
+            for (auto& it : alarmLed) {
+              if (it.first == "alarm") {
+                continue;
+              }
+              auto [ret, value] = IOUtils::GetIO(it.second);
+              if (ret == 0 && value == 1) {
+                anyAlarm = true;
+              }
+            }
+            if (!anyAlarm) {
+              IOUtils::SetIO(alarmLed["alarm"], 0);
+            }
+          } else {
+            IOUtils::SetIO(alarmLed["alarm"], 1);
+          }
         }
       }
     }
