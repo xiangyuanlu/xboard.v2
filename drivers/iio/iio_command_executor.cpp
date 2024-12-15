@@ -317,13 +317,15 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               // 点亮指示灯
               std::string led = ioLed[std::get<2>(param)];
               if (value > 50 && arg1 == "di") {
-                if (ledValue[led] != 1) {
+                auto [ret, val] = IOUtils::GetIO(led);
+                if (ret == 0 && val != 1) {
                   ledValue[led] = 1;
                   IOUtils::SetIO(led, 1);
                   IOUtils::SetIO(alarmLed["alarm"], 1);
                 }
               } else if (value <= 50 && arg1 == "di") {
-                if (ledValue[led] != 0) {
+                auto [ret1, val] = IOUtils::GetIO(led);
+                if (ret1 == 0 && val != 0) {
                   ledValue[led] = 0;
                   IOUtils::SetIO(led, 0);
                   bool anyAlarm = false;
@@ -358,7 +360,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               }
               if (arg1 == "do") {
                 int64_t val = (int64_t)(value == 0 ? 0 : 1);
-                if (ledValue[led] != val) {
+                auto [ret1, v] = IOUtils::GetIO(led);
+                if (ret1 == 0 && v != val) {
                   ledValue[led] = val;
                   IOUtils::SetIO(led, val);
                   if (val == 0) {
@@ -449,7 +452,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
         // 点亮指示灯
         std::string led = ioLed[std::get<2>(param)];
-        if (ioValue != ledValue[led]) {
+        auto [ret1, v] = IOUtils::GetIO(led);
+        if (ret1 == 0 && v != ioValue) {
           ledValue[led] = ioValue;
           IOUtils::SetIO(led, ioValue);
           if (ioValue == 0) {

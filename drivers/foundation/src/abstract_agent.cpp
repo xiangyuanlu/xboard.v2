@@ -131,13 +131,14 @@ int AbstractAgent::DelBoard(string resource_id) {
       }
       if (ret1 == 0 && val1 != 0) {
         bool anyAlarm = false;
+        bool anyFail = false;
         for (auto& it : ledValue) {
           auto [ret2, value2] = IOUtils::GetIO(it.first);
           if (ret2 == 0 && value2 == 1) {
             anyAlarm = true;
             break;
           } else if (ret2 < 0) {
-            anyAlarm = true;
+            anyFail = true;
             break;
           }
         }
@@ -150,12 +151,21 @@ int AbstractAgent::DelBoard(string resource_id) {
             anyAlarm = true;
             break;
           } else if (ret2 < 0) {
-            anyAlarm = true;
+            anyFail = true;
             break;
           }
         }
-        if (!anyAlarm) {
-          IOUtils::SetIO(alarmLed["alarm"], 0);
+        if (!anyAlarm && !anyFail) {
+          if (IOUtils::SetIO(alarmLed["alarm"], 0) == 0) {
+            break;
+          } else {
+            continue;
+          }
+        } else if (!anyAlarm && anyFail) {
+          continue;
+        } else if (anyAlarm && anyFail) {
+          continue;
+        } else if (anyAlarm && !anyFail) {
           break;
         }
       }
