@@ -2415,10 +2415,8 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   auto svPtr = it->second;
   if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval ||
       sv_cp.status != svPtr->status || sv_cp.value.compare(svPtr->value) != 0 ||
-      sv_cp.quality != svPtr->quality ||
-      sv_cp.status ==
-          XbrotherStatus::
-              StopCollect) {  //停止采集时，各类数据均不更新，又周期补齐
+      sv_cp.quality !=
+          svPtr->quality) {  //停止采集时，各类数据均不更新，又周期补齐
     svPtr->value = sv_cp.value;
     svPtr->status = sv_cp.status;
     svPtr->timestamp = sv_cp.timestamp;
