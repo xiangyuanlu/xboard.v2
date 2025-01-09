@@ -15,11 +15,11 @@
         "count_uri": "/api/v3/link/board/count"
     },
     "agent_manager": {
-        "agents": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xboard/plugins/agents.json",
+        "agents": "@RUNTIME_ROOTFS@/opt/xbrother/xboard/plugins/agents.json",
         "template_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/drivers",
         "protocol_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/protocol",
         "alp_protocol_path": "@RUNTIME_ROOTFS@/opt/data/xtwin-hub/alp-drivers",
-        "plugin_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xboard/plugins",
+        "plugin_path": "@RUNTIME_ROOTFS@/opt/xbrother/xboard/plugins",
         "virtual_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
         "lua_extra_library": "",
         "break_off_value": "-",
