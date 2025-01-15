@@ -322,8 +322,9 @@ int ModbusService::HandleReq(const uint8_t *req, int msgLen, uint8_t *rsp) {
               rc = controlFunc(val.resourceID, std::to_string(value));
               Info("Contorl spot {}, int value {}", val.resourceID, value);
             } else {
-              float f;
-              memcpy(&f, spotValue, sizeof(float));
+              uint32_t value =
+                  (uint32_t)(MODBUS_GET_INT32_FROM_INT16(spotValue, 0));
+              float f = *(float *)&value;
               rc = controlFunc(val.resourceID, std::to_string(f));
               Info("Contorl spot {}, float value {}", val.resourceID, f);
             }
