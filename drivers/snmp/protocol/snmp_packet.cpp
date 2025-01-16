@@ -149,16 +149,19 @@ int SnmpRequestPacket::pack() {
 int SnmpRequestPacket::unpack() { return 0; }
 
 int SnmpRequestPacket::prewrap(){
+  /*
   if(true == prewrapped){
     return 0;
   }
-  //./build/xtest localhost 1.3.6.1.6.3.10.2.1.1.0 -v3 -authSHA -privAES128 -sl3 -uashapassword -upaespwassword -snsnmpuser
+  //./build/xtest localhost 1.3.6.1.6.3.10.2.1.1.0 -v3 -authSHA -privAES128 -sl3
+  -uashapassword -upaespwassword -snsnmpuser
 
   Debug("snmp comm param :{}", comm_);
   int pos = comm_.find("|");
   std::string ps = comm_.substr(pos+1);
   Debug("snmp v3 param :{}", ps);
-  std::map<std::string_view, std::string_view> pm = absl::StrSplit(ps, absl::ByAnyChar("|:"));
+  std::map<std::string_view, std::string_view> pm = absl::StrSplit(ps,
+  absl::ByAnyChar("|:"));
 
   for(auto &it:pm){
       Debug("snmp v3 param key:{}  value:{}", it.first, it.second);
@@ -253,8 +256,8 @@ int SnmpRequestPacket::prewrap(){
   address.set_port(std::stoi(req_port_));
   // UTarget utarget(address);
   utarget.set_address(address);
-  utarget.set_version(version3);          // set the SNMP version SNMPV1 or V2 or V3
-  utarget.set_retry(3);            // set the number of auto retries
+  utarget.set_version(version3);          // set the SNMP version SNMPV1 or V2
+  or V3 utarget.set_retry(3);            // set the number of auto retries
   utarget.set_timeout(200);          // set timeout
   utarget.set_security_model(secModel);
   utarget.set_security_name(secName);
@@ -316,10 +319,12 @@ int SnmpRequestPacket::prewrap(){
   }
 
   prewrapped = true;
+  */
   return 0;
 }
 
 int SnmpRequestPacket::wrap(){
+  /*
   int rt = prewrap();
   if(0 != rt){
     return 1;
@@ -346,8 +351,9 @@ int SnmpRequestPacket::wrap(){
 
   USM *usm = v3_MP->get_usm();
   usm->add_usm_user(secName,authPROTO, privPROTO, authPassword, privPassword);
+  */
 
- return 0; 
+  return 0;
 }
 
 

@@ -373,12 +373,11 @@ void SnmpAgent::StartSnmpTrap(std::string params) {
   std::string version = std::string(paramKV["version"]);
   Debug("snmp trap session status:{}  version:{}", status, version);
   //snmp v3
+  /*
   if(0 == version.compare("3")){
-    const unsigned char engineId[] = { 0x80, 0x00, 0x13, 0x70, 0xC0, 0xA8, 0x01, 0x0D };
-    OctetStr engineID(engineId, 8);
-    const char *filename = "snmpv3_boot_counter_trap";
-    unsigned int snmpEngineBoots = 0;
-    v3MP *v3_MP;
+    const unsigned char engineId[] = { 0x80, 0x00, 0x13, 0x70, 0xC0, 0xA8, 0x01,
+  0x0D }; OctetStr engineID(engineId, 8); const char *filename =
+  "snmpv3_boot_counter_trap"; unsigned int snmpEngineBoots = 0; v3MP *v3_MP;
 
     status = getBootCounter(filename, engineID, snmpEngineBoots);
     if ((status != SNMPv3_OK) && (status < SNMPv3_FILEOPEN_ERROR)){
@@ -403,9 +402,9 @@ void SnmpAgent::StartSnmpTrap(std::string params) {
     Debug("snmp trap community param :{}", comm_);
     int pos = comm_.find("|");
     std::string ps = comm_.substr(pos+1);
-    std::map<std::string_view, std::string_view> pm = absl::StrSplit(ps, absl::ByAnyChar("|:"));
-    for(auto &it:pm){
-      Debug("snmp trap v3 param key:{}  value:{}", it.first, it.second);
+    std::map<std::string_view, std::string_view> pm = absl::StrSplit(ps,
+  absl::ByAnyChar("|:")); for(auto &it:pm){ Debug("snmp trap v3 param key:{}
+  value:{}", it.first, it.second);
     }
     snmp_version version = version3;
     if(0 == pm.count("privPassword")){
@@ -492,6 +491,7 @@ void SnmpAgent::StartSnmpTrap(std::string params) {
     usm->add_usm_user(secName,authPROTO, privPROTO, authPassword, privPassword);
 
   }
+  */
   //使用snmp session and call back
   OidCollection oidc;
   TargetCollection targetc;

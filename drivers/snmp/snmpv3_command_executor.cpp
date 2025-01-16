@@ -212,6 +212,7 @@ int SnmpV3PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
 }
 
 CommandStatus SnmpV3PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
+  /*
   SnmpCommand& command = dynamic_cast<SnmpCommand&>(cmd);
   command.execTime_ = std::chrono::system_clock::now();
 
@@ -228,14 +229,15 @@ CommandStatus SnmpV3PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transf
   auto boardSts = board->status_.Value();
   if (command.command_type_ == CommandType::ReadCommand) {
     //要把上次因控制测点的插入,导致读测点延时未做完，下一个读命令要把延时补够
-    // 否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
+    //
+  否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
     auto ret = WaitPrevCmd(*board);
     if (ret != CommandStatus::kStatusOK) return ret;
 
     // board 停止采集
-    if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(20));
-      return CommandStatus::kStatusStop;
+    if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ ==
+  false)) { std::this_thread::sleep_for(std::chrono::milliseconds(20)); return
+  CommandStatus::kStatusStop;
     }
   }
   command.forceExec_ = false;  //做完一次采集，就将强制执行清空
@@ -252,12 +254,11 @@ CommandStatus SnmpV3PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transf
   if(nullptr == command.request_){
     Error("snmp request is null");
     return CommandStatus::kStatusSkiped;
-  } 
-  SnmpRequestPacket& req = dynamic_cast<SnmpRequestPacket&>(*(command.request_));
-  int status = req.wrap();
-  if(0!= status){
-    Error("snmp request wrap failed");
-    return CommandStatus::kStatusSendFail;
+  }
+  SnmpRequestPacket& req =
+  dynamic_cast<SnmpRequestPacket&>(*(command.request_)); int status =
+  req.wrap(); if(0!= status){ Error("snmp request wrap failed"); return
+  CommandStatus::kStatusSendFail;
   }
   Snmp snmp(status);
   if (status != SNMP_CLASS_SUCCESS) {
@@ -268,17 +269,19 @@ CommandStatus SnmpV3PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transf
   auto ut = req.getUTarget();
   SnmpTarget *tg = &ut;
   status = snmp.get(req.getpdu(), *tg);
-  Debug("snmp get pdu count:{}  status:{}  msg:{}", req.getpdu().get_vb_count(), status, snmp.error_msg( status));
-  if (status != SNMP_CLASS_SUCCESS) {
+  Debug("snmp get pdu count:{}  status:{}  msg:{}", req.getpdu().get_vb_count(),
+  status, snmp.error_msg( status)); if (status != SNMP_CLASS_SUCCESS) {
     req.freeV3mp();
     return CommandStatus::kStatusNoResponse;
   }
 
   req.freeV3mp();
+  */
   return CommandStatus::kStatusOK;
 }
 
 int SnmpV3PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
+  /*
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
   int cmdSts = Do(cmd, transfer);
@@ -288,22 +291,25 @@ int SnmpV3PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
       command.retryNum_ = 0;
-      PushValue(command, XbrotherStatus::Normal);                      //正常数据
-    } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
-      if (brd->retry_times_ > 1) {
-        Error("brd:{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
+      PushValue(command, XbrotherStatus::Normal); //正常数据 } else if ((cmdSts
+  & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限 if
+  (brd->retry_times_ > 1) { Error("brd:{} Cmd:{} ExecTimes
+  LimitOut,command.retryNum_ :{}>=reach retryTimes:{}",
+  brd->board_info_->resource_id, command.id_, command.retryNum_,
               brd->retry_times_);
       }
 
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
-        PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
+        PushValue(command, XbrotherStatus::CommunicationError);
+  //无回包或者发送失败
       }
     }
   }
   command.Notify(cmdSts);
-  command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
+  command.DO(cmdSts);
+  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
 
   if ((cmdSts & 0xff) == 0) {
     command.xSts_ = XbrotherStatus::Normal;
@@ -314,24 +320,27 @@ int SnmpV3PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
-    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
-      PushValue(command, command.xSts_);
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ ==
+  XbrotherStatus::CommunicationError)) { PushValue(command, command.xSts_);
       periodCommandHandler_->AddPeriodCommand(command);
     }
   } else {
     // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
-    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ ==
+  XbrotherStatus::CommunicationError)) {
       periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
     }
   }
 
   if (auto brd = command.board_.lock(); brd != nullptr) {
     if (command.inDebug && CommandRealDO(cmdSts)) {
-      std::shared_ptr<CommandLog> cmdLog = std::make_shared<CommandLog>(command);
-      brd->AddDebugLog(cmdLog);
+      std::shared_ptr<CommandLog> cmdLog =
+  std::make_shared<CommandLog>(command); brd->AddDebugLog(cmdLog);
     }
     brd->capture_.Capture(command);
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
   return cmdSts;
+  */
+  return 0;
 }
