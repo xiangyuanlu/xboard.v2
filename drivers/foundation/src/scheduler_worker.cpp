@@ -228,8 +228,12 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
           }
         } catch (const std::exception& e) {
           Error("exec cath exception {}", e.what());
+          // 执行出异常了，也要跳过该指令，以免阻塞
+          ++i;
         } catch (...) {
           Error("exec cath exception!!!");
+          // 执行出异常了，也要跳过该指令，以免阻塞
+          ++i;
         }
       } else {
         //设备被删除后退出
