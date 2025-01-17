@@ -1,5 +1,7 @@
 #include <stdarg.h>
+#include <sys/stat.h>
 
+#include <string>
 #ifdef CAKE_INCLUDE_UTILS
 #include "log.h"
 #include "spdlog/sinks/rotating_file_sink.h"
@@ -53,6 +55,11 @@ void log::installLog(const std::string &dir, const std::string &run, const std::
   //设置日志滚动
   m_logger4Run = spdlog::rotating_logger_mt(moduleName + "Run", dir + "/" + run, size * getUnit(unit), count);
   m_logger4Debug = spdlog::rotating_logger_mt(moduleName + "Debug", dir + "/" + debug, size * getUnit(unit), count);
+
+  std::string logPath = dir + "/" + run;
+  chmod(logPath.c_str(), S_IRUSR | S_IWUSR);
+  logPath = dir + "/" + debug;
+  chmod(logPath.c_str(), S_IRUSR | S_IWUSR);
 
   //设置日志样式：时间、日志级别、线程ID、文件名和行号
   m_logger4Run->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%s:%#] %v");
