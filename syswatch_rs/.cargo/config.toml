@@ -1,0 +1,11 @@
+
+
+[target.armv5te-unknown-linux-gnueabi]
+linker = "arm-linux-gnueabi-gcc"
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+opt-level = "z"

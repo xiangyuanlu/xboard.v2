@@ -1,0 +1,37 @@
+
+[api]
+ip = "127.0.0.1"
+port = 4801
+
+[watchdog]
+enable = true
+timeout = 8
+kick = 1
+
+[log]
+file_num = 5
+path = "./log"
+filter = "info"
+
+[[program]]
+name = "xweb"
+path = "/xbrother/app/xweb/xweb"
+env = ["HARDWARE=rainbowC02", "AU_VERSION=V300R004C20B001", "PRODUCT=AU02"]
+param = ["-f", "/xbrother/app/xweb/config/global/config.json"]
+keep_alive_url = "http://127.0.0.1:80/page/main/main.html"
+
+[[program]]
+name = "xboard.v2"
+path = "/xbrother/app/xboard.v2/bin/xboard.v2"
+env = [
+    "HARDWARE=rainbowC02",
+    "AU_VERSION=V300R004C20B001",
+    "LD_LIBRARY_PATH=/xbrother/app/xboard.v2/libs:/xbrother/app/xtemplate/plugins",
+]
+param = [
+    "-f",
+    "/xbrother/app/xboard.v2/config/xboard.json",
+    "-e",
+    "/xbrother/app/xboard.v2/config/env.json",
+]
+keep_alive_url = "http://127.0.0.1:6100/keep_alive"
