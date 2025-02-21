@@ -921,7 +921,7 @@ void MqttClient::PushEvent(const std::string& event) {
 
 bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body) {
   //兼容旧版本以标准化ID构成的resource_id
-  if (m_version.empty()) {
+  if (!IsNewVersionKE()) {
     for (auto it = body->begin(); it != body->end(); ++it) {
       it->resource_id = header->resource_id + "_" + it->standard_id;
     }
