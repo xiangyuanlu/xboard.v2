@@ -17,6 +17,14 @@ description:
   ru: "недопустимый аргумент"
   zh-TW: "采集模塊"
 
+# 公有依赖，意思是如果环境里面有，那就不创建了，用环境公有的。
+peerDependencies:
+  - name: xtwin_hub
+    version: ">=0.0.1"
+  # 定制依赖需要在语义上说明需要替换掉现在环境中的哪些服务
+  - name: xboardmanagement
+    version: ">=0.0.1"
+
 # 打包信息
 pack:
   ## 基础镜像选择，base-go/base-java/base-python/base-c
