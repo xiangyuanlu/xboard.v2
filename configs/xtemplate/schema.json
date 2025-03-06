@@ -301,7 +301,8 @@
             "required": [
                 "ip",
                 "port",
-                "timeout"
+                "timeout",
+                "retry_times"
             ],
             "properties": {
                 "transfer": {
@@ -337,6 +338,17 @@
                     "title": "超时时间(ms) ",
                     "default": "5000",
                     "err:pattern": "超时时间可设置范围为10-99999",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
+                },
+                "retry_times": {
+                    "pattern": "^(?:[1-9]|[1-9][0-9]|100)$",
+                    "type": "string",
+                    "title": "重试次数",
+                    "description": "",
+                    "default": "3",
+                    "err:pattern": "",
                     "err:options": {
                         "required": "不能为空"
                     }
@@ -396,7 +408,8 @@
         },
         "com_schema": {
             "required": [
-                "timeout"
+                "timeout",
+                "retry_times"
             ],
             "properties": {
                 "transfer": {
@@ -509,6 +522,17 @@
                     "err:options": {
                         "required": "不能为空"
                     }
+                },
+                "retry_times": {
+                    "pattern": "^(?:[1-9]|[1-9][0-9]|100)$",
+                    "type": "string",
+                    "title": "重试次数",
+                    "description": "",
+                    "default": "3",
+                    "err:pattern": "",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
                 }
             },
             "type": "object",
@@ -598,7 +622,8 @@
             "required": [
                 "ip",
                 "port",
-                "timeout"
+                "timeout",
+                "retry_times"
             ],
             "properties": {
                 "transfer": {
@@ -637,6 +662,17 @@
                     "err:options": {
                         "required": "不能为空"
                     }
+                },
+                "retry_times": {
+                    "pattern": "^(?:[1-9]|[1-9][0-9]|100)$",
+                    "type": "string",
+                    "title": "重试次数",
+                    "description": "",
+                    "default": "3",
+                    "err:pattern": "",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
                 }
             },
             "title": "UDP客户端",
@@ -645,7 +681,8 @@
         "udp_server_schema": {
             "required": [
                 "port",
-                "timeout"
+                "timeout",
+                "retry_times"
             ],
             "properties": {
                 "transfer": {
@@ -671,6 +708,17 @@
                     "title": "超时时间(ms) ",
                     "default": "5000",
                     "err:pattern": "超时时间可设置范围为10-99999",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
+                },
+                "retry_times": {
+                    "pattern": "^(?:[1-9]|[1-9][0-9]|100)$",
+                    "type": "string",
+                    "title": "重试次数",
+                    "description": "",
+                    "default": "3",
+                    "err:pattern": "",
                     "err:options": {
                         "required": "不能为空"
                     }
