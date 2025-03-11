@@ -346,7 +346,7 @@
                     "pattern": "^(?:[1-9]|[1-9][0-9]|100)$",
                     "type": "string",
                     "title": "重试次数",
-                    "description": "",
+                    "description": "通信失败重试次数，原excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那那个值生效",
                     "default": "3",
                     "err:pattern": "",
                     "err:options": {
@@ -527,7 +527,7 @@
                     "pattern": "^(?:[1-9]|[1-9][0-9]|100)$",
                     "type": "string",
                     "title": "重试次数",
-                    "description": "",
+                    "description": "通信失败重试次数，原excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那那个值生效",
                     "default": "3",
                     "err:pattern": "",
                     "err:options": {
@@ -667,7 +667,7 @@
                     "pattern": "^(?:[1-9]|[1-9][0-9]|100)$",
                     "type": "string",
                     "title": "重试次数",
-                    "description": "",
+                    "description": "通信失败重试次数，原excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那那个值生效",
                     "default": "3",
                     "err:pattern": "",
                     "err:options": {

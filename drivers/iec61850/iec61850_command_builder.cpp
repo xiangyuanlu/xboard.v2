@@ -9,6 +9,7 @@
 #include <memory>
 #include <string_view>
 
+#include "pkg/util/strings/x_split.h"
 #include "spot_build.h"
 #include "util/util.h"
 
@@ -45,6 +46,19 @@ IEC61850CommandBuilder::~IEC61850CommandBuilder() {
 bool IEC61850CommandBuilder::buildBoardBaseInfo(
     std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   board->retry_times_ = 3;
+  std::unordered_map<std::string, std::string> maps;
+  util::SplitStringToMap(board->board_info_->transfer_param, ";", "=", maps);
+  int retryCntParm = 1;
+  if (maps.find("retry_times") == maps.end()) {
+    retryCntParm = 0;
+  } else {
+    if (!absl::SimpleAtoi(maps["retry_times"], &retryCntParm)) {
+      retryCntParm = 0;
+    }
+  }
+  if (retryCntParm != 0) {
+    board->retry_times_ = retryCntParm;
+  }
   board->is_capture_packet_ = false;
 
   return true;
