@@ -17,25 +17,35 @@ RuntimeLua::RuntimeLua() {
 }
 RuntimeLua::~RuntimeLua() { lua.stack_clear(); }
 int RuntimeLua::LoadFile(std::string file) {
-  lua.open_libraries(sol::lib::base, sol::lib::string, sol::lib::table, sol::lib::math, sol::lib::os);
-  std::string libs = "";
-  CollectConfig::Instance().ConfigGet("lua_extra_library", libs);
-  if (!libs.empty()) {
-    std::vector<std::string> libsVec = absl::StrSplit(absl::StripAsciiWhitespace(libs), ",", absl::SkipEmpty());
-    for (const auto &lib : libsVec) {
-      if (libMap.find(lib) != libMap.end()) {
-        lua.open_libraries(libMap[lib]);
-      }
-    }
+  lua.open_libraries(sol::lib::base, sol::lib::string, sol::lib::table,
+                     sol::lib::math, sol::lib::os);
+  for (const auto &lib : libMap) {
+    lua.open_libraries(lib.second);
   }
 
-  lua.set_function("Xread", [&]() -> std::tuple<int, std::string> { return this->Read(); });
-  lua.set_function("Xwrite", [&](std::string buffer) -> int { return this->Write(buffer); });
-  lua.set_function("Xcheck", [&](std::string name, std::string buffer, int start, int end) -> std::string { return this->Check(name, buffer, start, end); });
-  lua.set_function("Xlog", [&](std::string buffer) -> void { OpDebug("lua debug log:{}", buffer); });
+  lua.set_function(
+      "Xread", [&]() -> std::tuple<int, std::string> { return this->Read(); });
+  lua.set_function(
+      "Xwrite", [&](std::string buffer) -> int { return this->Write(buffer); });
+  lua.set_function("Xcheck",
+                   [&](std::string name, std::string buffer, int start,
+                       int end) -> std::string {
+                     return this->Check(name, buffer, start, end);
+                   });
+  lua.set_function("Xlog", [&](std::string buffer) -> void {
+    OpDebug("lua debug log:{}", buffer);
+  });
   lua.set("Xparam", std::map<std::string, std::string>());
-  lua.set_function("XreadWithParam", [&](std::map<std::string, std::string> param) -> std::tuple<int, std::string> { return this->ReadWithParam(param); });
-  lua.set_function("XwriteWithParam", [&](std::string buffer, std::map<std::string, std::string> param) -> int { return this->WriteWithParam(buffer, param); });
+  lua.set_function("XreadWithParam",
+                   [&](std::map<std::string, std::string> param)
+                       -> std::tuple<int, std::string> {
+                     return this->ReadWithParam(param);
+                   });
+  lua.set_function(
+      "XwriteWithParam",
+      [&](std::string buffer, std::map<std::string, std::string> param) -> int {
+        return this->WriteWithParam(buffer, param);
+      });
 
   auto resl = lua.script_file(file);
   if (!resl.valid()) {
@@ -45,7 +55,9 @@ int RuntimeLua::LoadFile(std::string file) {
 }
 
 void RuntimeLua::SetTransfer(ITransfer *transfer) { transfer_ = transfer; }
-void RuntimeLua::SetWriteCallback(std::function<int(std::string)> func) { this->callbackWr_ = func; }
+void RuntimeLua::SetWriteCallback(std::function<int(std::string)> func) {
+  this->callbackWr_ = func;
+}
 int RuntimeLua::LoadParam(std::map<std::string, std::string> &params) {
   //使用直接赋值而不是lua.set("Xparam", params)，不会产生垃圾、造成内存碎片
   for (const auto &param : params) {
@@ -103,7 +115,8 @@ int RuntimeLua::Write(std::string buffer) {
   return -1;
 }
 
-std::string RuntimeLua::Check(std::string name, std::string buffer, int start, int end) {
+std::string RuntimeLua::Check(std::string name, std::string buffer, int start,
+                              int end) {
   auto fCheck = drivers::check::CheckManager::GetInstance().GetCheckFunc(name);
   if (fCheck == nullptr) return "";
 
@@ -120,7 +133,8 @@ std::string RuntimeLua::Check(std::string name, std::string buffer, int start, i
   return std::string((char *)(cVal.data()), cVal.size());
 }
 
-std::tuple<int, std::string> RuntimeLua::ReadWithParam(const std::map<std::string, std::string> &param) {
+std::tuple<int, std::string> RuntimeLua::ReadWithParam(
+    const std::map<std::string, std::string> &param) {
   std::vector<uint8_t> res_buffer;
   std::vector<uint8_t> buffer;
   int size = 0;
@@ -146,13 +160,15 @@ std::tuple<int, std::string> RuntimeLua::ReadWithParam(const std::map<std::strin
   return {size, ""};
 }
 
-int RuntimeLua::WriteWithParam(std::string &buffer, const std::map<std::string, std::string> &param) {
+int RuntimeLua::WriteWithParam(
+    std::string &buffer, const std::map<std::string, std::string> &param) {
   if (transfer_ != nullptr) {
     if (callbackWr_ != nullptr) {
       callbackWr_(buffer);
     }
     transfer_->Flush();
-    std::vector<uint8_t> buf = std::vector<uint8_t>((uint8_t *)buffer.data(), (uint8_t *)buffer.data() + buffer.size());
+    std::vector<uint8_t> buf = std::vector<uint8_t>(
+        (uint8_t *)buffer.data(), (uint8_t *)buffer.data() + buffer.size());
     return transfer_->SendWithParam(buf, param);
   }
   return -1;

@@ -52,6 +52,10 @@ int WzSerialPort::openOnly() {
   string portName = commName_;
   Debug("openOnly com:{} ", portName);
   pHandle = -1;
+  if (portName == "dummyCom") {
+    Error("transfer lack of com!");
+    return -1;
+  }
   //已无阻塞方式打開
   pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
   if (pHandle == -1) {
@@ -64,6 +68,10 @@ int WzSerialPort::open(char synchronizeflag) {
   string portName = commName_;
   Debug("open com:{}", portName);
   pHandle = -1;
+  if (portName == "dummyCom") {
+    Error("transfer lack of com!");
+    return -1;
+  }
   //已无阻塞方式打開
   pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
   if (pHandle == -1) {

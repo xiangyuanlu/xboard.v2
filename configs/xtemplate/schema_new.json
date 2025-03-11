@@ -340,6 +340,17 @@
                     "err:options": {
                         "required": "不能为空"
                     }
+                },
+                "retry_times": {
+                    "pattern": "^(?:[1-9]|[1-9][0-9]|100)$",
+                    "type": "string",
+                    "title": "重试次数",
+                    "description": "通信失败重试次数，原excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那那个值生效",
+                    "default": "3",
+                    "err:pattern": "",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
                 }
             },
             "title": "TCP客户端",
@@ -509,6 +520,17 @@
                     "err:options": {
                         "required": "不能为空"
                     }
+                },
+                "retry_times": {
+                    "pattern": "^(?:[1-9]|[1-9][0-9]|100)$",
+                    "type": "string",
+                    "title": "重试次数",
+                    "description": "通信失败重试次数，原excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那那个值生效",
+                    "default": "3",
+                    "err:pattern": "",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
                 }
             },
             "type": "object",
@@ -634,6 +656,17 @@
                     "title": "超时时间(ms) ",
                     "default": "5000",
                     "err:pattern": "超时时间可设置范围为10-99999",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
+                },
+                "retry_times": {
+                    "pattern": "^(?:[1-9]|[1-9][0-9]|100)$",
+                    "type": "string",
+                    "title": "重试次数",
+                    "description": "通信失败重试次数，原excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那那个值生效",
+                    "default": "3",
+                    "err:pattern": "",
                     "err:options": {
                         "required": "不能为空"
                     }

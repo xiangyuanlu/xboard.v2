@@ -5,6 +5,7 @@
 
 #include <string_view>
 
+#include "log/log.h"
 #include "scheduler_worker.h"
 
 using namespace std;

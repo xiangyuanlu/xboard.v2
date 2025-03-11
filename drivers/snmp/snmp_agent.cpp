@@ -96,6 +96,7 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
     }
   }
   if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
+  Info("thread num is {}", threadNum_);
 
   Reset();
   return 0;
@@ -134,6 +135,7 @@ int SnmpAgent::InitAddBoard(std::shared_ptr<Board> board) {
     }
   }
   if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
+  Info("thread num is {}", threadNum_);
 
   return 0;
 }

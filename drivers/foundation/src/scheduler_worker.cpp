@@ -54,6 +54,7 @@ int SchedulerWorker::Concurrency(int num) {
       std::thread trd = std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
       threads_[index] = std::move(trd);
     }
+    Info("start {} threads", num);
     stopMonit_.store(false);
     // 启动一个监控线程，监控不是正常的线程退出时应当拉起
     std::thread th = std::thread([this]() {
@@ -163,7 +164,8 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   Debug("transParams of this scheduler:{}", tranferParam);
   ProcessPriority(cmdIdx, cmdNum, commnds);
   int collect_index = 0;  //首轮所有优先级的命令都要采集一次
-
+  Info("{} thread has been started!, order begin {}, num {}", tranferParam,
+       cmdIdx, cmdNum);
   execnum_ = 0;
   for (;;) {
     //整个SchedulerWorker要销毁
