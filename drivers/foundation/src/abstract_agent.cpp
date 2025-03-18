@@ -40,7 +40,8 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
       threadNum = 1;
     }
   }
-  if (threadNum > 0 && threadNum <= 1000) threadNum_ = threadNum;
+  if (threadNum <= 1000) thread_num_.push_back(threadNum);
+  if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
 
   Reset();
   return 0;
@@ -65,7 +66,8 @@ int AbstractAgent::InitAddBoard(std::shared_ptr<Board> board) {
       threadNum = 1;
     }
   }
-  if (threadNum > 0 && threadNum <= 1000) threadNum_ = threadNum;
+  if (threadNum <= 1000) thread_num_.push_back(threadNum);
+  if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
   return 0;
 }
 int AbstractAgent::StartCollectAfterInit() {
@@ -81,6 +83,7 @@ int AbstractAgent::DelBoard(string resource_id) {
   auto brd = boards_by_id_.find(resource_id);
 
   if (brd == boards_by_id_.end()) return 0;
+  RemoveConcurrency(brd->second);
   //及时释放
   {
     std::lock_guard<std::mutex> lock(mtx_boards_);
@@ -92,6 +95,27 @@ int AbstractAgent::DelBoard(string resource_id) {
 
   Reset();
   return 0;
+}
+
+void AbstractAgent::RemoveConcurrency(std::shared_ptr<Board> board) {
+  std::map<std::string_view, std::string_view> KVMap =
+      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  int threadNum = 0;
+  if (auto kv = KVMap.find("concurrency"); kv != KVMap.end()) {
+    if (absl::SimpleAtoi(kv->second, &threadNum) == false) {
+      threadNum = 1;
+    }
+    auto it = std::find(thread_num_.begin(), thread_num_.end(), threadNum);
+    if (it != thread_num_.end()) {
+      thread_num_.erase(it);
+    }
+    if (thread_num_.size() > 0) {
+      auto max_it = std::max_element(thread_num_.begin(), thread_num_.end());
+      if (max_it != thread_num_.end()) {
+        threadNum_ = *max_it;
+      }
+    }
+  }
 }
 
 bool AbstractAgent::HasControlCommand() {
@@ -125,6 +149,7 @@ int AbstractAgent::UpdateBoard(shared_ptr<Board> board) {
 
     // delete board
     if (auto brd = boards_by_id_.find(board->board_info_->resource_id); brd != boards_by_id_.end()) {
+      RemoveConcurrency(brd->second);
       brd->second->Deleted = true;
       boards_.remove(brd->second);
       boards_by_id_.erase(brd);
@@ -133,6 +158,17 @@ int AbstractAgent::UpdateBoard(shared_ptr<Board> board) {
     // add board
     boards_.push_back(board);
     boards_by_id_[board->board_info_->resource_id] = board;
+    int threadNum = 1;
+    std::map<std::string_view, std::string_view> KVMap = absl::StrSplit(
+        board->board_info_->protocol_param, absl::ByAnyChar(";="));
+    //选择Agent中设备参数的最大的线程数
+    if (auto kv = KVMap.find("concurrency"); kv != KVMap.end()) {
+      if (absl::SimpleAtoi(kv->second, &threadNum) == false) {
+        threadNum = 1;
+      }
+    }
+    if (threadNum <= 1000) thread_num_.push_back(threadNum);
+    if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
   }
 
   Reset();
