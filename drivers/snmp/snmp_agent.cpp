@@ -6,6 +6,7 @@
 #include <absl/strings/strip.h>
 #include <stdio.h>
 
+#include <algorithm>
 #include <string_view>
 
 #include "iostream"
@@ -15,7 +16,6 @@
 #include "snmpv3_command_executor.h"
 #include "spot_value_manager.h"
 #include "util/util.h"
-
 
 // transfer=UdpServerTransfer;port=162;timeout=4000
 SnmpAgent::SnmpAgent(const BoardInfo& info) : AbstractAgent(info) {
@@ -95,6 +95,7 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
       threadNum = 1;
     }
   }
+  if (threadNum <= 1000) thread_num_.push_back(threadNum);
   if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
   Info("thread num is {}", threadNum_);
 
@@ -134,6 +135,7 @@ int SnmpAgent::InitAddBoard(std::shared_ptr<Board> board) {
       threadNum = 1;
     }
   }
+  if (threadNum <= 1000) thread_num_.push_back(threadNum);
   if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
   Info("thread num is {}", threadNum_);
 
@@ -154,6 +156,7 @@ int SnmpAgent::DelBoard(std::string resource_id) {
     std::lock_guard<std::mutex> lock(mtx_boards_);
 
     if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
+      RemoveConcurrency(brd->second);
       brd->second->Deleted = true;
       brd->second->agent_.reset();
       boards_.remove(brd->second);
