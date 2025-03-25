@@ -29,6 +29,7 @@ using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
 
 using internal::pkg::proto::collect::BoardList;
+using internal::pkg::proto::collect::GetBoardCommunicationResp;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::GetDebugResp;
@@ -133,6 +134,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   int GetDebug(const ResourceDebugID* request, CommonMsg* response);
   int GetSpot(const ResourceID* request, GetSpotResp* response);
   int GetStatus(const ResourceIDs* request, GetStatusResp* response);
+  int GetCommunication(const ResourceIDs* request,
+                       GetBoardCommunicationResp* response);
   int DelDevice(const ResourceIDs* request, Empty* response);
   int GetTask(const ResourceID* request, CommonMsg* response);
   int GetTaskCommand(const ResourceID* request, CommonMsg* response);

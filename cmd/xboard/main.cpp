@@ -51,8 +51,10 @@ int main(int argc, char *argv[]) {
 
   //初始化日志
   logLevel = cfg->logger.level;
-  xbrother::log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug, cfg->logger.count, cfg->logger.size, cfg->logger.unit,
-                                     cfg->logger.level, cfg->logger.flushInterval, xbrother::xboard::Version::kName);
+  xbrother::log::getLog().installLog(
+      cfg->logger.dir, cfg->logger.run, cfg->logger.debug, cfg->logger.error,
+      cfg->logger.count, cfg->logger.size, cfg->logger.unit, cfg->logger.level,
+      cfg->logger.flushInterval, xbrother::xboard::Version::kName);
 
   Info("{} : begin", xbrother::xboard::Version::kName);
 

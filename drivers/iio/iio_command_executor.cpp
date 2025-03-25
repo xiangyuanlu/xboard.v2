@@ -82,14 +82,17 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
+      command.reason_ = XbrotherComReason::OK;
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
       Error("{} Cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach retryTimes:{}", brd->board_info_->resource_id, command.id_, command.retryNum_,
             brd->retry_times_);
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        command.reason_ = XbrotherComReason::CheckError;
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
+        command.reason_ = XbrotherComReason::NoResponse;
         PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
       }
     }
@@ -136,7 +139,7 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
   auto now = std::chrono::system_clock::now();
   auto collect_time = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
-
+  uint8_t reason = command.reason_;
   for (auto& spot : spotList) {
     std::string valTxt;
     switch (spot->lastValue_.index()) {
@@ -157,7 +160,9 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       spot->last_collect_time = collect_time;
     }
 
-    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, (sts == XbrotherStatus::Normal) ? valTxt : "-", sts, collect_time/1000);
+    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id,
+                         (sts == XbrotherStatus::Normal) ? valTxt : "-", sts,
+                         collect_time / 1000, reason);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();

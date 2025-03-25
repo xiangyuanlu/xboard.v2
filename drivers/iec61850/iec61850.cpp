@@ -98,6 +98,12 @@ IEC61850_EXPORT int GetValue(const std::vector<std::string> &ids,
   return 0;
 }
 
+IEC61850_EXPORT int GetMetrics(const std::string &id, BoardMetric &boardMetric,
+                               std::vector<OrderMetric> &ordeMetric) {
+  SpotValueManager::Instance().GetMetric(id, boardMetric, ordeMetric);
+  return 0;
+}
+
 // 设置测点值,
 // TODO:这里是同步接口
 IEC61850_EXPORT int Control(

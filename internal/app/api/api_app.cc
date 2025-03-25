@@ -41,6 +41,7 @@ using google::protobuf::stringpiece_internal::StringPiece;
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
 using internal::pkg::proto::collect::BoardList;
+using internal::pkg::proto::collect::GetBoardCommunicationResp;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::GetDebugResp;
@@ -172,6 +173,9 @@ int ApiApp::Start() {
     api_server_->onGet("/debug", std::bind(&ApiApp::GetDebug, this, std::placeholders::_1));
     api_server_->onGet("/info", std::bind(&ApiApp::GetSpot, this, std::placeholders::_1));
     api_server_->onGet("/status", std::bind(&ApiApp::GetStatus, this, std::placeholders::_1));
+    api_server_->onGet(
+        "/communication",
+        std::bind(&ApiApp::GetCommunication, this, std::placeholders::_1));
     api_server_->onRequest("DELETE", "/delete", std::bind(&ApiApp::DelDevice, this, std::placeholders::_1));
     api_server_->onGet("/task", std::bind(&ApiApp::GetTask, this, std::placeholders::_1));
     api_server_->onGet("/task/export", std::bind(&ApiApp::GetTaskExport, this, std::placeholders::_1));
@@ -585,6 +589,45 @@ void ApiApp::GetStatus(const handy::HttpConnPtr &conn) {
   sendOK2(conn, json);
 }
 
+void ApiApp::GetCommunication(const handy::HttpConnPtr &conn) {
+  //检查业务服务是否正常起来
+  auto app = getCollectApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  //检查HTTP请求合法性
+  auto req = conn.getRequest();
+  auto it = req.args.find("resource_id");
+  if (it == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  //构造业务接口参数
+  std::vector<std::string> resource_list;
+  util::SplitString(it->second, ",", resource_list);
+  ResourceIDs request;
+  for (auto &resID : resource_list) {
+    request.add_resource_id(resID);
+  }
+
+  //调用业务接口
+  GetBoardCommunicationResp response;
+  int ret = app->GetCommunication(&request, &response);
+
+  //失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  //成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
 void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
   //检查业务服务是否正常起来
   auto app = getCollectApp();

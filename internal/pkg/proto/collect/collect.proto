@@ -112,6 +112,41 @@ message BoardInfo {
 	oneof error_code_present {
 		int32 error_code = 5 [json_name="error_code"];
 	}
+	oneof reason_present {
+		int32 reason = 6 [json_name="reason"];
+	}
+}
+
+message GetBoardCommunicationResp {
+	uint64 sum_count = 1 [json_name="sum_count"];
+	uint64 no_response_count = 2 [json_name="no_response_count"];
+	uint64 check_error_count = 3 [json_name="check_error_count"];
+	uint64 not_enough_count = 4 [json_name="not_enough_count"];
+	uint64 bits_error_count = 5 [json_name="bits_error_count"];
+	uint64 other_error_count = 6 [json_name="other_error_count"];
+	int32 error_code = 7 [json_name="error_code"];
+	repeated OrdersCount orders_count = 8 [json_name="orders_count"];
+	repeated OrdersInterval orders_interval = 9 [json_name="orders_interval"];
+}
+
+message OrdersCount {
+	uint64 id = 1 [json_name="id"];
+  	string decs = 2 [json_name="decs"];
+	uint64 sum_count = 3 [json_name="sum_count"];
+	uint64 no_response_count = 4 [json_name="no_response_count"];
+	uint64 check_error_count = 5 [json_name="check_error_count"];
+	uint64 not_enough_count = 6 [json_name="not_enough_count"];
+	uint64 bits_error_count = 7 [json_name="bits_error_count"];
+	uint64 other_error_count = 8 [json_name="other_error_count"];
+	uint64 last_collect_time = 9 [json_name="last_collect_time_"];
+}
+
+message OrdersInterval {
+	uint64 id = 1 [json_name="id"];
+  	string decs = 2 [json_name="decs"];
+	uint64 max_send_interval = 3 [json_name="max_send_interval"];
+	uint64 average_send_interval = 4 [json_name="average_send_interval"];
+	uint64 min_send_interval = 5 [json_name="min_send_interval"];
 }
 
 message Board {

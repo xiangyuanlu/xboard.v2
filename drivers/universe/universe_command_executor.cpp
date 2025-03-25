@@ -45,7 +45,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   auto now = std::chrono::system_clock::now();
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
   auto collect_time = now_ms;
-
+  uint8_t reason = command.reason_;
   for (auto& spot : spotList) {
     bool pushSpot = true;
     if (sts == XbrotherStatus::Normal) {
@@ -157,8 +157,10 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms/1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id,
-                           spot->standard_id, valTxt);
+      valList.emplace_back(
+          valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
+          spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
+          spot->resource_id, spot->standard_id, valTxt, reason);
     }
   }
   if (valList.size() > 0) {
@@ -187,6 +189,7 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
+      command.reason_ = XbrotherComReason::OK;
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
@@ -195,8 +198,10 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
               brd->retry_times_);
       }
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        command.reason_ = XbrotherComReason::CheckError;
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
+        command.reason_ = XbrotherComReason::NoResponse;
         PushValue(command,
                   XbrotherStatus::CommunicationError);  //无回包或者发送失败
       }

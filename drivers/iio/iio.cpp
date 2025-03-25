@@ -71,6 +71,12 @@ IIO_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVal
   return 0;
 }
 
+IIO_EXPORT int GetMetrics(const std::string &id, BoardMetric &boardMetric,
+                          std::vector<OrderMetric> &ordeMetric) {
+  SpotValueManager::Instance().GetMetric(id, boardMetric, ordeMetric);
+  return 0;
+}
+
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
 

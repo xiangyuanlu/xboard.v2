@@ -60,6 +60,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   int valueLable = XbrotherValueLable::NoLable;
   std::string ver;
   CollectConfig::Instance().ConfigGet("collect_rule", ver);
+  uint8_t reason = command.reason_;
   //如果解析失败，包括未收到包，收包解析错误。
   if (st_msg != SNMP_CLASS_SUCCESS || st_pdu != SNMP_CLASS_SUCCESS || 0 >= pdu_count ||
       sts == XbrotherStatus::StopCollect) {
@@ -106,9 +107,10 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000, spot->data_ms,
-                           static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id, spot->standard_id,
-                           valTxt);
+      valList.emplace_back(
+          valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
+          spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
+          spot->resource_id, spot->standard_id, valTxt, reason);
     }
   } else {
     for (int i = 0; i < pdu.get_vb_count(); i++) {
@@ -169,9 +171,10 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       }
 
       // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000, spot->data_ms,
-                           static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id, spot->standard_id,
-                           valTxt);
+      valList.emplace_back(
+          valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
+          spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
+          spot->resource_id, spot->standard_id, valTxt, reason);
     }
   }
 
@@ -354,6 +357,7 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     }
     if (brd->status_.Value() != XbrotherStatus::StopCollect) {
       if (cmdSts == CommandStatus::kStatusOK) {
+        command.reason_ = XbrotherComReason::OK;
         command.retryNum_ = 0;
         PushValue(command, XbrotherStatus::Normal);  //正常数据
         break;
@@ -368,8 +372,10 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         }
 
         if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+          command.reason_ = XbrotherComReason::CheckError;
           PushValue(command, XbrotherStatus::ErrorData);  //回包错误
         } else {
+          command.reason_ = XbrotherComReason::NoResponse;
           PushValue(command,
                     XbrotherStatus::CommunicationError);  //无回包或者发送失败
         }
