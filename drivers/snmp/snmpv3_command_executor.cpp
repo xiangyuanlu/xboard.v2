@@ -46,6 +46,7 @@ int SnmpV3PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus st
   int pdu_count = pdu.get_vb_count();
   Debug("snmp response get pdu count:{}", pdu_count);
   //如果解析失败，包括未收到包，收包解析错误。
+  uint8_t reason = command.reason_;
   if (0 >= pdu_count) {
     auto& spotList = command.spots_;
     if (spotList.size() < 1) return 0;
@@ -69,7 +70,8 @@ int SnmpV3PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus st
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id,
+                           valTxt, sts, std::time(nullptr), reason);
     }
   } else {
     for (int i = 0; i < pdu.get_vb_count(); i++) {
@@ -129,7 +131,8 @@ int SnmpV3PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus st
           break;
       }
       Debug("snmp spot push list id:{}  resource_id:{}  val:{}", spot->id, spot->resource_id, valTxt);
-      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id,
+                           valTxt, sts, std::time(nullptr), reason);
     }
   }
 
@@ -287,6 +290,7 @@ int SnmpV3PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
+      command.reason_ = XbrotherComReason::OK;
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
@@ -296,8 +300,10 @@ int SnmpV3PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       }
 
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        command.reason_ = XbrotherComReason::CheckError;
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
+        command.reason_ = XbrotherComReason::NoResponse;
         PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
       }
     }

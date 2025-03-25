@@ -21,8 +21,8 @@ namespace xbrother {
 		XPACK(O(dir,run,debug,info,count,size,unit,level,flushInterval));
 	};
 
-	//APP管理器配置
-	struct AppMgrConf {
+        // APP管理器配置
+        struct AppMgrConf {
 		std::string apps;				//APP插件配置文件
 		std::string plugin_path;		//APP插件路径
 

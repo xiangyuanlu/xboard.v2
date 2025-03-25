@@ -71,11 +71,7 @@ void log::installLog(const std::string &dir, const std::string &run, const std::
 void log::logv(const std::string &type, const std::string &level, const char *file, int line, const char *fmt...) {
   //组装字符串
   char *p = m_logBuf;
-  char *limit = m_logBuf + MAX_LOG_RECORD_LEN;
   try {
-    va_list args;
-    va_start(args, fmt);
-    p += vsnprintf(p, limit - p, fmt, args);
     va_end(args);
   } catch (...) {
     return;

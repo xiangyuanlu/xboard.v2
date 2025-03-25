@@ -40,6 +40,7 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   std::string ver;
   CollectConfig::Instance().ConfigGet("collect_rule", ver);
   auto sts_publish = sts;
+  uint8_t reason = command.reason_;
   for (auto& spot : spotList) {
     int valueQuality = XbrotherValueQuality::Good;
     int valueLable = XbrotherValueLable::NoLable;
@@ -102,7 +103,8 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         valTxt = std::get<2>(result);
         break;
     }
-    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt,
+                         sts, std::time(nullptr), reason);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -133,6 +135,7 @@ int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
+      command.reason_ = XbrotherComReason::OK;
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
@@ -141,8 +144,10 @@ int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
               brd->retry_times_);
       }
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        command.reason_ = XbrotherComReason::CheckError;
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
+        command.reason_ = XbrotherComReason::NoResponse;
         PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
       }
     }

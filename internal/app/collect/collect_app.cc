@@ -530,7 +530,67 @@ int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
 }
 
 int CollectApp::GetSpot(const ResourceID* request, GetSpotResp* response) { return 0; }
+int CollectApp::GetCommunication(const ResourceIDs* request,
+                                 GetBoardCommunicationResp* response) {
+  //构造测点数组
+  int size = request->resource_id_size();
+  std::vector<std::string> ids(size);
+  for (int i = 0; i < size; ++i) {
+    ids[i] = request->resource_id(i);
+  }
 
+  //按Agent对测点分组
+  std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>
+      agentToResIDs;
+  int ret = groupResourceIDsByAgent(ids, agentToResIDs);
+  if (ret != SUCCESS_X) {
+    Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
+    return ret;
+  }
+
+  //调用Agent接口
+  for (auto& a : agentToResIDs) {
+    std::vector<OrderMetric> orderMetrics;
+    BoardMetric boardMetric;
+    ret = a.first->GetMetrics(ids[0], boardMetric, orderMetrics);
+    if (ret != SUCCESS_X) {
+      Error("{} agent GetSpotMetics failed:{}", findNameByAgent(a.first),
+            getErrMsg(ret));
+      return ret;
+    }
+    //返回结果
+    response->set_sum_count(boardMetric.sum_count_);
+    response->set_no_response_count(boardMetric.no_response_count_);
+    response->set_check_error_count(boardMetric.check_error_count_);
+    response->set_not_enough_count(boardMetric.not_enough_count_);
+    response->set_bits_error_count(boardMetric.bits_error_count_);
+    response->set_other_error_count(boardMetric.other_error_count_);
+    response->set_error_code(SUCCESS_X);
+
+    for (auto& order : orderMetrics) {
+      internal::pkg::proto::collect::OrdersCount* orders =
+          response->add_orders_count();
+      orders->set_id(order.id_);
+      orders->set_decs(order.decs_);
+      orders->set_sum_count(order.sum_count_);
+      orders->set_no_response_count(order.no_response_count_);
+      orders->set_check_error_count(order.check_error_count_);
+      orders->set_not_enough_count(order.not_enough_count_);
+      orders->set_bits_error_count(order.bits_error_count_);
+      orders->set_other_error_count(order.other_error_count_);
+      orders->set_last_collect_time(order.last_collect_time_);
+
+      internal::pkg::proto::collect::OrdersInterval* interval =
+          response->add_orders_interval();
+      interval->set_id(order.id_);
+      interval->set_decs(order.decs_);
+      interval->set_max_send_interval(order.max_send_interval_);
+      interval->set_average_send_interval(order.average_send_interval_);
+      interval->set_min_send_interval(order.min_send_interval_);
+    }
+  }
+  return ret;
+}
 int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
   //构造测点数组
   int size = request->resource_id_size();
@@ -563,6 +623,7 @@ int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
       info->set_name("");
       info->set_is_collect(board.status != StopCollect);
       info->set_status(board.status);
+      info->set_reason(board.reserve2);
       info->set_error_code(0);
     }
   }

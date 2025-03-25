@@ -45,6 +45,7 @@ class ApiApp : public IApp {
   void GetDebug(const handy::HttpConnPtr &conn);
   void GetSpot(const handy::HttpConnPtr &conn);
   void GetStatus(const handy::HttpConnPtr &conn);
+  void GetCommunication(const handy::HttpConnPtr &conn);
   void DelDevice(const handy::HttpConnPtr &conn);
   void GetTask(const handy::HttpConnPtr &conn);
   void GetTaskExport(const handy::HttpConnPtr &conn);

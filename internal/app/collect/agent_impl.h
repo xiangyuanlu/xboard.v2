@@ -26,6 +26,9 @@ namespace xbrother {
 		typedef int (*ADVANCEDRPC_FUNC)(const std::string &, const std::string &, const std::string &, std::string &);
                 typedef int (*INITADDBOARD_FUNC)(const BoardInfo &);
                 typedef int (*STARTCOLLECTBOARD_FUNC)();
+                typedef int (*GETMETRICS_FUNC)(const std::string &,
+                                               BoardMetric &,
+                                               std::vector<OrderMetric> &);
                 // typedef int (*SETRESOURCE_FUNC)(const std::string &);
 
                 static const std::vector<std::string> AgentFuncs = {
@@ -36,7 +39,8 @@ namespace xbrother {
                     "Control",          "StartBoardCollect",
                     "StopBoardCollect", "TestConnection",
                     "DebugConnection",  "AdvancedRPC",
-                    "InitAddBoard",     "StartCollectAfterInit"};
+                    "InitAddBoard",     "StartCollectAfterInit",
+                    "GetMetics"};
 
                 //采集代理，将pkg/boarddef/agent.h二次封装
                 class Agent {
@@ -73,6 +77,9 @@ namespace xbrother {
                                   std::string &result);
                   int InitAddBoard(const BoardInfo &boardInfo);
                   int StartCollectAfterInit();
+                  int GetMetrics(const std::string &id,
+                                 BoardMetric &boardMetric,
+                                 std::vector<OrderMetric> &ordeMetric);
 
                  public:
                   void SetFunc(const std::string &func, void *handle);
@@ -96,6 +103,7 @@ namespace xbrother {
                   ADVANCEDRPC_FUNC AdvancedRPC_Handle_;
                   INITADDBOARD_FUNC InitAddBoard_Handle_;
                   STARTCOLLECTBOARD_FUNC StartCollectAfterInit_Handle_;
+                  GETMETRICS_FUNC GetMetrics_Handle_;
                 };
 
                 }  // namespace xboard

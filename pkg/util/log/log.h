@@ -148,18 +148,12 @@ class log {
   void installLog(const std::string &dir, const std::string &run, const std::string &debug, const std::string &info, int count, int size, const std::string &unit,
                   const std::string &level, int flushInterval, const std::string &moduleName);
 
-  //单例
-  static log &getLog();
-
-  //打印日志
-  void logv(const std::string &type, const std::string &level, const char *file, int line, const char *fmt...);
-
   //返回日志器
   std::shared_ptr<spdlog::logger> getLogger4Run() { return m_logger4Run; }
   std::shared_ptr<spdlog::logger> getLogger4Debug() { return m_logger4Debug; }
   std::shared_ptr<spdlog::logger> getLogger4Spot() { return m_logger4Spot; }
 
-  private:
+ private:
   std::shared_ptr<spdlog::logger> m_logger4Run;    // spdlog运行日志
   std::shared_ptr<spdlog::logger> m_logger4Debug;  // spdlog调试日志
   std::shared_ptr<spdlog::logger> m_logger4Spot;
