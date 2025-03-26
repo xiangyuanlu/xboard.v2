@@ -2396,10 +2396,12 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
       std::string full_stand_id = board_id + "_" + sv.standard_id;
       standIdToResourceId_[full_stand_id] = sv.resource_id;
     }
-
-    return false;
   }
 
+  it = snapshotSpotValues_.find(sv.resource_id);
+  if (it == snapshotSpotValues_.end()) {
+    return false;
+  }
   auto svPtr = it->second;
   if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval ||
       sv_cp.status != svPtr->status || sv_cp.value.compare(svPtr->value) != 0 ||
