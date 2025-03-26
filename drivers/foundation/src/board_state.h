@@ -7,6 +7,7 @@
 #include <spot_value.h>
 
 #include <atomic>
+#include <set>
 
 class BoardState {
   public:
@@ -32,4 +33,5 @@ class BoardState {
   InterruptRule rule_{InterruptRule::IRTCommandError};
   XbrotherStatus xStsPrev_{XbrotherStatus::UnKown};
   XbrotherStatus xSts_{XbrotherStatus::UnKown};
+  std::set<uint32_t> errorcmd_;
 };
