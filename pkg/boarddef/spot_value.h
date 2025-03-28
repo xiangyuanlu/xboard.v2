@@ -273,7 +273,6 @@ struct OrderMetric {
     }
     id_ = other.id_;
     decs_ = other.decs_;
-    return *this;
     sum_count_ = other.sum_count_;
     no_response_count_ = other.no_response_count_;
     check_error_count_ = other.check_error_count_;

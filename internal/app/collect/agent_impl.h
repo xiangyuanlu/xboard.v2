@@ -40,7 +40,7 @@ namespace xbrother {
                     "StopBoardCollect", "TestConnection",
                     "DebugConnection",  "AdvancedRPC",
                     "InitAddBoard",     "StartCollectAfterInit",
-                    "GetMetics"};
+                    "GetMetrics"};
 
                 //采集代理，将pkg/boarddef/agent.h二次封装
                 class Agent {

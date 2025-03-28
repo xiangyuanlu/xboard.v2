@@ -299,12 +299,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     boardMetric.other_error_count_++;
     orderMetric.other_error_count_++;
     auto end_timestamp = std::chrono::system_clock::now();
-    uint64_t send_interval = std::chrono::duration_cast<std::chrono::seconds>(
-                                 end_timestamp.time_since_epoch())
-                                 .count() -
-                             std::chrono::duration_cast<std::chrono::seconds>(
-                                 begin_timestamp.time_since_epoch())
-                                 .count();
+    uint64_t send_interval =
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            end_timestamp.time_since_epoch())
+            .count() -
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            begin_timestamp.time_since_epoch())
+            .count();
     orderMetric.sum_send_interval_ += send_interval;
     if (orderMetric.max_send_interval_ < send_interval) {
       orderMetric.max_send_interval_ = send_interval;
@@ -317,10 +318,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     orderMetric.sum_count_++;
 
     orderMetric.average_send_interval_ =
-        orderMetric.sum_send_interval_ / orderMetric.sum_count_;
+        (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
     orderMetric.last_collect_time_ =
-        std::chrono::duration_cast<std::chrono::seconds>(
-            command.response_->timestamp.time_since_epoch())
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            command.request_->timestamp.time_since_epoch())
             .count();
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusSendFail;
@@ -331,6 +332,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   int parseResult = 0;
   //收包不全时的重试次数,防止死循环
+  begin_timestamp = std::chrono::system_clock::now();
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
     int sz = transfer.Recv(buffer, 2048, firstRcv ? -1 : 250);
@@ -354,12 +356,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
   }
   auto end_timestamp = std::chrono::system_clock::now();
-  uint64_t send_interval = std::chrono::duration_cast<std::chrono::seconds>(
-                               end_timestamp.time_since_epoch())
-                               .count() -
-                           std::chrono::duration_cast<std::chrono::seconds>(
-                               begin_timestamp.time_since_epoch())
-                               .count();
+  uint64_t send_interval =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          end_timestamp.time_since_epoch())
+          .count() -
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          begin_timestamp.time_since_epoch())
+          .count();
   orderMetric.sum_send_interval_ += send_interval;
   if (orderMetric.max_send_interval_ < send_interval) {
     orderMetric.max_send_interval_ = send_interval;
@@ -372,7 +375,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   orderMetric.sum_count_++;
 
   orderMetric.average_send_interval_ =
-      orderMetric.sum_send_interval_ / orderMetric.sum_count_;
+      (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
 
   std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
   std::string pkgTxtResp = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
@@ -393,12 +396,12 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         boardMetric.not_enough_count_++;
         orderMetric.not_enough_count_++;
       } else {
-        boardMetric.check_error_count_++;
-        orderMetric.check_error_count_++;
+        boardMetric.bits_error_count_++;
+        orderMetric.bits_error_count_++;
       }
       orderMetric.last_collect_time_ =
-          std::chrono::duration_cast<std::chrono::seconds>(
-              command.response_->timestamp.time_since_epoch())
+          std::chrono::duration_cast<std::chrono::milliseconds>(
+              command.request_->timestamp.time_since_epoch())
               .count();
       SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
       return CommandStatus::kStatusResponseErr;  //回包错误
@@ -408,12 +411,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
     orderMetric.last_collect_time_ =
-        std::chrono::duration_cast<std::chrono::seconds>(
-            command.response_->timestamp.time_since_epoch())
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            command.request_->timestamp.time_since_epoch())
             .count();
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
+  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
   //解析测点
   return CommandStatus::kStatusOK;
 }

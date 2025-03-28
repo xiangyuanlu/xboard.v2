@@ -299,9 +299,44 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   command.request_->pack();
   command.response_->buf.clear();
   command.request_->timestamp = std::chrono::system_clock::now();
+  BoardMetric boardMetric;
+  boardMetric.resource_id_ = board->board_info_->resource_id;
+  OrderMetric orderMetric;
+  orderMetric.id_ = command.id_;
+  SpotValueManager::Instance().GetMetric(
+      boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
+  auto begin_timestamp = std::chrono::system_clock::now();
   int rcs = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
 
   if (rcs <= 0) {
+    boardMetric.other_error_count_++;
+    orderMetric.other_error_count_++;
+    auto end_timestamp = std::chrono::system_clock::now();
+    uint64_t send_interval =
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            end_timestamp.time_since_epoch())
+            .count() -
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            begin_timestamp.time_since_epoch())
+            .count();
+    orderMetric.sum_send_interval_ += send_interval;
+    if (orderMetric.max_send_interval_ < send_interval) {
+      orderMetric.max_send_interval_ = send_interval;
+    }
+    if (orderMetric.min_send_interval_ == 0 ||
+        send_interval < orderMetric.min_send_interval_) {
+      orderMetric.min_send_interval_ = send_interval;
+    }
+    boardMetric.sum_count_++;
+    orderMetric.sum_count_++;
+
+    orderMetric.average_send_interval_ =
+        (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
+    orderMetric.last_collect_time_ =
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            command.request_->timestamp.time_since_epoch())
+            .count();
+    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusSendFail;
   }
 
@@ -309,6 +344,9 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
 
   char buffer[2048];
   bool done = false;
+  command.response_->buf.clear();
+  begin_timestamp = std::chrono::system_clock::now();
+  int parseResult;
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
     int sz = transfer.Recv(buffer, 2048, -1);
@@ -317,9 +355,10 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
       break;
     }
 
-    command.response_->buf.resize(sz);
-    memcpy(&(command.response_->buf[0]), buffer, sz);
-    int parseResult = command.response_->unpack();
+    int length = command.response_->buf.size();
+    command.response_->buf.resize(sz + length);
+    std::memcpy(&command.response_->buf[length], buffer, sz);
+    parseResult = command.response_->unpack();
     if (parseResult > 0) {
       done = true;
       break;
@@ -328,6 +367,28 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
       break;
     }
   }
+  auto end_timestamp = std::chrono::system_clock::now();
+  uint64_t send_interval =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          end_timestamp.time_since_epoch())
+          .count() -
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          begin_timestamp.time_since_epoch())
+          .count();
+  orderMetric.sum_send_interval_ += send_interval;
+  if (orderMetric.max_send_interval_ < send_interval) {
+    orderMetric.max_send_interval_ = send_interval;
+  }
+  if (orderMetric.min_send_interval_ == 0 ||
+      send_interval < orderMetric.min_send_interval_) {
+    orderMetric.min_send_interval_ = send_interval;
+  }
+  boardMetric.sum_count_++;
+  orderMetric.sum_count_++;
+
+  orderMetric.average_send_interval_ =
+      (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
+
   std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
   std::string pkgTxtResp = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
   OpTrace("brd:{} cmdID:{} Trace Send Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtReq);
@@ -335,11 +396,30 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   command.response_->timestamp = std::chrono::system_clock::now();
   if (!done) {
     if (command.response_->buf.size() > 0) {
+      if (parseResult == 0) {
+        boardMetric.not_enough_count_++;
+        orderMetric.not_enough_count_++;
+      } else {
+        boardMetric.bits_error_count_++;
+        orderMetric.bits_error_count_++;
+      }
+      orderMetric.last_collect_time_ =
+          std::chrono::duration_cast<std::chrono::milliseconds>(
+              command.request_->timestamp.time_since_epoch())
+              .count();
+      SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
+    boardMetric.no_response_count_++;
+    orderMetric.no_response_count_++;
+    orderMetric.last_collect_time_ =
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            command.request_->timestamp.time_since_epoch())
+            .count();
+    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-
+  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
   return CommandStatus::kStatusOK;
 }
 

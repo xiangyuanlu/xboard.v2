@@ -4,8 +4,10 @@
 
 #include <functional>
 #include <list>
+#include <memory>
 #include <shared_mutex>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -37,6 +39,7 @@ class SpotValueManager {
   std::unordered_map<std::string,
                      std::pair<BoardMetric, std::vector<OrderMetric>>>
       metricMap;
+  std::unique_ptr<std::thread> metriToDiskTh;
 
  private:
   SpotValueManager();
