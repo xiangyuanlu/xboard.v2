@@ -21,7 +21,8 @@ namespace xbrother {
               DebugConnection_Handle_(nullptr),
               AdvancedRPC_Handle_(nullptr),
               InitAddBoard_Handle_(nullptr),
-              StartCollectAfterInit_Handle_(nullptr) {}
+              StartCollectAfterInit_Handle_(nullptr),
+              GetMetrics_Handle_(nullptr) {}
 
         Agent::~Agent() {}
 
