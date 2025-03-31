@@ -172,6 +172,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       brdVal.time_ms = brdVal.timestamp * 1000;
+      brdVal.reason = reason;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }
@@ -220,6 +221,9 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      if (command.xSts_ == XbrotherStatus::CommunicationError) {
+        command.reason_ = XbrotherComReason::NoResponse;
+      }
       PushValue(command, command.xSts_);
       periodCommandHandler_->AddPeriodCommand(command);
     }
@@ -338,6 +342,13 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   });
   auto& flows = command.Flows();
   int msgLen = 0;
+  BoardMetric boardMetric;
+  boardMetric.resource_id_ = board->board_info_->resource_id;
+  OrderMetric orderMetric;
+  orderMetric.id_ = command.id_;
+  SpotValueManager::Instance().GetMetric(
+      boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
+  auto begin_timestamp = std::chrono::system_clock::now();
 
   for (auto& flow : flows) {
     try {
@@ -360,6 +371,31 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
     break;
   }
+  auto end_timestamp = std::chrono::system_clock::now();
+  uint64_t send_interval =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          end_timestamp.time_since_epoch())
+          .count() -
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          begin_timestamp.time_since_epoch())
+          .count();
+  orderMetric.sum_send_interval_ += send_interval;
+  if (orderMetric.max_send_interval_ < send_interval) {
+    orderMetric.max_send_interval_ = send_interval;
+  }
+  if (orderMetric.min_send_interval_ == 0 ||
+      send_interval < orderMetric.min_send_interval_) {
+    orderMetric.min_send_interval_ = send_interval;
+  }
+  boardMetric.sum_count_++;
+  orderMetric.sum_count_++;
+
+  orderMetric.average_send_interval_ =
+      (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
+  orderMetric.last_collect_time_ =
+      std::chrono::duration_cast<std::chrono::seconds>(
+          command.request_->timestamp.time_since_epoch())
+          .count();
   //msgLen=0  等价sts=0 不推送任何值
   if (msgLen < 0) {
     if (command.retryNum_ >= board->retry_times_) {  //重试次数超限,推送这批数据的状态
@@ -372,11 +408,17 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
 
     if (command.response_->buf.size() > 0) {
+      boardMetric.check_error_count_++;
+      orderMetric.check_error_count_++;
+      SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
-
+    boardMetric.no_response_count_++;
+    orderMetric.no_response_count_++;
+    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
+  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
   //解析测点
   return CommandStatus::kStatusOK;
 }

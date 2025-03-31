@@ -81,7 +81,7 @@ struct SpotValue {
   uint64_t time_ms;         //数据时间  毫秒
   uint64_t collect_ms;      //采集时间  毫秒
   uint64_t reserve1;        //预留1
-  uint64_t reserve2;  //预留2，// 使用该字段作为通信结果分类的reason
+  uint64_t reserve2;        //预留2
   uint32_t id;              //测点序号
   XbrotherStatus status;    //测点状态
   std::string resource_id;  // rid
@@ -89,6 +89,7 @@ struct SpotValue {
   std::string value;        //测点值  转换后
   std::string reserve3;     //预留3 substitute 占用
   std::string reserve4;     //预留4 simuliate  占用
+  uint8_t reason;
 
   SpotValue() {
     quality = 0;
@@ -106,6 +107,7 @@ struct SpotValue {
     reserve2 = 0;
     reserve3 = "";
     reserve4 = "";
+    reason = 0;
   }
 
   SpotValue(uint16_t qual, uint16_t s_type, uint32_t lab, uint64_t t_s, uint64_t t_ms, uint64_t c_ms, uint32_t index, XbrotherStatus sts,
@@ -125,12 +127,13 @@ struct SpotValue {
     reserve2 = 0;
     reserve3 = "";
     reserve4 = "";
+    reason = 0;
   }
 
   SpotValue(uint16_t qual, uint16_t s_type, uint32_t lab, uint64_t t_s,
             uint64_t t_ms, uint64_t c_ms, uint32_t index, XbrotherStatus sts,
             const std::string &res_id, const std::string &std_id,
-            const std::string &val, uint8_t reason)
+            const std::string &val, uint8_t reason_cm)
       : quality(qual),
         spot_type(s_type),
         labels(lab),
@@ -142,7 +145,7 @@ struct SpotValue {
         resource_id(res_id),
         standard_id(std_id),
         value(val),
-        reserve2(reason) {
+        reason(reason_cm) {
     reserve1 = 0;
     reserve3 = "";
     reserve4 = "";
@@ -157,11 +160,12 @@ struct SpotValue {
     reserve3 = "";
     reserve4 = "";
     collect_ms = tm;
+    reason = 0;
   }
 
   SpotValue(const std::string &sid, uint32_t i, const std::string &r,
             const std::string &v, XbrotherStatus s, uint64_t t, uint16_t q,
-            uint64_t tm, uint8_t reason)
+            uint64_t tm, uint8_t reason_cm)
       : standard_id(sid),
         id(i),
         resource_id(r),
@@ -170,7 +174,7 @@ struct SpotValue {
         timestamp(t),
         quality(q),
         time_ms(tm),
-        reserve2(reason) {
+        reason(reason_cm) {
     spot_type = 0;
     labels = 0;
     reserve1 = 0;
@@ -189,17 +193,19 @@ struct SpotValue {
     collect_ms = t*1000;
     reserve3 = "";
     reserve4 = "";
+    reason = 0;
   }
 
   SpotValue(const std::string &sid, uint32_t i, const std::string &r,
-            const std::string &v, XbrotherStatus s, uint64_t t, uint8_t reason)
+            const std::string &v, XbrotherStatus s, uint64_t t,
+            uint8_t reason_cm)
       : standard_id(sid),
         id(i),
         resource_id(r),
         value(v),
         status(s),
         timestamp(t),
-        reserve2(reason) {
+        reason(reason_cm) {
     quality = 0;
     labels = 0;
     reserve1 = 0;

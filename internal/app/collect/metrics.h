@@ -15,7 +15,7 @@ class HierarchicalDeviceMonitor {
   // 设备树结构
   struct DeviceNode {
     std::vector<std::string> orders_;
-    std::map<std::string, prometheus::Gauge*> metrics__;
+    std::map<std::string, prometheus::Gauge*> metrics_;
   };
   std::map<std::string, DeviceNode> board_;
 

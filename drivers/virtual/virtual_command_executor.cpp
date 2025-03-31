@@ -26,8 +26,17 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   int timeNow = time(nullptr);
   std::srand(timeNow);
   int cmdSts = 0;
+  BoardMetric boardMetric;
+  boardMetric.resource_id_ = board->board_info_->resource_id;
+  OrderMetric orderMetric;
+  orderMetric.id_ = command.id_;
+  SpotValueManager::Instance().GetMetric(
+      boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
+  auto begin_timestamp = std::chrono::system_clock::now();
   if (command.command_type_ == CommandType::ReadCommand) {
     for (auto spot : spotList) {
+      boardMetric.sum_count_++;
+      orderMetric.sum_count_++;
       auto vSpot = std::dynamic_pointer_cast<virtual_spot>(spot);
       cmdSts = CommandStatus::kStatusOK;
       command.xSts_ = XbrotherStatus::Normal;
@@ -35,6 +44,8 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       if (board->status_.Value() == XbrotherStatus::CommunicationError) {
         valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, "-", XbrotherStatus::CommunicationError, timeNow);
         cmdSts = CommandStatus::kStatusResponseErr;
+        boardMetric.other_error_count_++;
+        orderMetric.other_error_count_++;
         continue;
 
       } else if (board->status_.Value() == XbrotherStatus::StopCollect) {
@@ -111,7 +122,30 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
     }
   }
+  auto end_timestamp = std::chrono::system_clock::now();
+  uint64_t send_interval =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          end_timestamp.time_since_epoch())
+          .count() -
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          begin_timestamp.time_since_epoch())
+          .count();
+  orderMetric.sum_send_interval_ += send_interval;
+  if (orderMetric.max_send_interval_ < send_interval) {
+    orderMetric.max_send_interval_ = send_interval;
+  }
+  if (orderMetric.min_send_interval_ == 0 ||
+      send_interval < orderMetric.min_send_interval_) {
+    orderMetric.min_send_interval_ = send_interval;
+  }
 
+  orderMetric.average_send_interval_ =
+      (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
+  orderMetric.last_collect_time_ =
+      std::chrono::duration_cast<std::chrono::seconds>(
+          command.request_->timestamp.time_since_epoch())
+          .count();
+  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
   command.Notify(cmdSts);
 
   if (cmdLog != nullptr) {
