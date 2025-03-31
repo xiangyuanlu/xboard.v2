@@ -16,6 +16,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "agent_plugin_manager.cc"
 "agent_plugin_so.cc"
 "collect_app.cc"
+"metrics.cpp"
 "south_datatransit_impl.cpp"
 # "testClass.cpp"
 )

@@ -110,12 +110,18 @@ int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      if (command.xSts_ == XbrotherStatus::CommunicationError) {
+        command.reason_ = XbrotherComReason::NoResponse;
+      }
       PushValue(command, command.xSts_);
       periodCommandHandler_->AddPeriodCommand(command);
     }
   } else {
     // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      if (command.xSts_ == XbrotherStatus::CommunicationError) {
+        command.reason_ = XbrotherComReason::NoResponse;
+      }
       periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
     }
   }
@@ -172,6 +178,7 @@ int IIOCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
+      brdVal.reason = command.reason_;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }
@@ -217,6 +224,13 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   command.response_->buf.push_back(0);
   command.request_->timestamp = std::chrono::system_clock::now();
+  BoardMetric boardMetric;
+  boardMetric.resource_id_ = board->board_info_->resource_id;
+  OrderMetric orderMetric;
+  orderMetric.id_ = command.id_;
+  SpotValueManager::Instance().GetMetric(
+      boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
+  auto begin_timestamp = std::chrono::system_clock::now();
   if (command.command_type_ == CommandType::ReadCommand) {
     //开始做采集动作
     //   std::vector<SpotValue> valList;
@@ -225,6 +239,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       if (auto kv = board->spotByIdx_.find(id); kv != board->spotByIdx_.end()) {
         auto spot = kv->second;
         std::string& arg1 = std::get<1>(param);
+        boardMetric.sum_count_++;
+        orderMetric.sum_count_++;
         if (arg1 == "ai") {
           switch (command.type_) {
             case IIOType::kIIORBC02: {
@@ -238,6 +254,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                   value = std::get<1>(iioResult);
                 }
               } else {
+                boardMetric.other_error_count_++;
+                orderMetric.other_error_count_++;
                 spot->lastValue_ = value;
               }
 
@@ -255,6 +273,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                   value = std::get<1>(iioResult);
                 }
               } else {
+                boardMetric.other_error_count_++;
+                orderMetric.other_error_count_++;
                 spot->lastValue_ = value;
               }
               //    valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal :
@@ -271,6 +291,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                   value = std::get<1>(iioResult);
                 }
               } else {
+                boardMetric.other_error_count_++;
+                orderMetric.other_error_count_++;
                 spot->lastValue_ = value;
               }
               //  valList.emplace_back(spot->id, spot->resource_id, fmt::format("{:.3G}", value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
@@ -289,6 +311,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               value = std::get<1>(iioResult);
             }
           } else {
+            boardMetric.other_error_count_++;
+            orderMetric.other_error_count_++;
             spot->lastValue_ = value;
           }
 
@@ -302,6 +326,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
               value = std::get<1>(iioResult);
             }
           } else {
+            boardMetric.other_error_count_++;
+            orderMetric.other_error_count_++;
             spot->lastValue_ = value;
           }
           // valList.emplace_back(spot->id, spot->resource_id, std::to_string(value), rc == 0 ? XbrotherStatus::Normal : XbrotherStatus::ErrorData,
@@ -327,6 +353,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                   value = std::round(std::get<1>(iioResult));
                 }
               } else {
+                boardMetric.other_error_count_++;
+                orderMetric.other_error_count_++;
                 spot->lastValue_ = (int64_t)value;
               }
 
@@ -343,6 +371,8 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                   value = std::round(std::get<1>(iioResult));
                 }
               } else {
+                boardMetric.other_error_count_++;
+                orderMetric.other_error_count_++;
                 spot->lastValue_ = (int64_t)value;
               }
 
@@ -403,6 +433,29 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       }
     }
   }
+  auto end_timestamp = std::chrono::system_clock::now();
+  uint64_t send_interval =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          end_timestamp.time_since_epoch())
+          .count() -
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          begin_timestamp.time_since_epoch())
+          .count();
+  orderMetric.sum_send_interval_ += send_interval;
+  if (orderMetric.max_send_interval_ < send_interval) {
+    orderMetric.max_send_interval_ = send_interval;
+  }
+  if (orderMetric.min_send_interval_ == 0 ||
+      send_interval < orderMetric.min_send_interval_) {
+    orderMetric.min_send_interval_ = send_interval;
+  }
 
+  orderMetric.average_send_interval_ =
+      (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
+  orderMetric.last_collect_time_ =
+      std::chrono::duration_cast<std::chrono::seconds>(
+          command.request_->timestamp.time_since_epoch())
+          .count();
+  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
   return CommandStatus::kStatusOK;
 }

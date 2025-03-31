@@ -29,14 +29,19 @@ using defer = std::shared_ptr<void>;
 SnmpPingpongCommandExecutor::SnmpPingpongCommandExecutor() {
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
   periodCommandHandler_->RegisterCmdFunc(
-      [this](Command& command, XbrotherStatus sts) -> int { return PushValue(command, sts); });
+      [this](Command& command, XbrotherStatus sts) -> int {
+        return PushValue(command, sts);
+      });
 }
 
-int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
+int SnmpPingpongCommandExecutor::PushValue(Command& command,
+                                           XbrotherStatus sts) {
   static int spc = 0;
   static int tbe = std::time(0);
   auto now = std::chrono::system_clock::now();
-  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now)
+                    .time_since_epoch()
+                    .count();
   auto collect_time = now_ms;
   std::vector<SpotValue> valList;
 
@@ -62,8 +67,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
   CollectConfig::Instance().ConfigGet("collect_rule", ver);
   uint8_t reason = command.reason_;
   //如果解析失败，包括未收到包，收包解析错误。
-  if (st_msg != SNMP_CLASS_SUCCESS || st_pdu != SNMP_CLASS_SUCCESS || 0 >= pdu_count ||
-      sts == XbrotherStatus::StopCollect) {
+  if (st_msg != SNMP_CLASS_SUCCESS || st_pdu != SNMP_CLASS_SUCCESS ||
+      0 >= pdu_count || sts == XbrotherStatus::StopCollect) {
     auto& spotList = command.spots_;
     if (spotList.size() < 1) return 0;
     std::variant<int64_t, double, std::string> result;
@@ -122,7 +127,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
 
       //如果是写命令，snmp应该将写指令的内容返回，以此判断写指令是否执行成功
       if (command.command_type_ == CommandType::WriteCommand) {
-        // std::cout << "write response oid:" >> oid_tripsuf << "  cur_val:" << val_str << std::endl;
+        // std::cout << "write response oid:" >> oid_tripsuf << "  cur_val:" <<
+        // val_str << std::endl;
         return 0;
       }
       std::shared_ptr<Spot> spot = nullptr;
@@ -170,7 +176,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
           break;
       }
 
-      // std::cout << "---> spot id:" << spot->resource_id << "    val:" << val_str << std::endl;
+      // std::cout << "---> spot id:" << spot->resource_id << "    val:" <<
+      // val_str << std::endl;
       valList.emplace_back(
           valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
           spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
@@ -184,7 +191,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       int tnow = std::time(0);
       spc += valList.size();
       if (tnow - tbe > 10) {
-        std::cout << "------v2 val list snmp throughput 10s spot cout:" << spc << std::endl;
+        std::cout << "------v2 val list snmp throughput 10s spot cout:" << spc
+                  << std::endl;
         tbe = tnow;
         spc = 0;
         /* code */
@@ -195,6 +203,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
+      brdVal.reason = reason;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }
@@ -216,7 +225,8 @@ CommandStatus SnmpPingpongCommandExecutor::WaitPrevCmd(Board& board) {
   while (waitTime > 50) {
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
     waitTime -= 50;
-    if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
+    if (auto agent = board.agent_.lock();
+        (agent != nullptr && agent->HasControlCommand())) {
       std::lock_guard<std::mutex> lock(mtxWaits_);
       waitQ_.push(waitTime);
       return CommandStatus::kStatusSchedOut;
@@ -236,7 +246,8 @@ int SnmpPingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
     while (cmdInterval > 50) {
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
       cmdInterval -= 50;
-      if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
+      if (auto agent = board.agent_.lock();
+          (agent != nullptr && agent->HasControlCommand())) {
         std::lock_guard<std::mutex> lock(mtxWaits_);
 
         waitQ_.push(cmdInterval);
@@ -256,7 +267,8 @@ int SnmpPingpongCommandExecutor::WaitThisCmd(Board& board, Command& command) {
   return 0;
 }
 
-CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
+CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
+                                              ITransfer& transfer) {
   SnmpCommand& command = dynamic_cast<SnmpCommand&>(cmd);
   command.execTime_ = std::chrono::system_clock::now();
 
@@ -278,7 +290,8 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
     if (ret != CommandStatus::kStatusOK) return ret;
 
     // board 停止采集
-    if ((boardSts == XbrotherStatus::StopCollect) && (command.forceExec_ == false)) {
+    if ((boardSts == XbrotherStatus::StopCollect) &&
+        (command.forceExec_ == false)) {
       std::this_thread::sleep_for(std::chrono::milliseconds(20));
       return CommandStatus::kStatusStop;
     }
@@ -306,7 +319,8 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   SpotValueManager::Instance().GetMetric(
       boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
   auto begin_timestamp = std::chrono::system_clock::now();
-  int rcs = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
+  int rcs = transfer.Send((const char*)command.request_->buf.data(),
+                          command.request_->buf.size());
 
   if (rcs <= 0) {
     boardMetric.other_error_count_++;
@@ -333,7 +347,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
     orderMetric.average_send_interval_ =
         (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
     orderMetric.last_collect_time_ =
-        std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::duration_cast<std::chrono::seconds>(
             command.request_->timestamp.time_since_epoch())
             .count();
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
@@ -389,10 +403,14 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
   orderMetric.average_send_interval_ =
       (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
 
-  std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
-  std::string pkgTxtResp = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
-  OpTrace("brd:{} cmdID:{} Trace Send Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtReq);
-  OpTrace("brd:{} cmdID:{} Trace Recv Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtResp);
+  std::string pkgTxtReq =
+      fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
+  std::string pkgTxtResp =
+      fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
+  OpTrace("brd:{} cmdID:{} Trace Send Buff:{}", board->board_info_->resource_id,
+          command.id_, pkgTxtReq);
+  OpTrace("brd:{} cmdID:{} Trace Recv Buff:{}", board->board_info_->resource_id,
+          command.id_, pkgTxtResp);
   command.response_->timestamp = std::chrono::system_clock::now();
   if (!done) {
     if (command.response_->buf.size() > 0) {
@@ -404,7 +422,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
         orderMetric.bits_error_count_++;
       }
       orderMetric.last_collect_time_ =
-          std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::duration_cast<std::chrono::seconds>(
               command.request_->timestamp.time_since_epoch())
               .count();
       SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
@@ -413,7 +431,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
     orderMetric.last_collect_time_ =
-        std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::duration_cast<std::chrono::seconds>(
             command.request_->timestamp.time_since_epoch())
             .count();
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
@@ -461,7 +479,8 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     }
   }
   command.Notify(cmdSts);
-  command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
+  command.DO(
+      cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
 
   if ((cmdSts & 0xff) == 0) {
     command.xSts_ = XbrotherStatus::Normal;
@@ -472,20 +491,29 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
-    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+    if ((command.xSts_ == XbrotherStatus::StopCollect) ||
+        (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      if (command.xSts_ == XbrotherStatus::CommunicationError) {
+        command.reason_ = XbrotherComReason::NoResponse;
+      }
       PushValue(command, command.xSts_);
       periodCommandHandler_->AddPeriodCommand(command);
     }
   } else {
     // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
-    if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+    if ((command.xSts_ == XbrotherStatus::StopCollect) ||
+        (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      if (command.xSts_ == XbrotherStatus::CommunicationError) {
+        command.reason_ = XbrotherComReason::NoResponse;
+      }
       periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
     }
   }
 
   if (auto brd = command.board_.lock(); brd != nullptr) {
     if (command.inDebug && CommandRealDO(cmdSts)) {
-      std::shared_ptr<CommandLog> cmdLog = std::make_shared<CommandLog>(command);
+      std::shared_ptr<CommandLog> cmdLog =
+          std::make_shared<CommandLog>(command);
       brd->AddDebugLog(cmdLog);
     }
     brd->capture_.Capture(command);

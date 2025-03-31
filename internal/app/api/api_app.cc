@@ -1013,9 +1013,11 @@ void ApiApp::GetCommunicationErrorLog(const handy::HttpConnPtr &conn) {
     sendERROR(conn, NOT_EXIST_ERROR, "");
     return;
   }
-  conn.getResponse().headers["Content-Disposition"] =
-      "fileName=\"xboardError.log\"";
-  conn.sendFile(errlog);
+  std::string json;
+  GetTaskExportResp response;
+  response.set_filename(errlog);
+  MessageToJsonString(response, &json);
+  sendOK4(conn, json);
 }
 
 void ApiApp::GetTaskCommand(const handy::HttpConnPtr &conn) {
@@ -2926,6 +2928,7 @@ void ApiApp::GetMetrics(const handy::HttpConnPtr &conn) {
     app->GetMetrics(&request, textInfo);
   }
   conn.getResponse().body = textInfo;
+  conn.getResponse().headers["Content-Type"] = "text/plain; version=0.0.4";
   conn.sendResponse();
 }
 

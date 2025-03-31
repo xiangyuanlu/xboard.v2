@@ -167,6 +167,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
+      brdVal.reason = reason;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }
@@ -320,7 +321,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     orderMetric.average_send_interval_ =
         (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
     orderMetric.last_collect_time_ =
-        std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::duration_cast<std::chrono::seconds>(
             command.request_->timestamp.time_since_epoch())
             .count();
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
@@ -400,7 +401,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         orderMetric.bits_error_count_++;
       }
       orderMetric.last_collect_time_ =
-          std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::duration_cast<std::chrono::seconds>(
               command.request_->timestamp.time_since_epoch())
               .count();
       SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
@@ -411,7 +412,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
     orderMetric.last_collect_time_ =
-        std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::duration_cast<std::chrono::seconds>(
             command.request_->timestamp.time_since_epoch())
             .count();
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
@@ -471,20 +472,28 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
 
   if ((cmdSts & 0xff) == 0) {
     command.xSts_ = XbrotherStatus::Normal;
+    command.reason_ = XbrotherComReason::OK;
   } else if ((cmdSts & 0xff) == CommandStatus::kStatusStop) {
     command.xSts_ = XbrotherStatus::StopCollect;
   } else if ((cmdSts & 0x0100) == CommandStatus::kStatusLimitOut) {
     command.xSts_ = XbrotherStatus::CommunicationError;
+    command.reason_ = XbrotherComReason::NoResponse;
   }
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      if (command.xSts_ == XbrotherStatus::CommunicationError) {
+        command.reason_ = XbrotherComReason::NoResponse;
+      }
       PushValue(command, command.xSts_);
       periodCommandHandler_->AddPeriodCommand(command);
     }
   } else {
     // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      if (command.xSts_ == XbrotherStatus::CommunicationError) {
+        command.reason_ = XbrotherComReason::NoResponse;
+      }
       periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
     }
   }

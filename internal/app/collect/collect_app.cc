@@ -6,7 +6,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <ctime>
 #include <iomanip>
+#include <iostream>
 #include <nlohmann/json.hpp>
 
 #include "configs/config_json.h"
@@ -573,6 +576,11 @@ int CollectApp::GetCommunication(const ResourceIDs* request,
     }
     //返回结果
     response->set_sum_count(boardMetric.sum_count_);
+    uint64_t normal_count =
+        boardMetric.sum_count_ - boardMetric.no_response_count_ -
+        boardMetric.check_error_count_ - boardMetric.not_enough_count_ -
+        boardMetric.bits_error_count_ - boardMetric.other_error_count_;
+    response->set_normal_count(normal_count);
     response->set_no_response_count(boardMetric.no_response_count_);
     response->set_check_error_count(boardMetric.check_error_count_);
     response->set_not_enough_count(boardMetric.not_enough_count_);
@@ -590,12 +598,23 @@ int CollectApp::GetCommunication(const ResourceIDs* request,
       orders->set_id(order.id_);
       orders->set_decs("读命令" + std::to_string(cmdIdx));
       orders->set_sum_count(order.sum_count_);
+      normal_count =
+          boardMetric.sum_count_ - boardMetric.no_response_count_ -
+          boardMetric.check_error_count_ - boardMetric.not_enough_count_ -
+          boardMetric.bits_error_count_ - boardMetric.other_error_count_;
+      orders->set_normal_count(normal_count);
       orders->set_no_response_count(order.no_response_count_);
       orders->set_check_error_count(order.check_error_count_);
       orders->set_not_enough_count(order.not_enough_count_);
       orders->set_bits_error_count(order.bits_error_count_);
       orders->set_other_error_count(order.other_error_count_);
-      orders->set_last_collect_time(order.last_collect_time_);
+      auto time =
+          std::chrono::system_clock::from_time_t(order.last_collect_time_);
+      auto time_t = std::chrono::system_clock::to_time_t(time);
+      std::tm tm = *std::localtime(&time_t);
+      std::ostringstream oss;
+      oss << std::put_time(&tm, "%Y-%m-%d %H:%M:%S");
+      orders->set_last_collect_time(oss.str());
       internal::pkg::proto::collect::OrdersInterval* interval =
           response->add_orders_interval();
       interval->set_id(order.id_);
@@ -642,7 +661,7 @@ int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
       info->set_name("");
       info->set_is_collect(board.status != StopCollect);
       info->set_status(board.status);
-      info->set_reason(board.reserve2);
+      info->set_reason(board.reason);
       info->set_error_code(0);
     }
   }
@@ -1190,6 +1209,7 @@ int CollectApp::GetMetrics(const Empty* request, std::string& response) {
   int32_t i = 0;
 
   for (auto& pair : resToAgent_) {
+    Info("GetMetrics res {}", pair.first);
     ret = pair.second->GetMetrics(pair.first, boardMetric, orderMetrics);
     if (ret == SUCCESS_X) {
       i = 0;
@@ -1257,6 +1277,7 @@ int CollectApp::GetMetrics(const Empty* request, std::string& response) {
   std::ostringstream ss;
   prometheus::TextSerializer tsl;
   tsl.Serialize(ss, monitor.getRegistry()->Collect());
+  Info("TextSerializer text {}", ss.str());
   response = ss.str();
   return SUCCESS_X;
 }

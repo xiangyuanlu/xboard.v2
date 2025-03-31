@@ -135,7 +135,9 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
             Debug("soe_app pushValue spot_info id:{}  value:{}  timestamp:{}  time_ms:{}  quality:{} t_soe_last:{}", spot->resource_id.c_str(), val_str.c_str(),
                   timestamp, time_ms, quality, t_soe_last);
             if (time_ms > t_soe_last) {
-              valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, br_sts, timestamp, quality, time_ms);
+              valList.emplace_back(
+                  spot->standard_id, spot->id, spot->resource_id, val_str,
+                  br_sts, timestamp, quality, time_ms, command->reason_);
               if (time_ms > t_soe_next) {
                 t_soe_next = time_ms;
               }
@@ -157,6 +159,7 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
           brdVal.value = std::to_string((int)brdVal.status);
           brdVal.timestamp = std::time(nullptr);
           brdVal.time_ms = brdVal.timestamp * 1000;
+          brdVal.reason = command->reason_;
           SpotValueManager::Instance().AddValue(
               brdVal, valList, !brd->status_.IsEnableValueRule());
         }
