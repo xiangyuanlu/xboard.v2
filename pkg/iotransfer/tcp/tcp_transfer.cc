@@ -99,11 +99,7 @@ int TcpTransfer::ConnectNonb() {
       struct pollfd pfd;
       pfd.fd = socketfd_;
       pfd.events = POLLOUT | POLLERR | POLLHUP | POLLNVAL;
-      int toMs = 3000;  //连接超时至少为3000ms
-      if (timeout_ > toMs) {
-        toMs = timeout_;
-      }
-      rc = poll(&pfd, 1, toMs);
+      rc = poll(&pfd, 1, 100);
       if (rc <= 0 || pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
         close(socketfd_);
         socketfd_ = -1;

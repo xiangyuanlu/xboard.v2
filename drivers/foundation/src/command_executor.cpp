@@ -430,7 +430,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
       cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
     }
-
+    command.Notify(cmdSts);
     if (brd->status_.Value() != XbrotherStatus::StopCollect) {
       if (cmdSts == CommandStatus::kStatusOK) {
         command.reason_ = XbrotherComReason::OK;
@@ -460,8 +460,8 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       // 测试连接是在 XbrotherStatus::StopCollect 状态下，不需要推送数据
       break;
     }
+    brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
-
   command.Notify(cmdSts);
   command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
 
