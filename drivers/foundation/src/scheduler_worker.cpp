@@ -1,5 +1,8 @@
 #include "scheduler_worker.h"
 
+#include <sched.h>
+#include <stdio.h>
+
 #include <iostream>
 
 #include <sched.h>
@@ -50,7 +53,6 @@ int SchedulerWorker::Concurrency(int num) {
     concurrency_.store(processes);
 
     int cmdTrdNum = agent_.commnds_.size() / concurrency_.load();
-
     for (; index < processes; ++index, ++cpu_index_) {
       if (threads_[index].joinable()) {
         threads_[index].join();

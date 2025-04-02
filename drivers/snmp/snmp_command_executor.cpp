@@ -412,7 +412,14 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
   OpTrace("brd:{} cmdID:{} Trace Recv Buff:{}", board->board_info_->resource_id,
           command.id_, pkgTxtResp);
   command.response_->timestamp = std::chrono::system_clock::now();
+  orderMetric.last_collect_time_ =
+      std::chrono::duration_cast<std::chrono::seconds>(
+          command.request_->timestamp.time_since_epoch())
+          .count();
   if (!done) {
+    ComError("brd:{} cmdID:{}  Send: {} \n brd:{} cmdID:{}  Recv:{}",
+             board->board_info_->resource_id, command.id_, pkgTxtReq,
+             board->board_info_->resource_id, command.id_, pkgTxtResp);
     if (command.response_->buf.size() > 0) {
       if (parseResult == 0) {
         boardMetric.not_enough_count_++;
@@ -421,19 +428,11 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
         boardMetric.bits_error_count_++;
         orderMetric.bits_error_count_++;
       }
-      orderMetric.last_collect_time_ =
-          std::chrono::duration_cast<std::chrono::seconds>(
-              command.request_->timestamp.time_since_epoch())
-              .count();
       SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
-    orderMetric.last_collect_time_ =
-        std::chrono::duration_cast<std::chrono::seconds>(
-            command.request_->timestamp.time_since_epoch())
-            .count();
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }

@@ -7,6 +7,7 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 
+#include "log/log.h"
 SpotValueManager::SpotValueManager() {
   const char* file = "/xbrother/data/log/metrics.json";
   if (access(file, F_OK) == 0) {
@@ -54,11 +55,13 @@ SpotValueManager::SpotValueManager() {
                 order.at("average_send_interval_").get<uint64_t>();
             order_metric.min_send_interval_ =
                 order.at("min_send_interval_").get<uint64_t>();
+            orderList.push_back(order_metric);
           }
           metricMap[board.resource_id_].first = board;
           metricMap[board.resource_id_].second = orderList;
         }
       } catch (const nlohmann::json::parse_error& e) {
+        Error("read metrics snapshot error: {}", e.what());
       }
     }
   }
@@ -166,50 +169,54 @@ int SpotValueManager::AddMetric(const BoardMetric& boardMetric,
     metriToDiskTh = std::make_unique<std::thread>([&]() {
       while (true) {
         std::this_thread::sleep_for(std::chrono::hours(1));
-        if (access("/xbrother/data/log", F_OK) == 0) {
-          std::string file_path = "/xbrother/data/log/metrics.json";
-          std::ofstream file(file_path, std::ios::trunc);
-          if (file) {
-            nlohmann::json js;
-            nlohmann::json metrics_all = nlohmann::json::array();
-            std::unique_lock<std::shared_mutex> lock(mtxValMap);
-            for (auto& pair : metricMap) {
-              nlohmann::json board_metrics;
-              board_metrics["resource_id_"] = pair.second.first.resource_id_;
-              board_metrics["sum_count_"] = pair.second.first.sum_count_;
-              board_metrics["no_response_count_"] =
-                  pair.second.first.no_response_count_;
-              board_metrics["not_enough_count_"] =
-                  pair.second.first.not_enough_count_;
-              board_metrics["bits_error_count_"] =
-                  pair.second.first.bits_error_count_;
-              board_metrics["other_error_count_"] =
-                  pair.second.first.other_error_count_;
+        try {
+          if (access("/xbrother/data/log", F_OK) == 0) {
+            std::string file_path = "/xbrother/data/log/metrics.json";
+            std::ofstream file(file_path, std::ios::trunc);
+            if (file) {
+              nlohmann::json js;
+              nlohmann::json metrics_all = nlohmann::json::array();
+              std::unique_lock<std::shared_mutex> lock(mtxValMap);
+              for (auto& pair : metricMap) {
+                nlohmann::json board_metrics;
+                board_metrics["resource_id_"] = pair.second.first.resource_id_;
+                board_metrics["sum_count_"] = pair.second.first.sum_count_;
+                board_metrics["no_response_count_"] =
+                    pair.second.first.no_response_count_;
+                board_metrics["not_enough_count_"] =
+                    pair.second.first.not_enough_count_;
+                board_metrics["bits_error_count_"] =
+                    pair.second.first.bits_error_count_;
+                board_metrics["other_error_count_"] =
+                    pair.second.first.other_error_count_;
 
-              nlohmann::json order_metrics = nlohmann::json::array();
-              for (auto& metric : pair.second.second) {
-                nlohmann::json metric_js;
-                metric_js["id_"] = metric.id_;
-                metric_js["decs_"] = metric.decs_;
-                metric_js["sum_count_"] = metric.sum_count_;
-                metric_js["no_response_count_"] = metric.no_response_count_;
-                metric_js["not_enough_count_"] = metric.not_enough_count_;
-                metric_js["bits_error_count_"] = metric.bits_error_count_;
-                metric_js["other_error_count_"] = metric.other_error_count_;
-                metric_js["sum_send_interval_"] = metric.sum_send_interval_;
-                metric_js["last_collect_time_"] = metric.last_collect_time_;
-                metric_js["max_send_interval_"] = metric.max_send_interval_;
-                metric_js["average_send_interval_"] =
-                    metric.average_send_interval_;
-                metric_js["min_send_interval_"] = metric.min_send_interval_;
-                order_metrics.push_back(metric_js);
+                nlohmann::json order_metrics = nlohmann::json::array();
+                for (auto& metric : pair.second.second) {
+                  nlohmann::json metric_js;
+                  metric_js["id_"] = metric.id_;
+                  metric_js["decs_"] = metric.decs_;
+                  metric_js["sum_count_"] = metric.sum_count_;
+                  metric_js["no_response_count_"] = metric.no_response_count_;
+                  metric_js["not_enough_count_"] = metric.not_enough_count_;
+                  metric_js["bits_error_count_"] = metric.bits_error_count_;
+                  metric_js["other_error_count_"] = metric.other_error_count_;
+                  metric_js["sum_send_interval_"] = metric.sum_send_interval_;
+                  metric_js["last_collect_time_"] = metric.last_collect_time_;
+                  metric_js["max_send_interval_"] = metric.max_send_interval_;
+                  metric_js["average_send_interval_"] =
+                      metric.average_send_interval_;
+                  metric_js["min_send_interval_"] = metric.min_send_interval_;
+                  order_metrics.push_back(metric_js);
+                }
+                board_metrics["order_metrics"] = order_metrics;
+                metrics_all.push_back(board_metrics);
               }
-              board_metrics["order_metrics"] = order_metrics;
-              metrics_all.push_back(board_metrics);
+              js["metrics"] = metrics_all;
+              file << js;
             }
-            js["metrics"] = metrics_all;
-            file << js;
           }
+        } catch (const std::exception& e) {
+          Error("save metrics snapshot error: {}", e.what());
         }
       }
     });
