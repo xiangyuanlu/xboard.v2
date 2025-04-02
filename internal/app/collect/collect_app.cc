@@ -610,10 +610,9 @@ int CollectApp::GetCommunication(const ResourceIDs* request,
       orders->set_id(order.id_);
       orders->set_decs("读命令" + std::to_string(cmdIdx));
       orders->set_sum_count(order.sum_count_);
-      normal_count =
-          boardMetric.sum_count_ - boardMetric.no_response_count_ -
-          boardMetric.check_error_count_ - boardMetric.not_enough_count_ -
-          boardMetric.bits_error_count_ - boardMetric.other_error_count_;
+      normal_count = order.sum_count_ - order.no_response_count_ -
+                     order.check_error_count_ - order.not_enough_count_ -
+                     order.bits_error_count_ - order.other_error_count_;
       orders->set_normal_count(normal_count);
       orders->set_no_response_count(order.no_response_count_);
       orders->set_check_error_count(order.check_error_count_);

@@ -386,13 +386,16 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     Info("{} control send buff:{}", board->board_info_->resource_id, pkgTxtReq);
     Info("{} control recv buff:{}", board->board_info_->resource_id, pkgTxtResp);
   }
-
+  orderMetric.last_collect_time_ =
+      std::chrono::duration_cast<std::chrono::seconds>(
+          command.request_->timestamp.time_since_epoch())
+          .count();
   if (parseResult <= 0) {
+    ComError("brd:{} cmdID:{}  Send: {} \n brd:{} cmdID:{}  Recv:{}",
+             board->board_info_->resource_id, command.id_, pkgTxtReq,
+             board->board_info_->resource_id, command.id_, pkgTxtResp);
     if (command.response_->buf.size() > 0) {
       //打印错误的报文
-      ComError("brd:{} cmdID:{} ErrMsg:{} ErrorResp:{}",
-               board->board_info_->resource_id, command.id_,
-               command.response_->errMsg_, pkgTxtResp);
       if (parseResult == 0) {
         boardMetric.not_enough_count_++;
         orderMetric.not_enough_count_++;
@@ -400,21 +403,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         boardMetric.bits_error_count_++;
         orderMetric.bits_error_count_++;
       }
-      orderMetric.last_collect_time_ =
-          std::chrono::duration_cast<std::chrono::seconds>(
-              command.request_->timestamp.time_since_epoch())
-              .count();
       SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
-    ComError("brd:{} cmdID:{} ErrorResp:No Response!",
-             board->board_info_->resource_id, command.id_);
+    Error("brd:{} cmdID:{} ErrorResp:No Response!",
+          board->board_info_->resource_id, command.id_);
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
-    orderMetric.last_collect_time_ =
-        std::chrono::duration_cast<std::chrono::seconds>(
-            command.request_->timestamp.time_since_epoch())
-            .count();
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
@@ -445,7 +440,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       } else if ((cmdSts & 0xff00) ==
                  CommandStatus::kStatusLimitOut) {  //重试超限
         if (brd->retry_times_ > 1) {
-          ComError(
+          Error(
               "brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach "
               "retryTimes:{}",
               brd->board_info_->resource_id, command.id_, command.retryNum_,
