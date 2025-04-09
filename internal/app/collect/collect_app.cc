@@ -1220,7 +1220,6 @@ int CollectApp::GetMetrics(const Empty* request, std::string& response) {
   int32_t i = 0;
 
   for (auto& pair : resToAgent_) {
-    Info("GetMetrics res {}", pair.first);
     ret = pair.second->GetMetrics(pair.first, boardMetric, orderMetrics);
     if (ret == SUCCESS_X) {
       i = 0;
@@ -1288,7 +1287,6 @@ int CollectApp::GetMetrics(const Empty* request, std::string& response) {
   std::ostringstream ss;
   prometheus::TextSerializer tsl;
   tsl.Serialize(ss, monitor.getRegistry()->Collect());
-  Info("TextSerializer text {}", ss.str());
   response = ss.str();
   return SUCCESS_X;
 }

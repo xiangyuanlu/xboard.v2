@@ -3095,6 +3095,13 @@ StrategyApp *ApiApp::getStrategyApp() {
   void ApiApp::sendOK2(const handy::HttpConnPtr &conn,
                        const std::string &resp_data) {
     try {
+      Error("resp_data size {}, body {}", resp_data.size(), resp_data);
+      if (resp_data.empty()) {
+        conn.getResponse().body =
+            "{\"error_code\":\"00\",\"error_msg\":\"success\"}";
+        conn.sendResponse();
+        return;
+      }
       //避免不必要的内存复制
       conn.getResponse().body =
           "{\"error_code\":\"00\",\"error_msg\":\"success\"," +

@@ -96,7 +96,10 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
     }
   }
   if (threadNum <= 1000) thread_num_.push_back(threadNum);
-  if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
+  auto max_it = std::max_element(thread_num_.begin(), thread_num_.end());
+  if (max_it != thread_num_.end()) {
+    threadNum_ = *max_it;
+  }
   Info("thread num is {}", threadNum_);
 
   Reset();
@@ -136,7 +139,10 @@ int SnmpAgent::InitAddBoard(std::shared_ptr<Board> board) {
     }
   }
   if (threadNum <= 1000) thread_num_.push_back(threadNum);
-  if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
+  auto max_it = std::max_element(thread_num_.begin(), thread_num_.end());
+  if (max_it != thread_num_.end()) {
+    threadNum_ = *max_it;
+  }
   Info("thread num is {}", threadNum_);
 
   return 0;
