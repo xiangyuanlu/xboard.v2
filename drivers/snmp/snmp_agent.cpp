@@ -283,10 +283,10 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       if (brdVal.status == XbrotherStatus::CommunicationError) {
-        brdVal.reason = XbrotherComReason::NoResponse;
+        brdVal.reserve1 = XbrotherComReason::NoResponse;
       }
       if (brdVal.status == XbrotherStatus::ErrorData) {
-        brdVal.reason = XbrotherComReason::CheckError;
+        brdVal.reserve1 = XbrotherComReason::CheckError;
       }
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
@@ -374,10 +374,10 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             brdVal.value = std::to_string((int)brdVal.status);
             brdVal.timestamp = std::time(nullptr);
             if (brd->status_.Value() == XbrotherStatus::CommunicationError) {
-              brdVal.reason = XbrotherComReason::NoResponse;
+              brdVal.reserve1 = XbrotherComReason::NoResponse;
             }
             if (brd->status_.Value() == XbrotherStatus::ErrorData) {
-              brdVal.reason = XbrotherComReason::CheckError;
+              brdVal.reserve1 = XbrotherComReason::CheckError;
             }
             SpotValueManager::Instance().AddValue(
                 brdVal, valList, !brd->status_.IsEnableValueRule());

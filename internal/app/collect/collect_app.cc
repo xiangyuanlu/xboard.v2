@@ -672,7 +672,7 @@ int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
       info->set_name("");
       info->set_is_collect(board.status != StopCollect);
       info->set_status(board.status);
-      info->set_reason(board.reason);
+      info->set_reason(board.reserve1);
       info->set_error_code(0);
     }
   }

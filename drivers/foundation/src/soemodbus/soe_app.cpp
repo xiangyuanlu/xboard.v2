@@ -159,7 +159,7 @@ void SoeAppImpl::ProcessSoe(std::shared_ptr<ICommand> pcmd) {
           brdVal.value = std::to_string((int)brdVal.status);
           brdVal.timestamp = std::time(nullptr);
           brdVal.time_ms = brdVal.timestamp * 1000;
-          brdVal.reason = command->reason_;
+          brdVal.reserve1 = command->reason_;
           SpotValueManager::Instance().AddValue(
               brdVal, valList, !brd->status_.IsEnableValueRule());
         }
