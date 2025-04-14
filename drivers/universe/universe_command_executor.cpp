@@ -183,7 +183,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       brdVal.time_ms = brdVal.timestamp * 1000;
-      brdVal.reason = reason;
+      brdVal.reserve1 = reason;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }
