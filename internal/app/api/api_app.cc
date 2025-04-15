@@ -3096,7 +3096,7 @@ StrategyApp *ApiApp::getStrategyApp() {
                        const std::string &resp_data) {
     try {
       Error("resp_data size {}, body {}", resp_data.size(), resp_data);
-      if (resp_data.empty()) {
+      if (resp_data.size() - 2 <= 0) {
         conn.getResponse().body =
             "{\"error_code\":\"00\",\"error_msg\":\"success\"}";
         conn.sendResponse();

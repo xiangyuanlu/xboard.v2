@@ -137,14 +137,14 @@
             <param key="stopbits" value="1,1.5,2" default="1" title="停止位" value_type="list" validate="" validate_info="" encrypt="false" mandatory="true" tip="停止位" public="true"></param>
             <param key="flow_control" value="None,RTS/CTS,XON/XOFF,DTR/DSR" default="None" title="流控" value_type="list" validate="" validate_info="" encrypt="false" mandatory="true" tip="流程控制" public="true"></param>
             <param key="timeout" value="1000" default="1000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
-            <param key="retry_times" value="3" default="3" title="重试次数" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="通信失败重试次数，原excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那那个值生效" public="true"></param>
+<param key="retry_times" value="3" default="3" title="重试次数" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="通信失败重试次数，excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那个值生效" public="true"></param>
         </dialog>
         <dialog id="TcpTransfer" title="TCP客户端" group="ip,port">
             <param key="transfer" value="TcpTransfer" default="TcpTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
             <param key="ip" value="" title="IP地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
             <param key="port" value="" default="" title="端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
-            <param key="retry_times" value="3" default="3" title="重试次数" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="通信失败重试次数，原excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那那个值生效" public="true"></param>
+<param key="retry_times" value="3" default="3" title="重试次数" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="通信失败重试次数，excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那个值生效" public="true"></param>
         </dialog>
         <dialog id="TcpServerTransfer" title="TCP服务端" group="ip,port">
             <param key="transfer" value="TcpServerTransfer" default="TcpServerTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
@@ -182,7 +182,7 @@
             <param key="ip" value="" title="IP地址" default="" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="设备IP地址" public="true"></param>
             <param key="port" value="" default="" title="端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
-            <param key="retry_times" value="3" default="3" title="重试次数" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="通信失败重试次数，原excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那那个值生效" public="true"></param>
+<param key="retry_times" value="3" default="3" title="重试次数" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="通信失败重试次数，excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那个值生效" public="true"></param>
         </dialog>
         <dialog id="UdpServerTransfer" title="UDP服务端" group="ip,port">
             <param key="transfer" value="UdpServerTransfer" default="UdpServerTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
