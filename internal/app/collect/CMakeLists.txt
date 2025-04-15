@@ -16,6 +16,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "agent_plugin_manager.cc"
 "agent_plugin_so.cc"
 "collect_app.cc"
+"metrics.cpp"
 "south_datatransit_impl.cpp"
 # "testClass.cpp"
 )
@@ -24,13 +25,13 @@ target_sources(${TARGET_NAME} PRIVATE
 
 include(XLib)
 include(nlohmann_json)
-# include(prometheus)
+include(prometheus)
 
 target_link_libraries(${TARGET_NAME} PUBLIC
 xlib::cmdbapi 
 appmgr
 nlohmann_json
-# prometheus-cpp::core
+prometheus-cpp::core
 )
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../../dist/libs")

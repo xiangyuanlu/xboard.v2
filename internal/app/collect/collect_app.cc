@@ -1,12 +1,15 @@
 #include "internal/app/collect/collect_app.h"
 
-// #include <prometheus/gauge.h>
-// #include <prometheus/registry.h>
-// #include <prometheus/text_serializer.h>
+#include <prometheus/gauge.h>
+#include <prometheus/registry.h>
+#include <prometheus/text_serializer.h>
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
+#include <ctime>
 #include <iomanip>
+#include <iostream>
 #include <nlohmann/json.hpp>
 
 #include "configs/config_json.h"
@@ -14,6 +17,7 @@
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/platform/platform.h"
 #include "internal/pkg/util/valuetrans.h"
+#include "metrics.h"
 #include "pkg/cmdbapi/resource_helper.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/log/log.h"
@@ -101,7 +105,8 @@ int CollectApp::Init(IAppContext* context) {
     Error("GetAppConfByName collect return null");
     return PARAMS_ERROR;
   }
-  xbrother::EnvVar::GetInstance()->CombineConf<CollectConf>(appConf->conf, collect_json, cfg_);
+  xbrother::EnvVar::GetInstance()->CombineConf<CollectConf>(appConf->conf,
+                                                            collect_json, cfg_);
 
   //获取下游的处理器
   auto app = appmgr_->GetAppByName("process");
@@ -122,9 +127,11 @@ int CollectApp::Init(IAppContext* context) {
 
   //初始化CMDB客户端
   if (SUCCESS_X != (ret = resource::ResourceHelper::getHelper().Init(
-                        cfg_->resource.mode, cfg_->resource.path, cfg_->resource.ip, cfg_->resource.port,
-                        cfg_->resource.retry_times, cfg_->resource.timeout, cfg_->resource.per_count,
-                        cfg_->resource.list_uri, cfg_->resource.info_uri, cfg_->resource.count_uri))) {
+                        cfg_->resource.mode, cfg_->resource.path,
+                        cfg_->resource.ip, cfg_->resource.port,
+                        cfg_->resource.retry_times, cfg_->resource.timeout,
+                        cfg_->resource.per_count, cfg_->resource.list_uri,
+                        cfg_->resource.info_uri, cfg_->resource.count_uri))) {
     Error("cmdb ResourceHelper init failed:{}", getErrMsg(ret));
     return ret;
   }
@@ -149,9 +156,11 @@ int CollectApp::Init(IAppContext* context) {
     }
   }
 
-  if (!pluginMgr_ ||
-      SUCCESS_X != (ret = pluginMgr_->Init(cfg_->agent_manager.agents, cfg_->agent_manager.protocol_path,
-                                           cfg_->agent_manager.alp_protocol_path, cfg_->agent_manager.plugin_path))) {
+  if (!pluginMgr_ || SUCCESS_X != (ret = pluginMgr_->Init(
+                                       cfg_->agent_manager.agents,
+                                       cfg_->agent_manager.protocol_path,
+                                       cfg_->agent_manager.alp_protocol_path,
+                                       cfg_->agent_manager.plugin_path))) {
     Error("agent plugin manager init failed:{}", getErrMsg(ret));
 
     return PLUGIN_INIT_ERROR;
@@ -165,9 +174,11 @@ int CollectApp::Init(IAppContext* context) {
 
   //初始化失败队列
 #ifdef LIBGO
-  updateFailQueue_ = std::make_shared<co_chan<std::string>>(cfg_->agent_manager.failQueue.capacity);
+  updateFailQueue_ = std::make_shared<co_chan<std::string>>(
+      cfg_->agent_manager.failQueue.capacity);
 #else
-  updateFailQueue_ = std::make_shared<std::list<std::pair<std::string, DeviceChangeTaskType>>>();
+  updateFailQueue_ = std::make_shared<
+      std::list<std::pair<std::string, DeviceChangeTaskType>>>();
 #endif
   if (updateFailQueue_ == nullptr) {
     Error("updateFailQueue init failed");
@@ -354,7 +365,8 @@ int CollectApp::Start() {
 
     //以独立的线程运行，并启动协程调度
     std::thread tm([&] {
-      co_sched.Start(cfg_->agent_manager.coroutine.minThreadNumber, cfg_->agent_manager.coroutine.maxThreadNumber);
+      co_sched.Start(cfg_->agent_manager.coroutine.minThreadNumber,
+                     cfg_->agent_manager.coroutine.maxThreadNumber);
     });
 #else
     //启动失败队列重试线程
@@ -430,7 +442,8 @@ int CollectApp::GetTest(const ResourceID* request, TestResp* response) {
   std::vector<int> res;
   int ret = agent->TestConnection(resID, res);
   if (ret != SUCCESS_X) {
-    Error("{} agent TestConnection resID:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    Error("{} agent TestConnection resID:{} failed:{}", findNameByAgent(agent),
+          resID, getErrMsg(ret));
     return ret;
   }
 
@@ -470,7 +483,8 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
   int ret = agent->GetValue(ids, values);
   //  int ret = getSpotValue(ids, values);
   if (ret != SUCCESS_X) {
-    Error("{} agent GetValue resID:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    Error("{} agent GetValue resID:{} failed:{}", findNameByAgent(agent), resID,
+          getErrMsg(ret));
     return ret;
   }
 
@@ -479,7 +493,8 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
     internal::pkg::proto::common::SpotValue* sv = response->add_spots();
     //在这里修改一下测点状态，从event获取测点状态值
     XbrotherStatus status;
-    if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X) spot.status = status;
+    if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X)
+      spot.status = status;
     // AU02 xweb 采集时间是 timestamp
     spot.timestamp = spot.collect_ms / 1000;
     SpotValue_Agent2Proto(spot, sv);
@@ -488,7 +503,8 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
   return ret;
 }
 
-int CollectApp::GetValueKE(const ResourceID* request, GetValueKEResp* response) {
+int CollectApp::GetValueKE(const ResourceID* request,
+                           GetValueKEResp* response) {
   const std::string& resID = request->resource_id();
 
   {
@@ -531,8 +547,8 @@ int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
   const std::string& debugID = request->debug_id();
   int ret = agent->AdvancedRPC(resID, "debug/info", "", logs);
   if (ret != SUCCESS_X) {
-    Error("{} agent DebugConnection resID:{} debugID:{} failed:{}", findNameByAgent(agent), resID, debugID,
-          getErrMsg(ret));
+    Error("{} agent DebugConnection resID:{} debugID:{} failed:{}",
+          findNameByAgent(agent), resID, debugID, getErrMsg(ret));
     return ret;
   }
 
@@ -541,8 +557,87 @@ int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
   return 0;
 }
 
-int CollectApp::GetSpot(const ResourceID* request, GetSpotResp* response) { return 0; }
-
+int CollectApp::GetSpot(const ResourceID* request, GetSpotResp* response) {
+  return 0;
+}
+int CollectApp::GetCommunication(const ResourceIDs* request,
+                                 GetBoardCommunicationResp* response) {
+  //构造测点数组
+  int size = request->resource_id_size();
+  std::vector<std::string> ids(size);
+  for (int i = 0; i < size; ++i) {
+    ids[i] = request->resource_id(i);
+  }
+  //按Agent对测点分组
+  std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>
+      agentToResIDs;
+  int ret = groupResourceIDsByAgent(ids, agentToResIDs);
+  if (ret != SUCCESS_X) {
+    Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
+    return ret;
+  }
+  //调用Agent接口
+  for (auto& a : agentToResIDs) {
+    std::vector<OrderMetric> orderMetrics;
+    BoardMetric boardMetric;
+    ret = a.first->GetMetrics(ids[0], boardMetric, orderMetrics);
+    if (ret != SUCCESS_X) {
+      Error("{} agent GetMetrics failed:{}", findNameByAgent(a.first),
+            getErrMsg(ret));
+      return ret;
+    }
+    //返回结果
+    response->set_sum_count(boardMetric.sum_count_);
+    uint64_t normal_count =
+        boardMetric.sum_count_ - boardMetric.no_response_count_ -
+        boardMetric.check_error_count_ - boardMetric.not_enough_count_ -
+        boardMetric.bits_error_count_ - boardMetric.other_error_count_;
+    response->set_normal_count(normal_count);
+    response->set_no_response_count(boardMetric.no_response_count_);
+    response->set_check_error_count(boardMetric.check_error_count_);
+    response->set_not_enough_count(boardMetric.not_enough_count_);
+    response->set_bits_error_count(boardMetric.bits_error_count_);
+    response->set_other_error_count(boardMetric.other_error_count_);
+    response->set_error_code(SUCCESS_X);
+    std::sort(orderMetrics.begin(), orderMetrics.end(),
+              [](const OrderMetric& a, const OrderMetric& b) -> bool {
+                return a.id_ < b.id_;
+              });
+    int32_t cmdIdx = 0;
+    for (auto& order : orderMetrics) {
+      internal::pkg::proto::collect::OrdersCount* orders =
+          response->add_orders_count();
+      orders->set_id(order.id_);
+      orders->set_decs("读命令" + std::to_string(cmdIdx));
+      orders->set_sum_count(order.sum_count_);
+      normal_count = order.sum_count_ - order.no_response_count_ -
+                     order.check_error_count_ - order.not_enough_count_ -
+                     order.bits_error_count_ - order.other_error_count_;
+      orders->set_normal_count(normal_count);
+      orders->set_no_response_count(order.no_response_count_);
+      orders->set_check_error_count(order.check_error_count_);
+      orders->set_not_enough_count(order.not_enough_count_);
+      orders->set_bits_error_count(order.bits_error_count_);
+      orders->set_other_error_count(order.other_error_count_);
+      auto time =
+          std::chrono::system_clock::from_time_t(order.last_collect_time_);
+      auto time_t = std::chrono::system_clock::to_time_t(time);
+      std::tm tm = *std::localtime(&time_t);
+      std::ostringstream oss;
+      oss << std::put_time(&tm, "%Y-%m-%d %H:%M:%S");
+      orders->set_last_collect_time(oss.str());
+      internal::pkg::proto::collect::OrdersInterval* interval =
+          response->add_orders_interval();
+      interval->set_id(order.id_);
+      interval->set_decs("读命令" + std::to_string(cmdIdx));
+      interval->set_max_send_interval(order.max_send_interval_);
+      interval->set_average_send_interval(order.average_send_interval_);
+      interval->set_min_send_interval(order.min_send_interval_);
+      cmdIdx++;
+    }
+  }
+  return SUCCESS_X;
+}
 int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
   //构造测点数组
   int size = request->resource_id_size();
@@ -552,7 +647,8 @@ int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
   }
 
   //按Agent对测点分组
-  std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
+  std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>
+      agentToResIDs;
   int ret = groupResourceIDsByAgent(ids, agentToResIDs);
   if (ret != SUCCESS_X) {
     Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
@@ -564,7 +660,8 @@ int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
     std::vector<SpotValue> values;
     ret = a.first->GetValue(a.second, values);
     if (ret != SUCCESS_X) {
-      Error("{} agent GetValue failed:{}", findNameByAgent(a.first), getErrMsg(ret));
+      Error("{} agent GetValue failed:{}", findNameByAgent(a.first),
+            getErrMsg(ret));
       return ret;
     }
 
@@ -575,6 +672,7 @@ int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
       info->set_name("");
       info->set_is_collect(board.status != StopCollect);
       info->set_status(board.status);
+      info->set_reason(board.reserve1);
       info->set_error_code(0);
     }
   }
@@ -604,11 +702,13 @@ int CollectApp::GetTask(const ResourceID* request, CommonMsg* response) {
   std::string res;
   int ret = agent->AdvancedRPC(resID, "capture/status", "", res);
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} capture/status failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} capture/status failed:{}",
+          findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
   if (res.empty()) {
-    Error("{} agent AdvancedRPC resID:{} capture/status return null", findNameByAgent(agent), resID);
+    Error("{} agent AdvancedRPC resID:{} capture/status return null",
+          findNameByAgent(agent), resID);
     return UNKNOW_ERROR;
   }
 
@@ -629,11 +729,13 @@ int CollectApp::GetTaskCommand(const ResourceID* request, CommonMsg* response) {
   std::string res;
   int ret = agent->AdvancedRPC(resID, "board/commands", "", res);
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} board/commands failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} board/commands failed:{}",
+          findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
   if (res.empty()) {
-    Error("{} agent AdvancedRPC resID:{} board/commands return null", findNameByAgent(agent), resID);
+    Error("{} agent AdvancedRPC resID:{} board/commands return null",
+          findNameByAgent(agent), resID);
     return UNKNOW_ERROR;
   }
 
@@ -642,7 +744,8 @@ int CollectApp::GetTaskCommand(const ResourceID* request, CommonMsg* response) {
   return ret;
 }
 
-int CollectApp::PostValue(const PostValueReq* request, PostValueToWebResp* response) {
+int CollectApp::PostValue(const PostValueReq* request,
+                          PostValueToWebResp* response) {
   //需要的测点
   std::vector<std::string> ids;
   std::unordered_map<std::string, bool> needSpots;
@@ -663,7 +766,8 @@ int CollectApp::PostValue(const PostValueReq* request, PostValueToWebResp* respo
   std::vector<SpotValue> values;
   int ret = agent->GetValue(ids, values);
   if (ret != SUCCESS_X) {
-    Error("{} agent GetValue boardID:{} failed:{}", findNameByAgent(agent), boardID, getErrMsg(ret));
+    Error("{} agent GetValue boardID:{} failed:{}", findNameByAgent(agent),
+          boardID, getErrMsg(ret));
     return ret;
   }
 
@@ -674,11 +778,13 @@ int CollectApp::PostValue(const PostValueReq* request, PostValueToWebResp* respo
     if (needSpots.find(spot.resource_id) != needSpots.end()) {
       internal::pkg::proto::common::SpotValueToWeb* sv = response->add_spots();
       XbrotherStatus status;
-      if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X) spot.status = status;
+      if (GetSpotStatus(spot.resource_id, status) == SUCCESS_X)
+        spot.status = status;
       if (isSubstituted(spot)) {
         std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
         auto kv = spotToSubstitute_.find(spot.resource_id);
-        SpotValueWeb_Agent2Proto(spot, sv, kv->second->substitute_time_ / 1000, kv->second->substitute_value_);
+        SpotValueWeb_Agent2Proto(spot, sv, kv->second->substitute_time_ / 1000,
+                                 kv->second->substitute_value_);
       } else {
         SpotValueWeb_Agent2Proto(spot, sv);
       }
@@ -688,7 +794,8 @@ int CollectApp::PostValue(const PostValueReq* request, PostValueToWebResp* respo
   return ret;
 }
 
-int CollectApp::PostValueKE(const PostValueReq* request, PostValueKEResp* response) {
+int CollectApp::PostValueKE(const PostValueReq* request,
+                            PostValueKEResp* response) {
   //需要的测点
   std::vector<std::string> needSpots;
   int size = request->spots_size();
@@ -734,14 +841,16 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
   }
 
   //按Agent对测点分组
-  std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
+  std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>
+      agentToResIDs;
   int ret = groupResourceIDsByAgent(ids, agentToResIDs);
   if (ret != SUCCESS_X) {
     Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
     return ret;
   }
   if (agentToResIDs.empty()) {
-    Error(" maybe device:{} did not load or device do not exit! ", ids.empty() ? 0 : ids[0]);
+    Error(" maybe device:{} did not load or device do not exit! ",
+          ids.empty() ? 0 : ids[0]);
     return AGENT_BOARD_ERROR;
   }
 
@@ -778,7 +887,8 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
     } while (ret == AGENT_BOARD_ERROR && retry > 0);
 
     if (ret != SUCCESS_X) {
-      Error("{} agent Start/Stop BoardCollect failed:{}", findNameByAgent(pair.first), getErrMsg(ret));
+      Error("{} agent Start/Stop BoardCollect failed:{}",
+            findNameByAgent(pair.first), getErrMsg(ret));
       return ret;
     }
   }
@@ -811,7 +921,8 @@ int CollectApp::Control(const std::string& spot_id, const std::string& value) {
   //调用Agent接口
   int ret = agent->Control(boardID, spot_id, value);
   if (ret != SUCCESS_X) {
-    Error("{} agent Control spot_id:{} failed:{}", findNameByAgent(agent), spot_id, getErrMsg(ret));
+    Error("{} agent Control spot_id:{} failed:{}", findNameByAgent(agent),
+          spot_id, getErrMsg(ret));
   }
   return ret;
 }
@@ -910,15 +1021,18 @@ int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
   }
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} status:{} params:{} failed:{}", findNameByAgent(agent), resID,
-          request->status(), params, getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} status:{} params:{} failed:{}",
+          findNameByAgent(agent), resID, request->status(), params,
+          getErrMsg(ret));
   }
   return ret;
 }
 
-int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, CommonMsg* response) {
+int CollectApp::PostDriverSetting(const PostDriverSettingReq* request,
+                                  CommonMsg* response) {
   //驱动调试设备信息
-  std::shared_ptr<resource::BoardItem> board = std::make_shared<resource::BoardItem>();
+  std::shared_ptr<resource::BoardItem> board =
+      std::make_shared<resource::BoardItem>();
   board->resource_id = "d_" + std::to_string(++debugMetricCount);
   board->is_collect = 0;
   board->limit_interval = request->limit_interval();
@@ -939,10 +1053,11 @@ int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, CommonMsg
 
   //调用Agent接口
   std::string res;
-  ret = agent->AdvancedRPC(board->resource_id, "board/commands", board->resource_id, res);
+  ret = agent->AdvancedRPC(board->resource_id, "board/commands",
+                           board->resource_id, res);
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} board/commands failed:{}", findNameByAgent(agent), board->resource_id,
-          getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} board/commands failed:{}",
+          findNameByAgent(agent), board->resource_id, getErrMsg(ret));
     return ret;
   }
 
@@ -950,7 +1065,8 @@ int CollectApp::PostDriverSetting(const PostDriverSettingReq* request, CommonMsg
   return 0;
 }
 
-int CollectApp::PostDriverDebug(const PostDriverDebugReq* request, CommonMsg* response) {
+int CollectApp::PostDriverDebug(const PostDriverDebugReq* request,
+                                CommonMsg* response) {
   //定位Agent
   const std::string& resID = request->debug_id();
   auto agent = findAgentByResourceID(resID);
@@ -968,15 +1084,16 @@ int CollectApp::PostDriverDebug(const PostDriverDebugReq* request, CommonMsg* re
   }
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} debug/start params:{} failed:{}", findNameByAgent(agent), resID,
-          request->commands(), getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} debug/start params:{} failed:{}",
+          findNameByAgent(agent), resID, request->commands(), getErrMsg(ret));
     return ret;
   }
   response->set_data(res);
   return ret;
 }
 
-int CollectApp::GetDriverDebug(const ResourceDebugID* request, CommonMsg* response) {
+int CollectApp::GetDriverDebug(const ResourceDebugID* request,
+                               CommonMsg* response) {
   //定位Agent
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
@@ -988,7 +1105,8 @@ int CollectApp::GetDriverDebug(const ResourceDebugID* request, CommonMsg* respon
   std::string logs;
   int ret = agent->AdvancedRPC(resID, "debug/info", "", logs);
   if (ret != SUCCESS_X) {
-    Error("{} agent Debug resID:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    Error("{} agent Debug resID:{} failed:{}", findNameByAgent(agent), resID,
+          getErrMsg(ret));
     return ret;
   }
 
@@ -997,7 +1115,8 @@ int CollectApp::GetDriverDebug(const ResourceDebugID* request, CommonMsg* respon
   std::vector<SpotValue> values;
   ret = agent->GetValue(resource_list, values);
   if (ret != SUCCESS_X) {
-    Error("{} agent GetValue resID:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    Error("{} agent GetValue resID:{} failed:{}", findNameByAgent(agent), resID,
+          getErrMsg(ret));
     return ret;
   }
 
@@ -1017,8 +1136,9 @@ int CollectApp::VirtualOperate(const VirtualReq* request, CommonMsg* response) {
 
   int ret = agent->AdvancedRPC(resID, request->operate(), request->data(), res);
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}", findNameByAgent(agent), resID,
-          request->operate(), request->data(), getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} operate:{} params:{} failed:{}",
+          findNameByAgent(agent), resID, request->operate(), request->data(),
+          getErrMsg(ret));
     return ret;
   }
 
@@ -1027,7 +1147,8 @@ int CollectApp::VirtualOperate(const VirtualReq* request, CommonMsg* response) {
   return ret;
 }
 
-int CollectApp::PostUpdateTemplate(const TemplateIDs* request, Empty* response) {
+int CollectApp::PostUpdateTemplate(const TemplateIDs* request,
+                                   Empty* response) {
 #ifdef LIBGO
   std::lock_guard<co_mutex> lock(nameToAgentLock_);
 #else
@@ -1046,7 +1167,8 @@ int CollectApp::PostUpdateTemplate(const TemplateIDs* request, Empty* response) 
   return SUCCESS_X;
 }
 
-int CollectApp::PostUpdateProtocols(const UpdateProtocolsReq* request, Empty* response) {
+int CollectApp::PostUpdateProtocols(const UpdateProtocolsReq* request,
+                                    Empty* response) {
   std::string AgentName = "";
   for (const auto& protocol : request->protocols()) {
     auto res = pluginMgr_->GetAgentName(protocol, AgentName);
@@ -1083,34 +1205,103 @@ int CollectApp::PostUpdateProtocols(const UpdateProtocolsReq* request, Empty* re
   return SUCCESS_X;
 }
 
-int CollectApp::GetConfigUI(const GetConfigUiReq* request, GetConfigUiResp* response) { return 0; }
+int CollectApp::GetConfigUI(const GetConfigUiReq* request,
+                            GetConfigUiResp* response) {
+  return 0;
+}
 
-// //普罗米修斯监控指标输出
-// int CollectApp::GetMetrics(const Empty* request, std::string& response) {
-//   //使用同一个registry不能有同名的metric，即使不同类型也会导致exception
-//   auto registry = std::make_shared<prometheus::Registry>();
+//普罗米修斯监控指标输出
+int CollectApp::GetMetrics(const Empty* request, std::string& response) {
+  //使用同一个registry不能有同名的metric，即使不同类型也会导致exception
+  std::vector<OrderMetric> orderMetrics;
+  BoardMetric boardMetric;
+  int ret;
+  HierarchicalDeviceMonitor monitor;
+  int32_t i = 0;
 
-//   auto& gauge = prometheus::BuildGauge().Name("").Help("All metrics of collect app").Register(*registry);
+  for (auto& pair : resToAgent_) {
+    ret = pair.second->GetMetrics(pair.first, boardMetric, orderMetrics);
+    if (ret == SUCCESS_X) {
+      i = 0;
+      std::sort(orderMetrics.begin(), orderMetrics.end(),
+                [](const OrderMetric& a, const OrderMetric& b) -> bool {
+                  return a.id_ < b.id_;
+                });
+      for (auto& order_metric : orderMetrics) {
+        monitor.registerDeviceOrder(pair.first,
+                                    "读命令" + std::to_string(i));
+        int32_t normal_order =
+            order_metric.sum_count_ - order_metric.check_error_count_ -
+            order_metric.not_enough_count_ - order_metric.bits_error_count_ -
+            order_metric.other_error_count_;
+        monitor.updateDeviceOrderMetric(pair.first,
+                                        "读命令" + std::to_string(i),
+                                        "发包总数", order_metric.sum_count_);
+        monitor.updateDeviceOrderMetric(pair.first,
+                                        "读命令" + std::to_string(i),
+                                        "正常回包数", normal_order);
+        monitor.updateDeviceOrderMetric(
+            pair.first, "读命令" + std::to_string(i),
+            "异常回包数:校验错误数", order_metric.check_error_count_);
+        monitor.updateDeviceOrderMetric(
+            pair.first, "读命令" + std::to_string(i),
+            "异常回包数:长度不够（收包超时）", order_metric.not_enough_count_);
+        monitor.updateDeviceOrderMetric(
+            pair.first, "读命令" + std::to_string(i),
+            "异常回包数:特征位不符", order_metric.bits_error_count_);
+        monitor.updateDeviceOrderMetric(
+            pair.first, "读命令" + std::to_string(i),
+            "其他异常包（解析函数失败）", order_metric.other_error_count_);
+        monitor.updateDeviceOrderMetric(
+            pair.first, "读命令" + std::to_string(i),
+            "最后一次采集时间", order_metric.last_collect_time_);
+        monitor.updateDeviceOrderMetric(
+            pair.first, "读命令" + std::to_string(i),
+            "平均收发包时间", order_metric.average_send_interval_);
+        monitor.updateDeviceOrderMetric(
+            pair.first, "读命令" + std::to_string(i),
+            "最大收发包时间", order_metric.max_send_interval_);
+        monitor.updateDeviceOrderMetric(
+            pair.first, "读命令" + std::to_string(i),
+            "最小收发包时间", order_metric.min_send_interval_);
+        i++;
+      }
 
-//   auto& board_nums = gauge.Add({{"name", "modbus"}});
-//   board_nums.Set(10);
-
-//   prometheus::TextSerializer tsl;
-
-//   response = tsl.Serialize(gauge.Collect());
-
-//   return SUCCESS_X;
-// }
+      int32_t normal = boardMetric.sum_count_ - boardMetric.check_error_count_ -
+                       boardMetric.not_enough_count_ -
+                       boardMetric.bits_error_count_ -
+                       boardMetric.other_error_count_;
+      monitor.updateDeviceMetric(pair.first, "发包总数",
+                                 boardMetric.sum_count_);
+      monitor.updateDeviceMetric(pair.first, "正常回包数", normal);
+      monitor.updateDeviceMetric(pair.first, "异常回包数:校验错误数",
+                                 boardMetric.check_error_count_);
+      monitor.updateDeviceMetric(pair.first, "异常回包数:长度不够（收包超时）",
+                                 boardMetric.not_enough_count_);
+      monitor.updateDeviceMetric(pair.first, "异常回包数:特征位不符",
+                                 boardMetric.bits_error_count_);
+      monitor.updateDeviceMetric(pair.first, "其他异常包（解析函数失败）",
+                                 boardMetric.other_error_count_);
+    }
+  }
+  std::ostringstream ss;
+  prometheus::TextSerializer tsl;
+  tsl.Serialize(ss, monitor.getRegistry()->Collect());
+  response = ss.str();
+  return SUCCESS_X;
+}
 
 //取代
-int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request, CommonMsg* response) {
+int CollectApp::PostEnableSubtitute(
+    const BatchEnableSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
   std::string result = "not found";
   bool needPersist = false;
 
   auto req_num = 0;
   if ((req_num = request->resource_ids_size()) > CN_MAX_SUB_NUM) {
-    Error("request enable substitute num: {} out of limit {} ", req_num, CN_MAX_SUB_NUM);
+    Error("request enable substitute num: {} out of limit {} ", req_num,
+          CN_MAX_SUB_NUM);
     return PARAMS_ERROR;
   }
 
@@ -1145,7 +1336,8 @@ int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request
 
     ret = agent->AdvancedRPC(board_id, "substitute/enable", spot_id, result);
     if (result == "not found") {
-      Debug(" collect platform proccess substitued enable request for {}", resource_id);
+      Debug(" collect platform proccess substitued enable request for {}",
+            resource_id);
 
       std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
       if (spotToSubstitute_.find(spot_id) != spotToSubstitute_.end()) {
@@ -1192,19 +1384,23 @@ int CollectApp::PostEnableSubtitute(const BatchEnableSubstitutesRequest* request
   return ret;
 }
 
-int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request, CommonMsg* response) {
+int CollectApp::PostUpdateSubtitute(
+    const BatchUpdateSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
   std::string result = "not found";
   bool needPersist = false;
 
   auto req_num = 0;
   if ((req_num = request->substitutes_size()) > CN_MAX_SUB_NUM) {
-    Error("request update substitute num: {} out of limit {} ", req_num, CN_MAX_SUB_NUM);
+    Error("request update substitute num: {} out of limit {} ", req_num,
+          CN_MAX_SUB_NUM);
     return PARAMS_ERROR;
   }
 
   auto now = std::chrono::system_clock::now();
-  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+  auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now)
+                    .time_since_epoch()
+                    .count();
   std::string sub_source = request->substitute();
   for (const auto& sub : request->substitutes()) {
     std::vector<std::string> id_vec;
@@ -1236,22 +1432,26 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
 
     ret = agent->AdvancedRPC(board_id, "substitute/update", spot_id, result);
     if (result == "not found") {
-      Debug(" collect platform proccess substitued update request for {}", resource_id);
+      Debug(" collect platform proccess substitued update request for {}",
+            resource_id);
 
       auto ori_cfg = spotToSubstitute_[spot_id];
       ori_cfg->board_id_ = board_id;
       ori_cfg->spot_id_ = spot_id;
       ori_cfg->substitute_switch_ = true;
-      ori_cfg->substitute_value_ = sub.is_str() ? sub.str() : std::to_string(sub.val());
+      ori_cfg->substitute_value_ =
+          sub.is_str() ? sub.str() : std::to_string(sub.val());
       ori_cfg->substitute_quality_ = sub.quality();
       ori_cfg->substitute_time_ = now_ms;
       ori_cfg->substitute_source_ = sub_source;
-      if (!sub_source.empty() && ori_cfg->substitute_source_.find(sub_source) == std::string::npos) {
+      if (!sub_source.empty() &&
+          ori_cfg->substitute_source_.find(sub_source) == std::string::npos) {
         ori_cfg->substitute_source_ = sub_source + ";";
       }
       needPersist = true;
     } else {
-      Info(" collect agent proccess substitued enable request for {}", resource_id);
+      Info(" collect agent proccess substitued enable request for {}",
+           resource_id);
     }
   }
 
@@ -1282,14 +1482,16 @@ int CollectApp::PostUpdateSubtitute(const BatchUpdateSubstitutesRequest* request
   return ret;
 }
 
-int CollectApp::PostDisableSubtitute(const BatchDisableSubstitutesRequest* request, CommonMsg* response) {
+int CollectApp::PostDisableSubtitute(
+    const BatchDisableSubstitutesRequest* request, CommonMsg* response) {
   int ret = SUCCESS_X;
   std::string result = "not found";
   bool needPersist = false;
 
   auto req_num = 0;
   if ((req_num = request->resource_ids_size()) > CN_MAX_SUB_NUM) {
-    Error("request disable substitute num: {} out of limit {} ", req_num, CN_MAX_SUB_NUM);
+    Error("request disable substitute num: {} out of limit {} ", req_num,
+          CN_MAX_SUB_NUM);
     return PARAMS_ERROR;
   }
 
@@ -1324,7 +1526,8 @@ int CollectApp::PostDisableSubtitute(const BatchDisableSubstitutesRequest* reque
 
     ret = agent->AdvancedRPC(board_id, "substitute/disable", spot_id, result);
     if (result == "not found") {
-      Debug(" collect platform proccess substitued update request for {}", resource_id);
+      Debug(" collect platform proccess substitued update request for {}",
+            resource_id);
 
       std::lock_guard<std::mutex> lock_(spotToSubstituteLock_);
       if (spotToSubstitute_.find(spot_id) == spotToSubstitute_.end()) {
@@ -1334,7 +1537,8 @@ int CollectApp::PostDisableSubtitute(const BatchDisableSubstitutesRequest* reque
 
       auto ori_cfg = spotToSubstitute_[spot_id];
       auto pos = std::string::npos;
-      if (!sub_source.empty() && !((pos = ori_cfg->substitute_source_.find(sub_source)) == std::string::npos)) {
+      if (!sub_source.empty() && !((pos = ori_cfg->substitute_source_.find(
+                                        sub_source)) == std::string::npos)) {
         ori_cfg->substitute_source_.erase(pos, sub_source.length() + 1);
       } else {
         spotToSubstitute_.erase(spot_id);
@@ -1389,14 +1593,16 @@ int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
   // std::string strPreVaule = "preValue";
   ret = processApp_->Publish(cfg_->publish.valueTopic, data);
   if (ret != SUCCESS_X) {
-    Error("Publish to topic:{} failed:{}", cfg_->publish.valueTopic, getErrMsg(ret));
+    Error("Publish to topic:{} failed:{}", cfg_->publish.valueTopic,
+          getErrMsg(ret));
   }
 #endif
 
   return ret;
 }
 
-int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs) {
+int CollectApp::PushValue(const SpotValue& bv,
+                          const std::vector<SpotValue>& svs) {
   int ret = 0;
 
   if (bv.status == XbrotherStatus::UnKown) {
@@ -1421,8 +1627,8 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
       // if (isSubstituted(sv)) {
       auto ret = substitute(sv_cp);
       if (ret) {
-        Trace("substitute spot:{} val from {} to {} , qual from {} to {}", sv.resource_id, sv_cp.value, sv.value,
-              sv_cp.quality, sv.quality);
+        Trace("substitute spot:{} val from {} to {} , qual from {} to {}",
+              sv.resource_id, sv_cp.value, sv.value, sv_cp.quality, sv.quality);
       }
       svsNew.push_back(sv_cp);
     }
@@ -1483,9 +1689,11 @@ int CollectApp::PullValue(const ResourceIDs* request, PullValueResp* response) {
   return SUCCESS_X;
 }
 
-int CollectApp::PullValue(const std::vector<std::string>& ids, std::vector<SpotValue>& svs) {
+int CollectApp::PullValue(const std::vector<std::string>& ids,
+                          std::vector<SpotValue>& svs) {
   //按Agent对测点分组
-  std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>> agentToResIDs;
+  std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>
+      agentToResIDs;
   int ret = groupResourceIDsByAgent(ids, agentToResIDs);
   if (ret != SUCCESS_X) {
     Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
@@ -1499,7 +1707,8 @@ int CollectApp::PullValue(const std::vector<std::string>& ids, std::vector<SpotV
     // Agent实现GetValue时只可往svs中push_back数据
     ret = pair.first->GetValue(pair.second, svs);
     if (ret != SUCCESS_X) {
-      Error("{} agent GetValue failed:{}", findNameByAgent(pair.first), getErrMsg(ret));
+      Error("{} agent GetValue failed:{}", findNameByAgent(pair.first),
+            getErrMsg(ret));
       return ret;
     }
   }
@@ -1542,31 +1751,40 @@ int CollectApp::BlobPusherDestory(IBlobPusher* blobPusher) {
   return northPlatform->BlobPusherDestory(blobPusher);
 }
 
-int CollectApp::GetCollectConfig(std::unordered_map<std::string, std::string>& config) {
+int CollectApp::GetCollectConfig(
+    std::unordered_map<std::string, std::string>& config) {
   config.emplace("template_path", cfg_->agent_manager.template_path);
   config.emplace("protocol_path", cfg_->agent_manager.protocol_path);
   config.emplace("alp_protocol_path", cfg_->agent_manager.alp_protocol_path);
   config.emplace("plugin_path", cfg_->agent_manager.plugin_path);
   config.emplace("virtual_path", cfg_->agent_manager.virtual_path);
   config.emplace("lua_extra_library", cfg_->agent_manager.lua_extra_library);
-  config.emplace("analog", std::to_string(cfg_->agent_manager.default_priority.analog));
-  config.emplace("digital", std::to_string(cfg_->agent_manager.default_priority.digital));
-  config.emplace("control", std::to_string(cfg_->agent_manager.default_priority.control));
-  config.emplace("alarm", std::to_string(cfg_->agent_manager.default_priority.alarm));
-  config.emplace("config", std::to_string(cfg_->agent_manager.default_priority.config));
+  config.emplace("analog",
+                 std::to_string(cfg_->agent_manager.default_priority.analog));
+  config.emplace("digital",
+                 std::to_string(cfg_->agent_manager.default_priority.digital));
+  config.emplace("control",
+                 std::to_string(cfg_->agent_manager.default_priority.control));
+  config.emplace("alarm",
+                 std::to_string(cfg_->agent_manager.default_priority.alarm));
+  config.emplace("config",
+                 std::to_string(cfg_->agent_manager.default_priority.config));
   config.emplace("break_off_value", cfg_->agent_manager.break_off_value);
   config.emplace("collect_rule", cfg_->agent_manager.collect_rule);
-  config.emplace("repeat_push_interval", cfg_->agent_manager.repeat_push_interval);
+  config.emplace("repeat_push_interval",
+                 cfg_->agent_manager.repeat_push_interval);
   return 0;
 }
 
-int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) {
+int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr,
+                                std::string& response) {
   // Info("{} called", __FUNCTION__);
   nlohmann::json requestJson;
   try {
     requestJson = nlohmann::json::parse(requestJsonStr);
   } catch (const std::exception& e) {
-    Error("{} called with params {} failed, error: {}", __FUNCTION__, requestJsonStr, e.what());
+    Error("{} called with params {} failed, error: {}", __FUNCTION__,
+          requestJsonStr, e.what());
     return PARAMS_ERROR;
   };
   std::string param = requestJson["param"];
@@ -1578,7 +1796,8 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
     if (param == "collect") {
       if (url == "BatchEnableSubstitutes") {
         BatchEnableSubstitutesRequest request;
-        auto sts = JsonStringToMessage(StringPiece(requestData.data(), requestData.size()), &request);
+        auto sts = JsonStringToMessage(
+            StringPiece(requestData.data(), requestData.size()), &request);
         if (!sts.ok()) {
           Error("{} Json format error :{}", __FUNCTION__, requestData);
           return PARAMS_ERROR;
@@ -1587,7 +1806,8 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
         return PostEnableSubtitute(&request, &response);
       } else if (url == "BatchDisableSubstitutes") {
         BatchDisableSubstitutesRequest request;
-        auto sts = JsonStringToMessage(StringPiece(requestData.data(), requestData.size()), &request);
+        auto sts = JsonStringToMessage(
+            StringPiece(requestData.data(), requestData.size()), &request);
         if (!sts.ok()) {
           Error("{} Json format error :{}", __FUNCTION__, requestData);
           return PARAMS_ERROR;
@@ -1596,7 +1816,8 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
         return PostDisableSubtitute(&request, &response);
       } else if (url == "BatchUpdateSubstitutes") {
         BatchUpdateSubstitutesRequest request;
-        auto sts = JsonStringToMessage(StringPiece(requestData.data(), requestData.size()), &request);
+        auto sts = JsonStringToMessage(
+            StringPiece(requestData.data(), requestData.size()), &request);
         if (!sts.ok()) {
           Error("{} Json format error :{}", __FUNCTION__, requestData);
           return PARAMS_ERROR;
@@ -1612,11 +1833,13 @@ int CollectApp::AdvanceRPCSouth(const std::string& requestJsonStr, std::string& 
   return FUNCTION_NOT_EXIST_ERROR;
 }
 
-int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) {
+int CollectApp::AdvanceRPCNorth(const std::string& requestJsonStr,
+                                std::string& response) {
   return FUNCTION_NOT_EXIST_ERROR;
 }
 
-int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListSettingGroupsResponse* response) {
+int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request,
+                                  ListSettingGroupsResponse* response) {
   //定位Agent
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
@@ -1635,7 +1858,8 @@ int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListS
   ret = agent->AdvancedRPC(resID, "ListSettingGroups", requestStr, res);
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} ListSettingGroups failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} ListSettingGroups failed:{}",
+          findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
   google::protobuf::StringPiece sp(res);
@@ -1643,7 +1867,8 @@ int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request, ListS
   return ret;
 }
 
-int CollectApp::GetSettingGroupPreset(const GetSettingGroupPresetRequest* request, SettingGroupPreset* response) {
+int CollectApp::GetSettingGroupPreset(
+    const GetSettingGroupPresetRequest* request, SettingGroupPreset* response) {
   //定位Agent
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
@@ -1661,8 +1886,8 @@ int CollectApp::GetSettingGroupPreset(const GetSettingGroupPresetRequest* reques
   ret = agent->AdvancedRPC(resID, "GetSettingGroupPreset", requestStr, res);
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} GetSettingGroupPreset failed:{}", findNameByAgent(agent), resID,
-          getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} GetSettingGroupPreset failed:{}",
+          findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
   google::protobuf::StringPiece sp(res);
@@ -1670,8 +1895,9 @@ int CollectApp::GetSettingGroupPreset(const GetSettingGroupPresetRequest* reques
   return ret;
 }
 
-int CollectApp::GetEnableSettingGroupPreset(const GetEnableSettingGroupPresetRequest* request,
-                                            GetEnableSettingGroupPresetResponse* response) {
+int CollectApp::GetEnableSettingGroupPreset(
+    const GetEnableSettingGroupPresetRequest* request,
+    GetEnableSettingGroupPresetResponse* response) {
   //定位Agent
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
@@ -1685,10 +1911,11 @@ int CollectApp::GetEnableSettingGroupPreset(const GetEnableSettingGroupPresetReq
   google::protobuf::util::JsonOptions options;
   options.preserve_proto_field_names = true;
   google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
-  ret = agent->AdvancedRPC(resID, "GetEnableSettingGroupPreset", requestStr, res);
+  ret =
+      agent->AdvancedRPC(resID, "GetEnableSettingGroupPreset", requestStr, res);
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} GetEnableSettingGroupPreset failed:{}", findNameByAgent(agent), resID,
-          getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} GetEnableSettingGroupPreset failed:{}",
+          findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
   google::protobuf::StringPiece sp(res);
@@ -1696,8 +1923,9 @@ int CollectApp::GetEnableSettingGroupPreset(const GetEnableSettingGroupPresetReq
   return ret;
 }
 
-int CollectApp::BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPresetRequest* request,
-                                              BeginUpdateSettingGroupPresetResponse* response) {
+int CollectApp::BeginUpdateSettingGroupPreset(
+    const BeginUpdateSettingGroupPresetRequest* request,
+    BeginUpdateSettingGroupPresetResponse* response) {
   //定位Agent
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
@@ -1712,11 +1940,13 @@ int CollectApp::BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPrese
   google::protobuf::util::JsonOptions options;
   options.preserve_proto_field_names = true;
   google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
-  ret = agent->AdvancedRPC(resID, "BeginUpdateSettingGroupPreset", requestStr, res);
+  ret = agent->AdvancedRPC(resID, "BeginUpdateSettingGroupPreset", requestStr,
+                           res);
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} BeginUpdateSettingGroupPreset failed:{}", findNameByAgent(agent), resID,
-          getErrMsg(ret));
+    Error(
+        "{} agent AdvancedRPC resID:{} BeginUpdateSettingGroupPreset failed:{}",
+        findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
   google::protobuf::StringPiece sp(res);
@@ -1724,7 +1954,8 @@ int CollectApp::BeginUpdateSettingGroupPreset(const BeginUpdateSettingGroupPrese
   return ret;
 }
 
-int CollectApp::CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPresetRequest* request, Empty* response) {
+int CollectApp::CommitUpdateSettingGroupPreset(
+    const CommitUpdateSettingGroupPresetRequest* request, Empty* response) {
   //定位Agent
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
@@ -1738,17 +1969,21 @@ int CollectApp::CommitUpdateSettingGroupPreset(const CommitUpdateSettingGroupPre
   google::protobuf::util::JsonOptions options;
   options.preserve_proto_field_names = true;
   google::protobuf::util::MessageToJsonString(*request, &requestStr, options);
-  ret = agent->AdvancedRPC(resID, "CommitUpdateSettingGroupPreset", requestStr, res);
+  ret = agent->AdvancedRPC(resID, "CommitUpdateSettingGroupPreset", requestStr,
+                           res);
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} CommitUpdateSettingGroupPreset failed:{}", findNameByAgent(agent), resID,
-          getErrMsg(ret));
+    Error(
+        "{} agent AdvancedRPC resID:{} CommitUpdateSettingGroupPreset "
+        "failed:{}",
+        findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
   return ret;
 }
 
-int CollectApp::EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* request, Empty* response) {
+int CollectApp::EnableSettingGroupPreset(
+    const EnableSettingGroupPresetRequest* request, Empty* response) {
   //定位Agent
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
@@ -1766,15 +2001,16 @@ int CollectApp::EnableSettingGroupPreset(const EnableSettingGroupPresetRequest* 
   ret = agent->AdvancedRPC(resID, "EnableSettingGroupPreset", requestStr, res);
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} EnableSettingGroupPreset failed:{}", findNameByAgent(agent), resID,
-          getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} EnableSettingGroupPreset failed:{}",
+          findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
 
   return ret;
 }
 
-int CollectApp::ListSetPoints(const ListSetpointsRequest* request, ListSetpointsResponse* response) {
+int CollectApp::ListSetPoints(const ListSetpointsRequest* request,
+                              ListSetpointsResponse* response) {
   //定位Agent
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
@@ -1792,7 +2028,8 @@ int CollectApp::ListSetPoints(const ListSetpointsRequest* request, ListSetpoints
   ret = agent->AdvancedRPC(resID, "ListSetPoints", requestStr, res);
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} ListSetPoints failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} ListSetPoints failed:{}",
+          findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
   google::protobuf::StringPiece sp(res);
@@ -1821,8 +2058,8 @@ int CollectApp::BatchUpdateSetPoints(const BatchUpdateSetpointsRequest* request,
   google::protobuf::util::JsonStringToMessage(sp, response);
 
   if (ret != SUCCESS_X) {
-    Error("{} agent AdvancedRPC resID:{} BatchUpdateSetPoints failed:{}", findNameByAgent(agent), resID,
-          getErrMsg(ret));
+    Error("{} agent AdvancedRPC resID:{} BatchUpdateSetPoints failed:{}",
+          findNameByAgent(agent), resID, getErrMsg(ret));
   }
   return ret;
 }
@@ -1857,7 +2094,8 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   if (newFlag) {  //新创建采集代理初始化
     ret = initAgent(agent, conf);
     if (ret != SUCCESS_X) {
-      Error("initAgent path:{} agentName:{} failed:{}", conf->path, conf->name, getErrMsg(ret));
+      Error("initAgent path:{} agentName:{} failed:{}", conf->path, conf->name,
+            getErrMsg(ret));
       return ret;
     }
     Info("initAgent path:{} agentName:{} success", conf->path, conf->name);
@@ -1873,10 +2111,12 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   ret = agent->AddBoard(boardInfo);
 
   if (ret != SUCCESS_X) {
-    Error("AddBoard agentName:{} board:{} failed:{}", conf->name, boardInfo.resource_id, getErrMsg(ret));
+    Error("AddBoard agentName:{} board:{} failed:{}", conf->name,
+          boardInfo.resource_id, getErrMsg(ret));
     return ret;
   }
-  Info("AddBoard agentName:{} board:{} success", conf->name, boardInfo.resource_id);
+  Info("AddBoard agentName:{} board:{} success", conf->name,
+       boardInfo.resource_id);
 
   //构建测点与采集代理映射关系
 #ifdef LIBGO
@@ -1888,8 +2128,8 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   if (it == resToAgent_.end()) {
     resToAgent_[boardInfo.resource_id] = agent;
   } else if (it->second != agent) {  //不允许同一设备加载到多个采集代理
-    Error("AddBoard board:{} to agentName:{} but added to agentName:{} before", boardInfo.resource_id, conf->name,
-          findNameByAgent(it->second));
+    Error("AddBoard board:{} to agentName:{} but added to agentName:{} before",
+          boardInfo.resource_id, conf->name, findNameByAgent(it->second));
     return AGENT_CROSS_COLLECT_ERROR;
   }
 
@@ -1981,13 +2221,17 @@ int CollectApp::startCollectAfterInit() {
   return ret;
 }
 
-int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> agent) {
+int CollectApp::updateBoard(const std::string& resID,
+                            std::shared_ptr<Agent> agent) {
   //获取CMDB信息
 
   std::shared_ptr<resource::IBoardItem> bi;
-  bi = resource::ResourceHelper::getHelper().getResource()->QueryBoardByResourceID(resID);
+  bi = resource::ResourceHelper::getHelper()
+           .getResource()
+           ->QueryBoardByResourceID(resID);
   if (bi == nullptr) {
-    Error("QueryBoardByResourceID board:{} failed:{}", resID, getErrMsg(RESOURCE_GET_ERROR));
+    Error("QueryBoardByResourceID board:{} failed:{}", resID,
+          getErrMsg(RESOURCE_GET_ERROR));
     return RESOURCE_GET_ERROR;
   }
   //删除调试设备
@@ -1997,10 +2241,12 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
     if (res.first[0] == 'd') {
       int ret = res.second->DeleteBoard(res.first);
       if (ret == SUCCESS_X) {
-        Info("{} agent DeleteBoard resID:{} success", findNameByAgent(agent), res.first);
+        Info("{} agent DeleteBoard resID:{} success", findNameByAgent(agent),
+             res.first);
         delList.push_back(res.first);
       } else {
-        Error("{} agent DeleteBoard resID:{} failed:{}", findNameByAgent(agent), res.first, getErrMsg(ret));
+        Error("{} agent DeleteBoard resID:{} failed:{}", findNameByAgent(agent),
+              res.first, getErrMsg(ret));
       }
     }
   }
@@ -2014,7 +2260,8 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
   if (agent == nullptr) {
     agent = findAgentByResourceID(resID);
     if (agent == nullptr) {
-      Info("findAgentByResourceID board:{} return null, try to addBoard", resID);
+      Info("findAgentByResourceID board:{} return null, try to addBoard",
+           resID);
 
       //如果找不到Agent，说明此设备为新加载设备，调用addBoard接口
       ret = addBoard(bi);
@@ -2070,14 +2317,17 @@ int CollectApp::updateBoard(const std::string& resID, std::shared_ptr<Agent> age
   //调用Agent的更新设备接口
   ret = agent->UpdateBoard(boardInfo);
   if (ret != SUCCESS_X) {
-    Error("{} agent UpdateBoard board:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    Error("{} agent UpdateBoard board:{} failed:{}", findNameByAgent(agent),
+          resID, getErrMsg(ret));
   } else {
-    Info("{} agent UpdateBoard board:{} success", findNameByAgent(agent), resID);
+    Info("{} agent UpdateBoard board:{} success", findNameByAgent(agent),
+         resID);
   }
   return ret;
 }
 
-int CollectApp::synUpdateBoard(const std::shared_ptr<resource::IBoardItem>& bi) {
+int CollectApp::synUpdateBoard(
+    const std::shared_ptr<resource::IBoardItem>& bi) {
   //获取CMDB信息
 
   if (bi == nullptr) {
@@ -2091,10 +2341,12 @@ int CollectApp::synUpdateBoard(const std::shared_ptr<resource::IBoardItem>& bi) 
     if (res.first[0] == 'd') {
       int ret = res.second->DeleteBoard(res.first);
       if (ret == SUCCESS_X) {
-        Info("{} agent DeleteBoard resID:{} success", findNameByAgent(res.second), res.first);
+        Info("{} agent DeleteBoard resID:{} success",
+             findNameByAgent(res.second), res.first);
         delList.push_back(res.first);
       } else {
-        Error("{} agent DeleteBoard resID:{} failed:{}", findNameByAgent(res.second), res.first, getErrMsg(ret));
+        Error("{} agent DeleteBoard resID:{} failed:{}",
+              findNameByAgent(res.second), res.first, getErrMsg(ret));
       }
     }
   }
@@ -2155,9 +2407,11 @@ int CollectApp::synUpdateBoard(const std::shared_ptr<resource::IBoardItem>& bi) 
   //调用Agent的更新设备接口
   ret = agent->UpdateBoard(boardInfo);
   if (ret != SUCCESS_X) {
-    Error("{} agent UpdateBoard board:{} failed:{}", findNameByAgent(agent), resID, getErrMsg(ret));
+    Error("{} agent UpdateBoard board:{} failed:{}", findNameByAgent(agent),
+          resID, getErrMsg(ret));
   } else {
-    Info("{} agent UpdateBoard board:{} success", findNameByAgent(agent), resID);
+    Info("{} agent UpdateBoard board:{} success", findNameByAgent(agent),
+         resID);
   }
   return ret;
 }
@@ -2169,7 +2423,8 @@ int CollectApp::deleteBoard(const std::string& resID) {
   if (ag != nullptr) {
     ret = ag->DeleteBoard(resID);
     if (ret != SUCCESS_X) {
-      Error("{} agent DeleteBoard resID:{} failed:{}", findNameByAgent(ag), resID, getErrMsg(ret));
+      Error("{} agent DeleteBoard resID:{} failed:{}", findNameByAgent(ag),
+            resID, getErrMsg(ret));
       return ret;
     }
   }
@@ -2186,12 +2441,14 @@ int CollectApp::deleteBoard(const std::string& resID) {
   return SUCCESS_X;
 }
 
-int CollectApp::constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& boardIn, BoardInfo& boardOut,
-                                   AgentConf*& conf) {
+int CollectApp::constructBoardInfo(
+    const std::shared_ptr<resource::IBoardItem>& boardIn, BoardInfo& boardOut,
+    AgentConf*& conf) {
   //从CMDB获取的设备配置信息转成Agent内部结构
   int ret = resource::BoardItemToBoardInfo(boardIn, boardOut);
   if (ret != SUCCESS_X) {
-    Error("BoardItemToBoardInfo board:{} failed:{}", boardIn->GetResourceID(), getErrMsg(ret));
+    Error("BoardItemToBoardInfo board:{} failed:{}", boardIn->GetResourceID(),
+          getErrMsg(ret));
     return ret;
   }
 
@@ -2199,7 +2456,8 @@ int CollectApp::constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& 
   std::string agentName;
   ret = pluginMgr_->GetAgentName(boardOut.protocol, agentName);
   if (ret != SUCCESS_X) {
-    Error("GetAgentName protocol:{} failed:{}", boardOut.protocol, getErrMsg(ret));
+    Error("GetAgentName protocol:{} failed:{}", boardOut.protocol,
+          getErrMsg(ret));
     return ret;
   }
 
@@ -2216,7 +2474,8 @@ int CollectApp::constructBoardInfo(const std::shared_ptr<resource::IBoardItem>& 
   return SUCCESS_X;
 }
 
-std::shared_ptr<Agent> CollectApp::createAgent(const std::string& agentName, bool& newFlag) {
+std::shared_ptr<Agent> CollectApp::createAgent(const std::string& agentName,
+                                               bool& newFlag) {
   {  //已经创建过Agent，直接返回
 #ifdef LIBGO
     std::lock_guard<co_mutex> lock(nameToAgentLock_);
@@ -2242,7 +2501,8 @@ std::shared_ptr<Agent> CollectApp::createAgent(const std::string& agentName, boo
   }
 }
 
-int CollectApp::initAgent(const std::shared_ptr<Agent>& agent, const AgentConf* conf) {
+int CollectApp::initAgent(const std::shared_ptr<Agent>& agent,
+                          const AgentConf* conf) {
   //创建数据中转站并初始化
   ISouthPlatform* pl;
   if (conf->path == "local") {
@@ -2256,7 +2516,8 @@ int CollectApp::initAgent(const std::shared_ptr<Agent>& agent, const AgentConf* 
     pl = dt;
 #endif
   } else {
-    Error("create path:{} datatransit failed:path is not local or remote", conf->path);
+    Error("create path:{} datatransit failed:path is not local or remote",
+          conf->path);
     return PARAMS_ERROR;
   }
 
@@ -2270,7 +2531,8 @@ int CollectApp::initAgent(const std::shared_ptr<Agent>& agent, const AgentConf* 
   return ret;
 }
 
-std::shared_ptr<Agent> CollectApp::findAgentByResourceID(const std::string& resourceID) {
+std::shared_ptr<Agent> CollectApp::findAgentByResourceID(
+    const std::string& resourceID) {
   if (resourceID.empty()) return nullptr;
   std::string devID = resourceID;
   if (resourceID[0] != 'd') {
@@ -2309,7 +2571,8 @@ std::string CollectApp::findNameByAgent(const std::shared_ptr<Agent>& agent) {
 
 int CollectApp::groupResourceIDsByAgent(
     const std::vector<std::string>& ids,
-    std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>& agentToResIDs) {
+    std::unordered_map<std::shared_ptr<Agent>, std::vector<std::string>>&
+        agentToResIDs) {
   for (auto& id : ids) {
     auto agent = findAgentByResourceID(id);
     if (agent == nullptr) {
@@ -2344,7 +2607,8 @@ int CollectApp::addTask(std::string resId, DeviceChangeTaskType taskType) {
 
   if (!find_flag) {
     bool flag = false;
-    if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
+    if (updateFailQueue_->size() <
+        static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
       updateFailQueue_->emplace_back(std::make_pair(resId, taskType));
       flag = true;
     } else {
@@ -2368,7 +2632,8 @@ int CollectApp::addUpdateFailToTask(std::string resId) {
   }
 
   bool flag = false;
-  if (updateFailQueue_->size() < static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
+  if (updateFailQueue_->size() <
+      static_cast<size_t>(cfg_->agent_manager.failQueue.capacity)) {
     updateFailQueue_->emplace_back(std::make_pair(resId, DEVICE_UPDATE));
     flag = true;
   } else {
@@ -2496,7 +2761,8 @@ bool CollectApp::substitute(SpotValue& sv) {
   return false;
 }
 
-// int CollectApp::getSpotValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {
+// int CollectApp::getSpotValue(const std::vector<std::string>& ids,
+// std::vector<SpotValue>& values) {
 //   for (auto& id : ids) {
 //     if (snapshotSpotValues_.count(id) != 0) {
 //       values.push_back(*(snapshotSpotValues_.at(id)));
@@ -2507,13 +2773,15 @@ bool CollectApp::substitute(SpotValue& sv) {
 
 IApp* CreateApp() { return CollectApp::GetInstance(); }
 
-int CollectApp::SetSpotStatus(const std::string& spotId, const XbrotherStatus& status) {
+int CollectApp::SetSpotStatus(const std::string& spotId,
+                              const XbrotherStatus& status) {
   if (spotId.empty()) return NOT_EXIST_ERROR;
   m_mapSpotStatus[spotId] = status;
   return SUCCESS_X;
 }
 
-int CollectApp::GetSpotStatus(const std::string& spotId, XbrotherStatus& status) {
+int CollectApp::GetSpotStatus(const std::string& spotId,
+                              XbrotherStatus& status) {
   auto it = m_mapSpotStatus.find(spotId);
   if (it == m_mapSpotStatus.end()) return NOT_EXIST_ERROR;
   status = it->second;
@@ -2578,8 +2846,10 @@ bool CollectApp::SaveCapCmdConfig(const TaskInfo* request) {
     capCmdConfig_[request->resource_id()]->port_ = request->port();
     capCmdConfig_[request->resource_id()]->duration_ = request->duration();
     capCmdConfig_[request->resource_id()]->file_size_ = request->file_size();
-    capCmdConfig_[request->resource_id()]->only_abnormal_ = request->only_abnormal();
-    capCmdConfig_[request->resource_id()]->recycle_capture_ = request->recycle_capture();
+    capCmdConfig_[request->resource_id()]->only_abnormal_ =
+        request->only_abnormal();
+    capCmdConfig_[request->resource_id()]->recycle_capture_ =
+        request->recycle_capture();
     capCmdConfig_[request->resource_id()]->mode_ = request->mode();
     capCmdConfig_[request->resource_id()]->status_ = request->status();
     capCmdConfig_[request->resource_id()]->commands_ = request->commands();
@@ -2627,7 +2897,8 @@ bool CollectApp::SaveCapCmdConfig(const TaskInfo* request) {
   return true;
 }
 
-void CollectApp::SetCapParamFromHttp(std::string& params, const TaskInfo* request) {
+void CollectApp::SetCapParamFromHttp(std::string& params,
+                                     const TaskInfo* request) {
   if (request->mode() == CaptureMode::CAPTURE_LOCAL_STORAGE) {
     params += "file_size=" + std::to_string(request->file_size()) + ";";
     params += "file_path=" + request->file_path() + ";";
@@ -2641,13 +2912,15 @@ void CollectApp::SetCapParamFromHttp(std::string& params, const TaskInfo* reques
   // 是否抓取异常数据，1：抓取，0：不抓取
   params += "only_abnormal=" + std::to_string(request->only_abnormal()) + ";";
   // 是否循环抓取数据，1：循环抓取，0：不循环抓取
-  params += "recycle_capture=" + std::to_string(request->recycle_capture()) + ";";
+  params +=
+      "recycle_capture=" + std::to_string(request->recycle_capture()) + ";";
   params += "mode=" + std::to_string(request->mode());
 
   Info("set capcmd cfg from http, params {}", params);
 }
 
-void CollectApp::SetCapParamFromLoad(std::string& params, const std::shared_ptr<CapCmdConfig>& cfg) {
+void CollectApp::SetCapParamFromLoad(std::string& params,
+                                     const std::shared_ptr<CapCmdConfig>& cfg) {
   if (cfg->mode_ == CaptureMode::CAPTURE_LOCAL_STORAGE) {
     params += "file_size=" + std::to_string(cfg->file_size_) + ";";
     params += "file_path=" + cfg->file_path_ + ";";
@@ -2689,8 +2962,9 @@ void CollectApp::InvokeCapture() {
           Error("status:{} failed:wrong params", cfg.second->status_);
         }
         if (ret != SUCCESS_X) {
-          Error("{} agent AdvancedRPC resID:{} status:{} params:{} failed:{}", findNameByAgent(agent), cfg.first,
-                cfg.second->status_, params, getErrMsg(ret));
+          Error("{} agent AdvancedRPC resID:{} status:{} params:{} failed:{}",
+                findNameByAgent(agent), cfg.first, cfg.second->status_, params,
+                getErrMsg(ret));
         }
       }
     }

@@ -48,6 +48,9 @@ int GetConfigUI(const std::string &protocol, std::string &params);
 // values返回的测点值及状态
 int GetValue(const std::vector<std::string> &ids, std::vector<SpotValue> &values);
 
+int GetMetrics(const std::string &id, BoardMetric &boardMetric,
+               std::vector<OrderMetric> &ordeMetric);
+
 //设置测点值
 //--board_id板卡ID
 //--spot_id测点ID（拼接后的ID，包含board_id）

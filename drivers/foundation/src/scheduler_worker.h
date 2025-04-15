@@ -31,6 +31,7 @@ class SchedulerWorker {
    */
   int Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum);
   int ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::shared_ptr<ICommand>>& commnds);
+  void bind_thread_to_cpu(pthread_t thread, int cpu_id);
 
  private:
   std::atomic<bool> disposed_ = false;  //本对象是否要销毁
@@ -39,6 +40,38 @@ class SchedulerWorker {
   std::array<std::thread, 1000> threads_;  //一个Agent下最大支持64个线程
   AbstractAgent& agent_;
   std::thread monitor_;
-  std::atomic<uint> execnum_;
+  std::atomic<int> cpu_index_ = 0;
+  std::atomic<int> num_cpus_av_ = 0;
+  struct CollectThreadParm {
+    std::atomic<uint> execnum_;
+    std::atomic<int> cmdindex_;
+    std::atomic<int> cmdnum_;
+    CollectThreadParm() {
+      execnum_ = 0;
+      cmdindex_ = 0;
+      cmdnum_ = 0;
+    }
+    CollectThreadParm(uint execnum, int cmdindex, int cmdnum) {
+      execnum_ = execnum;
+      cmdindex_ = cmdindex;
+      cmdnum_ = cmdnum;
+    }
+    CollectThreadParm& operator=(const CollectThreadParm& rhs) {
+      if (this != &rhs) {
+        this->cmdindex_.store(rhs.cmdindex_.load());
+        this->cmdnum_.store(rhs.cmdnum_.load());
+        this->execnum_.store(rhs.execnum_.load());
+      }
+      return *this;
+    }
+    CollectThreadParm(const CollectThreadParm& rhs) {
+      if (this != &rhs) {
+        this->cmdindex_.store(rhs.cmdindex_.load());
+        this->cmdnum_.store(rhs.cmdnum_.load());
+        this->execnum_.store(rhs.execnum_.load());
+      }
+    }
+  };
+  std::array<CollectThreadParm, 150> collect_thread_parm_;
   std::atomic<bool> stopMonit_ = false;  //退出采集线程
 };

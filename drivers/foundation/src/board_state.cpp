@@ -185,6 +185,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
       } else {
         // 所有测点设置为异常
         for (auto& val : allSpotVal) {
+          val.reserve1 = cmd.reason_;
           val.status = XbrotherStatus::CommunicationError;
         }
         xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
@@ -195,6 +196,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
       brdVal.timestamp = std::time(nullptr);
       brdVal.value = std::to_string((int)xSts_);
       brdVal.status = xSts_;
+      brdVal.reserve1 = cmd.reason_;
       SpotValueManager::Instance().AddValue(brdVal, allSpotVal);
     } else {
       if (tempStatus == XbrotherStatus::Normal) {
@@ -214,6 +216,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         brdVal.value = std::to_string((int)xSts_);
         brdVal.status = xSts_;
         std::vector<SpotValue> spotVal;
+        brdVal.reserve1 = XbrotherComReason::OK;
         SpotValueManager::Instance().AddValue(brdVal, spotVal);
       }
     }
@@ -239,6 +242,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               brdVal.value = std::to_string((int)xSts_);
               brdVal.status = xSts_;
               std::vector<SpotValue> spotVal;
+              brdVal.reserve1 = cmd.reason_;
               SpotValueManager::Instance().AddValue(brdVal, spotVal);
               Info("board {} interupt", resId);
             }
@@ -264,6 +268,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               brdVal.value = std::to_string((int)xSts_);
               brdVal.status = xSts_;
               std::vector<SpotValue> spotVal;
+              brdVal.reserve1 = cmd.reason_;
               SpotValueManager::Instance().AddValue(brdVal, spotVal);
               Info("board {} interupt", resId);
             }
@@ -294,6 +299,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             brdVal.value = std::to_string((int)xSts_);
             brdVal.status = xSts_;
             std::vector<SpotValue> spotVal;
+            brdVal.reserve1 = cmd.reason_;
             SpotValueManager::Instance().AddValue(brdVal, spotVal);
             Info("board {} interupt", resId);
           }

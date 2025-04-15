@@ -83,4 +83,13 @@ struct AlpProtocolConf {
   XPACK(O(name, version, tlpDriverName, validateTlpNames));
 };
 
+struct AlpProtocolConf2 {
+  std::string name;
+  std::string version;
+  std::string tlp_driver_name;
+  std::vector<std::string> validate_tlp_names;
+
+  XPACK(O(name, version, tlp_driver_name, validate_tlp_names));
+};
+
 }  // namespace xbrother

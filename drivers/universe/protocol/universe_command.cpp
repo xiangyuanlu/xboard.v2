@@ -4,6 +4,7 @@
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 
+#include "log/log.h"
 #include "universe_packet.h"
 UniverseCommand::UniverseCommand(std::string id, const std::string& param, const std::string& transParam) : cmdID_(id) {
   args_ = absl::StrSplit(param, absl::ByAnyChar(";；="), absl::SkipEmpty());
@@ -63,7 +64,9 @@ const std::vector<std::shared_ptr<UniverseFlow>>& UniverseCommand::Flows() {
 }
 
 bool UniverseCommand::TryPushSpot(std::shared_ptr<Spot> spot, const std::string& cmdId, const std::string& offsetTxt, int size) {
-  if (cmdId != cmdID_) return false;
+  if (std::stoi(cmdId) != std::stoi(cmdID_)) {
+    return false;
+  }
 
   bool allDigital = true;
   for (int i = 0; i < offsetTxt.size(); i++) {

@@ -8,6 +8,7 @@
 
 #include <string_view>
 
+#include "pkg/util/strings/x_split.h"
 #include "protocol/lecs_command.h"
 #include "protocol/lecs_packet.h"
 #include "spot_build.h"
@@ -20,11 +21,37 @@ bool LecsCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templ
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
 
+  // 解析参数到MAP
+  std::unordered_map<std::string, std::string> maps;
+  util::SplitStringToMap(board->board_info_->transfer_param, ";", "=", maps);
+  int retryCntParm = 1;
+  if (maps.find("retry_times") == maps.end()) {
+    retryCntParm = 0;
+  } else {
+    if (!absl::SimpleAtoi(maps["retry_times"], &retryCntParm)) {
+      retryCntParm = 0;
+    }
+  }
+
   //重试次数最大127
   if (auto kv = templateinfo->baseInfo_.find("retry_times"); kv != templateinfo->baseInfo_.end()) {
     int retryCnt = 1;
     if (absl::SimpleAtoi(kv->second, &retryCnt)) {
-      board->retry_times_ = retryCnt & Board::MaxTryNum;
+      if (retryCnt > retryCntParm) {
+        board->retry_times_ = retryCnt & Board::MaxTryNum;
+      } else {
+        board->retry_times_ = retryCntParm & Board::MaxTryNum;
+      }
+    } else {
+      if (retryCntParm != 0) {
+        board->retry_times_ = retryCntParm;
+      } else {
+        board->retry_times_ = 3;
+      }
+    }
+  } else {
+    if (retryCntParm != 0) {
+      board->retry_times_ = retryCntParm;
     } else {
       board->retry_times_ = 3;
     }

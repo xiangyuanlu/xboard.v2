@@ -1,6 +1,6 @@
 #pragma once
 
-//#include <prometheus/registry.h>
+#include <prometheus/registry.h>
 
 #include <atomic>
 
@@ -45,6 +45,7 @@ class ApiApp : public IApp {
   void GetDebug(const handy::HttpConnPtr &conn);
   void GetSpot(const handy::HttpConnPtr &conn);
   void GetStatus(const handy::HttpConnPtr &conn);
+  void GetCommunication(const handy::HttpConnPtr &conn);
   void DelDevice(const handy::HttpConnPtr &conn);
   void GetTask(const handy::HttpConnPtr &conn);
   void GetTaskExport(const handy::HttpConnPtr &conn);
@@ -106,7 +107,7 @@ class ApiApp : public IApp {
   // monit检活接口
   void GetKeepAlive(const handy::HttpConnPtr &conn);
   // //各项参数指标输出接口
-  // void GetMetrics(const handy::HttpConnPtr &conn);
+  void GetMetrics(const handy::HttpConnPtr &conn);
   // 日志输出接口
   void GetDebugPrint(const handy::HttpConnPtr &conn);
 
@@ -127,6 +128,7 @@ class ApiApp : public IApp {
   void FileImport(const handy::HttpConnPtr &conn);
   void FileExport(const handy::HttpConnPtr &conn);
   void FileExportProgress(const handy::HttpConnPtr &conn);
+  void GetCommunicationErrorLog(const handy::HttpConnPtr &conn);
 
   //取代功能接口
   void PostUpdateSubtitute(const handy::HttpConnPtr &conn);
