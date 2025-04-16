@@ -63,6 +63,8 @@ uint64_t PeriodCommandHandler::GetTimestamp() {
 }
 
 PingpongCommandExecutor::PingpongCommandExecutor() {
+  last_log_time_ = std::chrono::steady_clock::now();
+  isFisrt_ = true;
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
   periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
     return PushValue(command, sts); 
@@ -296,7 +298,18 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                          command.request_->buf.size());
   command.request_->timestamp = std::chrono::system_clock::now();
   if (rc <= 0) {
-    Error("brd:{} cmd:{} send failed", board->board_info_->resource_id, command.id_);
+    auto current_time = std::chrono::steady_clock::now();
+    auto time_elapsed = current_time - last_log_time_;
+    if (isFisrt_ || time_elapsed >= std::chrono::hours(1)) {
+      if (isFisrt_) {
+        isFisrt_ = false;
+      }
+      last_log_time_ = std::chrono::steady_clock::now();
+      std::string pkgTxtReq =
+          fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
+      ComError("brd:{} cmd:{} Send:{} failed", board->board_info_->resource_id,
+               command.id_, pkgTxtReq);
+    }
     boardMetric.other_error_count_++;
     orderMetric.other_error_count_++;
     auto end_timestamp = std::chrono::system_clock::now();
@@ -391,9 +404,17 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
           command.request_->timestamp.time_since_epoch())
           .count();
   if (parseResult <= 0) {
-    ComError("brd:{} cmdID:{}  Send: {} \n brd:{} cmdID:{}  Recv:{}",
-             board->board_info_->resource_id, command.id_, pkgTxtReq,
-             board->board_info_->resource_id, command.id_, pkgTxtResp);
+    auto current_time = std::chrono::steady_clock::now();
+    auto time_elapsed = current_time - last_log_time_;
+    if (isFisrt_ || time_elapsed >= std::chrono::hours(1)) {
+      if (isFisrt_) {
+        isFisrt_ = false;
+      }
+      last_log_time_ = std::chrono::steady_clock::now();
+      ComError("brd:{} cmdID:{}  Send: {}  brd:{} cmdID:{}  Recv:{}",
+               board->board_info_->resource_id, command.id_, pkgTxtReq,
+               board->board_info_->resource_id, command.id_, pkgTxtResp);
+    }
     if (command.response_->buf.size() > 0) {
       //打印错误的报文
       if (parseResult == 0) {
@@ -415,6 +436,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   }
   SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
   //解析测点
+  isFisrt_ = true;
   return CommandStatus::kStatusOK;
 }
 

@@ -3,11 +3,12 @@
 #include <base/transfer.h>
 #include <command.h>
 
-#include <mutex>
-#include <queue>
+#include <chrono>
 #include <functional>
 #include <map>
 #include <memory>
+#include <mutex>
+#include <queue>
 using xbrother::transfer::ITransfer;
 
 class CommandLog;
@@ -50,4 +51,6 @@ class PingpongCommandExecutor : public CommandExecutor {
   std::mutex mtxWaits_;
   std::queue<int> waitQ_;
   std::unique_ptr<PeriodCommandHandler> periodCommandHandler_;
+  std::chrono::steady_clock::time_point last_log_time_;
+  bool isFisrt_;
 };

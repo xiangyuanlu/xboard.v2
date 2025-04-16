@@ -26,6 +26,7 @@ target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../"
 )
 
+set(CMAKE_CXX_STANDARD 11)
 
 target_compile_definitions(${TARGET_NAME} PUBLIC "CAKE_INCLUDE_UTILS")
 

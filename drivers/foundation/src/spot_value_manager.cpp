@@ -9,8 +9,8 @@
 
 #include "log/log.h"
 SpotValueManager::SpotValueManager() {
-  const char* file = "/xbrother/data/log/metrics.json";
-  if (access(file, F_OK) == 0) {
+  const char* fileName = "/xbrother/data/log/metrics.json";
+  if (access(fileName, F_OK) == 0) {
     std::ifstream file("/xbrother/data/log/metrics.json");
     if (file.is_open()) {
       nlohmann::json data;
@@ -60,8 +60,11 @@ SpotValueManager::SpotValueManager() {
           metricMap[board.resource_id_].first = board;
           metricMap[board.resource_id_].second = orderList;
         }
-      } catch (const nlohmann::json::parse_error& e) {
-        Error("read metrics snapshot error: {}", e.what());
+      } catch (...) {
+        Error("read metrics json error, metrics.json has been destroyed");
+        if (remove(fileName) != 0) {
+          Error("fail to rm metrics.json");
+        }
       }
     }
   }
@@ -215,8 +218,8 @@ int SpotValueManager::AddMetric(const BoardMetric& boardMetric,
               file << js;
             }
           }
-        } catch (const std::exception& e) {
-          Error("save metrics snapshot error: {}", e.what());
+        } catch (...) {
+          Error("save metrics snapshot error");
         }
       }
     });
