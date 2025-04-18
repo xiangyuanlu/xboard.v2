@@ -64,7 +64,7 @@ const std::vector<std::shared_ptr<UniverseFlow>>& UniverseCommand::Flows() {
 }
 
 bool UniverseCommand::TryPushSpot(std::shared_ptr<Spot> spot, const std::string& cmdId, const std::string& offsetTxt, int size) {
-  if (std::stoi(cmdId) != std::stoi(cmdID_)) {
+  if (cmdId != cmdID_) {
     return false;
   }
 
