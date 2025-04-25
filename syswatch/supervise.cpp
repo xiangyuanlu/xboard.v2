@@ -89,10 +89,20 @@ void supervise::run(int argc, char **args) {
   if (argc == 3 && (strcmp(args[1], "-p") == 0)) {
     msgPtr = &msg;
     //先结束配置的进程
-    auto cnfigList = processes::getConfigs();
-    for (auto &cnf : cnfigList) {
-      SPDLOG_INFO("kill process name:{0}", cnf.second.programName_.c_str());
-      process::processKillName(cnf.second.programName_);
+    int retry_num = 3;
+    while (retry_num > 0) {
+      try {
+        auto cnfigList = processes::getConfigs();
+        for (auto &cnf : cnfigList) {
+          SPDLOG_ERROR("kill process name:{0}",
+                       cnf.second.programName_.c_str());
+          process::processKillName(cnf.second.programName_);
+        }
+        break;
+      } catch (...) {
+        SPDLOG_ERROR("kill process catch exp, retry {}", retry_num);
+      }
+      --retry_num;
     }
     //获取各个小软件的版本信息
     //注册安健功能

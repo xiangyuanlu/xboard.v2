@@ -37,5 +37,10 @@ namespace xbrother {
 
 		XPACK(O(logger,app_manager));
 	};
+        struct XWebConf {
+          LoggerConf logger;       //日志配置
+          AppMgrConf app_manager;  // APP管理器配置
 
+          XPACK(O(logger, app_manager));
+        };
 } // namespace xbrother

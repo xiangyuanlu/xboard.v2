@@ -14,5 +14,10 @@ if [ $count == 0 ]; then
 	/xbrother/app/syswatch/syswatch -p /xbrother/app/syswatch/config.ini &
 fi
 
+#count=`ps -ef | grep Xmonit | grep -v "grep" | wc -l`
+#if [ $count == 0 ]; then
+#	/xbrother/app/xmonitSys/Xmonit &
+#fi
+
 echo 1 > /sys/class/gpio/gpio173/value
 echo 1 > /sys/class/gpio/gpio205/value
