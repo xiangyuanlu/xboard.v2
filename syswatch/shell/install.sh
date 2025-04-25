@@ -85,6 +85,53 @@ normalInstallSyswatchAndXboard(){
 	fi
 }
 
+# 目标限制值
+TARGET_LIMIT=10240
+
+# 函数：检查并设置限制
+check_and_set_limit() {
+    # 获取当前openfiles限制值
+    CURRENT_LIMIT=$(ulimit -n 2>/dev/null)
+
+    # 临时设置（仅在当前会话生效）
+    if [ "$CURRENT_LIMIT" != "unlimited" ] && [ "$CURRENT_LIMIT" -lt $TARGET_LIMIT ]; then
+        echo "当前打开文件数限制为 $CURRENT_LIMIT，正在临时设置为 $TARGET_LIMIT..."
+        ulimit -n $TARGET_LIMIT || echo "警告：临时设置失败，可能需要更高权限"
+    fi
+
+    # 永久设置（需要root权限）
+    if [ "$(id -u)" -eq 0 ]; then
+        echo "正在配置永久生效设置..."
+        
+        # 1. 配置limits文件
+        LIMITS_FILE="/etc/security/limits.d/99-openfiles.conf"
+        echo "正在更新 $LIMITS_FILE"
+        cat > $LIMITS_FILE <<EOF
+* soft nofile $TARGET_LIMIT
+* hard nofile $TARGET_LIMIT
+root soft nofile $TARGET_LIMIT
+root hard nofile $TARGET_LIMIT
+EOF
+
+        # 2. 处理systemd系统配置
+        if [ -d /run/systemd/system ]; then
+            echo "检测到systemd环境，更新系统配置..."
+			sudo tee -a /etc/systemd/system.conf <<EOF
+DefaultLimitNOFILE=$TARGTARGET_LIMITET
+EOF
+			sudo systemctl daemon-reload
+        fi
+
+        # 3. 系统级设置
+        echo "更新系统级限制..."
+        sysctl -w fs.file-max=$TARGET_LIMIT 2>/dev/null
+        echo "fs.file-max = $TARGET_LIMIT" > /etc/sysctl.d/99-file-max.conf
+		sysctl -p /etc/sysctl.d/99-file-max.conf
+    else
+        echo "注意：永久设置需要root权限，请使用sudo执行本脚本"
+    fi
+}
+
 proInstallSyswatchAndXboard(){
 	#开机自启
 	
@@ -100,6 +147,18 @@ proInstallSyswatchAndXboard(){
 		ln -s /xbrother/app/syswatch/config.ini  /etc/syswatch.ini
 	fi
 	
+	#cp /xbrother/app/xmonit /etc/init.d
+	#systemctl enable xmonit
+	#chmod 755 /etc/init.d/xmonit
+
+	check_and_set_limit
+	# 验证结果
+	echo -e "\n验证当前配置："
+	echo "当前会话限制: $(ulimit -n 2>/dev/null || echo '获取失败')"
+	if [ -f /proc/sys/fs/file-max ]; then
+    	echo "系统级限制: $(cat /proc/sys/fs/file-max)"
+	fi
+
 	# #设置本地空间存储功能
 	# sed -i 's/"useLocalStorage": false/"useLocalStorage": true/g' /xbrother/app/xboard.v2/config/tsdb.json 
 	# 修改时间同步脚本
@@ -124,6 +183,8 @@ uninstallSyswatchAndXboard(){
 	if [ "$hardware" = "rainbowC02-PRO" ]; then
 	systemctl disable syswatchService
 	rm -rf /etc/init.d/syswatchService
+	#systemctl disable xmonit
+	#rm -rf /etc/init.d/xmonit
  	fi		
 	#config="/etc/init.d/rcS"
 	#syswatchinfo=`cat $config|grep "init.sh"`
@@ -149,6 +210,8 @@ uninstallSyswatchAndXboard(){
 	rm -rf /xbrother/app/export_gpio.sh
 	rm -rf /xbrother/app/init.sh
 	rm -rf /xbrother/app/syswatchService
+	#rm -rf /xbrother/app/xmonit
+	#rm -rf /xbrother/app/xmonitSys
 	rm -rf /xbrother/app/upgrade.sh
 	rm -rf /xbrother/data/*
 	rm -rf $MODULE_PATH
@@ -159,6 +222,10 @@ uninstallSyswatchAndXboard(){
 	fi
 	tsdbFile=`find /media -name spot.csv | sed -e 's/spot.csv//g'`
 	rm -rf "$tsdbFile" 
+	#info=`ps -A|grep "xmonit"|awk '{print $1}'`
+	#if [ "$info" != "" ];then
+	#	kill -9 $info
+	#fi
 }
 
 install(){

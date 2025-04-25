@@ -2984,6 +2984,32 @@ void codecmanager::Init() {
 
     return bf;
   };
+
+  DecodeFuncMap["BFloat32Nan"] =
+      [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param,
+                 IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      int tempval;
+      tempval = (((int)valBuffer[0]) << 24 | ((int)valBuffer[1]) << 16 |
+                 ((int)valBuffer[2]) << 8 | ((int)valBuffer[3]));
+      float res = (*(float *)&tempval);
+      // float res = (float)tempval;
+      if (std::isnan(res)) {
+        value = (double)0;
+      } else {
+        value = (double)res;
+      }
+      return 0;
+    };
+
+    return bf;
+  };
+
   /**
    * @brief BFloat64 64位大端浮点数
    * @example 0xC1 48 00 00 00 00 00 00 -> -3145728
@@ -3936,10 +3962,8 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      value = std::to_string((uint64_t)((uint32_t)valBuffer[2] << 24 |
-                                        (uint32_t)valBuffer[3] << 16 |
-                                        (uint32_t)valBuffer[0] << 8 |
-                                        (uint32_t)valBuffer[1]));
+      value = (int64_t)((int)valBuffer[2] << 24 | (int)valBuffer[3] << 16 |
+                        (int)valBuffer[0] << 8 | (int)valBuffer[1]);
       // res = data[2] << 24 | data[3] << 16 | data[0] << 8 | data[1];
       return 0;
     };
@@ -4021,6 +4045,31 @@ void codecmanager::Init() {
 
     return bf;
   };
+
+  DecodeFuncMap["L2FloatNan"] =
+      [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param,
+                 IntDoubleString &value) -> int {
+      uint64_t tmpVal;
+      uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
+      if (param.bitcount > 0) {
+        valBuffer = PreOffset(param, buf, tmpVal);
+      }
+      int tempval;
+      tempval = (((int)valBuffer[2]) << 24 | ((int)valBuffer[3]) << 16 |
+                 ((int)valBuffer[0]) << 8 | ((int)valBuffer[1]));
+      float res = (*(float *)&tempval);
+      if (std::isnan(res)) {
+        value = (double)0;
+      } else {
+        value = (double)res;
+      }
+      return 0;
+    };
+
+    return bf;
+  };
+
   /**
    * @brief JKQFloat30 浮点型
    * @example 0xC8, 0x80, 0x00 -> -20
