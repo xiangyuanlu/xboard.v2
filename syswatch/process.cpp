@@ -173,7 +173,7 @@ pid_t process::getPidbyName(const std::string &processName) {
 void process::processKillName(const std::string &proName) {
   try {
     int pid = getPidbyName(proName);
-    if (pid < 0) {
+    if (pid <= 0) {
       SPDLOG_ERROR("{0} is not running, do not need to kill", proName.c_str());
       return;
     }
