@@ -159,9 +159,9 @@ proInstallSyswatchAndXboard(){
 		ln -s /xbrother/app/syswatch/config.ini  /etc/syswatch.ini
 	fi
 	
-	#cp /xbrother/app/xmonit /etc/init.d
-	#systemctl enable xmonit
-	#chmod 755 /etc/init.d/xmonit
+	cp /xbrother/app/xmonit /etc/init.d
+	systemctl enable xmonit
+	chmod 755 /etc/init.d/xmonit
 
 	check_and_set_limit
 	# 验证结果
@@ -195,8 +195,8 @@ uninstallSyswatchAndXboard(){
 	if [ "$hardware" = "rainbowC02-PRO" ]; then
 	/lib/systemd/systemd-sysv-install disable syswatchService
 	rm -rf /etc/init.d/syswatchService
-	#systemctl disable xmonit
-	#rm -rf /etc/init.d/xmonit
+	systemctl disable xmonit
+	rm -rf /etc/init.d/xmonit
  	fi		
 	#config="/etc/init.d/rcS"
 	#syswatchinfo=`cat $config|grep "init.sh"`
@@ -222,8 +222,8 @@ uninstallSyswatchAndXboard(){
 	rm -rf /xbrother/app/export_gpio.sh
 	rm -rf /xbrother/app/init.sh
 	rm -rf /xbrother/app/syswatchService
-	#rm -rf /xbrother/app/xmonit
-	#rm -rf /xbrother/app/xmonitSys
+	rm -rf /xbrother/app/xmonit
+	rm -rf /xbrother/app/xmonitSys
 	rm -rf /xbrother/app/upgrade.sh
 	rm -rf /xbrother/data/*
 	rm -rf $MODULE_PATH
@@ -234,10 +234,10 @@ uninstallSyswatchAndXboard(){
 	fi
 	tsdbFile=`find /media -name spot.csv | sed -e 's/spot.csv//g'`
 	rm -rf "$tsdbFile" 
-	#info=`ps -A|grep "xmonit"|awk '{print $1}'`
-	#if [ "$info" != "" ];then
-	#	kill -9 $info
-	#fi
+	info=`ps -A|grep "xmonit"|awk '{print $1}'`
+	if [ "$info" != "" ];then
+		kill -9 $info
+	fi
 }
 
 install(){
