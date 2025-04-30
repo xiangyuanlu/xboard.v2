@@ -9,7 +9,7 @@ NatsClientMgr::~NatsClientMgr() {}
 bool NatsClientMgr::AddClient(std::shared_ptr<TNorthOption> option) {
   std::lock_guard<std::mutex> lock(m_mutex);
   std::shared_ptr<NatsClient> client = std::make_shared<NatsClient>(option);
-  if (client->Init() && client->Connect()) {
+  if (client->Init()) {
     client->Start();
     m_mapAddr2client[option->sId] = client;
     return true;

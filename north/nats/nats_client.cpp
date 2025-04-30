@@ -117,6 +117,7 @@ void NatsClient::Stop() {
 void NatsClient::Run() {
   Info("{}, ip: {}", __FUNCTION__, m_option->sIp);
   while (m_run) {
+    Connect();
     while (m_dataList.size() > 0) {
       ProccessSpotValue();
     }

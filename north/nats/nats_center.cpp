@@ -262,7 +262,8 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
     }
     return AddOption(option);
   } else {
-    Error("UpdateOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
+    Error("this client is exist, clientOption:{}", mqttOpt->ToString());
+    return 0;
   }
   return 1;
 }

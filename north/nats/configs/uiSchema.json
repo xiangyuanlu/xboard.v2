@@ -1,0 +1,89 @@
+{
+    "northName": "NatsNorth",
+    "title": "Nats北向",
+    "protocolName": "nats",
+    "descrption": "Nats北向插件化版本",
+    "detail": true,
+    "heatbeat": false,
+    "version": "1.0.0",
+    "leftModel": "toggle",
+    "progressURI": "/api/v2/configs/xbroker/xnorth:progress",
+    "progressAction": [
+        "start"
+    ],
+    "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"name\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (value.length > 32) {\n return \"字符长度不能超过32位\";\n }\n },\n },\n {\n rule: \"port\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 65535 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~65535之间的有效端口\";\n }\n },\n },\n {\n rule: \"connectNum\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 5 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~5之间的有效连接数\";\n }\n },\n } \n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
+    "schema": {
+        "properties": {
+            "name": {
+                "default": "",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "系统名称",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入系统名称"
+                }
+            },
+            "target": {
+                "default": "nats://127.0.0.1:6882",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "北向地址",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": ""
+                }
+            },
+            "protocol": {
+                "default": "nats",
+                "enum": [
+                    "nats"
+                ],
+                "enumNames": [
+                    "nats"
+                ],
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "协议名",
+                "type": "string"
+            },
+            "format": {
+                "default": "json",
+                "enum": [
+                    "json",
+                    "pb"
+                ],
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "数据格式",
+                "type": "string"
+            },
+            "id": {
+                "default": "",
+                "title": "系统标识",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": ""
+                }
+            }
+        },
+        "required": [
+            "name",
+            "target",
+            "protocol",
+            "format"
+        ],
+        "type": "object",
+        "ui:order": [
+            "target",
+            "name",
+            "id",
+            "protocol",
+            "format"
+        ]
+    }
+}
