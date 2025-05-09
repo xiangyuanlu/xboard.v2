@@ -76,7 +76,7 @@ int SchedulerWorker::Concurrency(int num) {
     std::thread th = std::thread([this, processes]() {
       pthread_setname_np(pthread_self(), "monit_collect");
       std::string transParam = agent_.paramLine_;
-      int waitMillis = 1000 * 60;
+      int waitMillis = 1000 * 60 * 10;
       int i = 0;
       while (!disposed_.load() && !stopMonit_.load()) {
         do {
@@ -88,7 +88,7 @@ int SchedulerWorker::Concurrency(int num) {
         } while (waitMillis > 0);
         uint begin = collect_thread_parm_[i].execnum_.load();
 
-        waitMillis = 1000 * 60;
+        waitMillis = 1000 * 60 * 10;
         do {
           if (stopMonit_.load()) {
             return;
@@ -128,23 +128,36 @@ int SchedulerWorker::Concurrency(int num) {
           }
 
           Error("collect thread {} stopped, restart....", transParam);
-          {
-            std::lock_guard<std::mutex> lock(mtx_thread_);
-            int index = concurrency_.load();
-            concurrency_.store(0);
-            if (threads_[i].joinable()) {
-              threads_[i].join();
+          try {
+            std::thread joinThread = std::thread([this, i]() {
+              std::thread th;
+              {
+                std::lock_guard<std::mutex> lock(mtx_thread_);
+                th = std::move(threads_[i]);
+              }
+              if (th.joinable()) {
+                th.join();
+              }
+            });
+            joinThread.detach();
+
+            std::this_thread::sleep_for(std::chrono::milliseconds(10 * 1000));
+
+            int cmdIndex = collect_thread_parm_[i].cmdindex_;
+            int cmdNum = collect_thread_parm_[i].cmdnum_;
+            std::thread trd =
+                std::thread([this, id = i, transParam, cmdNum, cmdIndex]() {
+                  this->Work(id, transParam, cmdIndex, cmdNum);
+                });
+            {
+              std::lock_guard<std::mutex> lock(mtx_thread_);
+              threads_[i] = std::move(trd);
             }
+            Error("collect thread {} stopped, retarted collect thread",
+                  transParam);
+          } catch (...) {
+            Error("monit collect thread catch exp");
           }
-          int cmdIndex = collect_thread_parm_[i].cmdindex_;
-          int cmdNum = collect_thread_parm_[i].cmdnum_;
-          std::thread trd =
-              std::thread([this, id = i, transParam, cmdNum, cmdIndex]() {
-                this->Work(id, transParam, cmdIndex, cmdNum);
-              });
-          threads_[i] = std::move(trd);
-          Error("collect thread {} stopped, retarted collect thread",
-                transParam);
         }
         i = (++i) % (processes);
       }
