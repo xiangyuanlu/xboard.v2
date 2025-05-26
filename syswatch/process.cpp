@@ -132,7 +132,7 @@ pid_t process::getPidbyName(const std::string &processName) {
   char filepath[50];
   char cur_task_name[50];
   char buf[BUF_SIZE];
-  pid_t pid;
+  pid_t pid = -1;
   dir = opendir("/proc");
   if (NULL != dir) {
     while ((ptr = readdir(dir)) != NULL)  //循环读取/proc下的每一个文件/文件夹
@@ -172,6 +172,10 @@ pid_t process::getPidbyName(const std::string &processName) {
 
 void process::processKillName(const std::string &proName) {
   int pid = getPidbyName(proName);
+  if (pid <= 0) {
+    SPDLOG_ERROR("{0} is not running, do not need to kill", proName.c_str());
+    return;
+  }
   try {
     int ret = kill(pid, SIGKILL);
     if (ret < 0) {

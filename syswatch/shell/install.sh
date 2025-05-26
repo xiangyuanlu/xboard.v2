@@ -30,20 +30,20 @@ esac
 ###############################
 version="0.1.0"
 hardware="unkown"
-MODULE_PATH=/xbrother/app/xweb
+MODULE_PATH=/home/xbrother/app/xweb
 
 installXweb(){
 	echo "新建驱动文件上传临时目录..."
-	[ -d /xbrother/data/driver_upload ] || mkdir -p /xbrother/data/driver_upload
+	[ -d /home/xbrother/data/driver_upload ] || mkdir -p /home/xbrother/data/driver_upload
 	echo "新建驱动文件工作目录..."
-	[ -d /xbrother/app/xtemplate/drivers ] || mkdir -p /xbrother/app/xtemplate/drivers
-	echo "新建配置管理数据库目录..."
-	[ -d /xbrother/app/xtemplate/cmdb ] || mkdir -p /xbrother/app/xtemplate/cmdb
+	[ -d /home/xbrother/app/xtemplate/drivers ] || mkdir -p /home/xbrother/app/xtemplate/drivers
+	echo "新建配置管理数据库目录..."      
+        [ -d /home/xbrother/app/xtemplate/cmdb ] || mkdir -p /home/xbrother/app/xtemplate/cmdb
 	echo "新建授权文件存放目录..."
-	[ -d /xbrother/app/license ] || mkdir -p  /xbrother/app/license
-	[ -d /xbrother/app/xtemplate/crond ] || mkdir -p /xbrother/app/xtemplate/crond
-	[ -d /xbrother/app/xtemplate/cmdb/json_drivers ] || mkdir -p /xbrother/app/xtemplate/cmdb/json_drivers
-	[ -d /xbrother/data/log ] || mkdir -p  /xbrother/data/log
+	[ -d /home/xbrother/app/license ] || mkdir -p  /home/xbrother/app/license
+	[ -d /home/xbrother/app/xtemplate/crond ] || mkdir -p /home/xbrother/app/xtemplate/crond
+	[ -d /home/xbrother/app/xtemplate/cmdb/json_drivers ] || mkdir -p /home/xbrother/app/xtemplate/cmdb/json_drivers
+	[ -d /home/xbrother/data/log ] || mkdir -p  /home/xbrother/data/log
 	if [ ! -e /usr/share/zoneinfo/posix/HongKong ]
 	then 
 	ln -sf /usr/share/zoneinfo/posix/Hongkong /etc/localtime
@@ -69,53 +69,73 @@ normalInstallSyswatchAndXboard(){
 	syswatchinfo=`cat $config|grep "init.sh"`
 	#step1增加开机启动
 	if [ "$syswatchinfo" = "" ];then
-		echo 'sh /xbrother/app/init.sh'>>$config
+		echo 'sh /home/xbrother/app/init.sh'>>$config
 	fi
 	#step 2增加到系统的软连接
-	if [ ! -f "/bin/syswatch" ];then
-		ln -s /xbrother/app/syswatch/syswatch  /bin/syswatch
+	if [ ! -d "/home/xbrother/app/syswatch" ];then
+            mkdir -p /home/xbrother/app/syswatch
+            echo "syswatch enter"
+            cp -r /home/xbrother/syswatch/*  /home/xbrother/app/syswatch
+        fi
+        if [ ! -f "/bin/syswatch" ];then
+		ln -s /home/xbrother/app/syswatch/syswatch  /bin/syswatch
+                 echo "symlink"
 	fi
 	#step 2增加配置文件的软连接
 	if [ ! -f "/etc/syswatch.ini" ];then
-		ln -s /xbrother/app/syswatch/config.ini  /etc/syswatch.ini
+		ln -s /home/xbrother/app/syswatch/config.ini  /etc/syswatch.ini
 	fi
-	if [ -e /xbrother/app/fuser ]
+	if [ -e /home/xbrother/app/fuser ]
 	then 
-	rm -rf /xbrother/app/fuser 
+	rm -rf /home/xbrother/app/fuser 
 	fi
 }
 
 proInstallSyswatchAndXboard(){
 	#开机自启
-	if [ -f "/etc/init.d/syswatchService" ];then
-        chattr -i /etc/init.d/syswatchService
-        rm -f /etc/init.d/syswatchService
-    fi
-	cp /xbrother/app/syswatchService /etc/init.d
+	cp -f /home/xbrother/syswatchService /home/xbrother/app
+        cp /home/xbrother/app/syswatchService /etc/init.d
 	#systemctl enable syswatchService
+        
 	chmod 755 /etc/init.d/syswatchService
-	if [ -f "/etc/rc5.d/S102syswatchService" ];then
-		chattr -i /etc/rc5.d/S102syswatchService
-        rm -f /etc/rc5.d/S102syswatchService
-	fi
-	ln -s /etc/init.d/syswatchService /etc/rc5.d/S102syswatchService
+        
+	if [ ! -d "/home/xbrother/app/syswatch" ];then
+            mkdir -p /home/xbrother/app/syswatch
+            echo "syswatch enter"
+            cp -r /home/xbrother/syswatch/*  /home/xbrother/app/syswatch
+            echo "syswatch leave"
+        fi
+	echo "app 2 enter"                                              
+        echo "sh /etc/init.d/syswatchService start" > /etc/init.d/S04xbrother
+        chmod 777 /etc/init.d/S04xbrother
+        echo "app 2 leave"
+        #if [ -f "/etc/rc5.d/S102syswatchService" ];then
+	#	chattr -i /etc/rc5.d/S102syswatchService
+    #    rm -f /etc/rc5.d/S102syswatchService
+	#fi
+	#ln -s /etc/init.d/syswatchService /etc/rc5.d/S102syswatchService
 	#step 2增加到系统的软连接
 	if [ ! -f "/bin/syswatch" ];then
-		ln -s /xbrother/app/syswatch/syswatch  /bin/syswatch
+                echo "syswatch 12"
+		ln -s /home/xbrother/app/syswatch/syswatch  /bin/syswatch
+                echo "syswatch symbolic"
 	fi
 	#step 2增加配置文件的软连接
 	if [ ! -f "/etc/syswatch.ini" ];then
-		ln -s /xbrother/app/syswatch/config.ini  /etc/syswatch.ini
+		ln -s /home/xbrother/app/syswatch/config.ini  /etc/syswatch.ini
 	fi
 	
 	# #设置本地空间存储功能
-	# sed -i 's/"useLocalStorage": false/"useLocalStorage": true/g' /xbrother/app/xboard.v2/config/tsdb.json 
+	# sed -i 's/"useLocalStorage": false/"useLocalStorage": true/g' /home/xbrother/app/xboard.v2/config/tsdb.json 
 	# 修改时间同步脚本
-	 sed -i 's/\/usr\/bin\/ntpdate/\/usr\/sbin\/ntpdate/g' /xbrother/app/xtemplate/sync_time.sh
+	 
+        [ -d /home/xbrother/app/xtemplate ] || mkdir -p /home/xbrother/app/xtemplate
+	cp -r /home/xbrother/xtemplate/* /home/xbrother/app/xtemplate
+        sed -i 's/\/usr\/bin\/ntpdate/\/usr\/sbin\/ntpdate/g' /home/xbrother/app/xtemplate/sync_time.sh
 
-	if [ -e /xbrother/app/fuser ]
+	if [ -e /home/xbrother/app/fuser ]
 	then 
-	mv /xbrother/app/fuser /usr/bin
+	mv /home/xbrother/app/fuser /usr/bin
 	chmod 755 /usr/bin/fuser
 	fi
 	
@@ -124,13 +144,14 @@ proInstallSyswatchAndXboard(){
 
 stopService(){
 	echo "停止服务......"
-	LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib /bin/syswatch -s
+       LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib:/lib	/bin/syswatch -s
 }
 
 uninstallSyswatchAndXboard(){
 	stopService
 	#systemctl disable syswatchService
-	chattr -i /etc/init.d/syswatchService
+         sh /etc/init.d/syswatchService stop
+	#chattr -i /etc/init.d/syswatchService
 	rm -f /etc/init.d/syswatchService
 	#config="/etc/init.d/rcS"
 	#syswatchinfo=`cat $config|grep "init.sh"`
@@ -140,26 +161,26 @@ uninstallSyswatchAndXboard(){
 	syswatconfiglink="/etc/syswatch.ini"
 	#step 2增加配置文件的软连接
 	if [ -f "$syswatconfiglink" ];then
-		chattr -i /etc/syswatch.ini
+		#chattr -i /etc/syswatch.ini
 		rm -f  /etc/syswatch.ini
 	fi
 	syswatchlink="/bin/syswatch"
 	#step 2增加配置文件的软连接
 	if [ -f "$syswatchlink" ];then
-		chattr -i $syswatchlink
+		#chattr -i $syswatchlink
 		rm -f $syswatchlink
 	fi
-	rm -rf /xbrother/app/xboard.v2
-	rm -rf /xbrother/app/syswatch
-	rm -rf /xbrother/app/xwatchdog
-	rm -rf /xbrother/app/xtemplate
-	#rm -rf /xbrother/app/init.sh
-	rm -rf /xbrother/app/install.sh
-	rm -rf /xbrother/app/export_gpio.sh
-	rm -rf /xbrother/app/init.sh
-	rm -rf /xbrother/app/syswatchService
-	rm -rf /xbrother/app/upgrade.sh
-	rm -rf /xbrother/data/*
+	rm -rf /home/xbrother/app/xboard.v2
+	rm -rf /home/xbrother/app/syswatch
+	rm -rf /home/xbrother/app/xwatchdog
+	rm -rf /home/xbrother/app/xtemplate
+	#rm -rf /home/xbrother/app/init.sh
+	rm -rf /home/xbrother/app/install.sh
+	rm -rf /home/xbrother/app/export_gpio.sh
+	rm -rf /home/xbrother/app/init.sh
+	rm -rf /home/xbrother/app/syswatchService
+	rm -rf /home/xbrother/app/upgrade.sh
+	rm -rf /home/xbrother/data/*
 	rm -rf $MODULE_PATH
 	sleep 5
 	info=`ps -A|grep "syswatch"|awk '{print $1}'`
@@ -172,16 +193,16 @@ uninstallSyswatchAndXboard(){
 
 install(){
 	echo "安装开始......."
-	chattr -i /etc
-	chattr -i /bin
-	chattr -i /etc/init.d
-	chattr -i /etc/init.d/rcS
-	chattr -i /etc/rc3.d/
-	chattr -i /etc/rc5.d
-	chattr -i /home
-	chattr -i /usr/share/
+	#chattr -i /etc
+	#chattr -i /bin
+	#chattr -i /etc/init.d
+	#chattr -i /etc/init.d/rcS
+	#chattr -i /etc/rc3.d/
+	#chattr -i /etc/rc5.d
+	#chattr -i /home
+	#chattr -i /usr/share/
 	if [ -f "/etc/init.d/supervisord" ];then
-		chattr -i /etc/init.d/supervisord
+		#chattr -i /etc/init.d/supervisord
 		rm -f /etc/init.d/supervisord
 	fi
 	getHardware
@@ -190,10 +211,10 @@ install(){
 	else
 	proInstallSyswatchAndXboard
 	fi
-	if [ -f "/xbrother/app/sysLibs.tar.gz" ];then
-        tar -zxf /xbrother/app/sysLibs.tar.gz
-        rm -f /xbrother/app/sysLibs.tar.gz
-    fi
+	if [ -f "/home/xbrother/app/sysLibs.tar.gz" ];then
+    		 tar -zxf /home/xbrother/app/sysLibs.tar.gz
+    		rm -f /home/xbrother/app/sysLibs.tar.gz
+    	fi
 	if [ ! -f "/usr/share/zoneinfo/posix/Hongkong" ];then
 		if [ ! -d "/usr/share/zoneinfo/posix" ];then
 			mkdir -p /usr/share/zoneinfo/posix
@@ -201,7 +222,7 @@ install(){
 		if [ -f "/usr/lib/python2.7/site-packages/pytz/zoneinfo/Hongkong" ];then
 			cp -f /usr/lib/python2.7/site-packages/pytz/zoneinfo/Hongkong /usr/share/zoneinfo/posix
 		else
-			cp -f /xbrother/app/Hongkong /usr/share/zoneinfo/posix
+			cp -f /home/xbrother/app/Hongkong /usr/share/zoneinfo/posix
 		fi
 		chmod +r /usr/share/zoneinfo/posix/Hongkong
     fi
@@ -209,7 +230,7 @@ install(){
 	if [ ! -d "/opt/data/glusterfsdata/mount/xboard/libsystem_embedded" ];then
 		mkdir -p /opt/data/glusterfsdata/mount/xboard/libsystem_embedded
 	fi
-	cp -rP /xbrother/app/lib/ld-linux-armhf.so.3 /opt/data/glusterfsdata/mount/xboard/libsystem_embedded
+	cp -rP /home/xbrother/app/lib/ld-linux-armhf.so.3 /opt/data/glusterfsdata/mount/xboard/libsystem_embedded
 	echo "安装完成开机重启倒计时5秒......"
     i=5
     while [ $i -ge 0 ]
@@ -225,17 +246,18 @@ install(){
 
 uninstall(){
 	echo "开始卸载......."
-	chattr -i /etc
-	chattr -i /bin
-	chattr -i /etc/init.d
-	chattr -i /etc/init.d/rcS
+	#chattr -i /etc
+	#chattr -i /bin
+	#chattr -i /etc/init.d
+	#chattr -i /etc/init.d/rcS
 	getHardware
 	uninstallSyswatchAndXboard
 	#调用其它的脚本
 	uninstallXweb
 	uninstallXtsdb
-	rm -rf /xbrother/app/lib
-	rm -rf /xbrother/app/usr/
+	rm -rf /home/xbrother/app/lib
+	rm -rf /home/xbrother/app/usr/
+        rm -f /etc/init.d/S04xbrother
 	echo "卸载完成......."
 }
 
@@ -257,7 +279,7 @@ start(){
 
 	info=`ps aux|grep "syswatch"`
 	if [ "$info" != "" ];then
-		/bin/syswatch -p  /xbrother/app/syswatch/config.ini &
+	  LD_LIBRARY_PATH=/xbrother/app/lib:/xbrother/app/usr/lib   /bin/syswatch -p  /home/xbrother/app/syswatch/config.ini &
 	fi
 }
 
