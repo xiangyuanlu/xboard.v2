@@ -15,7 +15,7 @@
 #include "protocol/snmp_packet.h"
 #include "spot_build.h"
 #include "util/util.h"
-
+#include <regex>
 using namespace xbrother;
 
 bool SnmpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
@@ -69,6 +69,7 @@ bool SnmpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templ
   return true;
 }
 
+static const std::regex oid_regex_builder  = std::regex(R"(^[^\\\\][0-9.]*$*)");
 int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
   int cmdID = 0;
@@ -109,6 +110,10 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
   auto cmdTrap = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port, true);
   cmdTrap->board_ = board;
   board->read_commands_.push_back(cmdTrap);
+
+  auto cmdRegex = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port, true);
+  cmdRegex->board_ = board;
+  board->read_commands_.push_back(cmdRegex);
 
   std::shared_ptr<SnmpCommand> cmdSnmp = nullptr;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
@@ -158,8 +163,9 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     std::string flag = templateinfo->GetReadSpotPropertyValue(i, label::Label_Flag);
     if (!flag.empty() && 0 == strcmp(flag.c_str(), "trap")) {
       cmdTrap->TryPushSpot(spot, oid);
-
-    } else {
+    } else if(std::regex_match(oid,oid_regex_builder )){
+        cmdRegex->TryPushSpot(spot, oid, true);
+    }  else {
       if (nullptr == cmdSnmp) {
         cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
         cmdSnmp->board_ = board;

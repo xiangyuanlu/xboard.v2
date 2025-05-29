@@ -235,6 +235,10 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       return;
     }
 
+    std::shared_ptr<SnmpCommand> cmd_regex = std::dynamic_pointer_cast<SnmpCommand>(board->read_commands_[1]);
+    if (nullptr == cmd_regex) {
+      return;
+    }
     for (int i=0; i<pdu.get_vb_count(); i++)
     {
       pdu.get_vb(nextVb, i);
@@ -245,7 +249,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       std::string val_str = nextVb.get_printable_value();
       Debug("snmp trap recv oid:{}  val:{}",oid,val_str);
 
-      auto spot = cmd_trap->spotMap_.at(oid);
+    auto fillingSpot = [&](std::shared_ptr<Spot> spot) {
       auto val_type = spot->value_type;
       std::variant<int64_t, double, std::string> result = val_str;
       switch (val_type) {
@@ -263,17 +267,35 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       memcpy((void*)dummy_buf, "dummy", 5);
       auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
       spot->lastValue_ = result;
-      uint8_t reason = 0;
-      auto brd = cmd_trap->board_.lock();
-      if (brd->status_.Value() == XbrotherStatus::CommunicationError) {
-        reason = XbrotherComReason::NoResponse;
+      if(0 == result.index() && NAN == std::get<0>(result))
+      {return;}
+      if(1 == result.index() && NAN == std::get<1>(result))
+      {return;}
+      Debug("snmp trap ready to send spots id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
+
+      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
+    };
+  
+      //match regex
+      if(!cmd_regex->spotsRegex_.empty()){
+        for(auto &kv:cmd_regex->spotsRegex_){
+          Debug("snmp regexspots key:{}",kv.first);
+          std::regex oid_pattern (kv.first);
+          if(std::regex_match(oid,oid_pattern )){
+            for(auto &spot:kv.second){
+              if(nullptr != spot){
+                fillingSpot(spot);
+              }
+            }
+          }
+        }
       }
-      if (brd->status_.Value() == XbrotherStatus::ErrorData) {
-        reason = XbrotherComReason::CheckError;
+      try {
+        auto spot = cmd_trap->spotMap_.at(oid);
+        fillingSpot(spot);
+      }catch(std::out_of_range){
+          Error("snmp trap recv oid can not match in cmd_trap");
       }
-      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id,
-                           val_str, XbrotherStatus::Normal, std::time(nullptr),
-                           reason);
     }
     if (valList.size() > 0) {
       auto brd = cmd_trap->board_.lock();
