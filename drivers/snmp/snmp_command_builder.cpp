@@ -69,7 +69,7 @@ bool SnmpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templ
   return true;
 }
 
-static const std::regex oid_regex_builder  = std::regex(R"(^[^\\\\][0-9.]*$*)");
+static const std::regex oid_regex_builder  = std::regex("^[0-9.]+$");
 int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
   int cmdID = 0;
