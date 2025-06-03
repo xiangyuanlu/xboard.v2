@@ -223,54 +223,55 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
       std::shared_ptr<Spot> spot = nullptr;
       try {
         spot = snmpCmd.spotMap_.at(oid);
+        fillingSpot(spot);
       } catch (std::out_of_range) {
         continue;
       }
 
-      spot->last_collect_time = collect_time;
-      auto val_type = spot->value_type;
-      std::variant<int64_t, double, std::string> result = val_str;
-      switch (val_type) {
-        case XbrotherValueType::VInt:
-          result = (int64_t)std::atoll(val_str);
-          break;
-        case XbrotherValueType::VFloat:
-          result = std::atof(val_str);
-          break;
-        case XbrotherValueType::VString:
-        default:
-          break;
-      }
+      // spot->last_collect_time = collect_time;
+      // auto val_type = spot->value_type;
+      // std::variant<int64_t, double, std::string> result = val_str;
+      // switch (val_type) {
+      //   case XbrotherValueType::VInt:
+      //     result = (int64_t)std::atoll(val_str);
+      //     break;
+      //   case XbrotherValueType::VFloat:
+      //     result = std::atof(val_str);
+      //     break;
+      //   case XbrotherValueType::VString:
+      //   default:
+      //     break;
+      // }
 
-      unsigned char dummy_buf[6];
-      memcpy((void*)dummy_buf, "dummy", 5);
-      if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
-        std::lock_guard<std::mutex> lock(spot->mtxVal_);
-        spot->lastValue_ = result;
-        spot->data_ms = static_cast<uint64_t>(now_ms);
-      } else {
-        std::lock_guard<std::mutex> lock(spot->mtxVal_);
-        result = spot->lastValue_;
-      }
-      std::string valTxt;
-      switch (result.index()) {
-        case 0:
-          valTxt = std::to_string(std::get<0>(result));
-          break;
-        case 1:
-          valTxt = fmt::format("{:.8G}", std::get<1>(result));
-          break;
-        case 2:
-          valTxt = std::get<2>(result);
-          break;
-      }
+      // unsigned char dummy_buf[6];
+      // memcpy((void*)dummy_buf, "dummy", 5);
+      // if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
+      //   std::lock_guard<std::mutex> lock(spot->mtxVal_);
+      //   spot->lastValue_ = result;
+      //   spot->data_ms = static_cast<uint64_t>(now_ms);
+      // } else {
+      //   std::lock_guard<std::mutex> lock(spot->mtxVal_);
+      //   result = spot->lastValue_;
+      // }
+      // std::string valTxt;
+      // switch (result.index()) {
+      //   case 0:
+      //     valTxt = std::to_string(std::get<0>(result));
+      //     break;
+      //   case 1:
+      //     valTxt = fmt::format("{:.8G}", std::get<1>(result));
+      //     break;
+      //   case 2:
+      //     valTxt = std::get<2>(result);
+      //     break;
+      // }
 
-      // std::cout << "---> spot id:" << spot->resource_id << "    val:" <<
-      // val_str << std::endl;
-      valList.emplace_back(
-          valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
-          spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
-          spot->resource_id, spot->standard_id, valTxt, reason);
+      // // std::cout << "---> spot id:" << spot->resource_id << "    val:" <<
+      // // val_str << std::endl;
+      // valList.emplace_back(
+      //     valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
+      //     spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
+      //     spot->resource_id, spot->standard_id, valTxt, reason);
     }
   }
 
@@ -398,7 +399,15 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
 
   transfer.Flush();
 
-  command.request_->pack();
+  int len_pack = command.request_->pack();
+  if(0 == len_pack) {
+      if(!command.spotsRegex_.empty()){
+      for(auto &kv:command.spotsRegex_){
+        Info("snmp exector cmd pack len = zero regex oid key:{}",kv.first);
+      }
+    }
+    return CommandStatus::kStatusSkiped;
+  }
   command.response_->buf.clear();
   command.request_->timestamp = std::chrono::system_clock::now();
   BoardMetric boardMetric;

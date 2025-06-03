@@ -275,9 +275,10 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
         float rst_tmp = std::get<1>(result);
         if(std::isnan(rst_tmp)){
           return;
+        }else{
+          Debug("snmp trap trigger spots id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
         }
       }
-      Debug("snmp trap ready to send spots id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
       valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
     };
   
