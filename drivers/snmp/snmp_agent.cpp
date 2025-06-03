@@ -16,6 +16,7 @@
 #include "snmpv3_command_executor.h"
 #include "spot_value_manager.h"
 #include "util/util.h"
+#include <cmath>
 
 // transfer=UdpServerTransfer;port=162;timeout=4000
 SnmpAgent::SnmpAgent(const BoardInfo& info) : AbstractAgent(info) {
@@ -269,13 +270,14 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       memcpy((void*)dummy_buf, "dummy", 5);
       auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
       spot->lastValue_ = result;
-      Debug("snmp trap parser result index:{0}", result.index());
-      if(0 == result.index() && NAN == std::get<0>(result))
-      {return;}
-      if(1 == result.index() && NAN == std::get<1>(result))
-      {return;}
+      // Debug("02 snmp trap spots parse id:{0} standard_id:{1}  result_idx:{2}", spot->id,spot->standard_id,result.index());
+      if(1 == result.index()){
+        float rst_tmp = std::get<1>(result);
+        if(std::isnan(rst_tmp)){
+          return;
+        }
+      }
       Debug("snmp trap ready to send spots id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
-
       valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
     };
   
@@ -297,7 +299,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
         auto spot = cmd_trap->spotMap_.at(oid);
         fillingSpot(spot);
       }catch(std::out_of_range){
-          Error("snmp trap recv oid can not match in cmd_trap");
+          Error("snmp trap recv oid can not match in cmd_trap:{0}", oid);
       }
     }
     if (valList.size() > 0) {
