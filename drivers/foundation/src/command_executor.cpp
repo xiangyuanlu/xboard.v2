@@ -34,7 +34,6 @@ void PeriodCommandHandler::AddPeriodCommand(Command& command) {
 }
 
 void PeriodCommandHandler::ProcPeriodCommand(Command& command, XbrotherStatus sts) {
-  Debug (" ProcPeriodCommand internal cmd:{},sts:{}",command.id_,sts);
   
   std::lock_guard<std::mutex> lock(mtxOper_);
   if ( cmdTimestamp_.count(&command) > 0) {
