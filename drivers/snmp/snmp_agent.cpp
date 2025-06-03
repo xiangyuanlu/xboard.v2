@@ -416,6 +416,12 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
 }
 
 void SnmpAgent::StartSnmpTrap(std::string params) {
+  size_t pos = 0;
+  while ((pos = params.find(";;",pos)) != std::string::npos) {
+      params.replace(pos, 2, ";");
+      pos +=1;
+  }
+  Debug("snmp trap params before :{}", params);
   std::map<std::string_view, std::string_view> paramKV = absl::StrSplit(params, absl::ByAnyChar(";="));
   Debug("snmp trap params:{}", params);
 
