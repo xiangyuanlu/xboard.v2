@@ -166,8 +166,8 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       Debug("snmp spot build trap oid:{0}", oid);
       cmdTrap->TryPushSpot(spot, oid);
     } else if(false == std::regex_match(oid,oid_regex_builder )){
-      Debug("snmp spot build regex oid:{0}", oid);
-        cmdRegex->TryPushSpot(spot, oid, true);
+      Debug("snmp spot build regex oid:{0} transformFunc:{1}", oid, transformFunc);
+      cmdRegex->TryPushSpot(spot, oid, true);
     }  else {
       Debug("snmp spot build read oid:{0}", oid);
       if (nullptr == cmdSnmp) {
