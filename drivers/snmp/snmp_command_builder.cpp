@@ -16,6 +16,8 @@
 #include "spot_build.h"
 #include "util/util.h"
 #include <regex>
+#include "log/log.h"
+
 using namespace xbrother;
 
 bool SnmpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
@@ -162,8 +164,10 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     // std::cout << "cmd builder oid:" << oid << std::endl;
     std::string flag = templateinfo->GetReadSpotPropertyValue(i, label::Label_Flag);
     if (!flag.empty() && 0 == strcmp(flag.c_str(), "trap")) {
+      Debug("snmp spot build trap oid:{0}", oid);
       cmdTrap->TryPushSpot(spot, oid);
     } else if(std::regex_match(oid,oid_regex_builder )){
+        Debug("snmp spot build regex oid:{0}", oid);
         cmdRegex->TryPushSpot(spot, oid, true);
     }  else {
       if (nullptr == cmdSnmp) {

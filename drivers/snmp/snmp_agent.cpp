@@ -232,11 +232,13 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
     auto board = board_all.at(ip_str);
     std::shared_ptr<SnmpCommand> cmd_trap = std::dynamic_pointer_cast<SnmpCommand>(board->read_commands_[0]);
     if (nullptr == cmd_trap) {
+      Error("snmp cmd trap is nullptr");
       return;
     }
 
     std::shared_ptr<SnmpCommand> cmd_regex = std::dynamic_pointer_cast<SnmpCommand>(board->read_commands_[1]);
     if (nullptr == cmd_regex) {
+      Error("snmp cmd reges is nullptr");
       return;
     }
     for (int i=0; i<pdu.get_vb_count(); i++)
