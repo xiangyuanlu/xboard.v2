@@ -167,9 +167,10 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
       Debug("snmp spot build trap oid:{0}", oid);
       cmdTrap->TryPushSpot(spot, oid);
     } else if(std::regex_match(oid,oid_regex_builder )){
-        Debug("snmp spot build regex oid:{0}", oid);
+      Debug("snmp spot build trap oid:{0}", oid);
         cmdRegex->TryPushSpot(spot, oid, true);
     }  else {
+      Debug("snmp spot build read oid:{0}", oid);
       if (nullptr == cmdSnmp) {
         cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
         cmdSnmp->board_ = board;
