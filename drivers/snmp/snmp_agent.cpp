@@ -269,6 +269,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       memcpy((void*)dummy_buf, "dummy", 5);
       auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
       spot->lastValue_ = result;
+      Debug("snmp trap parser result index:{0}", result.index());
       if(0 == result.index() && NAN == std::get<0>(result))
       {return;}
       if(1 == result.index() && NAN == std::get<1>(result))
