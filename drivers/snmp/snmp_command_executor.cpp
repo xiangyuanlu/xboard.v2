@@ -176,7 +176,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
           if(std::isnan(rst_tmp)){
             return;
           }else{
-            Debug("snmp read command trigger spot id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
+            	valTxt = std::to_string(rst_tmp);
+		Debug("snmp read command trigger spot id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
           }
         }
         // std::cout << "---> spot id:" << spot->resource_id << "    val:" <<
