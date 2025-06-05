@@ -1609,10 +1609,11 @@ int CollectApp::PushValue(const SpotValue& bv,
     Error("PublishValue failed:{} status is 255", bv.resource_id);
     return ret;
   }
-
+  Debug("push board {}", bv.resource_id);
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;
   for (auto& sv : svs) {
+    Debug("push board {} spot {}", bv.resource_id, sv.resource_id);  
     {
       auto itSpot = devToSpots_[bv.resource_id].find(sv.resource_id);
       if (itSpot == devToSpots_[bv.resource_id].end()) {
@@ -1622,6 +1623,7 @@ int CollectApp::PushValue(const SpotValue& bv,
     }
     // spotIds.emplace(sv.resource_id);
     if (checkSpotValueIsSend(sv)) {
+     Debug("board {} spot {} will be sended", bv.resource_id, sv.resource_id);
       auto sv_cp = sv;
       //取代功能
       // if (isSubstituted(sv)) {
@@ -2657,9 +2659,10 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   // if (isSubstituted(sv_cp)) {
   substitute(sv_cp);
   // }
-
+  bool is_new = false;
   auto it = snapshotSpotValues_.find(sv.resource_id);
   if (it == snapshotSpotValues_.end()) {
+    is_new = true;
     auto snap_sv = std::make_shared<SpotValue>(sv);
     {
       std::lock_guard<std::mutex> lock_(snapshotLock_);
@@ -2680,7 +2683,7 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
     return false;
   }
   auto svPtr = it->second;
-  if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval ||
+  if (is_new || sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval ||
       sv_cp.status != svPtr->status || sv_cp.value.compare(svPtr->value) != 0 ||
       sv_cp.quality !=
           svPtr->quality) {  //停止采集时，各类数据均不更新，又周期补齐

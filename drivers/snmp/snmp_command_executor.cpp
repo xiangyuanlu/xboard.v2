@@ -133,7 +133,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         // val_str << std::endl;
         return 0;
       }
-      auto fillingSpot = [&](std::shared_ptr<Spot> spot) {
+      auto fillingSpot = [&](std::shared_ptr<Spot> spot,bool reg_spot) {
         spot->last_collect_time = collect_time;
         auto val_type = spot->value_type;
         std::variant<int64_t, double, std::string> result = val_str;
@@ -177,7 +177,9 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
             return;
           }else{
             	valTxt = std::to_string(rst_tmp);
-		Debug("snmp read command trigger spot id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
+		if (true == reg_spot) {
+			Debug("snmp read command trigger spot id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
+		}
           }
         }
         // std::cout << "---> spot id:" << spot->resource_id << "    val:" <<
@@ -199,12 +201,12 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         }
         if(!cmd_regex->spotsRegex_.empty()){
           for(auto &kv:cmd_regex->spotsRegex_){
-            Debug("snmp read command regexspots key:{}",kv.first);
+            //Debug("snmp read command regexspots key:{}",kv.first);
             std::regex oid_pattern (kv.first);
             if(std::regex_match(oid,oid_pattern )){
                 for(auto &spot:kv.second){
                   if(nullptr != spot){
-                    fillingSpot(spot);
+                    fillingSpot(spot,true);
                   }
                 }
             }
@@ -215,9 +217,10 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
       std::shared_ptr<Spot> spot = nullptr;
       try {
         spot = snmpCmd.spotMap_.at(oid);
-        fillingSpot(spot);
+        fillingSpot(spot,false);
       } catch (std::out_of_range) {
-        continue;
+        Error("there is no oid {} in cmdmap", oid);
+	      continue;
       }
 
       // spot->last_collect_time = collect_time;
@@ -279,7 +282,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         spc = 0;
         /* code */
       }
-
+      Debug("board {} add vallist", brd->board_info_->resource_id);
       SpotValue brdVal;
       brdVal.resource_id = brd->board_info_->resource_id;
       brdVal.status = brd->status_.Value();
