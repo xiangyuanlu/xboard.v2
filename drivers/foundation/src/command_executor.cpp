@@ -361,6 +361,9 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
     // >0 代表解析成功，=0 代表数据包还未收全  <0 代表解析失败
     parseResult = command.response_->unpack();
+    std::string pkgTxtResp = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
+    Trace("--- com_error size:{0} len:{1} parse_rst:{2} buf:{3}", sz, length, parseResult, pkgTxtResp);
+
     if (parseResult > 0) {
       break;
     }

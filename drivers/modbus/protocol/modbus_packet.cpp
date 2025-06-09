@@ -236,7 +236,7 @@ int ModbusResponsePacket::unpack() {
           return -1;
         } else if (buf[1] != (code_ & 0xff)) {
           errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[1]);
-          return -1;
+          return -2;
         }
         //读指令校验字节数量
         if (mode_ == CommandType::ReadCommand) {
@@ -244,7 +244,7 @@ int ModbusResponsePacket::unpack() {
           if (buf[2] != expectByteNums) {
             errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
             // 校验失败要返回错误，否则可能会一直重复读
-            return -1;
+            return -3;
           }
         }
         //计算CRC
