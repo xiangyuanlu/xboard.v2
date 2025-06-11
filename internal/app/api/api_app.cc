@@ -133,7 +133,7 @@ int ApiApp::Init(IAppContext *context) {
     return PARAMS_ERROR;
   }
 
-  //根据环境配置组合生成API服务配置
+  // 根据环境配置组合生成API服务配置
   appmgr = dynamic_cast<AppManager *>(context);
   if (appmgr == nullptr) {
     Error("dynamic_cast AppManager failed");
@@ -158,7 +158,7 @@ int ApiApp::Init(IAppContext *context) {
 
 int ApiApp::Start() {
   if (!isStarted) {
-    //启动Http服务
+    // 启动Http服务
     api_base_ = std::make_unique<handy::MultiBase>(cfg_->loopThreadNum);
     api_server_ = std::make_unique<handy::HttpServer>(api_base_.get());
     if (api_server_->bind("", cfg_->port, true)) {
@@ -166,19 +166,15 @@ int ApiApp::Start() {
       return API_BIND_ERROR;
     }
 
-    //增加采集服务HTTP接口及其回调函数
+    // 增加采集服务HTTP接口及其回调函数
     api_server_->onGet("/test", std::bind(&ApiApp::GetTest, this, std::placeholders::_1));
     api_server_->onGet("/value", std::bind(&ApiApp::GetValue, this, std::placeholders::_1));
     api_server_->onGet("/collect/value", std::bind(&ApiApp::GetValueKE, this, std::placeholders::_1));
     api_server_->onGet("/debug", std::bind(&ApiApp::GetDebug, this, std::placeholders::_1));
     api_server_->onGet("/info", std::bind(&ApiApp::GetSpot, this, std::placeholders::_1));
     api_server_->onGet("/status", std::bind(&ApiApp::GetStatus, this, std::placeholders::_1));
-    api_server_->onGet(
-        "/communication",
-        std::bind(&ApiApp::GetCommunication, this, std::placeholders::_1));
-    api_server_->onGet("/communication/export",
-                       std::bind(&ApiApp::GetCommunicationErrorLog, this,
-                                 std::placeholders::_1));
+    api_server_->onGet("/communication", std::bind(&ApiApp::GetCommunication, this, std::placeholders::_1));
+    api_server_->onGet("/communication/export", std::bind(&ApiApp::GetCommunicationErrorLog, this, std::placeholders::_1));
     api_server_->onRequest("DELETE", "/delete", std::bind(&ApiApp::DelDevice, this, std::placeholders::_1));
     api_server_->onGet("/task", std::bind(&ApiApp::GetTask, this, std::placeholders::_1));
     api_server_->onGet("/task/export", std::bind(&ApiApp::GetTaskExport, this, std::placeholders::_1));
@@ -191,115 +187,85 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/update", std::bind(&ApiApp::PostDevice, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/syn_update", std::bind(&ApiApp::SynPostDevice, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/task", std::bind(&ApiApp::PostTask, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/driver/setting",
-                           std::bind(&ApiApp::PostDriverSetting, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/driver/setting", std::bind(&ApiApp::PostDriverSetting, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/driver/debug", std::bind(&ApiApp::PostDriverDebug, this, std::placeholders::_1));
     api_server_->onGet("/driver/debug", std::bind(&ApiApp::GetDriverDebug, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/updateTemplate",
-                           std::bind(&ApiApp::PostUpdateTemplate, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/device/private",
-                           std::bind(&ApiApp::PostDevicePrivate, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/updateTemplate", std::bind(&ApiApp::PostUpdateTemplate, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/device/private", std::bind(&ApiApp::PostDevicePrivate, this, std::placeholders::_1));
     api_server_->onGet("/configui", std::bind(&ApiApp::GetConfigUI, this, std::placeholders::_1));
 #if defined(ARCH_ARMV5)
     // cmdb资源
     api_server_->onRequest("POST", "/resource", std::bind(&ApiApp::PostResource, this, std::placeholders::_1));
 #endif
-    //增加北向服务HTTP接口及其回调函数
-    api_server_->onGet("/api/v2/configs/xbroker/xnorth:list",
-                       std::bind(&ApiApp::GetXnorthList, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth",
-                           std::bind(&ApiApp::PostXnorth, this, std::placeholders::_1));
-    api_server_->onGet("/api/v2/configs/xbroker/xnorth:progress",
-                       std::bind(&ApiApp::GetXnorthProgress, this, std::placeholders::_1));
-    api_server_->onGet("/api/v2/configs/xbroker/xnorth/info",
-                       std::bind(&ApiApp::GetXnorthInfo, this, std::placeholders::_1));
-    api_server_->onGet("/api/v2/configs/xbroker/xnorth/check",
-                       std::bind(&ApiApp::GetXnorthStatus, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth/refresh",
-                           std::bind(&ApiApp::PostXnorthRefresh, this, std::placeholders::_1));
-    api_server_->onRequest("DELETE", "/api/v2/configs/xbroker/xnorth/delete",
-                           std::bind(&ApiApp::DeleteXnorth, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth/update",
-                           std::bind(&ApiApp::PostXnorthUpdate, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth/status",
-                           std::bind(&ApiApp::PostXnorthStatus, this, std::placeholders::_1));
-    api_server_->onRequest(  //北向通用接口
-        "POST", "/api/v2/configs/xbroker/xnorth/advanced",
-        std::bind(&ApiApp::XnorthAdvanced, this, std::placeholders::_1));
+    // 增加北向服务HTTP接口及其回调函数
+    api_server_->onGet("/api/v2/configs/xbroker/xnorth:list", std::bind(&ApiApp::GetXnorthList, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth", std::bind(&ApiApp::PostXnorth, this, std::placeholders::_1));
+    api_server_->onGet("/api/v2/configs/xbroker/xnorth:progress", std::bind(&ApiApp::GetXnorthProgress, this, std::placeholders::_1));
+    api_server_->onGet("/api/v2/configs/xbroker/xnorth/info", std::bind(&ApiApp::GetXnorthInfo, this, std::placeholders::_1));
+    api_server_->onGet("/api/v2/configs/xbroker/xnorth/check", std::bind(&ApiApp::GetXnorthStatus, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth/refresh", std::bind(&ApiApp::PostXnorthRefresh, this, std::placeholders::_1));
+    api_server_->onRequest("DELETE", "/api/v2/configs/xbroker/xnorth/delete", std::bind(&ApiApp::DeleteXnorth, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth/update", std::bind(&ApiApp::PostXnorthUpdate, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth/status", std::bind(&ApiApp::PostXnorthStatus, this, std::placeholders::_1));
+    api_server_->onRequest(  // 北向通用接口
+        "POST", "/api/v2/configs/xbroker/xnorth/advanced", std::bind(&ApiApp::XnorthAdvanced, this, std::placeholders::_1));
 
-    //增加策略服务HTTP接口及其回调函数
+    // 增加策略服务HTTP接口及其回调函数
     api_server_->onGet("/strategy/list", std::bind(&ApiApp::GetStrategyList, this, std::placeholders::_1));
     api_server_->onGet("/strategy/info", std::bind(&ApiApp::GetStrategyContent, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/strategy/add",
-                           std::bind(&ApiApp::PostStrategyContent, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/strategy/update",
-                           std::bind(&ApiApp::PostStrategyContent, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/strategy/add", std::bind(&ApiApp::PostStrategyContent, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/strategy/update", std::bind(&ApiApp::PostStrategyContent, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/strategy/delete", std::bind(&ApiApp::DelStrategy, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/strategy/enable",
-                           std::bind(&ApiApp::PostStrategyStatus, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/strategy/enable", std::bind(&ApiApp::PostStrategyStatus, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/strategy/run", std::bind(&ApiApp::PostStrategyRun, this, std::placeholders::_1));
 
-    //增加TSDB服务HTTP接口及其回调函数
+    // 增加TSDB服务HTTP接口及其回调函数
     api_server_->onGet("/offline_sync", std::bind(&ApiApp::GetHistoryData, this, std::placeholders::_1));
     api_server_->onGet("/xtsdb/get", std::bind(&ApiApp::GetTsdbConfig, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/xtsdb/set", std::bind(&ApiApp::PostTsdbConfig, this, std::placeholders::_1));
 
-    //增加告警服务HTTP接口及其回调函数
+    // 增加告警服务HTTP接口及其回调函数
     api_server_->onRequest("POST", "/event/eventInfo", std::bind(&ApiApp::PostEventInfo, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/event/UpdateRuleFile",
-                           std::bind(&ApiApp::PostUpdateRuleFile, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/event/UpdateRuleFile", std::bind(&ApiApp::PostUpdateRuleFile, this, std::placeholders::_1));
     api_server_->onGet("/event/GetRuleFile", std::bind(&ApiApp::GetRuleFile, this, std::placeholders::_1));
     api_server_->onGet("/event/alarmType", std::bind(&ApiApp::GetAlarmType, this, std::placeholders::_1));
     api_server_->onGet("/event/alarmLevel", std::bind(&ApiApp::GetAlarmLevel, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/event/eventExport",
-                           std::bind(&ApiApp::PostEventExport, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/event/eventExport", std::bind(&ApiApp::PostEventExport, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/event/alarmRule", std::bind(&ApiApp::PostAlarmRule, this, std::placeholders::_1));
     api_server_->onGet("/event/ruleSchema", std::bind(&ApiApp::GetRuleSchema, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/event/setSchema", std::bind(&ApiApp::PostRuleSchema, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/event/compressRule",
-                           std::bind(&ApiApp::PostCompressRule, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/event/compressRule", std::bind(&ApiApp::PostCompressRule, this, std::placeholders::_1));
 
-    //文件服务接口
+    // 文件服务接口
     api_server_->onRequest("POST", "/import", std::bind(&ApiApp::FileImport, this, std::placeholders::_1));
     api_server_->onGet("/export", std::bind(&ApiApp::FileExport, this, std::placeholders::_1));
     api_server_->onGet("/export:progress", std::bind(&ApiApp::FileExportProgress, this, std::placeholders::_1));
 
-    //检活接口，用于monit、重启后检查xboard是否完全启动
+    // 检活接口，用于monit、重启后检查xboard是否完全启动
     api_server_->onGet("/keep_alive", std::bind(&ApiApp::GetKeepAlive, this, std::placeholders::_1));
 
-    //北向数据推送日志打印设置接口
+    // 北向数据推送日志打印设置接口
     api_server_->onGet("/debug_print", std::bind(&ApiApp::GetDebugPrint, this, std::placeholders::_1));
     // //普罗米修斯指标输出接口
-    api_server_->onGet("/metrics", std::bind(&ApiApp::GetMetrics, this,
-                                             std::placeholders::_1));
-    //取代功能接口
-    api_server_->onRequest("POST", "/substitute/update",
-                           std::bind(&ApiApp::PostUpdateSubtitute, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/substitute/enable",
-                           std::bind(&ApiApp::PostEnableSubtitute, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/substitute/disable",
-                           std::bind(&ApiApp::PostDisableSubtitute, this, std::placeholders::_1));
+    api_server_->onGet("/metrics", std::bind(&ApiApp::GetMetrics, this, std::placeholders::_1));
+    // 取代功能接口
+    api_server_->onRequest("POST", "/substitute/update", std::bind(&ApiApp::PostUpdateSubtitute, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/substitute/enable", std::bind(&ApiApp::PostEnableSubtitute, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/substitute/disable", std::bind(&ApiApp::PostDisableSubtitute, this, std::placeholders::_1));
 
-    //增加定值功能接口
-    api_server_->onRequest("POST", "/listSettingGroups",
-                           std::bind(&ApiApp::ListSettingGroups, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/getSettingGroupPreset",
-                           std::bind(&ApiApp::GetSettingGroupPreset, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/getEnableSettingGroupPreset",
-                           std::bind(&ApiApp::GetEnableSettingGroupPreset, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/beginUpdateSettingGroupPreset",
-                           std::bind(&ApiApp::BeginUpdateSettingGroupPreset, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/commitUpdateSettingGroupPreset",
-                           std::bind(&ApiApp::CommitUpdateSettingGroupPreset, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/enableSettingGroupPreset",
-                           std::bind(&ApiApp::EnableSettingGroupPreset, this, std::placeholders::_1));
+    // 增加定值功能接口
+    api_server_->onRequest("POST", "/listSettingGroups", std::bind(&ApiApp::ListSettingGroups, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/getSettingGroupPreset", std::bind(&ApiApp::GetSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/getEnableSettingGroupPreset", std::bind(&ApiApp::GetEnableSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/beginUpdateSettingGroupPreset", std::bind(&ApiApp::BeginUpdateSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/commitUpdateSettingGroupPreset", std::bind(&ApiApp::CommitUpdateSettingGroupPreset, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/enableSettingGroupPreset", std::bind(&ApiApp::EnableSettingGroupPreset, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/listSetPoints", std::bind(&ApiApp::ListSetPoints, this, std::placeholders::_1));
-    api_server_->onRequest("POST", "/batchUpdateSetPoints",
-                           std::bind(&ApiApp::BatchUpdateSetPoints, this, std::placeholders::_1));
+    api_server_->onRequest("POST", "/batchUpdateSetPoints", std::bind(&ApiApp::BatchUpdateSetPoints, this, std::placeholders::_1));
 
-    //系统正常退出
+    // 系统正常退出
     api_server_->onRequest("POST", "/exit", std::bind(&ApiApp::PostSystemExit, this, std::placeholders::_1));
-    //以独立的线程运行
+    // 以独立的线程运行
     Info("api app started success ip:{} port:{}", cfg_->ip, cfg_->port);
     std::thread tm([&] { api_base_->loop(); });
     api_main_thread_.swap(tm);
@@ -343,14 +309,14 @@ std::string ApiApp::GetName() { return "api"; }
 std::string ApiApp::GetVersion() { return "0.0.1"; }
 
 void ApiApp::GetTest(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
@@ -358,35 +324,35 @@ void ApiApp::GetTest(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   ResourceID request;
   request.set_resource_id(it->second);
 
-  //调用业务接口
+  // 调用业务接口
   TestResp response;
   int ret = app->GetTest(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
 }
 
 void ApiApp::GetValue(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
@@ -394,21 +360,21 @@ void ApiApp::GetValue(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   ResourceID request;
   request.set_resource_id(it->second);
 
-  //调用业务接口
+  // 调用业务接口
   GetValueResp response;
   int ret = app->GetValue(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //兼容R4接口debug_id的存在
+  // 兼容R4接口debug_id的存在
   response.set_resource_id(it->second);
   response.set_version("2.0");
   it = req.args.find("debug_id");
@@ -418,21 +384,21 @@ void ApiApp::GetValue(const handy::HttpConnPtr &conn) {
     response.set_debug_id(it->second);
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::GetValueKE(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
@@ -440,21 +406,21 @@ void ApiApp::GetValueKE(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   ResourceID request;
   request.set_resource_id(it->second);
 
-  //调用业务接口
+  // 调用业务接口
   GetValueKEResp response;
   int ret = app->GetValueKE(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //兼容R4接口debug_id的存在
+  // 兼容R4接口debug_id的存在
   response.set_resource_id(it->second);
   response.set_version("2.0");
   it = req.args.find("debug_id");
@@ -464,7 +430,7 @@ void ApiApp::GetValueKE(const handy::HttpConnPtr &conn) {
     response.set_debug_id(it->second);
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -474,14 +440,14 @@ void ApiApp::GetValueKE(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::GetDebug(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
@@ -504,34 +470,34 @@ void ApiApp::GetDebug(const handy::HttpConnPtr &conn) {
     debug_id = it2->second;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   ResourceDebugID request;
   request.set_resource_id(it->second);
   request.set_debug_id(debug_id);
 
-  //调用业务接口
+  // 调用业务接口
   CommonMsg response;
   int ret = app->GetDebug(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   sendOK3(conn, response.data());
 }
 
 void ApiApp::GetSpot(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
@@ -539,35 +505,35 @@ void ApiApp::GetSpot(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   ResourceID request;
   request.set_resource_id(it->second);
 
-  //调用业务接口
+  // 调用业务接口
   GetSpotResp response;
   int ret = app->GetSpot(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::GetStatus(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
@@ -575,7 +541,7 @@ void ApiApp::GetStatus(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   std::vector<std::string> resource_list;
   util::SplitString(it->second, ",", resource_list);
   ResourceIDs request;
@@ -583,31 +549,31 @@ void ApiApp::GetStatus(const handy::HttpConnPtr &conn) {
     request.add_resource_id(resID);
   }
 
-  //调用业务接口
+  // 调用业务接口
   GetStatusResp response;
   int ret = app->GetStatus(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
 }
 
 void ApiApp::GetCommunication(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource");
   if (it == req.args.end()) {
@@ -615,7 +581,7 @@ void ApiApp::GetCommunication(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   std::vector<std::string> resource_list;
   util::SplitString(it->second, ",", resource_list);
   ResourceIDs request;
@@ -623,30 +589,30 @@ void ApiApp::GetCommunication(const handy::HttpConnPtr &conn) {
     request.add_resource_id(resID);
   }
 
-  //调用业务接口
+  // 调用业务接口
   GetBoardCommunicationResp response;
   int ret = app->GetCommunication(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
 }
 void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
@@ -654,7 +620,7 @@ void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   std::vector<std::string> resource_list;
   util::SplitString(it->second, ",", resource_list);
   // ps:request只有设备resource_id in 22-10-17
@@ -663,34 +629,34 @@ void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
     request.add_resource_id(v);
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->DelDevice(&request, &response);
 #if defined(ARCH_ARMV5)
-  //发布删除设备事件
+  // 发布删除设备事件
   resourcePublisher.PublishEvent(request);
 #endif
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
@@ -698,21 +664,21 @@ void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   ResourceID request;
   request.set_resource_id(it->second);
 
-  //调用业务接口
+  // 调用业务接口
   CommonMsg response;
   int ret = app->GetTask(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   sendOK3(conn, response.data());
 }
 
@@ -815,12 +781,12 @@ bool MakeTarFile(const std::string &captureDir, const std::string &resFileTar) {
     closedir(dir);
     return false;
   }
-  //遍历当天工作日的抓包文件
+  // 遍历当天工作日的抓包文件
   while ((fileName = readdir(dir)) != NULL) {
     if ((strcmp(fileName->d_name, ".") == 0) || (strcmp(fileName->d_name, "..") == 0)) {
       continue;
     }
-    //判断抓包文件是否存在
+    // 判断抓包文件是否存在
     std::string resFile = std::string(captureDir.c_str()) + "/" + fileName->d_name;
     if (access(resFile.c_str(), F_OK) != 0) {
       Error("capture file {} not exists", resFile);
@@ -829,7 +795,7 @@ bool MakeTarFile(const std::string &captureDir, const std::string &resFileTar) {
       return false;
     }
 
-    //读取抓包原文件
+    // 读取抓包原文件
     if (!WriteTarData(resFile, &tar)) {
       mtar_close(&tar);
       closedir(dir);
@@ -919,7 +885,7 @@ std::string FindLatestShareding(const std::string &captureDir) {
 
 void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   std::lock_guard<std::mutex> lock(task_mutex_);
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
@@ -935,18 +901,13 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     }
   }
 
-  auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-  auto lt = *std::localtime(&timeT);
-  char tmpTime[128];
-  memset(tmpTime, 0, sizeof(tmpTime));
-  snprintf(tmpTime, sizeof(tmpTime), "%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
   std::string captureDir;
   if (tfMountPath_.empty()) {
     // 存储在本地磁盘
-    captureDir = std::string(logPath_ + "/PacketCapture") + "/" + it->second + "/" + tmpTime;
+    captureDir = std::string(logPath_ + "/PacketCapture") + "/" + it->second;
   } else {
     // 存储在 tf 卡
-    captureDir = std::string(tfMountPath_ + "/PacketCapture") + "/" + it->second + "/" + tmpTime;
+    captureDir = std::string(tfMountPath_ + "/PacketCapture") + "/" + it->second;
   }
 
   if (access(captureDir.c_str(), F_OK) != 0) {
@@ -954,23 +915,17 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  struct stat st;
-  if (lstat(captureDir.c_str(), &st) < 0 || !S_ISDIR(st.st_mode)) {
-    sendERROR(conn, NOT_EXIST_ERROR, "");
-    return;
-  }
-
   if (tfMountPath_.empty()) {
     int ret;
-    //对抓包原文件进行tar打包
+    // 对抓包原文件进行tar打包
     std::string resFileTar = std::string(captureDir.c_str()) + ".tar";
     if (!MakeTarFile(captureDir, resFileTar)) {
       sendERROR(conn, UNKNOW_ERROR, "");
       return;
     }
-    //对tar打包文件进行zlib压缩
+    // 对tar打包文件进行zlib压缩
     std::string resFileTGZ;
-    //如果下载目录不存在则创建
+    // 如果下载目录不存在则创建
     if (access(it2->second.c_str(), F_OK) != 0) {
       if (createDir(it2->second.c_str(), 0755) != 0) {
         Error("createDir {} failed", it2->second);
@@ -988,7 +943,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     }
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   GetTaskExportResp response;
   if (tfMountPath_.empty()) {
@@ -1021,14 +976,14 @@ void ApiApp::GetCommunicationErrorLog(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::GetTaskCommand(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
@@ -1036,33 +991,33 @@ void ApiApp::GetTaskCommand(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   ResourceID request;
   request.set_resource_id(it->second);
 
-  //调用业务接口
+  // 调用业务接口
   CommonMsg response;
   int ret = app->GetTaskCommand(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   sendOK3(conn, response.data());
 }
 
 void ApiApp::PostValue(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   PostValueReq request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1076,17 +1031,17 @@ void ApiApp::PostValue(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   PostValueToWebResp response;
   int ret = app->PostValue(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -1095,14 +1050,14 @@ void ApiApp::PostValue(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::PostValueKE(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   PostValueReq request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1116,31 +1071,31 @@ void ApiApp::PostValueKE(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   PostValueKEResp response;
   int ret = app->PostValueKE(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::PostStatus(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   PostStatusReq request;
   auto body = conn.getRequest().getBody();
 
@@ -1156,31 +1111,31 @@ void ApiApp::PostStatus(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->PostStatus(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::PostControl(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   PostControlReq request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1194,17 +1149,17 @@ void ApiApp::PostControl(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->PostControl(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
@@ -1212,7 +1167,7 @@ void ApiApp::PostControl(const handy::HttpConnPtr &conn) {
 
 void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
   Info("receive post update device request");
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     Error("collect app has not been inited");
@@ -1220,7 +1175,7 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   ResourceIDs request;
   // ps:request只含有设备resource_id in 22-10-21
   auto body = conn.getRequest().getBody();
@@ -1236,32 +1191,32 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->PostDevice(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     Error("fail to post device, error {}", ret);
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::SynPostDevice(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   BoardList request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1275,16 +1230,16 @@ void ApiApp::SynPostDevice(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   CommonMsg2 response;
   int ret = app->SynPostDevice(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (std::stoi(response.error_code()) != SUCCESS_X) {
     response.set_error_msg(getErrMsg(ret));
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -1294,14 +1249,14 @@ void ApiApp::SynPostDevice(const handy::HttpConnPtr &conn) {
 
 void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
   std::lock_guard<std::mutex> lock(task_mutex_);
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   TaskInfo request;
   auto body = conn.getRequest().getBody();
   Info("receive request from xweb, body {}", body.data());
@@ -1325,7 +1280,7 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
     capPath = tfMountPath_ + "/" + "PacketCapture";
   }
 
-  //如果抓包目录不存在则创建
+  // 如果抓包目录不存在则创建
   if (access(capPath.c_str(), F_OK) != 0) {
     if (createDir(capPath.c_str(), 0755) != 0) {
       Error("createDir {} failed", capPath.c_str());
@@ -1346,31 +1301,31 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
 
   request.set_file_path(std::string(capPath.c_str()) + "/" + request.resource_id());
   std::string raw = body.data();
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->PostTask(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::PostDriverSetting(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   PostDriverSettingReq request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1384,29 +1339,29 @@ void ApiApp::PostDriverSetting(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   CommonMsg response;
   int ret = app->PostDriverSetting(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   sendOK3(conn, response.data());
 }
 
 void ApiApp::PostDriverDebug(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   PostDriverDebugReq request;
   auto body = conn.getRequest().getBody();
 
@@ -1421,11 +1376,11 @@ void ApiApp::PostDriverDebug(const handy::HttpConnPtr &conn) {
   // 	return;
   // }
 
-  //调用业务接口
+  // 调用业务接口
   CommonMsg response;
   int ret = app->PostDriverDebug(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
@@ -1435,14 +1390,14 @@ void ApiApp::PostDriverDebug(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::GetDriverDebug(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("debug_id");
   if (it == req.args.end()) {
@@ -1450,34 +1405,34 @@ void ApiApp::GetDriverDebug(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   ResourceDebugID request;
   request.set_resource_id(it->second);
   request.set_debug_id(std::to_string(std::time(nullptr)));
 
-  //调用业务接口
+  // 调用业务接口
   CommonMsg response;
   int ret = app->GetDriverDebug(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   sendOK3(conn, response.data());
 }
 
 void ApiApp::PostUpdateTemplate(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   TemplateIDs request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1490,11 +1445,11 @@ void ApiApp::PostUpdateTemplate(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->PostUpdateTemplate(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
@@ -1502,23 +1457,23 @@ void ApiApp::PostUpdateTemplate(const handy::HttpConnPtr &conn) {
 
   auto northApp = getNorthApp();
   if (northApp != nullptr) {
-    //调用业务接口
+    // 调用业务接口
     Empty response;
     // int ret = northApp->PostXnorthRefresh(NULL, &response);
     northApp->PostXnorthRefresh(NULL, &response);
   }
 #if defined(ARCH_ARMV5)
-  //发布点表变更事件，注意：订阅者接收到事件是异步的
+  // 发布点表变更事件，注意：订阅者接收到事件是异步的
   resourcePublisher.PublishEvent(request);
 #endif
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
@@ -1527,7 +1482,7 @@ void ApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {
   int ret = 0;
   CommonMsg response;
   auto body = conn.getRequest().getBody();
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   VirtualReq request;
   try {
     auto bodyJs = nlohmann::json::parse(body.toString());
@@ -1552,27 +1507,27 @@ void ApiApp::PostDevicePrivate(const handy::HttpConnPtr &conn) {
 
   ret = app->VirtualOperate(&request, &response);
 
-  //调用业务接口
+  // 调用业务接口
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   sendOK3(conn, response.data());
 }
 
 void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   auto req = conn.getRequest();
   auto it = req.args.find("protocol");
   if (it == req.args.end()) {
@@ -1580,20 +1535,20 @@ void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   GetConfigUiReq request;
   request.set_protocol(it->second);
 
-  //调用业务接口
+  // 调用业务接口
   GetConfigUiResp response;
   int ret = app->GetConfigUI(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -1603,25 +1558,25 @@ void ApiApp::GetConfigUI(const handy::HttpConnPtr &conn) {
 
 #if defined(ARCH_ARMV5)
 // ps：仅AU02上的模块使用，例如北向
-//设备添加或更新时先调用PostDevice接口再调用PostResource接口，
-//但是PostDevice是collect_app使用，只传了resource_id的参数
+// 设备添加或更新时先调用PostDevice接口再调用PostResource接口，
+// 但是PostDevice是collect_app使用，只传了resource_id的参数
 void ApiApp::PostResource(const handy::HttpConnPtr &conn) {
   nlohmann::json resourceGroup = nlohmann::json::parse(conn.getRequest().getBody().toString());
-  //发布更新设备事件
+  // 发布更新设备事件
   resourcePublisher.PublishEvent(resourceGroup);
   sendOK(conn, "");
 }
 #endif
 
 void ApiApp::ListSettingGroups(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   ListSettingGroupsRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1630,17 +1585,17 @@ void ApiApp::ListSettingGroups(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   ListSettingGroupsResponse response;
   int ret = app->ListSettingGroups(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -1649,14 +1604,14 @@ void ApiApp::ListSettingGroups(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::GetSettingGroupPreset(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   GetSettingGroupPresetRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1666,17 +1621,17 @@ void ApiApp::GetSettingGroupPreset(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   SettingGroupPreset response;
   int ret = app->GetSettingGroupPreset(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -1685,13 +1640,13 @@ void ApiApp::GetSettingGroupPreset(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::GetEnableSettingGroupPreset(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   GetEnableSettingGroupPresetRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1699,31 +1654,31 @@ void ApiApp::GetEnableSettingGroupPreset(const handy::HttpConnPtr &conn) {
     sendERROR1(conn, PARAMS_ERROR, "");
     return;
   }
-  //调用业务接口
+  // 调用业务接口
   GetEnableSettingGroupPresetResponse response;
   int ret = app->GetEnableSettingGroupPreset(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::BeginUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   BeginUpdateSettingGroupPresetRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1732,31 +1687,31 @@ void ApiApp::BeginUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   BeginUpdateSettingGroupPresetResponse response;
   int ret = app->BeginUpdateSettingGroupPreset(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::CommitUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   CommitUpdateSettingGroupPresetRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1765,31 +1720,31 @@ void ApiApp::CommitUpdateSettingGroupPreset(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->CommitUpdateSettingGroupPreset(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::EnableSettingGroupPreset(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   EnableSettingGroupPresetRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1798,31 +1753,31 @@ void ApiApp::EnableSettingGroupPreset(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->EnableSettingGroupPreset(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::ListSetPoints(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   ListSetpointsRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1831,17 +1786,17 @@ void ApiApp::ListSetPoints(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   ListSetpointsResponse response;
   int ret = app->ListSetPoints(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -1850,14 +1805,14 @@ void ApiApp::ListSetPoints(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::BatchUpdateSetPoints(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   BatchUpdateSetpointsRequest request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1866,16 +1821,16 @@ void ApiApp::BatchUpdateSetPoints(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   BatchUpdateSetpointsResponse response;
   int ret = app->BatchUpdateSetPoints(&request, &response);
 
-  //构造返回值
+  // 构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
   MessageToJsonString(response, &json, jsop);
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR2(conn, json, ret, getErrMsg(ret));
     return;
@@ -1884,15 +1839,15 @@ void ApiApp::BatchUpdateSetPoints(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
-  //构造业务接口参数
+  // 构造业务接口参数
   XnorthName request;
-  //解析请求参数,默认是mqtt
+  // 解析请求参数,默认是mqtt
   auto reqArgs = conn.getRequest().args;
   auto it = reqArgs.find("northor");
   if (it == reqArgs.end()) {
@@ -1901,17 +1856,17 @@ void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
     request.set_name(it->second);
   }
 
-  //调用业务接口
+  // 调用业务接口
   XnorthConfigList response;
   int ret = app->GetXnorthList(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -1920,14 +1875,14 @@ void ApiApp::GetXnorthList(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   XnorthConfig request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -1941,32 +1896,32 @@ void ApiApp::PostXnorth(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   XnorthConfig response;
   int ret = app->PostXnorth(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
 }
 
-//获取创建时的进度
+// 获取创建时的进度
 void ApiApp::GetXnorthProgress(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //构造业务参数
+  // 构造业务参数
   CommonReqMsg request;
   auto reqArgs = conn.getRequest().args;
   auto it = reqArgs.find("protocol");
@@ -1976,37 +1931,37 @@ void ApiApp::GetXnorthProgress(const handy::HttpConnPtr &conn) {
   }
   request.set_protocol(it->second);
   request.set_action("xnorth:progress");
-  //可选参数
+  // 可选参数
   it = reqArgs.find("option");
   if (it != reqArgs.end()) {
     request.set_option(it->second);
   }
 
-  //调用业务接口
+  // 调用业务接口
   ProgressMsg response;
   int ret = app->GetProgressMsg(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
 }
 
 void ApiApp::GetXnorthInfo(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("id");
   if (it == req.args.end()) {
@@ -2017,39 +1972,39 @@ void ApiApp::GetXnorthInfo(const handy::HttpConnPtr &conn) {
   XnorthConfig request;
   request.set_id(it->second);
 
-  //调用业务接口
+  // 调用业务接口
   XnorthConfig response;
   int ret = app->GetXnorthInfo(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
 }
 
 void ApiApp::PostEventInfo(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getEventApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   EventInfoReq request;
   auto body = conn.getRequest().getBody();
   JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
 
-  //调用业务接口
+  // 调用业务接口
   EventInfoResp response;
   int ret = app->PostEventInfo(&request, &response);
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
@@ -2060,7 +2015,7 @@ void ApiApp::PostEventInfo(const handy::HttpConnPtr &conn) {
   page->set_size(request.size());
   page->set_total(response.events_size());
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
@@ -2069,14 +2024,14 @@ void ApiApp::PostEventInfo(const handy::HttpConnPtr &conn) {
 void ApiApp::PostEventConfirm(const handy::HttpConnPtr &conn) {}
 
 void ApiApp::GetXnorthStatus(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("id");
   if (it == req.args.end()) {
@@ -2084,35 +2039,35 @@ void ApiApp::GetXnorthStatus(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   XnorthConfig request;
   request.set_id(it->second);
 
-  //调用业务接口
+  // 调用业务接口
   XnorthStatus response;
   int ret = app->GetXnorthStatus(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
 }
 
 void ApiApp::PostXnorthRefresh(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto body = conn.getRequest().getBody();
   XnorthID request;
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -2126,31 +2081,31 @@ void ApiApp::PostXnorthRefresh(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->PostXnorthRefresh(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::DeleteXnorth(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("id");
   if (it == req.args.end()) {
@@ -2158,35 +2113,35 @@ void ApiApp::DeleteXnorth(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   XnorthConfig request;
   request.set_id(it->second);
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->DelXnorth(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::PostXnorthUpdate(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   XnorthConfig request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -2200,31 +2155,31 @@ void ApiApp::PostXnorthUpdate(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   XnorthConfig response;
   int ret = app->PostXnorth(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK2(conn, json);
 }
 
 void ApiApp::PostXnorthStatus(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
     sendERROR1(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   PostXnorthStatusReq request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -2238,17 +2193,17 @@ void ApiApp::PostXnorthStatus(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->PostXnorthStatus(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR1(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
@@ -2265,7 +2220,7 @@ void ApiApp::PostXnorthStatus(const handy::HttpConnPtr &conn) {
  * @return 直接返回完整的结果
  */
 void ApiApp::XnorthAdvanced(const handy::HttpConnPtr &conn) {
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto actionIt = req.args.find("action");
   auto protocolIt = req.args.find("protocol");
@@ -2274,11 +2229,11 @@ void ApiApp::XnorthAdvanced(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
     return;
   }
-  //构造业务接口请求参数
+  // 构造业务接口请求参数
   CommonReqMsg reqMsg;
   reqMsg.set_action(actionIt->second);
   reqMsg.set_protocol(protocolIt->second);
-  //可选参数
+  // 可选参数
   auto idIt = req.args.find("id");
   if (idIt != req.args.end()) {
     reqMsg.set_id(idIt->second);
@@ -2304,14 +2259,14 @@ void ApiApp::XnorthAdvanced(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getStrategyApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("number");
   if (it == req.args.end()) {
@@ -2330,22 +2285,22 @@ void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   GetStrategyListReq request;
   request.set_number(number);
   request.set_size(size);
 
-  //调用业务接口
+  // 调用业务接口
   GetStrategyListResp response;
   int ret = app->GetStrategyList(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //跟前端相关但业务无关的字段在API构造
+  // 跟前端相关但业务无关的字段在API构造
   int start_index = (number - 1) * size + 1;
   int total = response.strategy_size();
   for (int i = 0; i < total; ++i) {
@@ -2358,7 +2313,7 @@ void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
   // page->set_total(total);
   page->set_total(response.total());
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -2367,14 +2322,14 @@ void ApiApp::GetStrategyList(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::GetStrategyContent(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getStrategyApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("name");
   if (it == req.args.end() || it->second.empty()) {
@@ -2382,36 +2337,36 @@ void ApiApp::GetStrategyContent(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   StrategyName request;
   std::string decode_name = UrlDecode(it->second);
   request.set_name(decode_name);
 
-  //调用业务接口
+  // 调用业务接口
   StrategyContent response;
   int ret = app->GetStrategyContent(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::PostStrategyContent(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getStrategyApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   StrategyContent request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -2420,37 +2375,36 @@ void ApiApp::PostStrategyContent(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
     return;
   }
-  if (request.name().empty() || request.groups_size() == 0 || request.action().key().empty() ||
-      request.action().value().empty()) {
+  if (request.name().empty() || request.groups_size() == 0 || request.action().key().empty() || request.action().value().empty()) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->PostStrategyContent(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::DelStrategy(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getStrategyApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   StrategyNames request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -2464,31 +2418,31 @@ void ApiApp::DelStrategy(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->DelStrategy(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::PostStrategyStatus(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getStrategyApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   PostStrategyStatusReq request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -2502,31 +2456,31 @@ void ApiApp::PostStrategyStatus(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->PostStrategyStatus(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::PostStrategyRun(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getStrategyApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   StrategyName request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -2540,31 +2494,31 @@ void ApiApp::PostStrategyRun(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   PostStrategyRunResp response;
   int ret = app->PostStrategyRun(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::GetHistoryData(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getTsdbApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("action");
   if (it == req.args.end() || it->second != "get_data") {
@@ -2596,7 +2550,7 @@ void ApiApp::GetHistoryData(const handy::HttpConnPtr &conn) {
   std::vector<std::string> resource_list;
   util::SplitString(it->second, ",", resource_list);
 
-  //构造业务接口参数
+  // 构造业务接口参数
   GetHistoryDataReq request;
   request.set_begin(begin);
   request.set_end(end);
@@ -2604,24 +2558,24 @@ void ApiApp::GetHistoryData(const handy::HttpConnPtr &conn) {
     request.add_resource_id(v);
   }
 
-  //调用业务接口
+  // 调用业务接口
   GetHistoryDataResp response;
   int ret = app->GetHistoryData(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
 
 void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getTsdbApp();
   if (app == nullptr) {
     std::string json_dummy =
@@ -2632,20 +2586,20 @@ void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //构造业务接口参数
+  // 构造业务接口参数
   Empty request;
 
-  //调用业务接口
+  // 调用业务接口
   GetTsdbConfigResp response;
   int ret = app->GetTsdbConfig(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   google::protobuf::util::JsonOptions jsop;
   jsop.always_print_primitive_fields = true;
@@ -2654,7 +2608,7 @@ void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::GetLocalStorage(const handy::HttpConnPtr &conn) {
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   char json_resp[128] = {0};
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
@@ -2664,7 +2618,7 @@ void ApiApp::GetLocalStorage(const handy::HttpConnPtr &conn) {
   }
 
   snprintf(json_resp, sizeof(json_resp) - 1, "{\"resource_id\":\"%s\",\"local_storage\":\"0\"}", it->second.c_str());
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getTsdbApp();
   if (app == nullptr) {
     sendERROR2(conn, json_resp, AGENT_BOARD_ERROR, getErrMsg(AGENT_BOARD_ERROR));
@@ -2672,14 +2626,14 @@ void ApiApp::GetLocalStorage(const handy::HttpConnPtr &conn) {
   }
   std::string tfMountPath;
   int ret = app->IsTsdbMount(tfMountPath);
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR2(conn, json_resp, ret, getErrMsg(ret));
     return;
   }
 
   // 获取 tf 卡挂载的绝对路径
-  char realMountPath[PATH_MAX];  //大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
+  char realMountPath[PATH_MAX];  // 大小必须>PATH——MAX，否则有几率崩溃，在雷电A可复现
   memset(realMountPath, 0, sizeof(realMountPath));
   if (realpath(tfMountPath.c_str(), realMountPath) == NULL) {
     Error("realpath failed, path {}", tfMountPath);
@@ -2690,20 +2644,20 @@ void ApiApp::GetLocalStorage(const handy::HttpConnPtr &conn) {
   tfMountPath_ = realMountPath;
   Info("capture data will be stored in tf card, mount path {}", tfMountPath_);
 
-  //成功则构造返回值
+  // 成功则构造返回值
   snprintf(json_resp, sizeof(json_resp) - 1, "{\"resource_id\":\"%s\",\"local_storage\":\"1\"}", it->second.c_str());
   sendOK4(conn, json_resp);
 }
 
 void ApiApp::PostTsdbConfig(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getTsdbApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   PostTsdbConfigReq request;
   auto body = conn.getRequest().getBody();
   auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
@@ -2718,28 +2672,28 @@ void ApiApp::PostTsdbConfig(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   Empty response;
   int ret = app->PostTsdbConfig(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
-//上传文件 post query参数app=xxx,protocol=xxx
-//其他参数由相应需求决定
-//前端最好上传一个文件二进制流，因为这里读不到header(xweb库原因，22-10-16)
+// 上传文件 post query参数app=xxx,protocol=xxx
+// 其他参数由相应需求决定
+// 前端最好上传一个文件二进制流，因为这里读不到header(xweb库原因，22-10-16)
 void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
-  //如果需要校验，对应app先给一个文件保存，再校验后app自行移动文件
-  //检查HTTP请求合法性
+  // 如果需要校验，对应app先给一个文件保存，再校验后app自行移动文件
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto appName = req.args.find("app");
   auto protocolName = req.args.find("protocol");
@@ -2747,7 +2701,7 @@ void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  //构造业务接口请求参数
+  // 构造业务接口请求参数
   CommonReqMsg fileReq;
   fileReq.set_action("import");
   fileReq.set_protocol(protocolName->second);
@@ -2758,7 +2712,7 @@ void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
 
   CommonMsg commonMsg;
   int ret = 0;
-  //对应app给出文件位置
+  // 对应app给出文件位置
   if (appName->second == "xnorth") {
     auto app = getNorthApp();
     ret = app->FileService(&fileReq, &commonMsg);
@@ -2767,11 +2721,11 @@ void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
       return;
     }
     handy::Slice fileBody = conn.getRequest().getBody();
-    //直接将二进制流写入文件
+    // 直接将二进制流写入文件
     handy::file::writeContent(commonMsg.data(), fileBody.toString());
     Info("xboard write file: {}, size: {}", commonMsg.data(), fileBody.size());
-    //文件校验（如果不需要校验，在这之前在分支处结束接口）
-    //校验成功后，对应业务自行后续操作，例如移动文件
+    // 文件校验（如果不需要校验，在这之前在分支处结束接口）
+    // 校验成功后，对应业务自行后续操作，例如移动文件
     fileReq.set_action("check");
     ret = app->FileService(&fileReq, &commonMsg);
     if (ret != SUCCESS_X) {
@@ -2786,10 +2740,10 @@ void ApiApp::FileImport(const handy::HttpConnPtr &conn) {
   sendOK(conn, "");
 }
 
-//下载文件 get query参数app=xxx,protocol=xxx
-//其他参数由相应需求决定
+// 下载文件 get query参数app=xxx,protocol=xxx
+// 其他参数由相应需求决定
 void ApiApp::FileExport(const handy::HttpConnPtr &conn) {
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto appName = req.args.find("app");
   auto protocolName = req.args.find("protocol");
@@ -2797,14 +2751,14 @@ void ApiApp::FileExport(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  //构造业务接口请求参数
+  // 构造业务接口请求参数
   CommonReqMsg fileReq;
   fileReq.set_action("export");
   fileReq.set_protocol(protocolName->second);
 
   CommonMsg commonMsg;
   int ret = 0;
-  //对应app给出文件位置
+  // 对应app给出文件位置
   if (appName->second == "xnorth") {
     auto tableOption = req.args.find("option");
     if (tableOption == req.args.end()) {
@@ -2819,7 +2773,7 @@ void ApiApp::FileExport(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
@@ -2832,7 +2786,7 @@ void ApiApp::FileExport(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::FileExportProgress(const handy::HttpConnPtr &conn) {
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto appName = req.args.find("app");
   auto protocolName = req.args.find("protocol");
@@ -2840,14 +2794,14 @@ void ApiApp::FileExportProgress(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  //构造业务接口请求参数
+  // 构造业务接口请求参数
   CommonReqMsg request;
   request.set_action("export:progress");
   request.set_protocol(protocolName->second);
 
   ProgressMsg responseMsg;
   int ret = 0;
-  //对应app给出文件资源加载进度
+  // 对应app给出文件资源加载进度
   if (appName->second == "xnorth") {
     auto app = getNorthApp();
 
@@ -2861,12 +2815,12 @@ void ApiApp::FileExportProgress(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(responseMsg, &json);
   sendOK2(conn, json);
@@ -2876,31 +2830,31 @@ void ApiApp::GetKeepAlive(const handy::HttpConnPtr &conn) {
   OpDebug("api keep alive");
   Empty response;
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::GetDebugPrint(const handy::HttpConnPtr &conn) {
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   auto req = conn.getRequest();
 
   DebugParams params;
   std::string paramStr;
-  auto it = req.args.find("rid");  //查询的测点ID
+  auto it = req.args.find("rid");  // 查询的测点ID
   if (it == req.args.end()) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
   paramStr = "rid=" + it->second + ";";
-  it = req.args.find("ts");  //查询时长 单位：分钟
+  it = req.args.find("ts");  // 查询时长 单位：分钟
   if (it == req.args.end()) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
   paramStr += "ts=" + it->second + ";";
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getNorthApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
@@ -2914,13 +2868,13 @@ void ApiApp::GetDebugPrint(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 void ApiApp::GetMetrics(const handy::HttpConnPtr &conn) {
-  //获取采集指标
+  // 获取采集指标
   auto app = getCollectApp();
   std::string textInfo;
   if (app != nullptr) {
@@ -2933,105 +2887,102 @@ void ApiApp::GetMetrics(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::PostUpdateSubtitute(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   BatchUpdateSubstitutesRequest request;
   auto body = conn.getRequest().getBody();
 
-  auto sts =
-      JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (!sts.ok()) {
     Error("{} Json format error :{}", __FUNCTION__, body.toString());
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   CommonMsg response;
   int ret = app->PostUpdateSubtitute(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则返回请求值
+  // 成功则返回请求值
   sendOK(conn, body.toString());
 }
 
 void ApiApp::PostEnableSubtitute(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   BatchEnableSubstitutesRequest request;
   auto body = conn.getRequest().getBody();
 
-  auto sts =
-      JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (!sts.ok()) {
     Error("{} Json format error :{}", __FUNCTION__, body.toString());
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   CommonMsg response;
   int ret = app->PostEnableSubtitute(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
 }
 
 void ApiApp::PostDisableSubtitute(const handy::HttpConnPtr &conn) {
-  //检查业务服务是否正常起来
+  // 检查业务服务是否正常起来
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
 
-  //检查HTTP请求合法性
+  // 检查HTTP请求合法性
   BatchDisableSubstitutesRequest request;
   auto body = conn.getRequest().getBody();
-  auto sts =
-      JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  auto sts = JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
   if (!sts.ok()) {
     Error("{} Json format error :{}", __FUNCTION__, body.toString());
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
     return;
   }
 
-  //调用业务接口
+  // 调用业务接口
   CommonMsg response;
   int ret = app->PostDisableSubtitute(&request, &response);
 
-  //失败则回复失败
+  // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
 
-  //成功则构造返回值
+  // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
@@ -3061,515 +3012,498 @@ StrategyApp *ApiApp::getStrategyApp() {
   return dynamic_cast<StrategyApp *>(app.get());
 }
 
- TsdbApp *ApiApp::getTsdbApp() {
-   auto app = appmgr->GetAppByName("tsdb");
-   if (app == nullptr) {
-     return nullptr;
-   }
-   return dynamic_cast<TsdbApp *>(app.get());
- }
-
-  EventApp *ApiApp::getEventApp() {
-    auto app = appmgr->GetAppByName("event");
-    if (app == nullptr) {
-      return nullptr;
-    }
-    return dynamic_cast<EventApp *>(app.get());
+TsdbApp *ApiApp::getTsdbApp() {
+  auto app = appmgr->GetAppByName("tsdb");
+  if (app == nullptr) {
+    return nullptr;
   }
+  return dynamic_cast<TsdbApp *>(app.get());
+}
 
-  void ApiApp::sendOK(const handy::HttpConnPtr &conn,
-                      const std::string &resp_data) {
-    try {
-      //构造HTTP返回包
-      ApiResponse res = {"00", "success"};
+EventApp *ApiApp::getEventApp() {
+  auto app = appmgr->GetAppByName("event");
+  if (app == nullptr) {
+    return nullptr;
+  }
+  return dynamic_cast<EventApp *>(app.get());
+}
 
-      //避免不必要的内存复制
+void ApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data) {
+  try {
+    // 构造HTTP返回包
+    ApiResponse res = {"00", "success"};
+
+    // 避免不必要的内存复制
+    conn.getResponse().body = handy::Slice(xpack::json::encode(res));
+    conn.sendResponse();
+    // counter_map_["success"]->Increment();
+  } catch (...) {
+    Error("api send response err:{}", conn.getRequest().uri);
+  }
+}
+
+void ApiApp::sendOK2(const handy::HttpConnPtr &conn, const std::string &resp_data) {
+  try {
+    Error("resp_data size {}, body {}", resp_data.size(), resp_data);
+    if (resp_data.size() - 2 <= 0) {
+      conn.getResponse().body = "{\"error_code\":\"00\",\"error_msg\":\"success\"}";
+      conn.sendResponse();
+      return;
+    }
+    // 避免不必要的内存复制
+    conn.getResponse().body = "{\"error_code\":\"00\",\"error_msg\":\"success\"," + resp_data.substr(1, resp_data.size() - 2) + "}";
+    conn.sendResponse();
+    // counter_map_["success"]->Increment();
+  } catch (...) {
+    Error("api send response err:{}", conn.getRequest().uri);
+  }
+}
+
+void ApiApp::sendOK3(const handy::HttpConnPtr &conn, const std::string &resp_data) {
+  try {
+    // 避免不必要的内存复制
+    conn.getResponse().body = resp_data;
+    conn.sendResponse();
+    // counter_map_["success"]->Increment();
+  } catch (...) {
+    Error("api send response err:{}", conn.getRequest().uri);
+  }
+}
+
+void ApiApp::sendOK4(const handy::HttpConnPtr &conn, const std::string &resp_data) {
+  try {
+    // 避免不必要的内存复制
+    conn.getResponse().body = "{\"data\":" + resp_data + ",\"error_code\":\"00\",\"error_msg\":\"success\"}";
+    conn.sendResponse();
+    // counter_map_["success"]->Increment();
+  } catch (...) {
+    Error("api send response err:{}", conn.getRequest().uri);
+  }
+}
+
+void ApiApp::sendERROR(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg) {
+  std::string uri = conn.getRequest().uri;
+  try {
+    Error("api uri:{} errcode:{} errmgs:{}", uri, ret, err_msg);
+    if (ret == REGISTERED_ERROR) {
+      conn.getResponse().setStatus(404, "Not Found");
+      // counter_map_["not_found"]->Increment();
+    } else if (ret == UNKNOW_ERROR) {
+      conn.getResponse().setStatus(500, "Internal Server Error");
+      // counter_map_["internal_error"]->Increment();
+    } else if (ret == PARAMS_ERROR) {
+      conn.getResponse().setStatus(400, "Bad Request");
+      // counter_map_["bad_request"]->Increment();
+    } else if (ret == NOT_EXIST_ERROR) {
+      conn.getResponse().setStatus(204, "No Content");
+      // counter_map_["no_content"]->Increment();
+    } else if (ret == PRAMAS_TIMELIMIT_ERROR) {
+      conn.getResponse().setStatus(400, "params time-begin or time-end is out of limit");
+      // counter_map_["bad_request"]->Increment();
+    } else if (ret == PRAMAS_SPOTSIZE_ERROR) {
+      conn.getResponse().setStatus(400, "params resource_id size is out of limit or dosen't exist");
+      // counter_map_["bad_request"]->Increment();
+    } else if (ret == ENGINE_EIXT_ERROR) {
+      conn.getResponse().setStatus(400, "TsdbEngine NULL");
+      // counter_map_["bad_request"]->Increment();
+    } else if (ret == PRAMAS_TIMESEQUENCE_ERROR) {
+      conn.getResponse().setStatus(400, "TsdbEngine Search failed");
+      // counter_map_["bad_request"]->Increment();
+    } else {
+      // 构造HTTP返回包
+      ApiResponse res = {std::to_string(ret), err_msg};
+
+      // 避免不必要的内存复制
       conn.getResponse().body = handy::Slice(xpack::json::encode(res));
-      conn.sendResponse();
-      // counter_map_["success"]->Increment();
-    } catch (...) {
-      Error("api send response err:{}", conn.getRequest().uri);
+      // counter_map_["not_define"]->Increment();
     }
+    conn.sendResponse();
+  } catch (...) {
+    Error("api send response err:{}", uri);
   }
+}
 
-  void ApiApp::sendOK2(const handy::HttpConnPtr &conn,
-                       const std::string &resp_data) {
-    try {
-      Error("resp_data size {}, body {}", resp_data.size(), resp_data);
-      if (resp_data.size() - 2 <= 0) {
-        conn.getResponse().body =
-            "{\"error_code\":\"00\",\"error_msg\":\"success\"}";
-        conn.sendResponse();
-        return;
-      }
-      //避免不必要的内存复制
-      conn.getResponse().body =
-          "{\"error_code\":\"00\",\"error_msg\":\"success\"," +
-          resp_data.substr(1, resp_data.size() - 2) + "}";
-      conn.sendResponse();
-      // counter_map_["success"]->Increment();
-    } catch (...) {
-      Error("api send response err:{}", conn.getRequest().uri);
-    }
-  }
-
-  void ApiApp::sendOK3(const handy::HttpConnPtr &conn,
-                       const std::string &resp_data) {
-    try {
-      //避免不必要的内存复制
-      conn.getResponse().body = resp_data;
-      conn.sendResponse();
-      // counter_map_["success"]->Increment();
-    } catch (...) {
-      Error("api send response err:{}", conn.getRequest().uri);
-    }
-  }
-
-  void ApiApp::sendOK4(const handy::HttpConnPtr &conn,
-                       const std::string &resp_data) {
-    try {
-      //避免不必要的内存复制
-      conn.getResponse().body =
-          "{\"data\":" + resp_data +
-          ",\"error_code\":\"00\",\"error_msg\":\"success\"}";
-      conn.sendResponse();
-      // counter_map_["success"]->Increment();
-    } catch (...) {
-      Error("api send response err:{}", conn.getRequest().uri);
-    }
-  }
-
-  void ApiApp::sendERROR(const handy::HttpConnPtr &conn, int ret,
-                         const std::string &err_msg) {
-    std::string uri = conn.getRequest().uri;
-    try {
-      Error("api uri:{} errcode:{} errmgs:{}", uri, ret, err_msg);
-      if (ret == REGISTERED_ERROR) {
-        conn.getResponse().setStatus(404, "Not Found");
-        // counter_map_["not_found"]->Increment();
-      } else if (ret == UNKNOW_ERROR) {
-        conn.getResponse().setStatus(500, "Internal Server Error");
-        // counter_map_["internal_error"]->Increment();
-      } else if (ret == PARAMS_ERROR) {
-        conn.getResponse().setStatus(400, "Bad Request");
-        // counter_map_["bad_request"]->Increment();
-      } else if (ret == NOT_EXIST_ERROR) {
-        conn.getResponse().setStatus(204, "No Content");
-        // counter_map_["no_content"]->Increment();
-      } else if (ret == PRAMAS_TIMELIMIT_ERROR) {
-        conn.getResponse().setStatus(
-            400, "params time-begin or time-end is out of limit");
-        // counter_map_["bad_request"]->Increment();
-      } else if (ret == PRAMAS_SPOTSIZE_ERROR) {
-        conn.getResponse().setStatus(
-            400, "params resource_id size is out of limit or dosen't exist");
-        // counter_map_["bad_request"]->Increment();
-      } else if (ret == ENGINE_EIXT_ERROR) {
-        conn.getResponse().setStatus(400, "TsdbEngine NULL");
-        // counter_map_["bad_request"]->Increment();
-      } else if (ret == PRAMAS_TIMESEQUENCE_ERROR) {
-        conn.getResponse().setStatus(400, "TsdbEngine Search failed");
-        // counter_map_["bad_request"]->Increment();
-      } else {
-        //构造HTTP返回包
-        ApiResponse res = {std::to_string(ret), err_msg};
-
-        //避免不必要的内存复制
-        conn.getResponse().body = handy::Slice(xpack::json::encode(res));
-        // counter_map_["not_define"]->Increment();
-      }
-      conn.sendResponse();
-    } catch (...) {
-      Error("api send response err:{}", uri);
-    }
-  }
-
-  void ApiApp::sendERROR1(const handy::HttpConnPtr &conn, int ret,
-                          const std::string &err_msg) {
-    std::string uri = conn.getRequest().uri;
-    try {
-      Error("sendERROR1 api uri:{} errcode:{} errmgs:{}", uri, ret, err_msg);
-      if (ret == REGISTERED_ERROR) {
-        conn.getResponse().setStatus(404, "Not Found");
-      } else if (ret == UNKNOW_ERROR) {
-        conn.getResponse().setStatus(500, "Internal Server Error");
-      } else if (ret == PARAMS_ERROR) {
-        conn.getResponse().setStatus(400, "Bad Request");
-      } else if (ret == NOT_EXIST_ERROR) {
-        conn.getResponse().setStatus(204, "No Content");
-      } else {
-        //错误码转换，兼容之前的返回逻辑，需要增加字段code和error,原来的定义是proto,暂时写死
-        int code = 0;
-        switch (ret) {
-          case APP_START_ERROR:
-          case PARAMS_ERROR:
-          case NORTH_REQUEST_ERROR:
-          case NORTH_UPD_NO_TF_CARD_ERROR:
-            code = 9;  // FAILED_PRECONDITION
-            break;
-          default:
-            code = ret;
-            break;
-        }
-        //构造HTTP返回包
-        ApiResponseOld res = {std::to_string(ret), err_msg, "", code, err_msg};
-
-        //避免不必要的内存复制
-        conn.getResponse().body = handy::Slice(xpack::json::encode(res));
-      }
-      conn.sendResponse();
-    } catch (...) {
-      Error("sendERROR1 api send response err:{}", uri);
-    }
-  }
-
-  void ApiApp::sendERROR2(const handy::HttpConnPtr &conn,
-                          const std::string &resp_data, int ret,
-                          const std::string &err_msg) {
-    try {
-      //避免不必要的内存复制
-      conn.getResponse().body = "{\"data\":" + resp_data +
-                                ",\"error_code\":" + std::to_string(ret) +
-                                ",\"error_msg\":\"" + err_msg + "\"}";
-      conn.sendResponse();
-      // counter_map_["success"]->Increment();
-    } catch (...) {
-      Error("api send response err:{}", conn.getRequest().uri);
-    }
-  }
-
-  //文件导入，规则更新
-  void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
-    auto req = conn.getRequest();
-    auto option = req.args.find("option");
-    if (option == req.args.end()) {
-      sendERROR(conn, PARAMS_ERROR, "");
-      return;
-    }
-
-    //检查业务服务是否正常起来
-    auto app = getEventApp();
-    if (app == nullptr) {
-      sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-      return;
-    }
-
-    std::string strBak;
-    std::string strNew;
-    auto path = app->GetRulePath();
-    xbrother::util::MakePath(path);
-
-    //构造业务接口请求参数
-    FileReq fileReq;
-    Empty fileResp;
-    fileReq.set_action("import");
-    fileReq.set_option(option->second);
-
-    if (option->second == "alarm") {
-      strNew = path + "/alarm.tar";
-      strBak = path + "/alarm-bak.tar";
-    } else if (option->second == "compress") {
-      strNew = path + "/compress.tar";
-      strBak = path + "/compress-bak.tar";
+void ApiApp::sendERROR1(const handy::HttpConnPtr &conn, int ret, const std::string &err_msg) {
+  std::string uri = conn.getRequest().uri;
+  try {
+    Error("sendERROR1 api uri:{} errcode:{} errmgs:{}", uri, ret, err_msg);
+    if (ret == REGISTERED_ERROR) {
+      conn.getResponse().setStatus(404, "Not Found");
+    } else if (ret == UNKNOW_ERROR) {
+      conn.getResponse().setStatus(500, "Internal Server Error");
+    } else if (ret == PARAMS_ERROR) {
+      conn.getResponse().setStatus(400, "Bad Request");
+    } else if (ret == NOT_EXIST_ERROR) {
+      conn.getResponse().setStatus(204, "No Content");
     } else {
-      sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
-      return;
-    }
-
-    if (conn.getRequest().getBody().toString().empty()) {
-      sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
-      return;
-    }
-
-    //先备份
-    if (xbrother::util::FileExist(strNew)) {
-      std::string strNewToBak = "mv " + strNew + " " + strBak;
-      system(strNewToBak.c_str());
-    }
-
-    int ret = -1;
-    //直接将二进制流写入文件
-    handy::file::writeContent(strNew, conn.getRequest().getBody().toString());
-    //通知App更新
-    if (option->second == "alarm") {
-      ret = app->PostUpdateRules(&fileReq, &fileResp);
-    } else if (option->second == "compress") {
-      ret = app->PostUpdateCompress(&fileReq, &fileResp);
-    }
-
-    //失败则回复失败并且还原
-    if (ret != SUCCESS_X) {
-      if (xbrother::util::FileExist(strBak)) {
-        std::string strBakToNew = "mv " + strBak + " " + strNew;
-        system(strBakToNew.c_str());
-      } else {
-        std::string strRm = "rm " + strNew;
-        system(strRm.c_str());
+      // 错误码转换，兼容之前的返回逻辑，需要增加字段code和error,原来的定义是proto,暂时写死
+      int code = 0;
+      switch (ret) {
+        case APP_START_ERROR:
+        case PARAMS_ERROR:
+        case NORTH_REQUEST_ERROR:
+        case NORTH_UPD_NO_TF_CARD_ERROR:
+          code = 9;  // FAILED_PRECONDITION
+          break;
+        default:
+          code = ret;
+          break;
       }
-      sendERROR(conn, ret, getErrMsg(ret));
-      return;
-    }
+      // 构造HTTP返回包
+      ApiResponseOld res = {std::to_string(ret), err_msg, "", code, err_msg};
 
-    //成功则删除备份
+      // 避免不必要的内存复制
+      conn.getResponse().body = handy::Slice(xpack::json::encode(res));
+    }
+    conn.sendResponse();
+  } catch (...) {
+    Error("sendERROR1 api send response err:{}", uri);
+  }
+}
+
+void ApiApp::sendERROR2(const handy::HttpConnPtr &conn, const std::string &resp_data, int ret, const std::string &err_msg) {
+  try {
+    // 避免不必要的内存复制
+    conn.getResponse().body = "{\"data\":" + resp_data + ",\"error_code\":" + std::to_string(ret) + ",\"error_msg\":\"" + err_msg + "\"}";
+    conn.sendResponse();
+    // counter_map_["success"]->Increment();
+  } catch (...) {
+    Error("api send response err:{}", conn.getRequest().uri);
+  }
+}
+
+// 文件导入，规则更新
+void ApiApp::PostUpdateRuleFile(const handy::HttpConnPtr &conn) {
+  auto req = conn.getRequest();
+  auto option = req.args.find("option");
+  if (option == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
+  }
+
+  // 检查业务服务是否正常起来
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  std::string strBak;
+  std::string strNew;
+  auto path = app->GetRulePath();
+  xbrother::util::MakePath(path);
+
+  // 构造业务接口请求参数
+  FileReq fileReq;
+  Empty fileResp;
+  fileReq.set_action("import");
+  fileReq.set_option(option->second);
+
+  if (option->second == "alarm") {
+    strNew = path + "/alarm.tar";
+    strBak = path + "/alarm-bak.tar";
+  } else if (option->second == "compress") {
+    strNew = path + "/compress.tar";
+    strBak = path + "/compress-bak.tar";
+  } else {
+    sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    return;
+  }
+
+  if (conn.getRequest().getBody().toString().empty()) {
+    sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
+    return;
+  }
+
+  // 先备份
+  if (xbrother::util::FileExist(strNew)) {
+    std::string strNewToBak = "mv " + strNew + " " + strBak;
+    system(strNewToBak.c_str());
+  }
+
+  int ret = -1;
+  // 直接将二进制流写入文件
+  handy::file::writeContent(strNew, conn.getRequest().getBody().toString());
+  // 通知App更新
+  if (option->second == "alarm") {
+    ret = app->PostUpdateRules(&fileReq, &fileResp);
+  } else if (option->second == "compress") {
+    ret = app->PostUpdateCompress(&fileReq, &fileResp);
+  }
+
+  // 失败则回复失败并且还原
+  if (ret != SUCCESS_X) {
     if (xbrother::util::FileExist(strBak)) {
-      std::string strRemove = "rm -f " + strBak;
-      system(strRemove.c_str());
-    }
-
-    //成功则构造返回值
-    std::string json;
-    MessageToJsonString(fileResp, &json);
-    sendOK(conn, json);
-  }
-  //文件导出，获取规则文件
-  void ApiApp::GetRuleFile(const handy::HttpConnPtr &conn) {
-    //检查HTTP请求合法性
-    auto req = conn.getRequest();
-    auto option = req.args.find("option");
-    if (option == req.args.end()) {
-      sendERROR(conn, PARAMS_ERROR, "");
-      return;
-    }
-
-    //构造业务接口请求参数
-    FileReq fileReq;
-    fileReq.set_action("export");
-    fileReq.set_option(option->second);
-
-    FileResp fileResp;
-    //检查业务服务是否正常起来
-    auto app = getEventApp();
-    if (app == nullptr) {
-      sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-      return;
-    }
-    auto path = app->GetRulePath();
-    if (option->second == "alarm") {
-      path += "/alarm.tar";
-      auto ruleData = fileResp.mutable_file_path();
-      ruleData->set_data(path);
-    } else if (option->second == "compress") {
-      path += "/compress.tar";
-      auto ruleData = fileResp.mutable_file_path();
-      ruleData->set_data(path);
-      // fileResp.set_data(path);
+      std::string strBakToNew = "mv " + strBak + " " + strNew;
+      system(strBakToNew.c_str());
     } else {
-      sendERROR(conn, PARAMS_ERROR, "");
-      return;
+      std::string strRm = "rm " + strNew;
+      system(strRm.c_str());
     }
-
-    conn.sendFile(path);
-    std::string json;
-    MessageToJsonString(fileResp, &json);
-    sendOK(conn, json);
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
   }
 
-  void ApiApp::GetAlarmType(const handy::HttpConnPtr &conn) {
-    //检查业务服务是否正常起来
-    auto app = getEventApp();
-    if (app == nullptr) {
-      sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-      return;
-    }
-
-    Empty request;
-    AlarmTypeResp response;
-    int ret = app->GetAlarmType(&request, &response);
-
-    //失败则回复失败
-    if (ret != SUCCESS_X) {
-      sendERROR(conn, ret, getErrMsg(ret));
-      return;
-    }
-
-    //成功则构造返回值
-    std::string json;
-    MessageToJsonString(response, &json);
-    sendOK2(conn, json);
+  // 成功则删除备份
+  if (xbrother::util::FileExist(strBak)) {
+    std::string strRemove = "rm -f " + strBak;
+    system(strRemove.c_str());
   }
 
-  void ApiApp::GetAlarmLevel(const handy::HttpConnPtr &conn) {
-    //检查业务服务是否正常起来
-    auto app = getEventApp();
-    if (app == nullptr) {
-      sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-      return;
-    }
-
-    Empty request;
-    AlarmLevelResp response;
-    int ret = app->GetAlarmLevel(&request, &response);
-
-    //失败则回复失败
-    if (ret != SUCCESS_X) {
-      sendERROR(conn, ret, getErrMsg(ret));
-      return;
-    }
-
-    //成功则构造返回值
-    std::string json;
-    MessageToJsonString(response, &json);
-    sendOK2(conn, json);
+  // 成功则构造返回值
+  std::string json;
+  MessageToJsonString(fileResp, &json);
+  sendOK(conn, json);
+}
+// 文件导出，获取规则文件
+void ApiApp::GetRuleFile(const handy::HttpConnPtr &conn) {
+  // 检查HTTP请求合法性
+  auto req = conn.getRequest();
+  auto option = req.args.find("option");
+  if (option == req.args.end()) {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
   }
 
-  void ApiApp::GetRuleSchema(const handy::HttpConnPtr &conn) {
-    auto app = getEventApp();
-    if (app == nullptr) {
-      sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-      return;
-    }
+  // 构造业务接口请求参数
+  FileReq fileReq;
+  fileReq.set_action("export");
+  fileReq.set_option(option->second);
 
-    //调用业务接口
-    Empty request;
-    StringData response;
-    int ret = app->GetRuleSchema(&request, &response);
-
-    //失败则回复失败
-    if (ret != SUCCESS_X) {
-      sendERROR(conn, ret, getErrMsg(ret));
-      return;
-    }
-
-    conn.sendFile(response.data());
-
-    //成功则构造返回值
-    std::string json;
-    MessageToJsonString(response, &json);
-    sendOK2(conn, json);
+  FileResp fileResp;
+  // 检查业务服务是否正常起来
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+  auto path = app->GetRulePath();
+  if (option->second == "alarm") {
+    path += "/alarm.tar";
+    auto ruleData = fileResp.mutable_file_path();
+    ruleData->set_data(path);
+  } else if (option->second == "compress") {
+    path += "/compress.tar";
+    auto ruleData = fileResp.mutable_file_path();
+    ruleData->set_data(path);
+    // fileResp.set_data(path);
+  } else {
+    sendERROR(conn, PARAMS_ERROR, "");
+    return;
   }
 
-  void ApiApp::PostRuleSchema(const handy::HttpConnPtr &conn) {
-    auto app = getEventApp();
-    if (app == nullptr) {
-      sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-      return;
-    }
+  conn.sendFile(path);
+  std::string json;
+  MessageToJsonString(fileResp, &json);
+  sendOK(conn, json);
+}
 
-    auto path = app->GetRulePath();
-    xbrother::util::MakePath(path);
-    std::string newFile = path + "/ruleSchema.json";
-    std::string oldFile = path + "/ruleSchema.json-bak";
-
-    //先备份
-    if (xbrother::util::FileExist(newFile)) {
-      std::string strNewToBak = "mv " + newFile + " " + oldFile;
-      system(strNewToBak.c_str());
-    }
-
-    int ret = -1;
-    //直接将二进制流写入文件
-    handy::file::writeContent(newFile, conn.getRequest().getBody().toString());
-
-    //成功则构造返回值
-    Empty response;
-    std::string json;
-    MessageToJsonString(response, &json);
-    sendOK2(conn, json);
+void ApiApp::GetAlarmType(const handy::HttpConnPtr &conn) {
+  // 检查业务服务是否正常起来
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
   }
 
-  void ApiApp::PostEventExport(const handy::HttpConnPtr &conn) {
-    //检查HTTP请求合法性
-    EventExportReq request;
-    auto body = conn.getRequest().getBody();
-    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  Empty request;
+  AlarmTypeResp response;
+  int ret = app->GetAlarmType(&request, &response);
 
-    auto app = getEventApp();
-    if (app == nullptr) {
-      sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-      return;
-    }
-
-    //调用业务接口
-    EventExportResp response;
-    int ret = app->PostEventExport(&request, &response);
-
-    //失败则回复失败
-    if (ret != SUCCESS_X) {
-      sendERROR(conn, ret, getErrMsg(ret));
-      return;
-    }
-
-    conn.sendFile(response.file_name());
-
-    // std::string path = response.file_name().substr(0,
-    // response.file_name().find_last_of("/"));
-    // xbrother::util::RemovePath(path);
-    //成功则构造返回值
-    // std::string json;
-    // MessageToJsonString(response, &json);
-    // sendOK2(conn, json);
+  // 失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
   }
 
-  void ApiApp::PostAlarmRule(const handy::HttpConnPtr &conn) {
-    //检查HTTP请求合法性
-    AlarmRuleReq request;
-    auto body = conn.getRequest().getBody();
-    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  // 成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
 
-    auto app = getEventApp();
-    if (app == nullptr) {
-      sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-      return;
-    }
-
-    //调用业务接口
-    AlarmRuleResp response;
-    int ret = app->PostAlarmRule(&request, &response);
-
-    //失败则回复失败
-    if (ret != SUCCESS_X) {
-      sendERROR(conn, ret, getErrMsg(ret));
-      return;
-    }
-
-    //成功则构造返回值
-    std::string json;
-    MessageToJsonString(response, &json);
-    sendOK2(conn, json);
+void ApiApp::GetAlarmLevel(const handy::HttpConnPtr &conn) {
+  // 检查业务服务是否正常起来
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
   }
 
-  void ApiApp::PostCompressRule(const handy::HttpConnPtr &conn) {
-    //检查HTTP请求合法性
-    AlarmRuleReq request;
-    auto body = conn.getRequest().getBody();
-    JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+  Empty request;
+  AlarmLevelResp response;
+  int ret = app->GetAlarmLevel(&request, &response);
 
-    auto app = getEventApp();
-    if (app == nullptr) {
-      sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
-      return;
-    }
-
-    //调用业务接口
-    AlarmRuleResp response;
-    int ret = app->PostCompressRule(&request, &response);
-
-    //失败则回复失败
-    if (ret != SUCCESS_X) {
-      sendERROR(conn, ret, getErrMsg(ret));
-      return;
-    }
-
-    //成功则构造返回值
-    std::string json;
-    MessageToJsonString(response, &json);
-    sendOK2(conn, json);
+  // 失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
   }
 
-  void ApiApp::PostSystemExit(const handy::HttpConnPtr &conn) {
-    pid_t pid = getpid();
-    int ret = kill(pid, SIGTERM);
-    if (ret != 0) {
-      sendERROR(conn, SYSTEM_EXIT_ERROR, getErrMsg(SYSTEM_EXIT_ERROR));
-      return;
-    }
+  // 成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
 
-    //成功则构造返回值
-    std::string json;
-    sendOK(conn, json);
+void ApiApp::GetRuleSchema(const handy::HttpConnPtr &conn) {
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
   }
 
-  IApp *CreateApp() { return ApiApp::GetInstance(); }
+  // 调用业务接口
+  Empty request;
+  StringData response;
+  int ret = app->GetRuleSchema(&request, &response);
+
+  // 失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  conn.sendFile(response.data());
+
+  // 成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::PostRuleSchema(const handy::HttpConnPtr &conn) {
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  auto path = app->GetRulePath();
+  xbrother::util::MakePath(path);
+  std::string newFile = path + "/ruleSchema.json";
+  std::string oldFile = path + "/ruleSchema.json-bak";
+
+  // 先备份
+  if (xbrother::util::FileExist(newFile)) {
+    std::string strNewToBak = "mv " + newFile + " " + oldFile;
+    system(strNewToBak.c_str());
+  }
+
+  int ret = -1;
+  // 直接将二进制流写入文件
+  handy::file::writeContent(newFile, conn.getRequest().getBody().toString());
+
+  // 成功则构造返回值
+  Empty response;
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::PostEventExport(const handy::HttpConnPtr &conn) {
+  // 检查HTTP请求合法性
+  EventExportReq request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  // 调用业务接口
+  EventExportResp response;
+  int ret = app->PostEventExport(&request, &response);
+
+  // 失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  conn.sendFile(response.file_name());
+
+  // std::string path = response.file_name().substr(0,
+  // response.file_name().find_last_of("/"));
+  // xbrother::util::RemovePath(path);
+  // 成功则构造返回值
+  // std::string json;
+  // MessageToJsonString(response, &json);
+  // sendOK2(conn, json);
+}
+
+void ApiApp::PostAlarmRule(const handy::HttpConnPtr &conn) {
+  // 检查HTTP请求合法性
+  AlarmRuleReq request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  // 调用业务接口
+  AlarmRuleResp response;
+  int ret = app->PostAlarmRule(&request, &response);
+
+  // 失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  // 成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::PostCompressRule(const handy::HttpConnPtr &conn) {
+  // 检查HTTP请求合法性
+  AlarmRuleReq request;
+  auto body = conn.getRequest().getBody();
+  JsonStringToMessage(StringPiece(body.data(), body.size()), &request);
+
+  auto app = getEventApp();
+  if (app == nullptr) {
+    sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
+    return;
+  }
+
+  // 调用业务接口
+  AlarmRuleResp response;
+  int ret = app->PostCompressRule(&request, &response);
+
+  // 失败则回复失败
+  if (ret != SUCCESS_X) {
+    sendERROR(conn, ret, getErrMsg(ret));
+    return;
+  }
+
+  // 成功则构造返回值
+  std::string json;
+  MessageToJsonString(response, &json);
+  sendOK2(conn, json);
+}
+
+void ApiApp::PostSystemExit(const handy::HttpConnPtr &conn) {
+  pid_t pid = getpid();
+  int ret = kill(pid, SIGTERM);
+  if (ret != 0) {
+    sendERROR(conn, SYSTEM_EXIT_ERROR, getErrMsg(SYSTEM_EXIT_ERROR));
+    return;
+  }
+
+  // 成功则构造返回值
+  std::string json;
+  sendOK(conn, json);
+}
+
+IApp *CreateApp() { return ApiApp::GetInstance(); }
 
 }  // namespace xboard
 }  // namespace xbrother
