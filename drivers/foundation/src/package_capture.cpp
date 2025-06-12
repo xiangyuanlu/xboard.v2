@@ -255,8 +255,11 @@ void PackageCapture::FormatReceive(Command& cmd, std::string& logTrace) {
 }
 
 int PackageCapture::CheckAndCreateCapDir() {
-  if (filePath_ == "" || fileFd_ >= 0) return 1;
-
+  if (filePath_ == "") return 1;
+	
+  if (fileFd_ >= 0) {
+      return 0;
+  }
   currentFile_ = filePath_;
   int flags = O_LARGEFILE | O_NOATIME | O_RDWR | O_CREAT | O_APPEND;
   mode_t modes = S_IRUSR | S_IWUSR;
@@ -294,42 +297,17 @@ void PackageCapture::CheckAndRemoveDir() {
     }
     while (rmLoop_.load()) {
       std::this_thread::sleep_for(std::chrono::seconds(3));
-      DIR* dir = opendir(filePath_.c_str());
-      if (dir != nullptr) {
-        struct dirent* entry;
-        struct stat st;
-        std::string tmpDir;
-        std::string name;
-        while ((entry = readdir(dir)) != nullptr) {
-          name = entry->d_name;
-          if (name == "." || name == "..") {
-            continue;
-          }
-
-          tmpDir = filePath_ + "/" + entry->d_name;
-          if (stat(tmpDir.c_str(), &st) < 0) {
-            Error("fail to get stat, file {}", entry->d_name);
-            continue;
-          }
-          if (S_ISDIR(st.st_mode)) {
-            auto timeT = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-            auto lt = *std::localtime(&timeT);
-            try {
-              int dirTimeNow = std::stoi(absl::StrFormat("%04d%02d%02d", lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday));
-              int dirTiime = std::stoi(name);
-              // 把之前的都删除
-              std::string expiredDir = filePath_ + "/" + name;
-              if (rmdir(expiredDir.c_str()) < 0) {
-                Error("fail to rm expired dir {}", expiredDir);
-              } else {
-                Info("success to rm expired dir {}", expiredDir);
-              }
-            } catch (const std::exception& e) {
-              Error("fail transform time to int, exception {}", e.what());
-            }
-          }
+      struct stat st;
+      if (stat(filePath_.c_str(), &st) < 0) {
+        Error("fail to get stat, file {}", filePath_);
+        continue;
+      }
+      if (S_ISDIR(st.st_mode)) {
+        if (rmdir(filePath_.c_str()) < 0) {
+          Error("fail to rm expired dir {}", filePath_);
+        } else {
+          Info("success to rm expired dir {}", filePath_);
         }
-        closedir(dir);
       }
     }
   });

@@ -760,9 +760,8 @@ bool WriteTgzData(const std::string &fileName, gzFile fp) {
 
 bool MakeTarFile(const std::string &captureDir, const std::string &resFileTar) {
   struct dirent *fileName;
-  DIR *dir;
-  dir = opendir(captureDir.c_str());
-  if (dir == NULL) {
+  if (access(captureDir.c_str(), F_OK) != 0) {
+    Error(" {} is not exist", captureDir);
     return false;
   }
   int ret = 0;
@@ -778,31 +777,14 @@ bool MakeTarFile(const std::string &captureDir, const std::string &resFileTar) {
   ret = mtar_open(&tar, resFileTar.c_str(), "w");
   if (ret != MTAR_ESUCCESS) {
     Error("mtar_open {} failed:{}", resFileTar, mtar_strerror(ret));
-    closedir(dir);
     return false;
   }
-  // 遍历当天工作日的抓包文件
-  while ((fileName = readdir(dir)) != NULL) {
-    if ((strcmp(fileName->d_name, ".") == 0) || (strcmp(fileName->d_name, "..") == 0)) {
-      continue;
-    }
-    // 判断抓包文件是否存在
-    std::string resFile = std::string(captureDir.c_str()) + "/" + fileName->d_name;
-    if (access(resFile.c_str(), F_OK) != 0) {
-      Error("capture file {} not exists", resFile);
-      mtar_close(&tar);
-      closedir(dir);
-      return false;
-    }
 
-    // 读取抓包原文件
-    if (!WriteTarData(resFile, &tar)) {
-      mtar_close(&tar);
-      closedir(dir);
-      return false;
-    }
+  std::string resFile = captureDir;
+  if (!WriteTarData(resFile, &tar)) {
+    mtar_close(&tar);
+    return false;
   }
-  closedir(dir);
 
   ret = mtar_finalize(&tar);
   if (ret != MTAR_ESUCCESS) {
@@ -889,13 +871,13 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
   if (it == req.args.end()) {
-    sendERROR(conn, PARAMS_ERROR, "");
+    sendERROR(conn, PARAMS_ERROR, "no resource id");
     return;
   }
   auto it2 = req.args.find("path");
   if (tfMountPath_.empty()) {
     if (it2 == req.args.end()) {
-      sendERROR(conn, PARAMS_ERROR, "");
+      sendERROR(conn, PARAMS_ERROR, "no path");
       Error("download path is empty");
       return;
     }
@@ -911,7 +893,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   }
 
   if (access(captureDir.c_str(), F_OK) != 0) {
-    sendERROR(conn, NOT_EXIST_ERROR, "");
+    sendERROR(conn, NOT_EXIST_ERROR, "no captureDir");
     return;
   }
 
@@ -920,7 +902,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     // 对抓包原文件进行tar打包
     std::string resFileTar = std::string(captureDir.c_str()) + ".tar";
     if (!MakeTarFile(captureDir, resFileTar)) {
-      sendERROR(conn, UNKNOW_ERROR, "");
+      sendERROR(conn, UNKNOW_ERROR, "fail to make tar");
       return;
     }
     // 对tar打包文件进行zlib压缩
@@ -938,7 +920,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
 
     // 对 tar 包压缩
     if (!MakeTgzFile(resFileTGZ, resFileTar)) {
-      sendERROR(conn, UNKNOW_ERROR, "");
+      sendERROR(conn, UNKNOW_ERROR, "fail to make tgz");
       return;
     }
   }
