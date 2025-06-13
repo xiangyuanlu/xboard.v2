@@ -55,4 +55,5 @@ class PackageCapture {
   std::string currentFile_;
   std::unique_ptr<std::thread> rmExpiredFileThPtr_;
   std::atomic_bool rmLoop_;
+  std::mutex file_mutex_;
 };

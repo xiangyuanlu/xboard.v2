@@ -886,10 +886,10 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   std::string captureDir;
   if (tfMountPath_.empty()) {
     // 存储在本地磁盘
-    captureDir = std::string(logPath_ + "/PacketCapture") + "/" + it->second;
+    captureDir = std::string("/opt/data/PacketCapture") + "/capture" ;
   } else {
     // 存储在 tf 卡
-    captureDir = std::string(tfMountPath_ + "/PacketCapture") + "/" + it->second;
+    captureDir = std::string(tfMountPath_ + "/PacketCapture") + "/capture";
   }
 
   if (access(captureDir.c_str(), F_OK) != 0) {
@@ -897,7 +897,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  if (tfMountPath_.empty()) {
+  //if (tfMountPath_.empty()) {
     int ret;
     // 对抓包原文件进行tar打包
     std::string resFileTar = std::string(captureDir.c_str()) + ".tar";
@@ -923,22 +923,12 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
       sendERROR(conn, UNKNOW_ERROR, "fail to make tgz");
       return;
     }
-  }
+  //}
 
   // 成功则构造返回值
   std::string json;
   GetTaskExportResp response;
-  if (tfMountPath_.empty()) {
-    response.set_filename(it->second + ".tgz");
-  } else {
-    std::string latestFile = FindLatestShareding(captureDir);
-    if (latestFile.empty()) {
-      sendERROR(conn, UNKNOW_ERROR, "");
-      return;
-    } else {
-      response.set_filename(latestFile);
-    }
-  }
+  response.set_filename(it->second + ".tgz");
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
@@ -1256,7 +1246,7 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
   std::string capPath;
   if (tfMountPath_.empty()) {
     // 存储在本地磁盘
-    capPath = logPath_ + "/" + "PacketCapture";
+    capPath = std::string("/opt/data/PacketCapture");
   } else {
     // 存储在 tf 卡
     capPath = tfMountPath_ + "/" + "PacketCapture";
@@ -1281,7 +1271,7 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
     }
   }
 
-  request.set_file_path(std::string(capPath.c_str()) + "/" + request.resource_id());
+  request.set_file_path(std::string(capPath.c_str()) + "/capture");
   std::string raw = body.data();
   // 调用业务接口
   Empty response;
