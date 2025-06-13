@@ -4,6 +4,7 @@
 #include <package_capture.h>
 #include <pthread.h>
 #include <stdlib.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -134,8 +135,8 @@ int PackageCapture::Capture(Command& cmd) {
 
   auto milli = std::chrono::duration_cast<std::chrono::milliseconds>(cmd.execTime_.time_since_epoch()) % 1000;
 
-  std::string logTrace = absl::StrFormat("%02d-%02d %02d:%02d:%02d.%03d command:%d,status:%d", lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min, lt.tm_sec,
-                                         milli.count(), cmd.id_, cmdSts);
+  std::string logTrace = absl::StrFormat("%02d-%02d %02d:%02d:%02d.%03d board:%s command:%d,status:%d", lt.tm_mon + 1, lt.tm_mday, lt.tm_hour, lt.tm_min,
+                                         lt.tm_sec, milli.count(), resId_.c_str(), cmd.id_, cmdSts);
 
   bool noErrorData = true;
 
@@ -214,7 +215,20 @@ int PackageCapture::Send(uint8_t* buffer, int len) {
   return sendto(udpFd_, buffer, len, MSG_NOSIGNAL, (struct sockaddr*)&destAddr, socklen);
 }
 
-int PackageCapture::WriteFile(const std::string& log) { return write(fileFd_, log.c_str(), log.size()); }
+int PackageCapture::WriteFile(const std::string& log) {
+  if (flock(fileFd_, LOCK_EX | LOCK_NB) < 0) {
+    Error("fail to lock capture file, error {}", errno);
+    return -1;
+  }
+  int ret = write(fileFd_, log.c_str(), log.size());
+  if (ret < 0) {
+    Error("fail to write capture file, error {}", errno);
+    flock(fileFd_, LOCK_UN);
+    return -1;
+  }
+  flock(fileFd_, LOCK_UN);
+  return 0;
+}
 
 void PackageCapture::FormatSend(Command& cmd, std::string& logTrace) {
   auto timeT = std::chrono::system_clock::to_time_t(cmd.request_->timestamp);
@@ -256,9 +270,9 @@ void PackageCapture::FormatReceive(Command& cmd, std::string& logTrace) {
 
 int PackageCapture::CheckAndCreateCapDir() {
   if (filePath_ == "") return 1;
-	
+
   if (fileFd_ >= 0) {
-      return 0;
+    return 0;
   }
   currentFile_ = filePath_;
   int flags = O_LARGEFILE | O_NOATIME | O_RDWR | O_CREAT | O_APPEND;
