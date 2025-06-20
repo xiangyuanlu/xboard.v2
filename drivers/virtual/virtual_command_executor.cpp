@@ -139,13 +139,6 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     orderMetric.min_send_interval_ = send_interval;
   }
 
-  orderMetric.average_send_interval_ =
-      (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
-  orderMetric.last_collect_time_ =
-      std::chrono::duration_cast<std::chrono::seconds>(
-          command.request_->timestamp.time_since_epoch())
-          .count();
-  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
   command.Notify(cmdSts);
 
   if (cmdLog != nullptr) {
