@@ -5,7 +5,7 @@
         "debug": "xboardDebug.log",
         "error": "xboardError.log",
         "count": 3,
-        "size": 5,
+        "size": 2,
         "unit": "MB",
         "level": "info",
         "flushInterval": 1
