@@ -169,8 +169,7 @@ int TcpTransfer::Send(const char* buf, size_t len) {
   for (transferred = 0; transferred < len; transferred += n) {
     n = send(socketfd_, buf + transferred, len - transferred, MSG_NOSIGNAL);
     if (0 == n || -1 == n) {  // 出错或收到EOF
-      if ((n == -1) && (errno == EWOULDBLOCK || errno == ENOBUFS) &&
-          (retryNum > 0)) {
+      if ((n == -1) && (errno == EWOULDBLOCK || errno == ENOBUFS) && (retryNum > 0)) {
         int rtn = HandleWriteReady(socketfd_, timeout_);
         if (rtn != -1) {
           n = 0;
@@ -248,17 +247,19 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
     socketfd_ = -1;
     return -1;
   }
-  //当前无数据可接收
+  // 当前无数据可接收
   if (-1 == n) {
-    //无数据可接收，errno为重试，就对接收动作启用超时。
+    // 无数据可接收，errno为重试，就对接收动作启用超时。
     if (n == -1 && (errno == EWOULDBLOCK)) {
       int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
       int rtn = HandleReadReady(socketfd_, tmo_effect);
-      //超时
+      // 超时
       if (-1 == rtn && ETIME == errno) {
+        close(socketfd_);
+        socketfd_ = -1;
         return -2;
       }
-      //有数据需要读
+      // 有数据需要读
       if (rtn != -1) {
         n = recv(socketfd_, buf, buf_len, 0);
         return n;

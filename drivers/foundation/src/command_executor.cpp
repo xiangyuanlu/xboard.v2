@@ -1,8 +1,8 @@
+#include <absl/strings/numbers.h>
 #include <board.h>
 #include <command_executor.h>
 #include <config/collect_config.h>
 #include <spdlog/fmt/fmt.h>
-#include <absl/strings/numbers.h>
 
 #include <cstring>
 #include <functional>
@@ -12,21 +12,21 @@
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
 
-PeriodCommandHandler::PeriodCommandHandler() : repeatPushInterval_(60){
+PeriodCommandHandler::PeriodCommandHandler() : repeatPushInterval_(60) {
   std::string valStr;
   CollectConfig::Instance().ConfigGet("repeat_push_interval", valStr);
-  if(!absl::SimpleAtoi(valStr, &repeatPushInterval_)){
+  if (!absl::SimpleAtoi(valStr, &repeatPushInterval_)) {
     repeatPushInterval_ = 60;
   }
 }
 
 void PeriodCommandHandler::RegisterCmdFunc(CommandCallBackFunc func) {
-    Debug (" RegisterCmdFunc");
-    cmdCallBack_ = func;
+  Debug(" RegisterCmdFunc");
+  cmdCallBack_ = func;
 }
 
 void PeriodCommandHandler::AddPeriodCommand(Command& command) {
-  Debug (" AddPeriodCommand internal cmd:{},interval:{}",command.id_,repeatPushInterval_);
+  Debug(" AddPeriodCommand internal cmd:{},interval:{}", command.id_, repeatPushInterval_);
   if (repeatPushInterval_ > 0) {
     std::lock_guard<std::mutex> lock(mtxOper_);
     cmdTimestamp_[&command] = GetTimestamp();
@@ -34,18 +34,17 @@ void PeriodCommandHandler::AddPeriodCommand(Command& command) {
 }
 
 void PeriodCommandHandler::ProcPeriodCommand(Command& command, XbrotherStatus sts) {
-  
   std::lock_guard<std::mutex> lock(mtxOper_);
-  if ( cmdTimestamp_.count(&command) > 0) {
+  if (cmdTimestamp_.count(&command) > 0) {
     auto curTimeStamp = GetTimestamp();
-    if (curTimeStamp - cmdTimestamp_[&command] >= 1000*repeatPushInterval_) {
+    if (curTimeStamp - cmdTimestamp_[&command] >= 1000 * repeatPushInterval_) {
       // auto brd = command.board_.lock();
       // Info("Repeat_PushValue:Protocol:{}, Cmd:{}, Status:{}, BeginTime{}, EndTime{}, Interval:{}", \
       //   brd->board_info_->protocol, (uint64_t)&command, (int)sts, curTimeStamp, cmdTimestamp_[&command], curTimeStamp
       //   - cmdTimestamp_[&command]);
 
       // 更新下个周期
-      if( cmdCallBack_ != nullptr){
+      if (cmdCallBack_ != nullptr) {
         cmdCallBack_(command, sts);
       } else {
         Error(" cmdCallBack_ is null");
@@ -53,7 +52,6 @@ void PeriodCommandHandler::ProcPeriodCommand(Command& command, XbrotherStatus st
       cmdTimestamp_[&command] = curTimeStamp;
     }
   }
-
 }
 
 uint64_t PeriodCommandHandler::GetTimestamp() {
@@ -65,17 +63,15 @@ PingpongCommandExecutor::PingpongCommandExecutor() {
   last_log_time_ = std::chrono::steady_clock::now();
   isFisrt_ = true;
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
-  periodCommandHandler_->RegisterCmdFunc([this](Command &command, XbrotherStatus sts) -> int {
-    return PushValue(command, sts); 
-  });
+  periodCommandHandler_->RegisterCmdFunc([this](Command& command, XbrotherStatus sts) -> int { return PushValue(command, sts); });
 }
 
 int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   std::vector<SpotValue> valList;
 
   auto& spotList = command.spots_;
-  if (spotList.size() < 1) return 0;                                 //此命令无测点数据
-  if (command.command_type_ == CommandType::WriteCommand) return 0;  //写命令不推送测点
+  if (spotList.size() < 1) return 0;                                 // 此命令无测点数据
+  if (command.command_type_ == CommandType::WriteCommand) return 0;  // 写命令不推送测点
   std::variant<int64_t, double, std::string> result;
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
@@ -97,20 +93,20 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
 
         if (spot->data_ms == 0) {
-          //第一次采集就失败
+          // 第一次采集就失败
           spot->lastValue_ = brd->break_off_value_;
         }
         result = brd->break_off_value_;
         valueQuality = XbrotherValueQuality::Invaild;
         if (ver == "new") {
-          //新采集逻辑显示最后采集到的值
+          // 新采集逻辑显示最后采集到的值
           result = spot->lastValue_;
           if (spot->lastValue_ != brd->break_off_value_) {
             valueQuality = XbrotherValueQuality::OldData;
           }
         }
 
-        if( sts == XbrotherStatus::StopCollect) {
+        if (sts == XbrotherStatus::StopCollect) {
           collect_time = spot->last_collect_time;
         } else {
           spot->last_collect_time = collect_time;
@@ -128,12 +124,12 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         spot->lastValue_ = result;
         spot->data_ms = static_cast<uint64_t>(now_ms);
       } else {
-        //解析失败,数据时间等于上一次的值
+        // 解析失败,数据时间等于上一次的值
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         valueQuality = XbrotherValueQuality::Invaild;
         result = brd->break_off_value_;
         if (ver == "new") {
-          //新采集逻辑显示最后采集到的值
+          // 新采集逻辑显示最后采集到的值
           result = spot->lastValue_;
           if (spot->lastValue_ != brd->break_off_value_) {
             valueQuality = XbrotherValueQuality::OldData;
@@ -155,10 +151,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
     }
 
-    valList.emplace_back(
-        valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
-        spot->data_ms, static_cast<uint64_t>(collect_time), spot->id,
-        sts_publish, spot->resource_id, spot->standard_id, valTxt, reason);
+    valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id,
+                         sts_publish, spot->resource_id, spot->standard_id, valTxt, reason);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -169,8 +163,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       brdVal.reserve1 = reason;
-      SpotValueManager::Instance().AddValue(brdVal, valList,
-                                            !brd->status_.IsEnableValueRule());
+      SpotValueManager::Instance().AddValue(brdVal, valList, !brd->status_.IsEnableValueRule());
     }
   }
 
@@ -209,7 +202,7 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_
   // Debug("collectTimeCost:{}", collectTimeCost);
 
   if (board.status_.Value() == XbrotherStatus::StopCollect) {
-    //避免所有设备暂停采集时CPU飙升
+    // 避免所有设备暂停采集时CPU飙升
     if (cmdInterval < 50) {
       std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
     } else {
@@ -218,7 +211,7 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_
     return 0;
   }
 
-  //采集间隔定义为采集周期，包含传输时间,优化串口设备的采集周期
+  // 采集间隔定义为采集周期，包含传输时间,优化串口设备的采集周期
   if (collectTimeCost > cmdInterval) {
     return 0;
   }
@@ -226,7 +219,7 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_
     cmdInterval -= collectTimeCost;
   }
 
-  //只有读命令才按命令间隔进行延时
+  // 只有读命令才按命令间隔进行延时
   if (command.command_type_ == CommandType::ReadCommand) {
     while (cmdInterval > 50) {
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
@@ -259,8 +252,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
   auto boardSts = board->status_.Value();
   if (command.command_type_ == CommandType::ReadCommand) {
-    //要把上次因控制测点的插入,导致读测点延时未做完，下一个读命令要把延时补够
-    // 否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
+    // 要把上次因控制测点的插入,导致读测点延时未做完，下一个读命令要把延时补够
+    //  否则，频繁的写测点会打断以前的读测点的节奏，使读测点变得更频繁,反而不利于控制测点的执行效率
     auto ret = WaitPrevCmd(*board);
     if (ret != CommandStatus::kStatusOK) return ret;
 
@@ -274,12 +267,11 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   boardMetric.resource_id_ = board->board_info_->resource_id;
   OrderMetric orderMetric;
   orderMetric.id_ = command.id_;
-  SpotValueManager::Instance().GetMetric(
-      boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
+  SpotValueManager::Instance().GetMetric(boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
 
-  command.forceExec_ = false;  //做完一次采集，就将强制执行清空
-  //使用了RAII 特性，函数返回前统一作下延时
-  // defer _{nullptr, [&](auto&&) { WaitThisCmd(*board, command); }};
+  command.forceExec_ = false;  // 做完一次采集，就将强制执行清空
+  // 使用了RAII 特性，函数返回前统一作下延时
+  //  defer _{nullptr, [&](auto&&) { WaitThisCmd(*board, command); }};
 
   if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = 0;
@@ -293,8 +285,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   transfer.Flush();
   auto begin_timestamp = std::chrono::system_clock::now();
-  int rc = transfer.Send((const char*)command.request_->buf.data(),
-                         command.request_->buf.size());
+  int rc = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
   command.request_->timestamp = std::chrono::system_clock::now();
   if (rc <= 0) {
     auto current_time = std::chrono::steady_clock::now();
@@ -304,38 +295,26 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         isFisrt_ = false;
       }
       last_log_time_ = std::chrono::steady_clock::now();
-      std::string pkgTxtReq =
-          fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
-      ComError("brd:{} cmd:{} Send:{} failed", board->board_info_->resource_id,
-               command.id_, pkgTxtReq);
+      std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
+      ComError("brd:{} cmd:{} Send:{} failed", board->board_info_->resource_id, command.id_, pkgTxtReq);
     }
     boardMetric.other_error_count_++;
     orderMetric.other_error_count_++;
     auto end_timestamp = std::chrono::system_clock::now();
-    uint64_t send_interval =
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            end_timestamp.time_since_epoch())
-            .count() -
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            begin_timestamp.time_since_epoch())
-            .count();
+    uint64_t send_interval = std::chrono::duration_cast<std::chrono::milliseconds>(end_timestamp.time_since_epoch()).count() -
+                             std::chrono::duration_cast<std::chrono::milliseconds>(begin_timestamp.time_since_epoch()).count();
     orderMetric.sum_send_interval_ += send_interval;
     if (orderMetric.max_send_interval_ < send_interval) {
       orderMetric.max_send_interval_ = send_interval;
     }
-    if (orderMetric.min_send_interval_ == 0 ||
-        send_interval < orderMetric.min_send_interval_) {
+    if (orderMetric.min_send_interval_ == 0 || send_interval < orderMetric.min_send_interval_) {
       orderMetric.min_send_interval_ = send_interval;
     }
     boardMetric.sum_count_++;
     orderMetric.sum_count_++;
 
-    orderMetric.average_send_interval_ =
-        (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
-    orderMetric.last_collect_time_ =
-        std::chrono::duration_cast<std::chrono::seconds>(
-            command.request_->timestamp.time_since_epoch())
-            .count();
+    orderMetric.average_send_interval_ = (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
+    orderMetric.last_collect_time_ = std::chrono::duration_cast<std::chrono::seconds>(command.request_->timestamp.time_since_epoch()).count();
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusSendFail;
   }
@@ -344,10 +323,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   char buffer[2048];
   command.response_->buf.clear();
   int parseResult = 0;
-  //收包不全时的重试次数,防止死循环
+  // 收包不全时的重试次数,防止死循环
   begin_timestamp = std::chrono::system_clock::now();
   for (;;) {
-    //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
+    // 第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
     int sz = transfer.Recv(buffer, 2048, firstRcv ? -1 : 250);
     firstRcv = false;
     if (sz <= 0) {
@@ -372,26 +351,19 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
   }
   auto end_timestamp = std::chrono::system_clock::now();
-  uint64_t send_interval =
-      std::chrono::duration_cast<std::chrono::milliseconds>(
-          end_timestamp.time_since_epoch())
-          .count() -
-      std::chrono::duration_cast<std::chrono::milliseconds>(
-          begin_timestamp.time_since_epoch())
-          .count();
+  uint64_t send_interval = std::chrono::duration_cast<std::chrono::milliseconds>(end_timestamp.time_since_epoch()).count() -
+                           std::chrono::duration_cast<std::chrono::milliseconds>(begin_timestamp.time_since_epoch()).count();
   orderMetric.sum_send_interval_ += send_interval;
   if (orderMetric.max_send_interval_ < send_interval) {
     orderMetric.max_send_interval_ = send_interval;
   }
-  if (orderMetric.min_send_interval_ == 0 ||
-      send_interval < orderMetric.min_send_interval_) {
+  if (orderMetric.min_send_interval_ == 0 || send_interval < orderMetric.min_send_interval_) {
     orderMetric.min_send_interval_ = send_interval;
   }
   boardMetric.sum_count_++;
   orderMetric.sum_count_++;
 
-  orderMetric.average_send_interval_ =
-      (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
+  orderMetric.average_send_interval_ = (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
 
   std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
   std::string pkgTxtResp = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
@@ -401,10 +373,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     Info("{} control send buff:{}", board->board_info_->resource_id, pkgTxtReq);
     Info("{} control recv buff:{}", board->board_info_->resource_id, pkgTxtResp);
   }
-  orderMetric.last_collect_time_ =
-      std::chrono::duration_cast<std::chrono::seconds>(
-          command.request_->timestamp.time_since_epoch())
-          .count();
+  orderMetric.last_collect_time_ = std::chrono::duration_cast<std::chrono::seconds>(command.request_->timestamp.time_since_epoch()).count();
   if (parseResult <= 0) {
     auto current_time = std::chrono::steady_clock::now();
     auto time_elapsed = current_time - last_log_time_;
@@ -413,12 +382,11 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         isFisrt_ = false;
       }
       last_log_time_ = std::chrono::steady_clock::now();
-      ComError("brd:{} cmdID:{}  Send: {}  brd:{} cmdID:{}  Recv:{}",
-               board->board_info_->resource_id, command.id_, pkgTxtReq,
-               board->board_info_->resource_id, command.id_, pkgTxtResp);
+      ComError("brd:{} cmdID:{}  Send: {}  brd:{} cmdID:{}  Recv:{}", board->board_info_->resource_id, command.id_, pkgTxtReq, board->board_info_->resource_id,
+               command.id_, pkgTxtResp);
     }
     if (command.response_->buf.size() > 0) {
-      //打印错误的报文
+      // 打印错误的报文
       if (parseResult == 0) {
         boardMetric.not_enough_count_++;
         orderMetric.not_enough_count_++;
@@ -427,29 +395,29 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         orderMetric.bits_error_count_++;
       }
       SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
-      return CommandStatus::kStatusResponseErr;  //回包错误
+      return CommandStatus::kStatusResponseErr;  // 回包错误
     }
-    Error("brd:{} cmdID:{} ErrorResp:No Response!",
-          board->board_info_->resource_id, command.id_);
+    Error("brd:{} cmdID:{} ErrorResp:No Response!", board->board_info_->resource_id, command.id_);
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
-    return CommandStatus::kStatusNoResponse;  //没有回包
+    return CommandStatus::kStatusNoResponse;  // 没有回包
   }
   SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
-  //解析测点
+  // 解析测点
   isFisrt_ = true;
   return CommandStatus::kStatusOK;
 }
 
 int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
-  uint64_t collectTimeCost = 0;  //传输耗时+处理耗时
+  uint64_t collectTimeCost = 0;  // 传输耗时+处理耗时
   auto timeStart = std::chrono::system_clock::now();
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
   int cmdSts;
   int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
   for (int i = 0; i < retry_times; ++i) {
+    auto timeStart1 = std::chrono::system_clock::now();
     cmdSts = Do(cmd, transfer);
     if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
       cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
@@ -459,35 +427,40 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       if (cmdSts == CommandStatus::kStatusOK) {
         command.reason_ = XbrotherComReason::OK;
         command.retryNum_ = 0;
-        PushValue(command, XbrotherStatus::Normal);  //正常数据
+        PushValue(command, XbrotherStatus::Normal);  // 正常数据
         break;
-      } else if ((cmdSts & 0xff00) ==
-                 CommandStatus::kStatusLimitOut) {  //重试超限
+      } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  // 重试超限
         if (brd->retry_times_ > 1) {
           Error(
               "brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach "
               "retryTimes:{}",
-              brd->board_info_->resource_id, command.id_, command.retryNum_,
-              brd->retry_times_);
+              brd->board_info_->resource_id, command.id_, command.retryNum_, brd->retry_times_);
         }
 
         if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
           command.reason_ = XbrotherComReason::CheckError;
-          PushValue(command, XbrotherStatus::ErrorData);  //回包错误
+          PushValue(command, XbrotherStatus::ErrorData);  // 回包错误
         } else {
           command.reason_ = XbrotherComReason::NoResponse;
           PushValue(command,
-                    XbrotherStatus::CommunicationError);  //无回包或者发送失败
+                    XbrotherStatus::CommunicationError);  // 无回包或者发送失败
         }
       }
     } else {
       // 测试连接是在 XbrotherStatus::StopCollect 状态下，不需要推送数据
       break;
     }
-    brd->status_.SetCommandState(brd->board_info_->resource_id, command);
+    if (i < retry_times - 1) {
+      brd->status_.SetCommandState(brd->board_info_->resource_id, command);
+      auto timeEnd1 = std::chrono::system_clock::now();
+      auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd1 - timeStart1);
+      collectTimeCost = diff.count();
+      // 执行返回处休眠采集间隔
+      WaitThisCmd(*brd, command, collectTimeCost);
+    }
   }
   command.Notify(cmdSts);
-  command.DO(cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
+  command.DO(cmdSts);  // 这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
 
   if ((cmdSts & 0xff) == 0) {
     command.xSts_ = XbrotherStatus::Normal;
@@ -528,7 +501,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   auto timeEnd = std::chrono::system_clock::now();
   auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd - timeStart);
   collectTimeCost = diff.count();
-  //执行返回处休眠采集间隔
+  // 执行返回处休眠采集间隔
   WaitThisCmd(*brd, command, collectTimeCost);
   return cmdSts;
 }
