@@ -55,4 +55,10 @@ global:
     arch: amd64 # 指令集，可选项amd64、arm、arm64、loong64、riscv64
     rootless: false # 非root运行
     rootfs: "" # 指定安装目录
+    image:
+      registry: ""
+    autoscaling:
+      enabled:
+    healthProbe:
+      initialDelaySeconds:
 ##### global 是保留段，由平台系统自动充填 #####
