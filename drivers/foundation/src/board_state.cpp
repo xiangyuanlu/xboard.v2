@@ -241,9 +241,19 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               brdVal.timestamp = std::time(nullptr);
               brdVal.value = std::to_string((int)xSts_);
               brdVal.status = xSts_;
-              std::vector<SpotValue> spotVal;
               brdVal.reserve1 = cmd.reason_;
-              SpotValueManager::Instance().AddValue(brdVal, spotVal);
+              auto board = cmd.board_.lock();
+              std::vector<std::string> allSpot;
+              for (auto& c : board->read_commands_) {
+                Command& command = dynamic_cast<Command&>(*c);
+                auto& spots = command.spots_;
+                for (auto& s : spots) {
+                  allSpot.push_back(s->resource_id);
+                }
+              }
+              std::vector<SpotValue> allSpotVal;
+              SpotValueManager::Instance().GetValue(allSpot, allSpotVal);
+              SpotValueManager::Instance().AddValue(brdVal, allSpotVal);
               Info("board {} interupt", resId);
             }
           }
@@ -267,9 +277,19 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               brdVal.timestamp = std::time(nullptr);
               brdVal.value = std::to_string((int)xSts_);
               brdVal.status = xSts_;
-              std::vector<SpotValue> spotVal;
               brdVal.reserve1 = cmd.reason_;
-              SpotValueManager::Instance().AddValue(brdVal, spotVal);
+              auto board = cmd.board_.lock();
+              std::vector<std::string> allSpot;
+              for (auto& c : board->read_commands_) {
+                Command& command = dynamic_cast<Command&>(*c);
+                auto& spots = command.spots_;
+                for (auto& s : spots) {
+                  allSpot.push_back(s->resource_id);
+                }
+              }
+              std::vector<SpotValue> allSpotVal;
+              SpotValueManager::Instance().GetValue(allSpot, allSpotVal);
+              SpotValueManager::Instance().AddValue(brdVal, allSpotVal);
               Info("board {} interupt", resId);
             }
           }
@@ -298,9 +318,19 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             brdVal.timestamp = std::time(nullptr);
             brdVal.value = std::to_string((int)xSts_);
             brdVal.status = xSts_;
-            std::vector<SpotValue> spotVal;
             brdVal.reserve1 = cmd.reason_;
-            SpotValueManager::Instance().AddValue(brdVal, spotVal);
+            auto board = cmd.board_.lock();
+            std::vector<std::string> allSpot;
+            for (auto& c : board->read_commands_) {
+              Command& command = dynamic_cast<Command&>(*c);
+              auto& spots = command.spots_;
+              for (auto& s : spots) {
+                allSpot.push_back(s->resource_id);
+              }
+            }
+            std::vector<SpotValue> allSpotVal;
+            SpotValueManager::Instance().GetValue(allSpot, allSpotVal);
+            SpotValueManager::Instance().AddValue(brdVal, allSpotVal);
             Info("board {} interupt", resId);
           }
         }
