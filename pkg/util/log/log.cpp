@@ -58,7 +58,7 @@ void log::installLog(const std::string &dir, const std::string &run,
   m_logger4Run = spdlog::rotating_logger_mt(moduleName + "Run", dir + "/" + run, size * getUnit(unit), count);
   m_logger4Debug = spdlog::rotating_logger_mt(moduleName + "Debug", dir + "/" + debug, size * getUnit(unit), count);
   m_logger4Error = spdlog::rotating_logger_mt(
-      moduleName + "Error", dir + "/" + error, 1 * getUnit("MB"), 1);
+      moduleName + "Error", dir + "/" + error, size * getUnit("MB"), count);
 
   //设置日志样式：时间、日志级别、线程ID、文件名和行号
   m_logger4Run->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%s:%#] %v");
