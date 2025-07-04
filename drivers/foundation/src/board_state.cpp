@@ -235,7 +235,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
-            //if (prevSts != xSts_) {
+            if (prevSts != xSts_) {
               SpotValue brdVal;
               brdVal.resource_id = resId;
               brdVal.timestamp = std::time(nullptr);
@@ -255,7 +255,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               SpotValueManager::Instance().GetValue(allSpot, allSpotVal);
               SpotValueManager::Instance().AddValue(brdVal, allSpotVal);
               Info("board {} interupt", resId);
-            //}
+            }
           }
         }
         break;
@@ -271,7 +271,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
-            //if (prevSts != xSts_) {
+            if (prevSts != xSts_) {
               SpotValue brdVal;
               brdVal.resource_id = resId;
               brdVal.timestamp = std::time(nullptr);
@@ -291,7 +291,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               SpotValueManager::Instance().GetValue(allSpot, allSpotVal);
               SpotValueManager::Instance().AddValue(brdVal, allSpotVal);
               Info("board {} interupt", resId);
-            //}
+            }
           }
         }
         break;
@@ -312,7 +312,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           Error("board:{}  collect failed,failed spots count:{} > maxCount:{}", resId, errNum_, precentage);
           auto prevSts = xSts_;
           xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
-          //if (prevSts != xSts_) {
+          if (prevSts != xSts_) {
             SpotValue brdVal;
             brdVal.resource_id = resId;
             brdVal.timestamp = std::time(nullptr);
@@ -332,7 +332,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             SpotValueManager::Instance().GetValue(allSpot, allSpotVal);
             SpotValueManager::Instance().AddValue(brdVal, allSpotVal);
             Info("board {} interupt", resId);
-          //}
+          }
         }
       } break;
       default:

@@ -911,6 +911,24 @@ int CollectApp::Control(const std::string& spot_id, const std::string& value) {
     Error("spot_id:{} format err", spot_id);
     return PARAMS_ERROR;
   }
+  int64_t nowSeconds = std::chrono::duration_cast<std::chrono::seconds>(
+    std::chrono::system_clock::now().time_since_epoch()
+  ).count();
+  bool boardDealy = false;
+  {
+    std::lock_guard<std::mutex>  guard(filterLock_);
+    if ((filter_.find(spot_id) != filter_.end()) && (filter_[spot_id].value == value) && (nowSeconds - filter_[spot_id].seconds < 10)) {
+      Info("spot {} has been controlled!!", spot_id);
+      return SUCCESS_X;
+    }
+    if ((boardfilter_.find(boardID) != boardfilter_.end()) && (nowSeconds - boardfilter_[boardID]) <= 1) {
+      boardDealy = true;
+    }
+  }
+
+  if (boardDealy) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+  }
 
   //定位Agent
   auto agent = findAgentByResourceID(boardID);
@@ -923,6 +941,13 @@ int CollectApp::Control(const std::string& spot_id, const std::string& value) {
   if (ret != SUCCESS_X) {
     Error("{} agent Control spot_id:{} failed:{}", findNameByAgent(agent),
           spot_id, getErrMsg(ret));
+  } else {
+    std::lock_guard<std::mutex>  guard(filterLock_);
+    filter_[spot_id].value = value;
+    filter_[spot_id].seconds = std::chrono::duration_cast<std::chrono::seconds>(
+    std::chrono::system_clock::now().time_since_epoch()
+    ).count();
+    boardfilter_[boardID] = filter_[spot_id].seconds;
   }
   return ret;
 }

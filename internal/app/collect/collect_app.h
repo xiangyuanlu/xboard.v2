@@ -279,6 +279,14 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::atomic<int> debugMetricCount;
   std::atomic<bool> getAllBoards_;
   std::atomic<bool> getBoardsUpdateTemplate_;
+  std::mutex filterLock_;
+  struct timeWin
+  {
+    std::string value;
+    int64_t seconds;
+  };
+  std::map<std::string,timeWin> filter_;
+  std::map<std::string,int64_t> boardfilter_;
 };
 
 #ifdef __cplusplus
