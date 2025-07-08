@@ -30,9 +30,7 @@ void FileMgr::GetResourceHeader(std::vector<std::string>& headers) {
   headers = {
       ExcelLabel::Sheet_Resource, ExcelLabel::Label_gj_Device_ID, ExcelLabel::Label_gj_Device_Name,
       ExcelLabel::Label_Third_Device_ID, ExcelLabel::Label_Third_Device_Name, ExcelLabel::Label_gj_Spot_ID,
-      ExcelLabel::Label_gj_Spot_Name, ExcelLabel::Label_Third_Spot_ID, ExcelLabel::Label_Third_Spot_Name,
-      ExcelLabel::Label_Unit, ExcelLabel::Label_Alarm_Display, ExcelLabel::Label_Resum_Display,
-      ExcelLabel::Label_Operator, ExcelLabel::Label_Trigger_Value, ExcelLabel::Label_Resum_Value};
+      ExcelLabel::Label_gj_Spot_Name, ExcelLabel::Label_Third_Spot_ID, ExcelLabel::Label_Third_Spot_Name};
 }
 
 //保存资源表(第一次生成)
@@ -75,18 +73,12 @@ void FileMgr::SaveResource(const std::string& targetPath, const nlohmann::json& 
     lxw_worksheet* deviceWorksheet = workbook_add_worksheet(workbook, deviceType.c_str());
     // 0          1           2            3             4   5      6       7     8       9
     // A          B           C            D             E   F      G       H     I       J
-    //共济测点序号  共济测点名称  第三方测点序号 第三方测点名称 单位 告警显示 正常显示 运算符 触发告警值 恢复告警值
+    //共济测点序号  共济测点名称  第三方测点序号 第三方测点名称
     //创建设备测点映射表表头
     worksheet_write_string(deviceWorksheet, deviceRowIndex, 0, ExcelLabel::Label_gj_Spot_ID, NULL);
     worksheet_write_string(deviceWorksheet, deviceRowIndex, 1, ExcelLabel::Label_gj_Spot_Name, NULL);
     worksheet_write_string(deviceWorksheet, deviceRowIndex, 2, ExcelLabel::Label_Third_Spot_ID, NULL);
     worksheet_write_string(deviceWorksheet, deviceRowIndex, 3, ExcelLabel::Label_Third_Spot_Name, NULL);
-    worksheet_write_string(deviceWorksheet, deviceRowIndex, 4, ExcelLabel::Label_Unit, NULL);
-    worksheet_write_string(deviceWorksheet, deviceRowIndex, 5, ExcelLabel::Label_Alarm_Display, NULL);
-    worksheet_write_string(deviceWorksheet, deviceRowIndex, 6, ExcelLabel::Label_Resum_Display, NULL);
-    worksheet_write_string(deviceWorksheet, deviceRowIndex, 7, ExcelLabel::Label_Operator, NULL);
-    worksheet_write_string(deviceWorksheet, deviceRowIndex, 8, ExcelLabel::Label_Trigger_Value, NULL);
-    worksheet_write_string(deviceWorksheet, deviceRowIndex, 9, ExcelLabel::Label_Resum_Value, NULL);
 
     //解析点表内部测点
     for (size_t j = 0, spotsArraySize = spotsArray.size(); j < spotsArraySize; j++) {
@@ -94,11 +86,9 @@ void FileMgr::SaveResource(const std::string& targetPath, const nlohmann::json& 
       auto& spotInfo = spotsArray[j];
       std::string spotID = spotInfo["id"];
       std::string spotName = spotInfo["name"];
-      std::string spotUnit = spotInfo["unit"];
 
       worksheet_write_string(deviceWorksheet, deviceRowIndex, gj_spot_id, spotID.c_str(), NULL);
       worksheet_write_string(deviceWorksheet, deviceRowIndex, gj_spot_name, spotName.c_str(), NULL);
-      worksheet_write_string(deviceWorksheet, deviceRowIndex, spot_unit, spotUnit.c_str(), NULL);
     }
   }
 
@@ -113,7 +103,7 @@ void FileMgr::UpdateResource(const std::string& targetPath, const nlohmann::json
   auto workbook = doc.workbook();
   std::set<std::string> deviceTypes;
   if (!doc.workbook().sheetExists(ExcelLabel::Sheet_Resource)) {
-    Warn("kuaimqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
+    Warn("csgmqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
     doc.close();
     //直接生成新的
     SaveResource(targetPath, resJson);
@@ -149,12 +139,6 @@ void FileMgr::UpdateResource(const std::string& targetPath, const nlohmann::json
     deviceSheet.cell(1, gj_spot_name + 1).value() = std::string(ExcelLabel::Label_gj_Spot_Name);
     deviceSheet.cell(1, third_spot_id + 1).value() = std::string(ExcelLabel::Label_Third_Spot_ID);
     deviceSheet.cell(1, third_spot_name + 1).value() = std::string(ExcelLabel::Label_Third_Spot_Name);
-    deviceSheet.cell(1, spot_unit + 1).value() = std::string(ExcelLabel::Label_Unit);
-    deviceSheet.cell(1, alarm_display + 1).value() = std::string(ExcelLabel::Label_Alarm_Display);
-    deviceSheet.cell(1, resum_display + 1).value() = std::string(ExcelLabel::Label_Resum_Display);
-    deviceSheet.cell(1, alarm_opreator + 1).value() = std::string(ExcelLabel::Label_Operator);
-    deviceSheet.cell(1, trigger_value + 1).value() = std::string(ExcelLabel::Label_Trigger_Value);
-    deviceSheet.cell(1, resum_value + 1).value() = std::string(ExcelLabel::Label_Resum_Value);
 
     //填充测点
     uint rowIndex = 1;
@@ -167,9 +151,6 @@ void FileMgr::UpdateResource(const std::string& targetPath, const nlohmann::json
       std::string spotUnit = spotJson["unit"];
       deviceSheet.cell(rowIndex, gj_spot_id + 1).value() = spotID;
       deviceSheet.cell(rowIndex, gj_spot_name + 1).value() = spotName;
-      if (!spotUnit.empty()) {
-        deviceSheet.cell(rowIndex, spot_unit + 1).value() = spotUnit;
-      }
     }
     }
     //删除配置表中有但是下层点表没有的测定
@@ -188,7 +169,7 @@ void FileMgr::UpdateResource(const std::string& targetPath, const std::set<std::
   auto workbook = doc.workbook();
   std::set<std::string_view> deviceTypesSet;
   if (!doc.workbook().sheetExists(ExcelLabel::Sheet_Resource)) {
-    Warn("kuaimqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
+    Warn("csgmqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
     doc.close();
     //直接生成新的
     SaveResource(targetPath, resJson);
@@ -218,13 +199,6 @@ void FileMgr::UpdateResource(const std::string& targetPath, const std::set<std::
     deviceSheet.cell(0, gj_spot_name).value() = std::string(ExcelLabel::Label_gj_Spot_Name);
     deviceSheet.cell(0, third_spot_id).value() = std::string(ExcelLabel::Label_Third_Spot_ID);
     deviceSheet.cell(0, third_spot_name).value() = std::string(ExcelLabel::Label_Third_Spot_Name);
-    deviceSheet.cell(0, spot_unit).value() = std::string(ExcelLabel::Label_Unit);
-    deviceSheet.cell(0, alarm_display).value() = std::string(ExcelLabel::Label_Alarm_Display);
-    deviceSheet.cell(0, resum_display).value() = std::string(ExcelLabel::Label_Resum_Display);
-    deviceSheet.cell(0, alarm_opreator).value() = std::string(ExcelLabel::Label_Operator);
-    deviceSheet.cell(0, trigger_value).value() = std::string(ExcelLabel::Label_Trigger_Value);
-    deviceSheet.cell(0, resum_value).value() = std::string(ExcelLabel::Label_Resum_Value);
-
     //填充测点
     uint rowIndex = 0;
     const nlohmann::json& spotsArray = resourceGroup["spots"];
@@ -233,12 +207,8 @@ void FileMgr::UpdateResource(const std::string& targetPath, const std::set<std::
       const nlohmann::json& spotJson = spotsArray[j];
       std::string spotID = spotJson["id"];
       std::string spotName = spotJson["name"];
-      std::string spotUnit = spotJson["unit"];
       deviceSheet.cell(rowIndex, gj_spot_id).value() = spotID;
       deviceSheet.cell(rowIndex, gj_spot_name).value() = spotName;
-      if (!spotUnit.empty()) {
-        deviceSheet.cell(rowIndex, spot_unit).value() = spot_unit;
-      }
     }
   }
   doc.save();
@@ -250,7 +220,7 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::GetDeviceInfo
   doc.open(targetPath);
   auto workbook = doc.workbook();
   if (!doc.workbook().sheetExists(ExcelLabel::Sheet_Resource)) {
-    Warn("kuaimqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
+    Warn("csgmqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
     doc.close();
     //直接生成新的
     return deviceInfo;
@@ -344,40 +314,6 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::getSpotInfo(c
               temVal.push_back("");
               break;
           }
-        }
-        //后面数据为空要不齐到单位列
-        for (size_t i = temVal.size(); i < spot_unit + 1; i++) {
-          temVal.push_back("");
-        }
-        std::string key = deviceType + "_" + temVal[gj_spot_id];
-        //当已经存在相同测点时，只追加告警规则部分
-        if (spotInfo.find(key) != spotInfo.end()) {
-          //告警内容不完整不追加
-          if (temVal.size() < 10) {
-            continue;
-          } else {
-            if (temVal.size() > 10) {
-              temVal.erase(temVal.begin() + 10, temVal.end());
-            }
-            auto& vec = spotInfo[key];
-            size_t size = vec.size();
-            if (size <= 5) {
-              vec.insert(vec.end(), temVal.begin() + size, temVal.end());
-            } else if (size == 10) {
-              vec.insert(vec.end(), temVal.begin() + 5, temVal.end());
-            } else if (size > 5 && size < 10) {
-              vec = temVal;
-            } else if (size > 10) {
-              auto beginIter = vec.begin() + 10;
-              auto endIter = vec.end();
-              vec.erase(beginIter, endIter);
-              vec.insert(vec.end(), temVal.begin() + 5, temVal.end());
-            } else {
-              continue;
-            }
-          }
-        } else {
-          spotInfo.emplace(std::move(key), temVal);
         }
       } else {
         //缺少测点ID与第三方测点ID则跳过

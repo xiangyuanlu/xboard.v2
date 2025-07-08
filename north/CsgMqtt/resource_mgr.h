@@ -4,7 +4,7 @@
 #include <mutex>
 #include <unordered_map>
 
-#include "kuaiMqtt_def/kuaiMqtt_conf.h"
+#include "csgMqtt_def/csgMqtt_conf.h"
 #include "pkg/boarddef/spot_value.h"
 #include "pkg/shared_resource/shr_center.h"
 namespace xbrother {
@@ -13,7 +13,7 @@ class ResourceMgr : public resource::IResourceSubscriber {
  public:
   ResourceMgr();
   ~ResourceMgr();
-  bool Init(std::shared_ptr<KuaiMqttOption> option);
+  bool Init(std::shared_ptr<CsgMqttOption> option);
 
   void OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_ids);
   void OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources);
@@ -46,27 +46,9 @@ class ResourceMgr : public resource::IResourceSubscriber {
   void CleanTemFile();
   //根据rid获取设备实时数据topic
   std::string GetDeviceDataTopicByRid(const std::string& resourceID);
-  //获取采集器配置信息topic
-  std::string GetAU02InfoTopic();
-  //获取采集器告警topic
-  std::string GetAlarmTopic();
 
   //日志打印topic
   void PrintTopic();
-
-  //创建采集器配置信息报文段
-  std::string CreatAU02InfoData();
-
-  //创建告警心跳包
-  std::string CreatAlarmkeepAlive();
-
-  //获取采集器sn码
-  std::string GetSNcode();
-
-  //根据测点信息数组构建告警规则
-  std::vector<AlarmRule> CreatAlarmRuleFromSpotInfo(const std::vector<std::string>& spotInfo);
-  //返回告警事件，这个应该是测点的成员函数
-  std::vector<ThirdEvent> CheckAlarm(std::shared_ptr<ThirdSpotValue> spotValue);
 
   //获取推送间隔
   int GetPushInterval();
@@ -75,11 +57,7 @@ class ResourceMgr : public resource::IResourceSubscriber {
 
  private:
   int pushInterval;      //推送间隔
-  std::string sncode;    // sn码
-  std::string area;      //区域
-  std::string building;  //楼栋
   std::string au02id;    //采集器编码
-  std::string roomName;  //房间号码
 
   std::mutex resourceMutex;                                                                       //配置资源锁
   std::mutex resourceFileMutex;                                                                   //配置文件访问锁

@@ -12,31 +12,20 @@ namespace xbrother {
 namespace xboard {
 
 ResourceMgr::ResourceMgr() {
-#if defined(__x86_64)
-  resourceFilePath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/KuaiMqttNorth/config.xlsx";
-  temFilePath = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/norths/KuaiMqttNorth/temConfig.xlsx";
-#else
-  resourceFilePath = "/xbrother/app/xtemplate/norths/KuaiMqttNorth/config.xlsx";
-  temFilePath = "/xbrother/app/xtemplate/norths/KuaiMqttNorth/temConfig.xlsx";
-#endif
-  sncode = "";
+  resourceFilePath = "/xbrother/app/xtemplate/norths/CsgMqttNorth/config.xlsx";
+  temFilePath = "/xbrother/app/xtemplate/norths/CsgMqttNorth/temConfig.xlsx";
   au02id = "";
-  roomName = "";
   isReg = false;
 }
 
-bool ResourceMgr::Init(std::shared_ptr<KuaiMqttOption> option) {
+bool ResourceMgr::Init(std::shared_ptr<CsgMqttOption> option) {
   if (option == nullptr) {
-    Error("kuaishou mqtt resourceMgr init faild,option is NULL");
+    Error("csgshou mqtt resourceMgr init faild,option is NULL");
     return false;
   } else {
-    area = option->area;
-    building = option->building;
-    roomName = option->room;
     au02id = option->au02id;
     pushInterval = option->iPushInterval;
   }
-  sncode = GetSNcode();
 
   //清理旧数据
   ridThirdSpot.clear();
@@ -155,14 +144,10 @@ bool ResourceMgr::ParseResource(const nlohmann::json& resJson) {
             continue;
           }
           thirdSpot->spotid = spotsInfoIter->second[third_spot_id];
-          if (spotsInfoIter->second.size() > spot_unit) {
-            thirdSpot->unit = spotsInfoIter->second[spot_unit];
-          }
 
           std::string spotRid = devResourceID + "_" + spotID;
           thirdSpot->resourceid = spotRid;
           //构建告警规则
-          thirdSpot->rules = CreatAlarmRuleFromSpotInfo(spotsInfoIter->second);
           ridThirdSpot[spotRid] = thirdSpot;
           if (devRidThirdSpot.find(devResourceID) == devRidThirdSpot.end()) {
             std::vector<std::shared_ptr<ThirdSpotValue>> vec;
@@ -178,7 +163,7 @@ bool ResourceMgr::ParseResource(const nlohmann::json& resJson) {
     bool updateMapper = false;
     int oidCount = 0;
   } catch (const std::exception& e) {
-    Error("kuaishou mqtt pareseResource error: {} ", e.what());
+    Error("csgshou mqtt pareseResource error: {} ", e.what());
     return false;
   }
 
@@ -244,7 +229,6 @@ void ResourceMgr::AddNewDevice(const nlohmann::json& resJson) {
               thirdSpot->name = spotsInfoIter->second[gj_spot_name];
             }
             thirdSpot->spotid = spotsInfoIter->second[third_spot_id];
-            thirdSpot->unit = spotsInfoIter->second[spot_unit];
 
             std::string spotRid = devResourceID + "_" + spotID;
             thirdSpot->resourceid = spotRid;
@@ -286,17 +270,10 @@ std::pair<std::string, std::string> ResourceMgr::ProcessSpotValue(const std::sha
   }
   //实时数据相关
   nlohmann::json resultJson;
-  nlohmann::json data = nlohmann::json::array();
+  nlohmann::json data;
   nlohmann::json deviceVal;
-  deviceVal["sn"] = sncode;
-  deviceVal["dcu_id"] = au02id;
-  deviceVal["device_name"] = deviceIter->second->deviceName;
-  deviceVal["subcategory_name"] = deviceIter->second->deviceTypeName;
-  deviceVal["device_type"] = deviceIter->second->thirdDeviceType;
-  deviceVal["room"] = roomName;
-  deviceVal["drawing_no"] = deviceIter->second->deviceName;
-  deviceVal["parentid"] = deviceIter->second->parentid;
-  nlohmann::json points = nlohmann::json::array();
+  resultJson["device"] = devieviceIter->second->thirdDeviceType;
+  resultJson["origin"] = 0;
 
   for (auto& spotValue : *spotValues) {
     auto ridThirdSpotIter = ridThirdSpot.find(spotValue.resource_id);
@@ -311,53 +288,22 @@ std::pair<std::string, std::string> ResourceMgr::ProcessSpotValue(const std::sha
       if (spotValue.timestamp - timestampMap[spotValue.resource_id] >= pushInterval ||
           spotValue.value != ridThirdSpotIter->second->value) {
         nlohmann::json spotval;
-        spotval["name"] = ridThirdSpotIter->second->name;
-        spotval["pointid"] = ridThirdSpotIter->second->spotid;
+        spotval["origin"] = spotValue.timestamp;
         spotval["value"] = spotValue.value;
-        spotval["unit"] = ridThirdSpotIter->second->unit;
-        spotval["timestamp"] = std::to_string(spotValue.timestamp);
-        points.push_back(spotval);
-        std::string a = spotval["timestamp"];
         timestampMap[spotValue.resource_id] = spotValue.timestamp;
-
         ridThirdSpot[spotValue.resource_id]->value = spotValue.value;
         ridThirdSpot[spotValue.resource_id]->timestamp = spotValue.timestamp;
-        auto events = CheckAlarm(ridThirdSpot[spotValue.resource_id]);
-        int count = 1;
-        for (auto& event : events) {
-          nlohmann::json alarmJson;
-          nlohmann::json alarmDatas = nlohmann::json::array();
-          nlohmann::json alarmInfo;
-          alarmInfo["sn"] = sncode;
-          alarmInfo["dcu_id"] = au02id;
-          alarmInfo["device_name"] = deviceIter->second->deviceName;
-          alarmInfo["subcategory_name"] = deviceIter->second->deviceTypeName;
-          alarmInfo["device_type"] = deviceIter->second->thirdDeviceType;
-          alarmInfo["room"] = roomName;
-          alarmInfo["drawing_no"] = deviceIter->second->deviceName;
-          alarmInfo["Parentid"] = deviceIter->second->parentid;
-          alarmInfo["msg_type"] = event.GetTypeString();
-          alarmInfo["content"] = deviceIter->second->deviceTypeName + "_" + event.content;
-          alarmInfo["timestamp"] = std::to_string(spotValue.timestamp);
-          alarmInfo["snapshot"] = spotValue.value;
-          alarmInfo["alarmnumber"] = "NO." + std::to_string(count) + "_" + std::to_string(spotValue.timestamp);
-          alarmDatas.push_back(alarmInfo);
-          alarmJson["alarms"] = alarmDatas;
-          alarmJsonStrs.push_back(alarmJson.dump());
-          count++;
-        }
+        data[ridThirdSpot[spotValue.resource_id]->spotid] = spotval;
       }
       ridThirdSpot[spotValue.resource_id]->value = spotValue.value;
       ridThirdSpot[spotValue.resource_id]->timestamp = spotValue.timestamp;
     }
   }
   //没有需要更新的点本次不推送
-  if (points.empty()) {
+  if (data.empty()) {
     return std::make_pair("", "");
   }
-  deviceVal["points"] = points;
-  data.push_back(deviceVal);
-  resultJson["data"] = data;
+  resultJson["datas"] = data;
   resVal = resultJson.dump();
   return std::make_pair(boardInfo->resource_id, resVal);
 }
@@ -392,82 +338,12 @@ std::pair<std::string, std::string> ResourceMgr::UpdateSpotValue(const std::shar
         ridThirdSpot[spotValue.resource_id]->timestamp = spotValue.timestamp;
       }
 
-      //检查实时告警
-      auto events = CheckAlarm(ridThirdSpot[spotValue.resource_id]);
-      int count = 1;
-      for (auto& event : events) {
-        nlohmann::json alarmJson;
-        nlohmann::json alarmDatas = nlohmann::json::array();
-        nlohmann::json alarmInfo;
-        alarmInfo["sn"] = sncode;
-        alarmInfo["dcu_id"] = au02id;
-        alarmInfo["device_name"] = deviceIter->second->deviceName;
-        alarmInfo["subcategory_name"] = deviceIter->second->deviceTypeName;
-        alarmInfo["device_type"] = deviceIter->second->thirdDeviceType;
-        alarmInfo["room"] = roomName;
-        alarmInfo["drawing_no"] = deviceIter->second->deviceName;
-        alarmInfo["Parentid"] = deviceIter->second->parentid;
-        alarmInfo["msg_type"] = event.GetTypeString();
-        alarmInfo["content"] = deviceIter->second->deviceTypeName + "_" + event.content;
-        alarmInfo["timestamp"] = std::to_string(spotValue.timestamp);
-        alarmInfo["snapshot"] = spotValue.value;
-        alarmInfo["alarmnumber"] = "NO." + std::to_string(count) + "_" + std::to_string(spotValue.timestamp);
-        alarmDatas.push_back(alarmInfo);
-        alarmJson["alarms"] = alarmDatas;
-        alarmJsonStrs.push_back(alarmJson.dump());
-        count++;
-      }
-    }
-
     //检查该设备是否到推送间隔
     auto timestampIter = timestampMap.find(boardInfo->resource_id);
     if (timestampIter == timestampMap.end()) {
       timestampMap.emplace(boardInfo->resource_id, 0);
     }
   }
-
-  // //设备超过间隔就推送
-  // if (boardInfo->timestamp - timestampMap[boardInfo->resource_id] >= pushInterval) {
-  //   //更新推送时间
-  //   timestampMap[boardInfo->resource_id] = boardInfo->timestamp;
-  //   //设备信息相关
-  //   nlohmann::json resultJson;
-  //   nlohmann::json data = nlohmann::json::array();
-  //   nlohmann::json deviceVal;
-  //   deviceVal["sn"] = sncode;
-  //   deviceVal["dcu_id"] = au02id;
-  //   deviceVal["device_name"] = deviceIter->second->deviceName;
-  //   deviceVal["subcategory_name"] = deviceIter->second->deviceTypeName;
-  //   deviceVal["device_type"] = deviceIter->second->thirdDeviceType;
-  //   deviceVal["room"] = roomName;
-  //   deviceVal["drawing_no"] = deviceIter->second->deviceName;
-  //   deviceVal["parentid"] = deviceIter->second->parentid;
-  //   nlohmann::json points = nlohmann::json::array();
-
-  //   auto iter = devRidThirdSpot.find(boardInfo->resource_id);
-  //   if (iter == devRidThirdSpot.end()) {
-  //     return std::make_pair(boardInfo->resource_id, "");
-  //   }
-
-  //   //打包测点数据
-  //   for (auto spotPtr : iter->second) {
-  //     if (spotPtr->timestamp <= 0) {
-  //       continue;
-  //     }
-  //     nlohmann::json spotval;
-  //     spotval["name"] = spotPtr->name;
-  //     spotval["pointid"] = spotPtr->spotid;
-  //     spotval["value"] = spotPtr->value;
-  //     spotval["unit"] = spotPtr->unit;
-  //     spotval["timestamp"] = std::to_string(spotPtr->timestamp);
-  //     points.push_back(spotval);
-  //   }
-  //   deviceVal["points"] = points;
-  //   data.push_back(deviceVal);
-  //   resultJson["data"] = data;
-  //   resVal = resultJson.dump();
-  //   return std::make_pair(boardInfo->resource_id, resVal);
-  // } else {
   //没到推送间隔不推送
   return std::make_pair(boardInfo->resource_id, "");
   // }
@@ -489,15 +365,8 @@ std::pair<std::string, std::string> ResourceMgr::GetDeviceData(const std::string
   nlohmann::json resultJson;
   nlohmann::json data = nlohmann::json::array();
   nlohmann::json deviceVal;
-  deviceVal["sn"] = sncode;
-  deviceVal["dcu_id"] = au02id;
-  deviceVal["device_name"] = deviceIter->second->deviceName;
-  deviceVal["subcategory_name"] = deviceIter->second->deviceTypeName;
-  deviceVal["device_type"] = deviceIter->second->thirdDeviceType;
-  deviceVal["room"] = roomName;
-  deviceVal["drawing_no"] = deviceIter->second->deviceName;
-  deviceVal["parentid"] = deviceIter->second->parentid;
-  nlohmann::json points = nlohmann::json::array();
+  resultJson["device"] = devieviceIter->second->thirdDeviceType;
+  resultJson["origin"] = 0;
 
   auto iter = devRidThirdSpot.find(boardID);
   if (iter == devRidThirdSpot.end()) {
@@ -510,26 +379,17 @@ std::pair<std::string, std::string> ResourceMgr::GetDeviceData(const std::string
       continue;
     }
     nlohmann::json spotval;
-    spotval["name"] = spotPtr->name;
-    spotval["pointid"] = spotPtr->spotid;
-    spotval["value"] = spotPtr->value;
-    spotval["unit"] = spotPtr->unit;
-    spotval["timestamp"] = std::to_string(spotPtr->timestamp);
-    points.push_back(spotval);
+    spotval["origin"] = spotValue.timestamp;
+    spotval["value"] = spotValue.value;
+    data[ridThirdSpot[spotValue.resource_id]->spotid] = spotval;
   }
   //防止刚启动无测点值更新时造成推送报文无测点信息
-  if (points.empty()) {
+  if (data.empty()) {
     return std::make_pair(boardID, resVal);
   }
-  deviceVal["points"] = points;
-  data.push_back(deviceVal);
-  resultJson["data"] = data;
+  resultJson["datas"] = data;
   resVal = resultJson.dump();
   return std::make_pair(boardID, resVal);
-  // } else {
-  //   //没到推送间隔不推送
-  //   return std::make_pair(boardInfo->resource_id, "");
-  // }
 }
 
 std::vector<std::string> ResourceMgr::GetBoards() {
@@ -572,37 +432,10 @@ std::string ResourceMgr::GetDeviceDataTopicByRid(const std::string& resourceID) 
   if (ThirdDeviceIter == ridThirdDevice.end()) {
     return "";
   } else {
-    res = area + "/" + building + "/" + roomName + "/" + au02id + "/" +
-          ThirdDeviceIter->second->thirdDeviceType + "/" + ThirdDeviceIter->second->deviceName + "/data";
+    res = au02id + "/" +
+          ThirdDeviceIter->second->device + "property/data";
     return res;
   }
-}
-
-std::string ResourceMgr::GetAU02InfoTopic() {
-  return area + "/" + building + "/" + roomName + "/" + au02id + "/config";
-}
-
-std::string ResourceMgr::GetSNcode() {
-  std::string res = "";
-  GetSN(res);
-  FileMgr::Trim(res);
-  return res;
-}
-
-std::string ResourceMgr::GetAlarmTopic() {
-  return area + "/" + building + "/" + roomName + "/" + au02id + "/ALARMS";
-}
-
-std::string ResourceMgr::CreatAU02InfoData() {
-  nlohmann::json resultJson;
-  nlohmann::json config = nlohmann::json::array();
-  nlohmann::json au02Info;
-  au02Info["sn"] = sncode;
-  au02Info["dcu_id"] = au02id;
-  au02Info["full_name"] = area + "_" + building + "_" + roomName;
-  config.push_back(au02Info);
-  resultJson["config"] = config;
-  return resultJson.dump();
 }
 
 void ResourceMgr::PrintTopic() {
@@ -610,206 +443,7 @@ void ResourceMgr::PrintTopic() {
     std::string deviceTopic = GetDeviceDataTopicByRid(iter.first);
     Info("board: {} topic: {}", iter.first, deviceTopic);
   }
-  Info("au02 config topic : {}", GetAU02InfoTopic());
-  Info("au02 alarm topic: {}", GetAlarmTopic());
 }
-
-std::string ResourceMgr::CreatAlarmkeepAlive() {
-  uint64_t timeNow = std::time(nullptr);
-  nlohmann::json alarmJson;
-  nlohmann::json alarmDatas = nlohmann::json::array();
-  nlohmann::json alarmInfo;
-  alarmInfo["sn"] = sncode;
-  alarmInfo["dcu_id"] = au02id;
-  alarmInfo["device_name"] = "null";
-  alarmInfo["subcategory_name"] = "null";
-  alarmInfo["device_type"] = "null";
-  alarmInfo["room"] = roomName;
-  alarmInfo["drawing_no"] = "null";
-  alarmInfo["Parentid"] = "null";
-  alarmInfo["msg_type"] = "3";
-  alarmInfo["content"] = "心跳检测";
-  alarmInfo["timestamp"] = std::to_string(timeNow);
-  alarmInfo["snapshot"] = "null";
-  alarmInfo["alarmnumber"] = "NO._" + std::to_string(timeNow);
-  alarmDatas.push_back(alarmInfo);
-  alarmJson["alarms"] = alarmDatas;
-  return alarmJson.dump();
-}
-
-std::vector<AlarmRule> ResourceMgr::CreatAlarmRuleFromSpotInfo(const std::vector<std::string>& spotInfo) {
-  std::vector<AlarmRule> res;
-  size_t sizeofSpotInfo = spotInfo.size();
-  if (sizeofSpotInfo < 10) {
-    return res;
-  }
-  //测点映射占5个元素，后面每5个元素组成一组告警规则
-  for (int i = 0; i < sizeofSpotInfo - 5; i = i + 5) {
-    const std::string& alarmOperator = spotInfo[alarm_opreator + i];
-    AlarmOperator op = AlarmRule::GetOperatorFromStr(alarmOperator);
-    if (op == AlarmOperator::errorType) {
-      continue;
-    }
-    float triggerValue_f, resumValue_f;
-
-    if (!absl::SimpleAtof(spotInfo[trigger_value + i], &triggerValue_f)) {
-      continue;
-    }
-
-    if (!absl::SimpleAtof(spotInfo[resum_value + i], &resumValue_f)) {
-      continue;
-    }
-    res.push_back(AlarmRule(spotInfo[alarm_display + i], spotInfo[resum_display + i], op, triggerValue_f, resumValue_f));
-  }
-  return res;
-}
-
-std::vector<ThirdEvent> ResourceMgr::CheckAlarm(std::shared_ptr<ThirdSpotValue> spotValue) {
-  std::vector<ThirdEvent> events;
-  float val_f;
-  if (!absl::SimpleAtof(spotValue->value, &val_f)) {
-    return events;
-  }
-
-  for (auto& rule : spotValue->rules) {
-    switch (rule.mOperator) {
-      case AlarmOperator::bigger: {
-        if (rule.status == ThirdEventType::trigger) {
-          //检查是否恢复
-          if (val_f < rule.resumValue) {
-            rule.status = ThirdEventType::resume;
-            //状态改变构造事件
-            ThirdEvent event;
-            event.snapshot = spotValue->value;
-            event.msgType = ThirdEventType::resume;
-            event.content = spotValue->name + "_" + "恢复值：" + spotValue->value;
-            events.push_back(std::move(event));
-          }
-        } else {
-          //检查是否触发告警
-          if (val_f > rule.triggerValue) {
-            rule.status = ThirdEventType::trigger;
-            //状态改变构造事件
-            ThirdEvent event;
-            event.snapshot = spotValue->value;
-            event.msgType = ThirdEventType::trigger;
-            event.content = spotValue->name + rule.alarmDisplay + "_" + "告警值：" + spotValue->value;
-            events.push_back(std::move(event));
-          }
-        }
-        break;
-      }
-      case AlarmOperator::biggerOrEqual: {
-        if (rule.status == ThirdEventType::trigger) {
-          //检查是否恢复
-          if (val_f <= rule.resumValue) {
-            rule.status = ThirdEventType::resume;
-            //状态改变构造事件
-            ThirdEvent event;
-            event.snapshot = spotValue->value;
-            event.msgType = ThirdEventType::resume;
-            event.content = spotValue->name + "_" + "恢复值：" + spotValue->value;
-            events.push_back(std::move(event));
-          }
-        } else {
-          //检查是否触发告警
-          if (val_f >= rule.triggerValue) {
-            rule.status = ThirdEventType::trigger;
-            //状态改变构造事件
-            ThirdEvent event;
-            event.snapshot = spotValue->value;
-            event.msgType = ThirdEventType::trigger;
-            event.content = spotValue->name + rule.alarmDisplay + "_" + "告警值：" + spotValue->value;
-            events.push_back(std::move(event));
-          }
-        }
-        break;
-      }
-      case AlarmOperator::equal: {
-        if (rule.status == ThirdEventType::trigger) {
-          //检查是否恢复
-          if (val_f != rule.resumValue) {
-            rule.status = ThirdEventType::resume;
-            //状态改变构造事件
-            ThirdEvent event;
-            event.snapshot = spotValue->value;
-            event.msgType = ThirdEventType::resume;
-            event.content = spotValue->name + "_" + "恢复值：" + spotValue->value;
-            events.push_back(std::move(event));
-          }
-        } else {
-          //检查是否触发告警
-          if (val_f == rule.triggerValue) {
-            rule.status = ThirdEventType::trigger;
-            //状态改变构造事件
-            ThirdEvent event;
-            event.snapshot = spotValue->value;
-            event.msgType = ThirdEventType::trigger;
-            event.content = spotValue->name + rule.alarmDisplay + "_" + "告警值：" + spotValue->value;
-            events.push_back(std::move(event));
-          }
-        }
-        break;
-      }
-      case AlarmOperator::smaller: {
-        if (rule.status == ThirdEventType::trigger) {
-          //检查是否恢复
-          if (val_f > rule.resumValue) {
-            rule.status = ThirdEventType::resume;
-            //状态改变构造事件
-            ThirdEvent event;
-            event.snapshot = spotValue->value;
-            event.msgType = ThirdEventType::resume;
-            event.content = spotValue->name + "_" + "恢复值：" + spotValue->value;
-            events.push_back(std::move(event));
-          }
-        } else {
-          //检查是否触发告警
-          if (val_f < rule.triggerValue) {
-            rule.status = ThirdEventType::trigger;
-            //状态改变构造事件
-            ThirdEvent event;
-            event.snapshot = spotValue->value;
-            event.msgType = ThirdEventType::trigger;
-            event.content = spotValue->name + rule.alarmDisplay + "_" + "告警值：" + spotValue->value;
-            events.push_back(std::move(event));
-          }
-        }
-        break;
-      }
-      case AlarmOperator::smallerOrEqual: {
-        if (rule.status == ThirdEventType::trigger) {
-          //检查是否恢复
-          if (val_f >= rule.resumValue) {
-            rule.status = ThirdEventType::resume;
-            //状态改变构造事件
-            ThirdEvent event;
-            event.snapshot = spotValue->value;
-            event.msgType = ThirdEventType::resume;
-            event.content = spotValue->name + "_" + "恢复值：" + spotValue->value;
-            events.push_back(std::move(event));
-          }
-        } else {
-          //检查是否触发告警
-          if (val_f <= rule.triggerValue) {
-            rule.status = ThirdEventType::trigger;
-            //状态改变构造事件
-            ThirdEvent event;
-            event.snapshot = spotValue->value;
-            event.msgType = ThirdEventType::trigger;
-            event.content = spotValue->name + rule.alarmDisplay + "_" + "告警值：" + spotValue->value;
-            events.push_back(std::move(event));
-          }
-        }
-        break;
-      }
-
-      default:
-        break;
-    }
-  }
-  return events;
-};
 
 int ResourceMgr::GetPushInterval() {
   return pushInterval;

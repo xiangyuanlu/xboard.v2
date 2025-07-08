@@ -7,7 +7,7 @@
 #include <unordered_map>
 #include <vector>
 
-#include "kuaiMqtt_def/kuaiMqtt_conf.h"
+#include "csgMqtt_def/csgMqtt_conf.h"
 namespace xbrother {
 namespace xboard {
 
@@ -23,12 +23,6 @@ const int gj_spot_id = 0;
 const int gj_spot_name = 1;
 const int third_spot_id = 2;
 const int third_spot_name = 3;
-const int spot_unit = 4;
-const int alarm_display = 5;
-const int resum_display = 6;
-const int alarm_opreator = 7;
-const int trigger_value = 8;
-const int resum_value = 9;
 
 //资源表文件，excel和json
 class FileMgr {
@@ -74,12 +68,6 @@ class ExcelLabel {
   constexpr static const char *Label_gj_Spot_Name = "共济测点名称";         // B
   constexpr static const char *Label_Third_Spot_ID = "第三方测点序号";      // C
   constexpr static const char *Label_Third_Spot_Name = "第三方测点名称";    // D
-  constexpr static const char *Label_Unit = "单位";                         // E
-  constexpr static const char *Label_Alarm_Display = "告警显示";            // E
-  constexpr static const char *Label_Resum_Display = "正常显示";            // G
-  constexpr static const char *Label_Operator = "运算符";                   // H
-  constexpr static const char *Label_Trigger_Value = "触发告警值";          // I
-  constexpr static const char *Label_Resum_Value = "恢复告警值";            // J
 };
 
 }  // namespace xboard

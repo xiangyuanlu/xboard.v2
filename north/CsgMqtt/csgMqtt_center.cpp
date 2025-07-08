@@ -1,4 +1,4 @@
-#include "kuaiMqtt_center.h"
+#include "csgMqtt_center.h"
 
 #include "nlohmann/json.hpp"
 #include "north/common/blob_file_mgr.h"
@@ -10,13 +10,13 @@ namespace xbrother {
 namespace xboard {
 using internal::pkg::proto::north::Resource;
 using internal::pkg::proto::north::ResourceBundle;
-KuaiMqttCenter::KuaiMqttCenter() {
-  mqttClient = std::make_shared<KuaiMqttClient>();
+CsgMqttCenter::CsgMqttCenter() {
+  mqttClient = std::make_shared<CsgMqttClient>();
   logger = std::make_shared<DebugLogger>();
 }
-KuaiMqttCenter::~KuaiMqttCenter() { FreeNorth(); }
+CsgMqttCenter::~CsgMqttCenter() { FreeNorth(); }
 
-int KuaiMqttCenter::InitNorth(INorthPlatform* pl) {
+int CsgMqttCenter::InitNorth(INorthPlatform* pl) {
   Info("{} begin", __FUNCTION__);
   if (pl != nullptr) {
     m_pl = pl;
@@ -31,14 +31,14 @@ int KuaiMqttCenter::InitNorth(INorthPlatform* pl) {
   return SUCCESS_X;
 }
 
-int KuaiMqttCenter::FreeNorth() {
+int CsgMqttCenter::FreeNorth() {
   Info("{} begin", __FUNCTION__);
   StopThreads();
   // TODO通知客户端关闭
   return 0;
 }
 
-bool KuaiMqttCenter::InitSubSpotValue() {
+bool CsgMqttCenter::InitSubSpotValue() {
   int ret = m_pl->SubscribeValue(m_valueQueue);
   if (ret != 0) {
     Error("SubscribeValue failed:{}", getErrMsg(ret));
@@ -48,21 +48,21 @@ bool KuaiMqttCenter::InitSubSpotValue() {
   return true;
 }
 
-void KuaiMqttCenter::CancelSubSpotValue() {
+void CsgMqttCenter::CancelSubSpotValue() {
   if (m_pl != nullptr) {
     m_pl->UnSubscribeValue(m_valueQueue);
   }
 }
 
-int KuaiMqttCenter::AddOption(const XnorthOption& option) {
+int CsgMqttCenter::AddOption(const XnorthOption& option) {
   //不会被调用
   return NORTH_ADD_ERROR;
 }
 
-int KuaiMqttCenter::UpdateOption(const XnorthOption& option) {
+int CsgMqttCenter::UpdateOption(const XnorthOption& option) {
   Info("UpdateOption option:{}", option.DebugString());
-  auto kuaiMqttOpt = TransterOption(option);
-  if (kuaiMqttOpt == nullptr) return NORTH_REQUEST_ERROR;
+  auto csgMqttOpt = TransterOption(option);
+  if (csgMqttOpt == nullptr) return NORTH_REQUEST_ERROR;
   int res = SUCCESS_X;
 
   //判断更新状态决定是否重启
@@ -71,7 +71,7 @@ int KuaiMqttCenter::UpdateOption(const XnorthOption& option) {
   if (mqttClient->getImportFlag()) flag = 1;
   //修改过配置参数需要保存后重启，如果北向状态为关闭则保存关闭
   auto clientOption = mqttClient->GetOption();
-  if (clientOption == nullptr || !clientOption->Compare(*kuaiMqttOpt)) {
+  if (clientOption == nullptr || !clientOption->Compare(*csgMqttOpt)) {
     flag = 1;
   }
   if (option.enable() == false) {
@@ -83,7 +83,7 @@ int KuaiMqttCenter::UpdateOption(const XnorthOption& option) {
       if (!m_runSpotValue) {
         StartThreads();
       }
-      mqttClient->SetOption(kuaiMqttOpt);
+      mqttClient->SetOption(csgMqttOpt);
       mqttClient->Start();
       break;
     }
@@ -95,7 +95,7 @@ int KuaiMqttCenter::UpdateOption(const XnorthOption& option) {
       if (mqttClient->GetStatus()) {
         mqttClient->Stop();
       }
-      mqttClient->SetOption(kuaiMqttOpt);
+      mqttClient->SetOption(csgMqttOpt);
       mqttClient->Start();
       return res;
     } break;
@@ -104,7 +104,7 @@ int KuaiMqttCenter::UpdateOption(const XnorthOption& option) {
         StopThreads();
       }
       mqttClient->Stop();
-      mqttClient->SetOption(kuaiMqttOpt);
+      mqttClient->SetOption(csgMqttOpt);
       break;
     }
 
@@ -114,7 +114,7 @@ int KuaiMqttCenter::UpdateOption(const XnorthOption& option) {
   return SUCCESS_X;
 }
 
-std::string KuaiMqttCenter::CheckOption(const XnorthOption& option) {
+std::string CsgMqttCenter::CheckOption(const XnorthOption& option) {
   nlohmann::json optionJson = nlohmann::json::parse(option.option());
   std::string clientid = optionJson["clientid"];
   bool flag = false;
@@ -149,56 +149,56 @@ std::string KuaiMqttCenter::CheckOption(const XnorthOption& option) {
     return "";
   }
 }
-int KuaiMqttCenter::DeleteOption(const XnorthOption& option) {
+int CsgMqttCenter::DeleteOption(const XnorthOption& option) {
   Info("DeleteOption option:{}", option.DebugString());
   StopThreads();
   mqttClient->Stop();
   return SUCCESS_X;
 }
 
-int KuaiMqttCenter::StartOption(const XnorthOption& option) {
+int CsgMqttCenter::StartOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   StartThreads();
-  auto kuaiMqttOpt = TransterOption(option);
-  if (kuaiMqttOpt == nullptr) return NORTH_REQUEST_ERROR;
-  mqttClient->SetOption(kuaiMqttOpt);
+  auto csgMqttOpt = TransterOption(option);
+  if (csgMqttOpt == nullptr) return NORTH_REQUEST_ERROR;
+  mqttClient->SetOption(csgMqttOpt);
   mqttClient->Start();
   int res = SUCCESS_X;
   return 0;
 }
 
-int KuaiMqttCenter::StopOption(const XnorthOption& option) {
-  Info("{} KuaiShou mqtt", __FUNCTION__);
+int CsgMqttCenter::StopOption(const XnorthOption& option) {
+  Info("{} CsgShou mqtt", __FUNCTION__);
   StopThreads();
   mqttClient->Stop();
   return SUCCESS_X;
 }
 
-int KuaiMqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
+int CsgMqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
   return -1;
 }
 
-int KuaiMqttCenter::RefreshOption(const XnorthOption& option) {
+int CsgMqttCenter::RefreshOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
 }
 
-int KuaiMqttCenter::Control(const std::string& spot_id, const std::string& value) {
+int CsgMqttCenter::Control(const std::string& spot_id, const std::string& value) {
   Info("{} spot_id:{} value:{}", __FUNCTION__, spot_id, value);
   return m_pl->Control(spot_id, value);
 }
 
-int KuaiMqttCenter::AdvancedExecutor(const std::string& request, std::string& response) {
+int CsgMqttCenter::AdvancedExecutor(const std::string& request, std::string& response) {
   int ret = m_pl->AdvanceRPCSouth(request, response);
   Info("{} called,response: {}", __FUNCTION__, response);
   return ret;
 }
 
-int KuaiMqttCenter::EventConfir(const std::string& eventID, const std::string& type) {
+int CsgMqttCenter::EventConfir(const std::string& eventID, const std::string& type) {
   Info("{} eventID:{} type:{}", __FUNCTION__, eventID, type);
   return m_pl->EventConfir(eventID, type);
 }
 
-void KuaiMqttCenter::StartThreads() {
+void CsgMqttCenter::StartThreads() {
   Info("{}", __FUNCTION__);
   if (!InitSubSpotValue()) {
     Error("{} false,init subject spotvalue failed", __FUNCTION__);
@@ -207,10 +207,10 @@ void KuaiMqttCenter::StartThreads() {
   m_runResource = true;
   m_runSpotValue = true;
 
-  thread_recv_spotvalue = std::thread(&KuaiMqttCenter::RecvSpotValue, this);
+  thread_recv_spotvalue = std::thread(&CsgMqttCenter::RecvSpotValue, this);
 }
 
-void KuaiMqttCenter::StopThreads() {
+void CsgMqttCenter::StopThreads() {
   Info("{}", __FUNCTION__);
   CancelSubSpotValue();
   std::lock_guard<std::mutex> lock(m_mutex);
@@ -221,13 +221,13 @@ void KuaiMqttCenter::StopThreads() {
   }
 }
 
-std::shared_ptr<KuaiMqttOption> KuaiMqttCenter::TransterOption(const XnorthOption& option) {
+std::shared_ptr<CsgMqttOption> CsgMqttCenter::TransterOption(const XnorthOption& option) {
   if (option.guid().empty() || option.id().empty()) {
     Error("TransterOption error, guid or id is empty, option:{}", option.DebugString());
     return nullptr;
   }
 
-  std::shared_ptr<KuaiMqttOption> mqttOption = std::make_shared<KuaiMqttOption>();
+  std::shared_ptr<CsgMqttOption> mqttOption = std::make_shared<CsgMqttOption>();
   try {
     mqttOption->sId = option.id();
 
@@ -237,9 +237,6 @@ std::shared_ptr<KuaiMqttOption> KuaiMqttCenter::TransterOption(const XnorthOptio
     std::string str = optionJson.dump();
     std::cout << str << std::endl;
     mqttOption->sGuid = optionJson["clientid"];
-    mqttOption->area = optionJson["area"];
-    mqttOption->building = optionJson["building"];
-    mqttOption->room = optionJson["room"];
     mqttOption->au02id = optionJson["au02id"];
     mqttOption->sIp = optionJson["ipaddr"];
     mqttOption->port = optionJson["port"];
@@ -247,12 +244,12 @@ std::shared_ptr<KuaiMqttOption> KuaiMqttCenter::TransterOption(const XnorthOptio
     mqttOption->sPassword = optionJson["password"];
     return mqttOption;
   } catch (const std::exception& e) {
-    Error("KuaiShou north parse option error : {}", std::string(e.what()));
+    Error("CsgShou north parse option error : {}", std::string(e.what()));
     return nullptr;
   }
 }
 
-void KuaiMqttCenter::RecvSpotValue() {
+void CsgMqttCenter::RecvSpotValue() {
   Info("{} running", __FUNCTION__);
   bool hasValue = false;
   int listsize = 0;
@@ -312,11 +309,11 @@ void KuaiMqttCenter::RecvSpotValue() {
   Info("==========>Stop RecvSpotValue success");
 }
 
-void KuaiMqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
+void CsgMqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
   mqttClient->PushValue(header, body);
 }
 
-void KuaiMqttCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
+void CsgMqttCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   // std::lock_guard<std::mutex> lock(m_mutex);
   // for (auto client : m_clientMgr->GetAllClient()) {
   //   auto eventPtr = std::make_shared<EventInfo>(*eventInfo);
@@ -325,7 +322,7 @@ void KuaiMqttCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   // }
 }
 
-int KuaiMqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
+int CsgMqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& url, const std::string& params,
                                     std::string& result) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   bool resFlag = true;
@@ -383,7 +380,7 @@ int KuaiMqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::strin
 
   return resFlag ? SUCCESS_X : UNKNOW_ERROR;
 }
-int KuaiMqttCenter::DebugConnectionNorth(std::string& params) {
+int CsgMqttCenter::DebugConnectionNorth(std::string& params) {
   return 0;
 }
 

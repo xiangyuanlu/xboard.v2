@@ -1,11 +1,11 @@
 {
-    "northName": "KuaiMqttNorth",
-    "title": "快手北向",
-    "protocolName": "kuaiMqtt",
-    "descrption": "快手北向插件,2024-03-20",
+    "northName": "CsgMqttNorth",
+    "title": "南方电网北向",
+    "protocolName": "CsgMqtt",
+    "descrption": "南方电网北向插件,2025-07-08",
     "detail": true,
     "heatbeat": false,
-    "version": "1.0.2",
+    "version": "1.0.0",
     "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"clientid\",\n validator(value, rootFormData) {\n if (value.length > 64) {\n return \"字符长度不能超过64位\";\n }\n },\n },\n {\n rule: \"area\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"building\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"room\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"au02id\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"ipaddr\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"port\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 65535 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~65535之间的有效端口\";\n }\n },\n },\n {\n rule: \"usrname\",\n validator(value, rootFormData) {\n if (/[\\u4e00-\\u9fa5]+/.test(value))) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"password\",\n validator(value, rootFormData) {\n if (/[\\u4e00-\\u9fa5]+/.test(value))) {\n return \"不能为中文\";\n },\n {\n rule: \"pushInterval\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 10000 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~10000之间的有效间隔\";\n }\n },\n },\n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
     "leftModel": "toggle",
     "progressURI": "/api/v2/configs/xbroker/xnorth:progress",
@@ -19,48 +19,15 @@
                     "placeholder": "请输入客户端id，不填则自动生成"
                 }
             },
-            "area": {
-                "default": "",
-                "err:options": {
-                    "required": "不能为空"
-                },
-                "title": "区域",
-                "type": "string",
-                "ui:options": {
-                    "placeholder": "请输入区域编码"
-                }
-            },
-            "building": {
-                "default": "",
-                "err:options": {
-                    "required": "不能为空"
-                },
-                "title": "楼栋",
-                "type": "string",
-                "ui:options": {
-                    "placeholder": "请输入楼栋编码"
-                }
-            },
-            "room": {
-                "default": "",
-                "err:options": {
-                    "required": "不能为空"
-                },
-                "title": "房间",
-                "type": "string",
-                "ui:options": {
-                    "placeholder": "请输入房间号"
-                }
-            },
             "au02id": {
                 "default": "",
                 "err:options": {
                     "required": "不能为空"
                 },
-                "title": "采集器编号",
+                "title": "网关标识",
                 "type": "string",
                 "ui:options": {
-                    "placeholder": "请输入采集器编号"
+                    "placeholder": "请输入网关标识"
                 }
             },
             "ipaddr": {
@@ -84,11 +51,6 @@
                 "ui:options": {
                     "placeholder": "（1~65535）"
                 }
-            },
-            "name": {
-                "default": "kuaishouNorth",
-                "ui:hidden": true,
-                "type": "string"
             },
             "usrname": {
                 "default": "",
@@ -123,11 +85,6 @@
                     "placeholder": "（1~65535）"
                 }
             },
-            "protocol": {
-                "default": "kuaiMqtt",
-                "ui:hidden": true,
-                "type": "string"
-            },
             "resourceFile": {
                 "title": "",
                 "type": "string",
@@ -147,7 +104,7 @@
                         "url": "/api/v3/xboard/import",
                         "method": "post",
                         "param_const": {
-                            "protocol": "kuaiMqtt",
+                            "protocol": "CsgiMqtt",
                             "app": "xnorth",
                             "option": "modelFile"
                         },
@@ -179,9 +136,9 @@
                     }
                 }
             },
-            "required": ["client", "area", "building", "room", "au02id", "ipaddr", "port", "name", "usrname", "password", "pushInterval", "protocol"],
+            "required": ["client","au02id", "ipaddr", "port", "usrname", "password", "pushInterval"],
             "type": "object",
-            "ui:order": ["client", "area", "building", "room", "au02id", "ipaddr", "port", "name", "usrname", "password", "pushInterval", "protocol", "resourceFile"]
+            "ui:order": ["client", "au02id", "ipaddr", "port", "usrname", "password", "pushInterval", "resourceFile"]
         }
     }
 }

@@ -1,11 +1,11 @@
 
-set(TARGET_NAME kuaimqtt_northor)
+set(TARGET_NAME csgmqtt_northor)
 
 add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE
-                             ./kuaiMqtt_center.cpp
-                             ./kuaiMqtt_client.cpp
+                             ./csgMqtt_center.cpp
+                             ./csgMqtt_client.cpp
                              ./resource_mgr.cpp
                              ./file_mgr.cpp
                              ./interface.cpp
@@ -56,4 +56,4 @@ target_include_directories(${TARGET_NAME} PUBLIC
 "${CMAKE_CURRENT_LIST_DIR}/../../third_party/mosquitto-2.0.14/include"
 )
 
-set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/package/kuaiMqtt")
+set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/package/csgMqtt")

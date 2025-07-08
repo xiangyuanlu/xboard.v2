@@ -19,8 +19,8 @@
 #include "internal/pkg/proto/settingGroup/setting_group.pb.h"
 #include "internal/pkg/proto/settingValues/setting.pb.h"
 #include "internal/pkg/proto/substitute/substitute.pb.h"
-#include "kuaiMqtt_center.h"
-#include "kuaiMqtt_def/kuaiMqtt_conf.h"
+#include "csgMqtt_center.h"
+#include "csgMqtt_def/csgMqtt_conf.h"
 #include "north/util/file_util.h"
 #include "north/util/mem_map_file.h"
 #include "north/util/north_define.h"
@@ -40,7 +40,7 @@ namespace xboard {
 #define MQTT_MAX_RESOURCE_LIST_SIZE 102400  //(1024 * 100)
 
 /*
-Kuai平台业务逻辑
+Csg平台业务逻辑
 1 连接
 2 注册
 3 推送测点信息
@@ -49,11 +49,11 @@ Kuai平台业务逻辑
 6 定时发告警心跳
 */
 
-class KuaiMqttClient {
+class CsgMqttClient {
  public:
-  KuaiMqttClient();
-  KuaiMqttClient(std::shared_ptr<KuaiMqttOption> option);
-  ~KuaiMqttClient();
+  CsgMqttClient();
+  CsgMqttClient(std::shared_ptr<CsgMqttOption> option);
+  ~CsgMqttClient();
   //初始化
   bool Init();
   //连接
@@ -67,9 +67,9 @@ class KuaiMqttClient {
   //停止
   void Stop();
   //设置配置
-  void SetOption(std::shared_ptr<KuaiMqttOption> option);
+  void SetOption(std::shared_ptr<CsgMqttOption> option);
   //获取配置
-  std::shared_ptr<KuaiMqttOption> GetOption();
+  std::shared_ptr<CsgMqttOption> GetOption();
   //任务线程处理
   void Run();
   //定时推送配置和心跳
@@ -106,11 +106,6 @@ class KuaiMqttClient {
   //是否已导入配置
   bool getImportFlag();
 
-  //检查并推送采集器配置
-  void CheckAndPushAU02Info();
-  //检查并推送告警心跳
-  void CheckAndPushAlarmKeepAlive();
-
  public:
   //获取成员变量函数
   mosquitto* GetMos();
@@ -145,7 +140,7 @@ class KuaiMqttClient {
 
  private:
   //配置
-  std::shared_ptr<KuaiMqttOption> m_option;
+  std::shared_ptr<CsgMqttOption> m_option;
   //连接标识
   bool m_isConnect;
   //注册标识
