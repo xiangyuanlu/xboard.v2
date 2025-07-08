@@ -3,6 +3,7 @@
 #include <base/transfer.h>
 #include <command.h>
 #include <command_executor.h>
+#include <atomic>
 
 #include <chrono>
 #include <mutex>
@@ -13,6 +14,12 @@ using xbrother::transfer::ITransfer;
 class SnmpPingpongCommandExecutor : public CommandExecutor {
   public:
   SnmpPingpongCommandExecutor();
+  ~SnmpPingpongCommandExecutor () {
+    if (push_trap_value_thread_.joinable()) {
+      isPushingTrapVale.store(false);
+      push_trap_value_thread_.join();
+    }
+  }
   int Exec(ICommand& cmd, ITransfer& transfer) override;
 
   private:
@@ -26,4 +33,14 @@ class SnmpPingpongCommandExecutor : public CommandExecutor {
   std::unique_ptr<PeriodCommandHandler> periodCommandHandler_;
   std::chrono::steady_clock::time_point last_log_time_;
   bool isFisrt_;
+  std::thread push_trap_value_thread_;  
+  std::vector<SpotValue> board_value_cache_
+  std::mutex board_value_mutex_;
+  void PushTrapValue(const std::vector<SpotValue>& list);
+  void PopTrapValue(std::vector<SpotValue>& list);
+  void SetTrapBoard(const SpotValue& brd);
+  void GetTrapBoard(SpotValue& brd);
+  std::atomic<bool> isPushingTrapVale; 
+  std::atomic<bool> isReg_;
+  SpotValue board_vale_trap_;
 };

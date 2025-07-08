@@ -34,6 +34,20 @@ SnmpPingpongCommandExecutor::SnmpPingpongCommandExecutor() {
       [this](Command& command, XbrotherStatus sts) -> int {
         return PushValue(command, sts);
       });
+  isReg_.store(false);
+  isPushingTrapVale.store(true);
+  std::thread tmp([&]{
+    while (isPushingTrapVale.load()) {
+      std::vector<SpotValue> list;
+      PopTrapValue(list);
+      SpotValue brd;
+      GetTrapBoard(brd);
+      SpotValueManager::Instance().AddValue(brd, list,
+                                            false);
+      std::this_thread::sleep_for(std::chrono::milliseconds(30 * 1000));
+    }
+  });
+  push_trap_value_thread_.swap(tmp);
 }
 
 int SnmpPingpongCommandExecutor::PushValue(Command& command,
@@ -46,6 +60,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
                     .count();
   auto collect_time = now_ms;
   std::vector<SpotValue> valList;
+  isReg_.store(false);
 
   unsigned char* buffer = command.response_->buf.data();
   int size = command.response_->buf.size();
@@ -207,6 +222,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
                 for(auto &spot:kv.second){
                   if(nullptr != spot){
                     fillingSpot(spot,true);
+                    isReg_.store(true);
                   }
                 }
             }
@@ -291,6 +307,9 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
       brdVal.reserve1 = reason;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
+      if (isReg_.load()) {
+        SetTrapBoard(brdVal);
+      }
     }
   }
   return 0;
@@ -636,4 +655,23 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
   return cmdSts;
+}
+
+void SnmpPingpongCommandExecutor::PushTrapValue(const std::vector<SpotValue>& list) {
+  std::lock_guard<std::mutex> lock(board_value_mutex_);
+  board_value_cache_ = list
+}
+
+void SnmpPingpongCommandExecutor::PopTrapValue(std::vector<SpotValue>& list) {
+  std::lock_guard<std::mutex> lock(board_value_mutex_);
+  list = board_value_cache_;
+}
+
+void SetTrapBoard(const SpotValue& brd) {
+  std::lock_guard<std::mutex> lock(board_value_mutex_);
+  board_vale_trap_ = brd;
+}
+void GetTrapBoard(SpotValue& brd) {
+  std::lock_guard<std::mutex> lock(board_value_mutex_);
+  brd = board_vale_trap_;
 }
