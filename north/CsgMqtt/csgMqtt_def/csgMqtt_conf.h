@@ -1,5 +1,5 @@
-#ifndef CsgIMQTT_CONF
-#define CsgIMQTT_CONF
+#ifndef CSGMQTT_CONF
+#define CSGMQTT_CONF
 #include <iostream>
 #include <string>
 #include <vector>
@@ -28,7 +28,7 @@ struct CsgMqttOption : public TNorthOption {
     return res;
   }
   //比较是否相同
-  bool Compare(const CsgiMqttOption& option) {
+  bool Compare(const CsgMqttOption& option) {
     if (option.au02id != au02id || option.sIp != sIp || option.port != port || option.sPassword != sPassword ||
         option.iPushInterval != iPushInterval) {
       return false;

@@ -104,7 +104,7 @@
                         "url": "/api/v3/xboard/import",
                         "method": "post",
                         "param_const": {
-                            "protocol": "CsgiMqtt",
+                            "protocol": "CsgMqtt",
                             "app": "xnorth",
                             "option": "modelFile"
                         },
