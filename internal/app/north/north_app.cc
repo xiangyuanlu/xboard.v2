@@ -588,6 +588,17 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
     //管理北向代理
     setNorthByName(conf->name, northor);
   }
+  
+  {
+    //询问北向是否需要脏位来更新option
+    std::string optionResult = "";
+    if (northor->AdvanceRPCNorth(response->payload(), "checkDirty", "", optionResult) == SUCCESS_X &&
+        !optionResult.empty()) {
+      std::lock_guard<std::shared_mutex> locker(northorDirtyLock_);
+      northorDirty_[conf->name] = true;
+    }
+  }
+
   // update前让北向检查是否需要更新option
   {
     std::lock_guard<std::shared_mutex> lock(northorDirtyLock_);

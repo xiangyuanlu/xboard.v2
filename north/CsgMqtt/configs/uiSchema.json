@@ -1,12 +1,12 @@
 {
     "northName": "CsgMqttNorth",
     "title": "南方电网北向",
-    "protocolName": "CsgMqtt",
-    "descrption": "南方电网北向插件,2025-07-08",
+    "protocolName": "csgMqtt",
+    "descrption": "南方电网北向",
     "detail": true,
     "heatbeat": false,
     "version": "1.0.0",
-    "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"clientid\",\n validator(value, rootFormData) {\n if (value.length > 64) {\n return \"字符长度不能超过64位\";\n }\n },\n },\n {\n rule: \"au02id\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"ipaddr\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"port\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 65535 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~65535之间的有效端口\";\n }\n },\n },\n {\n rule: \"usrname\",\n validator(value, rootFormData) {\n if (/[\\u4e00-\\u9fa5]+/.test(value))) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"password\",\n validator(value, rootFormData) {\n if (/[\\u4e00-\\u9fa5]+/.test(value))) {\n return \"不能为中文\";\n },\n {\n rule: \"pushInterval\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 10000 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~10000之间的有效间隔\";\n }\n },\n },\n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
+    "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"clientid\",\n validator(value, rootFormData) {\n if (value.length > 64) {\n return \"字符长度不能超过64位\";\n }\n },\n },\n {\n rule: \"area\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"building\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"room\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"au02id\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"ipaddr\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (/[\\u4e00-\\u9fa5]+/.test(value)) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"port\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 65535 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~65535之间的有效端口\";\n }\n },\n },\n {\n rule: \"usrname\",\n validator(value, rootFormData) {\n if (/[\\u4e00-\\u9fa5]+/.test(value))) {\n return \"不能为中文\";\n }\n },\n },\n {\n rule: \"password\",\n validator(value, rootFormData) {\n if (/[\\u4e00-\\u9fa5]+/.test(value))) {\n return \"不能为中文\";\n },\n {\n rule: \"pushInterval\",\n validator(value, rootFormData) {\n if (\n Number(value) < 1 ||\n Number(value) > 10000 ||\n /\\D+/.test(value)\n ) {\n return \"请输入1~10000之间的有效间隔\";\n }\n },\n },\n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
     "leftModel": "toggle",
     "progressURI": "/api/v2/configs/xbroker/xnorth:progress",
     "schema": {
@@ -24,10 +24,10 @@
                 "err:options": {
                     "required": "不能为空"
                 },
-                "title": "网关标识",
+                "title": "采集器编号",
                 "type": "string",
                 "ui:options": {
-                    "placeholder": "请输入网关标识"
+                    "placeholder": "请输入采集器编号"
                 }
             },
             "ipaddr": {
@@ -51,6 +51,11 @@
                 "ui:options": {
                     "placeholder": "（1~65535）"
                 }
+            },
+            "name": {
+                "default": "csgNorth",
+                "ui:hidden": true,
+                "type": "string"
             },
             "usrname": {
                 "default": "",
@@ -85,6 +90,11 @@
                     "placeholder": "（1~65535）"
                 }
             },
+            "protocol": {
+                "default": "csgNorth",
+                "ui:hidden": true,
+                "type": "string"
+            },
             "resourceFile": {
                 "title": "",
                 "type": "string",
@@ -104,7 +114,7 @@
                         "url": "/api/v3/xboard/import",
                         "method": "post",
                         "param_const": {
-                            "protocol": "CsgMqtt",
+                            "protocol": "csgNorth",
                             "app": "xnorth",
                             "option": "modelFile"
                         },
@@ -126,7 +136,7 @@
                         "url": "/api/v3/xboard/export",
                         "method": "get",
                         "param_const": {
-                            "protocol": "CsgMqtt",
+                            "protocol": "iec61850",
                             "app": "xnorth",
                             "option": "modelFile"
                         },
@@ -136,9 +146,9 @@
                     }
                 }
             },
-            "required": ["client","au02id", "ipaddr", "port", "usrname", "password", "pushInterval"],
+            "required": ["client", "au02id", "ipaddr", "port", "name", "usrname", "password", "pushInterval", "protocol"],
             "type": "object",
-            "ui:order": ["client", "au02id", "ipaddr", "port", "usrname", "password", "pushInterval", "resourceFile"]
+            "ui:order": ["client", "au02id", "ipaddr", "port", "name", "usrname", "password", "pushInterval", "protocol", "resourceFile"]
         }
     }
 }
