@@ -137,6 +137,18 @@
 				"test"
 			],
 			"path": "local"
+		},
+		{
+			"name": "CsgMqttNorth",
+			"desc": "快手北向代理组件",
+			"plugin": "libcsgmqtt_northor.so",
+			"version": "@TESTVER@",
+			"updated_at": @TIMESTAMP@,
+			"protocols": [
+				"csgMqtt"
+			],
+			"path": "local"
 		}
+
 	]
 }
