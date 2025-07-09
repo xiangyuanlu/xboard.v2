@@ -379,7 +379,7 @@ std::pair<std::string, std::string> ResourceMgr::GetDeviceData(const std::string
     nlohmann::json spotval;
     spotval["origin"] = spotPtr->timestamp;
     spotval["value"] = spotPtr->value;
-    data[ridThirdSpot[spotPtr->resource_id]->spotid] = spotval;
+    data[ridThirdSpot[spotPtr->resourceid]->spotid] = spotval;
   }
   //防止刚启动无测点值更新时造成推送报文无测点信息
   if (data.empty()) {
@@ -431,7 +431,7 @@ std::string ResourceMgr::GetDeviceDataTopicByRid(const std::string& resourceID) 
     return "";
   } else {
     res = "/" + au02id + "/" +
-          ThirdDeviceIter->second->device + "/property/data";
+          ThirdDeviceIter->second->deviceid + "/property/data";
     return res;
   }
 }
