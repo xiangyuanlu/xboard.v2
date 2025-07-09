@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "north/util/north_define.h"
-struct CsgiMqttOption : public TNorthOption {
+struct CsgMqttOption : public TNorthOption {
   std::string au02id;
 
   CsgMqttOption() {
@@ -46,7 +46,7 @@ enum ThirdEventType {
 struct ThirdDevice {
   std::string resourceid;
   std::string device; // 第三方id
-}
+};
 
 //第三方测点
 struct ThirdSpotValue {

@@ -6,7 +6,6 @@
 #include <unistd.h>
 
 #include "file_mgr.h"
-#include "pkg/util/eeprom/eeprom.h"
 #include "pkg/util/log/log.h"
 namespace xbrother {
 namespace xboard {

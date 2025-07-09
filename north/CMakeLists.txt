@@ -17,6 +17,7 @@ if(output_var MATCHES "armv5" OR  ( DEFINED X_PRODUCT AND "${X_PRODUCT}" MATCHES
 add_subdirectory(mqtt)
 #add_subdirectory(bnorth)
 # add_subdirectory(snmp)
+add_subdirectory(CsgMqtt)
 add_subdirectory(iec61850)
 else()
 add_subdirectory(nats)
