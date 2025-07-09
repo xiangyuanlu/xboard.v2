@@ -336,16 +336,15 @@ std::pair<std::string, std::string> ResourceMgr::UpdateSpotValue(const std::shar
         ridThirdSpot[spotValue.resource_id]->value = spotValue.value;
         ridThirdSpot[spotValue.resource_id]->timestamp = spotValue.timestamp;
       }
-
+    }
     //检查该设备是否到推送间隔
-    auto timestampIter = timestampMap.find(boardInfo->resource_id);
+    timestampIter = timestampMap.find(boardInfo->resource_id);
     if (timestampIter == timestampMap.end()) {
       timestampMap.emplace(boardInfo->resource_id, 0);
     }
   }
   //没到推送间隔不推送
   return std::make_pair(boardInfo->resource_id, "");
-  // }
 }
 
 std::pair<std::string, std::string> ResourceMgr::GetDeviceData(const std::string& boardID) {
@@ -364,7 +363,7 @@ std::pair<std::string, std::string> ResourceMgr::GetDeviceData(const std::string
   nlohmann::json resultJson;
   nlohmann::json data = nlohmann::json::array();
   nlohmann::json deviceVal;
-  resultJson["device"] = devieviceIter->second->thirdDeviceType;
+  resultJson["device"] = deviceIter->second->thirdDeviceType;
   resultJson["origin"] = 0;
 
   auto iter = devRidThirdSpot.find(boardID);

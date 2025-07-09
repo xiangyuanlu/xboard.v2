@@ -45,7 +45,10 @@ enum ThirdEventType {
 
 struct ThirdDevice {
   std::string resourceid;
-  std::string device; // 第三方id
+  std::string deviceid; // 第三方id
+  std::string deviceName;
+  std::string thirdDeviceType;
+  std::string deviceTypeName;
 };
 
 //第三方测点
@@ -55,6 +58,7 @@ struct ThirdSpotValue {
   std::string spotid;  //第三方测定id
   std::string value;   //当前值
   uint64_t timestamp;
+  std::string name;
   ThirdSpotValue() {
     resourceid = "-1";
     spotid = "-1";
