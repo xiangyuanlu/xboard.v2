@@ -271,7 +271,7 @@ std::pair<std::string, std::string> ResourceMgr::ProcessSpotValue(const std::sha
   nlohmann::json resultJson;
   nlohmann::json data;
   nlohmann::json deviceVal;
-  resultJson["device"] = devieviceIter->second->thirdDeviceType;
+  resultJson["device"] = deviceIter->second->thirdDeviceType;
   resultJson["origin"] = 0;
 
   for (auto& spotValue : *spotValues) {
@@ -338,7 +338,7 @@ std::pair<std::string, std::string> ResourceMgr::UpdateSpotValue(const std::shar
       }
     }
     //检查该设备是否到推送间隔
-    timestampIter = timestampMap.find(boardInfo->resource_id);
+    auto timestampIter = timestampMap.find(boardInfo->resource_id);
     if (timestampIter == timestampMap.end()) {
       timestampMap.emplace(boardInfo->resource_id, 0);
     }
@@ -377,9 +377,9 @@ std::pair<std::string, std::string> ResourceMgr::GetDeviceData(const std::string
       continue;
     }
     nlohmann::json spotval;
-    spotval["origin"] = spotValue.timestamp;
-    spotval["value"] = spotValue.value;
-    data[ridThirdSpot[spotValue.resource_id]->spotid] = spotval;
+    spotval["origin"] = spotPtr->timestamp;
+    spotval["value"] = spotPtr->value;
+    data[ridThirdSpot[spotPtr->resource_id]->spotid] = spotval;
   }
   //防止刚启动无测点值更新时造成推送报文无测点信息
   if (data.empty()) {
@@ -430,8 +430,8 @@ std::string ResourceMgr::GetDeviceDataTopicByRid(const std::string& resourceID) 
   if (ThirdDeviceIter == ridThirdDevice.end()) {
     return "";
   } else {
-    res = au02id + "/" +
-          ThirdDeviceIter->second->device + "property/data";
+    res = "/" + au02id + "/" +
+          ThirdDeviceIter->second->device + "/property/data";
     return res;
   }
 }
