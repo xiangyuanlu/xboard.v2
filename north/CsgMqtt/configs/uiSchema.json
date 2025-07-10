@@ -53,7 +53,7 @@
                 }
             },
             "name": {
-                "default": "csgNorth",
+                "default": "csgMqtt",
                 "ui:hidden": true,
                 "type": "string"
             },
@@ -91,7 +91,7 @@
                 }
             },
             "protocol": {
-                "default": "csgNorth",
+                "default": "csgMqtt",
                 "ui:hidden": true,
                 "type": "string"
             },
@@ -114,7 +114,7 @@
                         "url": "/api/v3/xboard/import",
                         "method": "post",
                         "param_const": {
-                            "protocol": "csgNorth",
+                            "protocol": "csgMqtt",
                             "app": "xnorth",
                             "option": "modelFile"
                         },
@@ -136,7 +136,7 @@
                         "url": "/api/v3/xboard/export",
                         "method": "get",
                         "param_const": {
-                            "protocol": "iec61850",
+                            "protocol": "csgMqtt",
                             "app": "xnorth",
                             "option": "modelFile"
                         },

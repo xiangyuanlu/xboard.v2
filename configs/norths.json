@@ -140,7 +140,7 @@
 		},
 		{
 			"name": "CsgMqttNorth",
-			"desc": "快手北向代理组件",
+			"desc": "南方电网北向代理组件",
 			"plugin": "libcsgmqtt_northor.so",
 			"version": "@TESTVER@",
 			"updated_at": @TIMESTAMP@,
