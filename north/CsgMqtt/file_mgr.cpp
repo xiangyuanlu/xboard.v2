@@ -64,8 +64,9 @@ void FileMgr::SaveResource(const std::string& targetPath, const nlohmann::json& 
       const nlohmann::json& deviceBaseInfo = devicesArray[0];
       deviceName = deviceBaseInfo["attributes"]["name"];
       //写入设备类型和名称
-      worksheet_write_string(worksheet, rowIndex++, 0, deviceType.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex++, 1, deviceName.c_str(), NULL);
+      int rownum = rowIndex++;
+      worksheet_write_string(worksheet, rownum, 0, deviceType.c_str(), NULL);
+      worksheet_write_string(worksheet, rownum, 1, deviceName.c_str(), NULL);
     }
 
     //为该类型设备创建sheet
