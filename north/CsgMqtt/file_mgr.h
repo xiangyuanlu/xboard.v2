@@ -28,7 +28,7 @@ const int third_spot_name = 3;
 class FileMgr {
  public:
   static bool Exist(const std::string &filePath);
-  static bool Rm(const std::string& filePath) { return remove(filePath.c_str()) == 0; }
+  static bool Rm(const std::string& filePath);
 
   //校验点表
   static bool Valid(const std::string &oriFilePath, std::string &resMsg,
