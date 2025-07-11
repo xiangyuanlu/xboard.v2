@@ -20,6 +20,8 @@ using namespace util;
 using internal::pkg::proto::common::ProgressMsg;
 
 bool FileMgr::Exist(const std::string& filePath) { return access(filePath.c_str(), F_OK) == 0; }
+bool FileMgr::Rm(const std::string& filePath) { return remove(filePath.c_str()) == 0; }
+
 
 // TODO:校验后去除前后空格、校验静态点表
 bool FileMgr::Valid(const std::string& oriFilePath, std::string& resMsg, bool deepCheck) {
@@ -63,8 +65,8 @@ void FileMgr::SaveResource(const std::string& targetPath, const nlohmann::json& 
       const nlohmann::json& deviceBaseInfo = devicesArray[0];
       deviceName = deviceBaseInfo["attributes"]["name"];
       //写入设备类型和名称
-      worksheet_write_string(worksheet, rowIndex, 0, deviceType.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex, 1, deviceName.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex + i, 0, deviceType.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex + i, 1, deviceName.c_str(), NULL);
     }
 
     //为该类型设备创建sheet

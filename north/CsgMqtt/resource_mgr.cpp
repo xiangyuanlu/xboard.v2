@@ -39,6 +39,9 @@ bool ResourceMgr::Init(std::shared_ptr<CsgMqttOption> option) {
   std::lock_guard<std::mutex> guard(resourceFileMutex);
   if (!FileMgr::Exist(resourceFilePath)) {
     FileMgr::SaveResource(resourceFilePath, resJson);
+  } else {
+    FileMgr::Rm(resourceFilePath);
+    FileMgr::SaveResource(resourceFilePath, resJson);
   }
   FileMgr::UpdateResource(resourceFilePath, resJson);
   return ParseResource(resJson);
