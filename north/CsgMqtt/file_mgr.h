@@ -62,11 +62,11 @@ class ExcelLabel {
 
   constexpr static const char *Label_gj_Device_ID = "共济设备类型";         // A
   constexpr static const char *Label_gj_Device_Name = "共济设备名称";       // B
-  constexpr static const char *Label_Third_Device_ID = "第三方设备类型";    // C
+  constexpr static const char *Label_Third_Device_ID = "第三方设备标识";    // C
   constexpr static const char *Label_Third_Device_Name = "第三方设备名称";  // D
   constexpr static const char *Label_gj_Spot_ID = "共济测点序号";           // A
   constexpr static const char *Label_gj_Spot_Name = "共济测点名称";         // B
-  constexpr static const char *Label_Third_Spot_ID = "第三方测点序号";      // C
+  constexpr static const char *Label_Third_Spot_ID = "第三方测点标识";      // C
   constexpr static const char *Label_Third_Spot_Name = "第三方测点名称";    // D
 };
 

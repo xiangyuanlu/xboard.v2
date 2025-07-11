@@ -100,10 +100,6 @@ bool ResourceMgr::ParseResource(const nlohmann::json& resJson) {
       const nlohmann::json& devices = resourceGroup["devices"];
       const nlohmann::json& spotsArray = resourceGroup["spots"];
 
-      auto deviceInfoIter = deviceInfo.find(deviceType);
-      if (deviceInfoIter == deviceInfo.end() || deviceInfoIter->second.empty()) {
-        continue;
-      }
       for (size_t j = 0; j < devices.size(); j++) {
         //解析设备
         const nlohmann::json& device = devices[j];
@@ -111,6 +107,10 @@ bool ResourceMgr::ParseResource(const nlohmann::json& resJson) {
         std::string deviceName = deviceAttribute["name"];
         std::string deviceID = device["device_id"];
         std::string devResourceID = device["resource_id"];
+        auto deviceInfoIter = deviceInfo.find(deviceName);
+        if (deviceInfoIter == deviceInfo.end() || deviceInfoIter->second.empty()) {
+          continue;
+        }
 
         std::shared_ptr<ThirdDevice> thirdDevice = std::make_shared<ThirdDevice>();
         thirdDevice->thirdDeviceType = deviceInfoIter->second[third_device_type];
@@ -184,21 +184,20 @@ void ResourceMgr::AddNewDevice(const nlohmann::json& resJson) {
         const nlohmann::json& device = deviceList[j];
         //设备RID
         std::string deviceResourceID = device["resource_id"];
+        const nlohmann::json& deviceAttribute = device["attributes"];
+        std::string deviceName = deviceAttribute["name"];
         //北向已经加载的设备跳过
         if (ridThirdDevice.find(deviceResourceID) != ridThirdDevice.end()) {
           continue;
         } else {
           //未加载的从配置表中获取映射
 
-          auto deviceInfoIter = deviceInfo.find(deviceType);
-          //是配置表中不存在的设备类型则跳过
-          if (deviceInfoIter == deviceInfo.end()) {
+          auto deviceInfoIter = deviceInfo.find(deviceName);
+          //是配置表中存在的设备则跳过
+          if (deviceInfoIter != deviceInfo.end()) {
             continue;
           }
           //构建第三方设备
-          const nlohmann::json& deviceAttribute = device["attributes"];
-          std::string deviceName = deviceAttribute["name"];
-
           std::string deviceID = device["device_id"];
           std::string devResourceID = device["resource_id"];
 
@@ -380,6 +379,7 @@ std::pair<std::string, std::string> ResourceMgr::GetDeviceData(const std::string
     spotval["origin"] = spotPtr->timestamp;
     spotval["value"] = spotPtr->value;
     data[ridThirdSpot[spotPtr->resourceid]->spotid] = spotval;
+    resultJson["origin"] = spotPtr->timestamp;
   }
   //防止刚启动无测点值更新时造成推送报文无测点信息
   if (data.empty()) {

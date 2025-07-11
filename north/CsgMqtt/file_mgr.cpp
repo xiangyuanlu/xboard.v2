@@ -56,17 +56,16 @@ void FileMgr::SaveResource(const std::string& targetPath, const nlohmann::json& 
     const nlohmann::json& devicesArray = resourceGroup["devices"];
     const nlohmann::json& spotsArray = resourceGroup["spots"];
     std::string deviceName = "";
-    // cmdb中点表至少添加一个设备
-    if (devicesArray.size() > 0) {
+    std::string deviceType = resourceGroup["device_type"];
+    // 设备信息表要保存所有的设备
+    for (size_t i = 0; i < devicesArray.size(); i++)
+    {
       const nlohmann::json& deviceBaseInfo = devicesArray[0];
       deviceName = deviceBaseInfo["attributes"]["name"];
+      //写入设备类型和名称
+      worksheet_write_string(worksheet, rowIndex, 0, deviceType.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex, 1, deviceName.c_str(), NULL);
     }
-
-    std::string deviceType = resourceGroup["device_type"];
-
-    //写入设备类型和名称
-    worksheet_write_string(worksheet, rowIndex, 0, deviceType.c_str(), NULL);
-    worksheet_write_string(worksheet, rowIndex, 1, deviceName.c_str(), NULL);
 
     //为该类型设备创建sheet
     int deviceRowIndex = 0;
@@ -102,6 +101,7 @@ void FileMgr::UpdateResource(const std::string& targetPath, const nlohmann::json
   doc.open(targetPath);
   auto workbook = doc.workbook();
   std::set<std::string> deviceTypes;
+  std::set<std::string> deviceNames;
   if (!doc.workbook().sheetExists(ExcelLabel::Sheet_Resource)) {
     Warn("csgmqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
     doc.close();
@@ -114,8 +114,9 @@ void FileMgr::UpdateResource(const std::string& targetPath, const nlohmann::json
   auto deviceTypesheet = workbook.worksheet(ExcelLabel::Sheet_Resource);
   for (auto iter = ++(deviceTypesheet.rows().begin()); iter != deviceTypesheet.rows().end(); iter++) {
     auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
-    if (valList.size() > gj_device_type) {
+    if (valList.size() > gj_device_name) {
       deviceTypes.emplace(valList[gj_device_type]);
+      deviceNames.emplace(valList[gj_device_name]);
     }
   }
   for (int i = 0, groupSize = resJson.size(); i < groupSize; i++) {
@@ -124,7 +125,7 @@ void FileMgr::UpdateResource(const std::string& targetPath, const nlohmann::json
     const nlohmann::json& devicesArray = resourceGroup["devices"];
     const nlohmann::json& deviceBaseInfo = devicesArray[0];
     std::string deviceName = deviceBaseInfo["attributes"]["name"];
-    if (deviceTypes.find(devicetype) == deviceTypes.end()) {
+    if (deviceNames.find(deviceName) == deviceNames.end()) {
       size_t sheetSize = deviceTypesheet.rowCount();
       deviceTypesheet.cell(sheetSize + 1, gj_device_type + 1).value() = devicetype;
       deviceTypesheet.cell(sheetSize + 1, gj_device_name + 1).value() = deviceName;
@@ -168,6 +169,7 @@ void FileMgr::UpdateResource(const std::string& targetPath, const std::set<std::
   doc.open(targetPath);
   auto workbook = doc.workbook();
   std::set<std::string_view> deviceTypesSet;
+  std::set<std::string> deviceNames;
   if (!doc.workbook().sheetExists(ExcelLabel::Sheet_Resource)) {
     Warn("csgmqtt north {} do not have sheet:{}", targetPath, std::string(ExcelLabel::Sheet_Resource));
     doc.close();
@@ -180,6 +182,7 @@ void FileMgr::UpdateResource(const std::string& targetPath, const std::set<std::
   for (auto iter = ++(deviceTypesheet.rows().begin()); iter != deviceTypesheet.rows().end(); iter++) {
     auto valList = std::vector<OpenXLSX::XLCellValue>(iter->values());
     deviceTypesSet.emplace(valList[gj_device_type]);
+    deviceNames.emplace(valList[gj_device_name]);
   }
 
   //检查已加载的
@@ -234,7 +237,7 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::GetDeviceInfo
     }
 
     //点表驱动类型与第三方设备类型都存在
-    if (valList[gj_device_type].type() == OpenXLSX::XLValueType::String &&
+    if (valList[gj_device_type].type() == OpenXLSX::XLValueType::String && valList[gj_device_name].type() == OpenXLSX::XLValueType::String &&
         (valList[third_device_type].type() == OpenXLSX::XLValueType::String || valList[third_device_type].type() == OpenXLSX::XLValueType::Integer)) {
       std::vector<std::string> temVal;
       for (auto& cellVal : valList) {
@@ -257,7 +260,7 @@ std::unordered_map<std::string, std::vector<std::string>> FileMgr::GetDeviceInfo
             break;
         }
       }
-      deviceInfo.emplace(valList[gj_device_type], temVal);
+      deviceInfo.emplace(valList[gj_device_name], temVal);
     } else {
       //缺少点表类型和第三方类型则跳过
       continue;
