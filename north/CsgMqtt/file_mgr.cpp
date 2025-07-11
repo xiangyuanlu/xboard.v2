@@ -48,11 +48,10 @@ void FileMgr::SaveResource(const std::string& targetPath, const nlohmann::json& 
   worksheet_write_string(worksheet, rowIndex, 1, ExcelLabel::Label_gj_Device_Name, NULL);
   worksheet_write_string(worksheet, rowIndex, 2, ExcelLabel::Label_Third_Device_ID, NULL);
   worksheet_write_string(worksheet, rowIndex, 3, ExcelLabel::Label_Third_Device_Name, NULL);
-
+  rowIndex++;
   //进度1/4-1/2
   //为满足导出默认点表时总是导出全量资源，映射表中可能尚未记录新增设备信息
   for (int i = 0, groupSize = resJson.size(); i < groupSize; i++) {
-    rowIndex++;
     //如果有该设备类型,至少有一组测点和一个设备
     const nlohmann::json& resourceGroup = resJson[i];
     const nlohmann::json& devicesArray = resourceGroup["devices"];
@@ -65,8 +64,8 @@ void FileMgr::SaveResource(const std::string& targetPath, const nlohmann::json& 
       const nlohmann::json& deviceBaseInfo = devicesArray[0];
       deviceName = deviceBaseInfo["attributes"]["name"];
       //写入设备类型和名称
-      worksheet_write_string(worksheet, rowIndex + i, 0, deviceType.c_str(), NULL);
-      worksheet_write_string(worksheet, rowIndex + i, 1, deviceName.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex++, 0, deviceType.c_str(), NULL);
+      worksheet_write_string(worksheet, rowIndex++, 1, deviceName.c_str(), NULL);
     }
 
     //为该类型设备创建sheet
