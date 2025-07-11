@@ -61,7 +61,7 @@ void FileMgr::SaveResource(const std::string& targetPath, const nlohmann::json& 
     // 设备信息表要保存所有的设备
     for (size_t i = 0; i < devicesArray.size(); i++)
     {
-      const nlohmann::json& deviceBaseInfo = devicesArray[0];
+      const nlohmann::json& deviceBaseInfo = devicesArray[i];
       deviceName = deviceBaseInfo["attributes"]["name"];
       //写入设备类型和名称
       int rownum = rowIndex++;
