@@ -123,6 +123,7 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
     std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);   // 解析函数
     std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);   // 变比
     std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
+    std::string unitStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Units);
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {
       rate = 1;
@@ -171,6 +172,7 @@ int UniverseCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> te
       bool match = cmdUniverse->TryPushSpot(spot, cmdId, offsetTxt, size);
       if (match) {
         cmdUniverse->SetPriority(priority);
+        cmdUniverse->spotidToUnit_[spot->resource_id] = unitStr;
         break;
       }
     }

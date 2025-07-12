@@ -294,6 +294,12 @@ struct BoardMetric {
   uint64_t not_enough_count_;
   uint64_t bits_error_count_;
   uint64_t other_error_count_;
+  uint64_t average_collect_interval_;
+  uint64_t max_collect_interval_;
+  uint64_t min_collect_interval_;
+  uint64_t colloct_whole_times_;
+  uint64_t colloct_whole_interval_sum_;
+  uint64_t board_collect_begin_;
 
   BoardMetric() {
     resource_id_ = "";
@@ -303,6 +309,12 @@ struct BoardMetric {
     not_enough_count_ = 0;
     bits_error_count_ = 0;
     other_error_count_ = 0;
+    average_collect_interval_ = 0;
+    max_collect_interval_ = 0;
+    min_collect_interval_ = 0;
+    colloct_whole_times_ = 0;
+    colloct_whole_interval_sum_ = 0;
+    board_collect_begin_ = 0;
   }
 
   BoardMetric(const std::string &resource_id, uint64_t sum_count,
@@ -327,6 +339,12 @@ struct BoardMetric {
     not_enough_count_ = other.not_enough_count_;
     bits_error_count_ = other.bits_error_count_;
     other_error_count_ = other.other_error_count_;
+    average_collect_interval_ = other.average_collect_interval_;
+    max_collect_interval_ = other.max_collect_interval_;
+    min_collect_interval_ = other.min_collect_interval_;
+    colloct_whole_times_ = other.colloct_whole_times_;
+    colloct_whole_interval_sum_ = other.colloct_whole_interval_sum_;
+    board_collect_begin_ = other.board_collect_begin_;
     return *this;
   }
   bool operator==(const BoardMetric &other) const {
