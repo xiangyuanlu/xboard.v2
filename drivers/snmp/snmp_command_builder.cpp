@@ -119,6 +119,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     std::string parseFunc = "Dummy";                                                             // 解析函数
     std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);     // 变比
     std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
+    std::string unitStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Units);
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
       rate = 1;
@@ -171,6 +172,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
         cmdSnmp->id_ = ++cmdID;
         cmdSnmp->TryPushSpot(spot, oid);
         cmdSnmp->SetPriority(priority);
+        cmdSnmp->spotidToUnit_[spot->resource_id] = unitStr;
       } else {
         cmdSnmp->SetPriority(priority);
       }

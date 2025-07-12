@@ -165,6 +165,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
   std::unordered_map<std::shared_ptr<templateSpot>, int> spot_priority;
   // 2,读取测点并分组命令,填充解析函数和解析参数，校验测点合法性
   // TODO：状态映射得考虑
+  std::map<std::string, std::string> spot_unit_;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
 
@@ -174,6 +175,8 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);   // 解析函数
     std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);   // 变比
     std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
+    std::string unitStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Units);
+    spot_unit_[spot->resource_id] = unitStr;
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {
       rate = 1;
@@ -234,6 +237,7 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       match = cmdModbus->TryPushSpot(spot, code, start_reg, end_reg);
       if (match) {
         cmdModbus->SetPriority(priority);
+        cmdModbus->spotidToUnit_[spot->resource_id] = unitStr;
         break;
       }
     }
@@ -282,8 +286,10 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
         cmdAuto->id_ = board->read_commands_.size() + 1;
         cmdAuto->TryPushSpot(spotTpl->spot_ptr, code, spotTpl->start_reg, spotTpl->end_reg);
         cmdAuto->SetPriority(spot_priority[spotTpl]);
+        cmdAuto->spotidToUnit_[spot->resource_id] = spot_unit_[spot->resource_id];
       } else {
         cmdAuto->SetPriority(spot_priority[spotTpl]);
+        cmdAuto->spotidToUnit_[spot->resource_id] = spot_unit_[spot->resource_id];
       }
     }
 
