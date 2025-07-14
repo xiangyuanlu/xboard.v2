@@ -129,8 +129,8 @@ message GetBoardCommunicationResp {
 	repeated OrdersCount orders_count = 9 [json_name="orders_count"];
 	repeated OrdersInterval orders_interval = 10 [json_name="orders_interval"];
 	optional int32 average_collect_interval = 11 [json_name="average_collect_interval"];
-	optional nt32 max_collect_interval = 12 [json_name="max_collect_interval"];
-	optional int32 average_collect_interval = 13 [json_name="average_collect_interval"];
+	optional int32 max_collect_interval = 12 [json_name="max_collect_interval"];
+	optional int32 min_collect_interval = 13 [json_name="min_collect_interval"];
 }
 
 message OrdersCount {

@@ -155,8 +155,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         valTxt = std::get<2>(result);
         break;
     }
-    if (command.spotidToUnit_.find(spot->id) != command.spotidToUnit_.end()) {
-      valTxt += " " + command.spotidToUnit_[spot->id];
+    if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
+      valTxt += " " + command.spotidToUnit_[spot->resource_id];
     }
     valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id,
                          sts_publish, spot->resource_id, spot->standard_id, valTxt, reason);
@@ -294,10 +294,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   transfer.Flush();
   auto begin_timestamp = std::chrono::system_clock::now();
-  if (board->send_collect_num_ == 0)
+  if (board->send_collect_num_ == 0){
     auto board_begin_timestamp = std::chrono::system_clock::now();
     boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
-  } else if (board->send_collect_num_ >= board->read_commans_.size()) {
+  } else if (board->send_collect_num_ >= board->read_commands_.size()) {
     board->send_collect_num_ == 0;
     boardMetric.colloct_whole_times_++;
     auto board_end_timestamp = std::chrono::system_clock::now();

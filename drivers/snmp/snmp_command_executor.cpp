@@ -114,8 +114,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
           valTxt = std::get<2>(result);
           break;
       }
-      if (command.spotidToUnit_.find(spot->id) != command.spotidToUnit_.end()) {
-        valTxt += " " + command.spotidToUnit_[spot->id];
+      if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
+        valTxt += " " + command.spotidToUnit_[spot->resource_id];
       }
       valList.emplace_back(
           valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
@@ -324,10 +324,10 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
   SpotValueManager::Instance().GetMetric(
       boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
   auto begin_timestamp = std::chrono::system_clock::now();
-  if (board->send_collect_num_ == 0)
+  if (board->send_collect_num_ == 0){
     auto board_begin_timestamp = std::chrono::system_clock::now();
     boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
-  } else if (board->send_collect_num_ >= board->read_commans_.size()) {
+  } else if (board->send_collect_num_ >= board->read_commands_.size()) {
     board->send_collect_num_ == 0;
     boardMetric.colloct_whole_times_++;
     auto board_end_timestamp = std::chrono::system_clock::now();
