@@ -30,6 +30,18 @@ SpotValueManager::SpotValueManager() {
               metric.at("bits_error_count_").get<uint64_t>();
           board.other_error_count_ =
               metric.at("other_error_count_").get<uint64_t>();
+          board.average_collect_interval_ =
+              metric.at("average_collect_interval_").get<uint64_t>();
+          board.max_collect_interval_ =
+              metric.at("max_collect_interval_").get<uint64_t>();
+          board.min_collect_interval_ =
+              metric.at("min_collect_interval_").get<uint64_t>();
+          board.colloct_whole_times_ =
+              metric.at("colloct_whole_times_").get<uint64_t>();
+          board.colloct_whole_interval_sum_ =
+              metric.at("colloct_whole_interval_sum_").get<uint64_t>();
+          board.board_collect_begin_ =
+              metric.at("board_collect_begin_").get<uint64_t>();
 
           auto& order_all = metric.at("order_metrics");
           for (const auto& order : order_all) {
@@ -128,6 +140,36 @@ int SpotValueManager::AddMetric(const BoardMetric& boardMetric,
     metricMap[boardMetric.resource_id_].first.other_error_count_ =
         boardMetric.other_error_count_;
   }
+  if (metricMap[boardMetric.resource_id_].first.max_collect_interval_ !=
+      boardMetric.max_collect_interval_) {
+    metricMap[boardMetric.resource_id_].first.max_collect_interval_ =
+        boardMetric.max_collect_interval_;
+  }
+  if (metricMap[boardMetric.resource_id_].first.average_collect_interval_ !=
+      boardMetric.average_collect_interval_) {
+    metricMap[boardMetric.resource_id_].first.average_collect_interval_ =
+        boardMetric.average_collect_interval_;
+  }
+  if (metricMap[boardMetric.resource_id_].first.min_collect_interval_ !=
+      boardMetric.min_collect_interval_) {
+    metricMap[boardMetric.resource_id_].first.min_collect_interval_ =
+        boardMetric.min_collect_interval_;
+  }
+  if (metricMap[boardMetric.resource_id_].first.colloct_whole_times_ !=
+      boardMetric.colloct_whole_times_) {
+    metricMap[boardMetric.resource_id_].first.colloct_whole_times_ =
+        boardMetric.colloct_whole_times_;
+  }
+  if (metricMap[boardMetric.resource_id_].first.colloct_whole_interval_sum_ !=
+      boardMetric.colloct_whole_interval_sum_) {
+    metricMap[boardMetric.resource_id_].first.colloct_whole_interval_sum_ =
+        boardMetric.colloct_whole_interval_sum_;
+  }
+  if (metricMap[boardMetric.resource_id_].first.board_collect_begin_ !=
+      boardMetric.board_collect_begin_) {
+    metricMap[boardMetric.resource_id_].first.board_collect_begin_ =
+        boardMetric.board_collect_begin_;
+  }
 
   auto& list = metricMap[boardMetric.resource_id_].second;
   uint32_t id = orderMetic.id_;
@@ -192,6 +234,18 @@ int SpotValueManager::AddMetric(const BoardMetric& boardMetric,
                     pair.second.first.bits_error_count_;
                 board_metrics["other_error_count_"] =
                     pair.second.first.other_error_count_;
+                board_metrics["average_collect_interval_"] =
+                    pair.second.first.average_collect_interval_;
+                board_metrics["max_collect_interval_"] =
+                    pair.second.first.max_collect_interval_;
+                board_metrics["min_collect_interval_"] =
+                    pair.second.first.min_collect_interval_;
+                board_metrics["colloct_whole_times_"] =
+                    pair.second.first.colloct_whole_times_;
+                board_metrics["colloct_whole_interval_sum_"] =
+                    pair.second.first.colloct_whole_interval_sum_;
+                board_metrics["board_collect_begin_"] =
+                    pair.second.first.board_collect_begin_;
 
                 nlohmann::json order_metrics = nlohmann::json::array();
                 for (auto& metric : pair.second.second) {
