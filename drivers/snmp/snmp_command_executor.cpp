@@ -327,19 +327,6 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
   if (board->send_collect_num_ == 0){
     auto board_begin_timestamp = std::chrono::system_clock::now();
     boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
-  } else if (board->send_collect_num_ >= board->read_commands_.size()) {
-    board->send_collect_num_ == 0;
-    boardMetric.colloct_whole_times_++;
-    auto board_end_timestamp = std::chrono::system_clock::now();
-    uint64_t internal_one_whole = std::chrono::duration_cast<std::chrono::milliseconds>(board_end_timestamp.time_since_epoch()).count() - boardMetric.board_collect_begin_;
-    boardMetric.colloct_whole_interval_sum_ += internal_one_whole;
-    boardMetric.average_collect_interval_ = boardMetric.colloct_whole_interval_sum_ / boardMetric.colloct_whole_times_;
-    if (internal_one_whole > boardMetric.max_collect_interval_ ||  boardMetric.max_collect_interval_ == 0) {
-      boardMetric.max_collect_interval_ = internal_one_whole;
-    }
-    if (internal_one_whole < boardMetric.min_collect_interval_ || boardMetric.min_collect_interval_ == 0) {
-      boardMetric.min_collect_interval_ = internal_one_whole;
-    }
   }
   int rcs = transfer.Send((const char*)command.request_->buf.data(),
                           command.request_->buf.size());
@@ -416,6 +403,20 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
     }
   }
   board->send_collect_num_++;
+  if (board->send_collect_num_ >= board->read_commands_.size()) {
+    board->send_collect_num_ == 0;
+    boardMetric.colloct_whole_times_++;
+    auto board_end_timestamp = std::chrono::system_clock::now();
+    uint64_t internal_one_whole = std::chrono::duration_cast<std::chrono::milliseconds>(board_end_timestamp.time_since_epoch()).count() - boardMetric.board_collect_begin_;
+    boardMetric.colloct_whole_interval_sum_ += internal_one_whole;
+    boardMetric.average_collect_interval_ = boardMetric.colloct_whole_interval_sum_ / boardMetric.colloct_whole_times_;
+    if (internal_one_whole > boardMetric.max_collect_interval_ ||  boardMetric.max_collect_interval_ == 0) {
+      boardMetric.max_collect_interval_ = internal_one_whole;
+    }
+    if (internal_one_whole < boardMetric.min_collect_interval_ || boardMetric.min_collect_interval_ == 0) {
+      boardMetric.min_collect_interval_ = internal_one_whole;
+    }
+  }
   auto end_timestamp = std::chrono::system_clock::now();
   uint64_t send_interval =
       std::chrono::duration_cast<std::chrono::milliseconds>(

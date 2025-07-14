@@ -36,7 +36,7 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   m_PushDev.store(false);
   m_breakCacheDir = "/media/mmcblk0p1/breakCache/" + m_option->sId;
   if (!NorthUtil::CheckTF() && System::GetMachineType() == "RBC02-PRO") {
-    m_breakCacheDir = "/xbrother/app/xtemplate/breakCache/" + m_option->sId;
+    m_breakCacheDir = "/opt/data/breakCache/" + m_option->sId;
     localBreakCache = true;
   }
 
