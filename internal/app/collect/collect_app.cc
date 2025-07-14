@@ -598,9 +598,9 @@ int CollectApp::GetCommunication(const ResourceIDs* request,
     response->set_not_enough_count(boardMetric.not_enough_count_);
     response->set_bits_error_count(boardMetric.bits_error_count_);
     response->set_other_error_count(boardMetric.other_error_count_);
-    response->set_average_collect_interval(boardMetric.average_collect_interval);
-    response->set_max_collect_interval(boardMetric.max_collect_interval);
-    response->set_min_collect_interval(boardMetric.min_collect_interval);
+    response->set_average_collect_interval(boardMetric.average_collect_interval_);
+    response->set_max_collect_interval(boardMetric.max_collect_interval_);
+    response->set_min_collect_interval(boardMetric.min_collect_interval_);
     response->set_error_code(SUCCESS_X);
     std::sort(orderMetrics.begin(), orderMetrics.end(),
               [](const OrderMetric& a, const OrderMetric& b) -> bool {

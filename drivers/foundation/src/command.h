@@ -110,7 +110,7 @@ class Command : public ICommand {
   XbrotherStatus xSts_ = XbrotherStatus::UnKown;
   XbrotherStatus xStsPrev_ = XbrotherStatus::UnKown;
   uint8_t reason_ = XbrotherComReason::OK;
-  std::unordered_map<uint32_t, std::string> spotidToUnit_;
+  std::map<std::string, std::string> spotidToUnit_;
 
  private:
   int cmdSts_ = -1;  //命令执行状态

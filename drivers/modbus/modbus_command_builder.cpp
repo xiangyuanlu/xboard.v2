@@ -286,10 +286,10 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
         cmdAuto->id_ = board->read_commands_.size() + 1;
         cmdAuto->TryPushSpot(spotTpl->spot_ptr, code, spotTpl->start_reg, spotTpl->end_reg);
         cmdAuto->SetPriority(spot_priority[spotTpl]);
-        cmdAuto->spotidToUnit_[spot->resource_id] = spot_unit_[spot->resource_id];
+        cmdAuto->spotidToUnit_[spotTpl->spot_ptr->resource_id] = spot_unit_[spotTpl->spot_ptr->resource_id];
       } else {
         cmdAuto->SetPriority(spot_priority[spotTpl]);
-        cmdAuto->spotidToUnit_[spot->resource_id] = spot_unit_[spot->resource_id];
+        cmdAuto->spotidToUnit_[spotTpl->spot_ptr->resource_id] = spot_unit_[spotTpl->spot_ptr->resource_id];
       }
     }
 
