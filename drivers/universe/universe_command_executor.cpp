@@ -187,6 +187,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
 int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
+  brd->last_command_id_ = command.id_;
   int cmdSts = Do(cmd, transfer);
   if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
@@ -377,7 +378,9 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
     break;
   }
-  board->send_collect_num_++;
+  if (board->last_command_id_ != command.id_) {
+    board->send_collect_num_++;
+  }
   if (board->send_collect_num_ >= board->read_commands_.size()) {
     board->send_collect_num_ == 0;
     boardMetric.colloct_whole_times_++;
