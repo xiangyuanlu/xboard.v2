@@ -187,6 +187,9 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         }
         // std::cout << "---> spot id:" << spot->resource_id << "    val:" <<
         // val_str << std::endl;
+         if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
+            valTxt += " " + command.spotidToUnit_[spot->resource_id];
+        }
         valList.emplace_back(
             valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
             spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,

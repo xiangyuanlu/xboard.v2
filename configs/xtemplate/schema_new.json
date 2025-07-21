@@ -42,13 +42,19 @@
                     }
                 },
                 "limit_interval": {
-                    "pattern": "^[0-9]+$",
-                    "type": "string",
+                    "type": "integer",
                     "title": "采集间隔(ms) ",
                     "default": "1000",
-                    "err:pattern": "请输入整数，最小值为0",
+                    "exclusiveMinimum": 49,
                     "err:options": {
-                        "required": "不能为空"
+                        "required": "不能为空",
+                        "type": "请输入整数",
+                        "exclusiveMinimum": "最小值为50"
+                    },
+                    "ui:options": {
+                        "attrs": {
+                            "controls":false
+                        }
                     }
                 },
                 "protocol": {

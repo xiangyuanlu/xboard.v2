@@ -105,13 +105,13 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
   if (option.breakpoint() == 1) {
     if (!NorthUtil::CheckTF()) {
       if (System::GetMachineType() == "RBC02-PRO") {
-        std::string cmd = " df  |grep home |awk  '{print $4}'";
+        std::string cmd = " df  |grep /opt/data |awk  '{print $4}'";
         std::string usage = "";
         writeSystemCmdWithResultNoEndl(cmd, usage);
         try {
           int usageLeft = std::stoi(usage);
-          if (usageLeft < 10485760) {
-            Info("avaliable space less than 10 G ,avaliable space:{}", usageLeft);
+          if (usageLeft < (10485760 / 2)) {
+            Info("avaliable space less than 5 G ,avaliable space:{}", usageLeft);
             return NORTH_SPACE_NOT_ENOUGH;
           }  // left more than 10G,then use local space to save file
 
