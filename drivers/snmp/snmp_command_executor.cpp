@@ -136,6 +136,90 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         // val_str << std::endl;
         return 0;
       }
+      auto fillingSpot = [&](std::shared_ptr<Spot> spot,bool reg_spot) {
+        spot->last_collect_time = collect_time;
+        auto val_type = spot->value_type;
+        std::variant<int64_t, double, std::string> result = val_str;
+        switch (val_type) {
+          case XbrotherValueType::VInt:
+            result = (int64_t)std::atoll(val_str);
+            break;
+          case XbrotherValueType::VFloat:
+            result = std::atof(val_str);
+            break;
+          case XbrotherValueType::VString:
+          default:
+            break;
+        }
+
+        unsigned char dummy_buf[6];
+        memcpy((void*)dummy_buf, "dummy", 5);
+        if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
+          std::lock_guard<std::mutex> lock(spot->mtxVal_);
+          spot->lastValue_ = result;
+          spot->data_ms = static_cast<uint64_t>(now_ms);
+        } else {
+          std::lock_guard<std::mutex> lock(spot->mtxVal_);
+          result = spot->lastValue_;
+        }
+        std::string valTxt;
+        switch (result.index()) {
+          case 0:
+            valTxt = std::to_string(std::get<0>(result));
+            break;
+          case 1:
+            valTxt = fmt::format("{:.8G}", std::get<1>(result));
+            break;
+          case 2:
+            valTxt = std::get<2>(result);
+            break;
+        }
+        if(1 == result.index()){
+          float rst_tmp = std::get<1>(result);
+          if(std::isnan(rst_tmp)){
+            return;
+          }else{
+            	valTxt = std::to_string(rst_tmp);
+		if (true == reg_spot) {
+			Debug("snmp read command trigger spot id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
+		}
+          }
+        }
+        // std::cout << "---> spot id:" << spot->resource_id << "    val:" <<
+        // val_str << std::endl;
+         if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
+            valTxt += " " + command.spotidToUnit_[spot->resource_id];
+        }
+        valList.emplace_back(
+            valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
+            spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
+            spot->resource_id, spot->standard_id, valTxt, reason);
+        };
+
+      //match regex frist
+      {
+        auto cmd_brd = command.board_.lock();
+        if (cmd_brd != nullptr) {
+        std::shared_ptr<SnmpCommand> cmd_regex = std::dynamic_pointer_cast<SnmpCommand>(cmd_brd->read_commands_[1]);
+        if (nullptr == cmd_regex) {
+          Error("snmp cmd reges is nullptr");
+          return 0;
+        }
+        if(!cmd_regex->spotsRegex_.empty()){
+          for(auto &kv:cmd_regex->spotsRegex_){
+            //Debug("snmp read command regexspots key:{}",kv.first);
+            std::regex oid_pattern (kv.first);
+            if(std::regex_match(oid,oid_pattern )){
+                for(auto &spot:kv.second){
+                  if(nullptr != spot){
+                    fillingSpot(spot,true);
+                  }
+                }
+            }
+          }
+        }
+       }
+      }
       std::shared_ptr<Spot> spot = nullptr;
       try {
         spot = snmpCmd.spotMap_.at(oid);
