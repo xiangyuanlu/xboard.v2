@@ -490,7 +490,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
     board->send_collect_num_++;
   }
   if (board->send_collect_num_ >= board->read_commands_.size()) {
-    board->send_collect_num_ == 0;
+    board->send_collect_num_ = 0;
     boardMetric.colloct_whole_times_++;
     auto board_end_timestamp = std::chrono::system_clock::now();
     uint64_t internal_one_whole = std::chrono::duration_cast<std::chrono::milliseconds>(board_end_timestamp.time_since_epoch()).count() - boardMetric.board_collect_begin_;
