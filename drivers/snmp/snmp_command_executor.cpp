@@ -574,11 +574,11 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
 int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
-  brd->last_command_id_ = command.id_;
   int cmdSts;
   int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
   for (int i = 0; i < retry_times; ++i) {
     cmdSts = Do(cmd, transfer);
+    brd->last_command_id_ = command.id_;
     if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
       cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
     }

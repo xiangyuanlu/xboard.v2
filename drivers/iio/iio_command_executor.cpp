@@ -76,8 +76,8 @@ int IIOCommandExecutor::WaitThisCmd(Board& board, Command& command) {
 int IIOCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
-  brd->last_command_id_ = command.id_;
   int cmdSts = Do(cmd, transfer);
+  brd->last_command_id_ = command.id_;
   if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
     cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
   }
