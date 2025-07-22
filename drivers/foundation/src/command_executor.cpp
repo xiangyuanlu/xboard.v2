@@ -380,14 +380,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     boardMetric.colloct_whole_times_++;
     auto board_end_timestamp = std::chrono::system_clock::now();
     uint64_t internal_one_whole = std::chrono::duration_cast<std::chrono::milliseconds>(board_end_timestamp.time_since_epoch()).count() - boardMetric.board_collect_begin_;
-    boardMetric.colloct_whole_interval_sum_ += internal_one_whole;
-    boardMetric.average_collect_interval_ = boardMetric.colloct_whole_interval_sum_ / boardMetric.colloct_whole_times_;
     if (internal_one_whole > boardMetric.max_collect_interval_ ||  boardMetric.max_collect_interval_ == 0) {
       boardMetric.max_collect_interval_ = internal_one_whole;
     }
     if (internal_one_whole < boardMetric.min_collect_interval_ || boardMetric.min_collect_interval_ == 0) {
       boardMetric.min_collect_interval_ = internal_one_whole;
     }
+    boardMetric.average_collect_interval_ = (boardMetric.max_collect_interval_ + boardMetric.min_collect_interval_) / 2;
   }
   auto end_timestamp = std::chrono::system_clock::now();
   uint64_t send_interval =
