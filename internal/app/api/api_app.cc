@@ -162,8 +162,9 @@ int ApiApp::Start() {
     api_base_ = std::make_unique<handy::MultiBase>(cfg_->loopThreadNum);
     api_server_ = std::make_unique<handy::HttpServer>(api_base_.get());
     if (api_server_->bind("", cfg_->port, true)) {
-      Error("bind {}:{} failed:{}", cfg_->ip.c_str(), cfg_->port, strerror(errno));
-      return API_BIND_ERROR;
+      Error("bind {}:{} failed:{}, exit", cfg_->ip.c_str(), cfg_->port, strerror(errno));
+      // panic for  monit
+      exit(EXIT_FAILURE);
     }
 
     // 增加采集服务HTTP接口及其回调函数
@@ -886,7 +887,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   std::string captureDir;
   if (tfMountPath_.empty()) {
     // 存储在本地磁盘
-    captureDir = std::string("/opt/data/PacketCapture") + "/capture" ;
+    captureDir = std::string("/opt/data/PacketCapture") + "/capture";
   } else {
     // 存储在 tf 卡
     captureDir = std::string(tfMountPath_ + "/PacketCapture") + "/capture";
@@ -897,32 +898,32 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  //if (tfMountPath_.empty()) {
-    int ret;
-    // 对抓包原文件进行tar打包
-    std::string resFileTar = std::string(captureDir.c_str()) + ".tar";
-    if (!MakeTarFile(captureDir, resFileTar)) {
-      sendERROR(conn, UNKNOW_ERROR, "fail to make tar");
+  // if (tfMountPath_.empty()) {
+  int ret;
+  // 对抓包原文件进行tar打包
+  std::string resFileTar = std::string(captureDir.c_str()) + ".tar";
+  if (!MakeTarFile(captureDir, resFileTar)) {
+    sendERROR(conn, UNKNOW_ERROR, "fail to make tar");
+    return;
+  }
+  // 对tar打包文件进行zlib压缩
+  std::string resFileTGZ;
+  // 如果下载目录不存在则创建
+  if (access(it2->second.c_str(), F_OK) != 0) {
+    if (createDir(it2->second.c_str(), 0755) != 0) {
+      Error("createDir {} failed", it2->second);
+      sendERROR(conn, UNKNOW_ERROR, "");
       return;
     }
-    // 对tar打包文件进行zlib压缩
-    std::string resFileTGZ;
-    // 如果下载目录不存在则创建
-    if (access(it2->second.c_str(), F_OK) != 0) {
-      if (createDir(it2->second.c_str(), 0755) != 0) {
-        Error("createDir {} failed", it2->second);
-        sendERROR(conn, UNKNOW_ERROR, "");
-        return;
-      }
-    }
+  }
 
-    resFileTGZ = it2->second + "/" + it->second + ".tgz";
+  resFileTGZ = it2->second + "/" + it->second + ".tgz";
 
-    // 对 tar 包压缩
-    if (!MakeTgzFile(resFileTGZ, resFileTar)) {
-      sendERROR(conn, UNKNOW_ERROR, "fail to make tgz");
-      return;
-    }
+  // 对 tar 包压缩
+  if (!MakeTgzFile(resFileTGZ, resFileTar)) {
+    sendERROR(conn, UNKNOW_ERROR, "fail to make tgz");
+    return;
+  }
   //}
 
   // 成功则构造返回值
