@@ -237,7 +237,7 @@ void codecmanager::Init() {
           break;
       }
 
-      //转16进制字符串
+      // 转16进制字符串
       std::stringstream ss;
       ss << std::hex << tempValue;
       std::string hexValue = "";
@@ -936,7 +936,7 @@ void codecmanager::Init() {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = Asciival((valInt >> 4) & 0x0F);
-      buf[1] = Asciival((valInt)&0x0F);
+      buf[1] = Asciival((valInt) & 0x0F);
       return 0;
     };
 
@@ -956,7 +956,7 @@ void codecmanager::Init() {
       buf[0] = Asciival(((valInt >> 8) >> 4) & 0x0F);
       buf[1] = Asciival((valInt >> 8) & 0x0F);
       buf[2] = Asciival((valInt >> 4) & 0x0F);
-      buf[3] = Asciival((valInt)&0x0F);
+      buf[3] = Asciival((valInt) & 0x0F);
       return 0;
     };
 
@@ -980,7 +980,7 @@ void codecmanager::Init() {
       buf[4] = Asciival(((valInt >> 8) >> 4) & 0x0F);
       buf[5] = Asciival((valInt >> 8) & 0x0F);
       buf[6] = Asciival((valInt >> 4) & 0x0F);
-      buf[7] = Asciival((valInt)&0x0F);
+      buf[7] = Asciival((valInt) & 0x0F);
       return 0;
     };
 
@@ -1011,7 +1011,7 @@ void codecmanager::Init() {
       buf[12] = Asciival(((valInt >> 8) >> 4) & 0x0F);
       buf[13] = Asciival((valInt >> 8) & 0x0F);
       buf[14] = Asciival((valInt >> 4) & 0x0F);
-      buf[15] = Asciival((valInt)&0x0F);
+      buf[15] = Asciival((valInt) & 0x0F);
       return 0;
     };
 
@@ -1028,7 +1028,7 @@ void codecmanager::Init() {
     auto bf = [](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       auto valInt = ToInt(value);
       buf[0] = Asciival((valInt >> 4) & 0x0F);
-      buf[1] = Asciival((valInt)&0x0F);
+      buf[1] = Asciival((valInt) & 0x0F);
       return 0;
     };
 
@@ -1048,7 +1048,7 @@ void codecmanager::Init() {
       buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
       buf[3] = Asciival((valInt >> 8) & 0x0F);
       buf[0] = Asciival((valInt >> 4) & 0x0F);
-      buf[1] = Asciival((valInt)&0x0F);
+      buf[1] = Asciival((valInt) & 0x0F);
       return 0;
     };
 
@@ -1072,7 +1072,7 @@ void codecmanager::Init() {
       buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
       buf[3] = Asciival((valInt >> 8) & 0x0F);
       buf[0] = Asciival((valInt >> 4) & 0x0F);
-      buf[1] = Asciival((valInt)&0x0F);
+      buf[1] = Asciival((valInt) & 0x0F);
       return 0;
     };
 
@@ -1104,7 +1104,7 @@ void codecmanager::Init() {
       buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
       buf[3] = Asciival((valInt >> 8) & 0x0F);
       buf[0] = Asciival((valInt >> 4) & 0x0F);
-      buf[1] = Asciival((valInt)&0x0F);
+      buf[1] = Asciival((valInt) & 0x0F);
       return 0;
     };
 
@@ -1718,7 +1718,7 @@ void codecmanager::Init() {
 
   //   return bf;
   // };
-   /**
+  /**
    * @brief ULInt32 32位无符号整型（小端）
    * @example 29   ->  0x00 00 41 e8
    * @param value 输入的值为整数，只取最后4个字节
@@ -1752,13 +1752,13 @@ void codecmanager::Init() {
       switch (param.count) {
         case 1:
           buf[0] = Asciival((valInt >> 4) & 0x0F);
-          buf[1] = Asciival((valInt)&0x0F);
+          buf[1] = Asciival((valInt) & 0x0F);
           break;
         case 2:
           buf[0] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[1] = Asciival((valInt >> 8) & 0x0F);
           buf[2] = Asciival((valInt >> 4) & 0x0F);
-          buf[3] = Asciival((valInt)&0x0F);
+          buf[3] = Asciival((valInt) & 0x0F);
           break;
         case 4:
           buf[0] = Asciival(((valInt >> 24) >> 4) & 0x0F);
@@ -1768,7 +1768,7 @@ void codecmanager::Init() {
           buf[4] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[5] = Asciival((valInt >> 8) & 0x0F);
           buf[6] = Asciival((valInt >> 4) & 0x0F);
-          buf[7] = Asciival((valInt)&0x0F);
+          buf[7] = Asciival((valInt) & 0x0F);
           break;
 
         case 8:
@@ -1787,7 +1787,7 @@ void codecmanager::Init() {
           buf[12] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[13] = Asciival((valInt >> 8) & 0x0F);
           buf[14] = Asciival((valInt >> 4) & 0x0F);
-          buf[15] = Asciival((valInt)&0x0F);
+          buf[15] = Asciival((valInt) & 0x0F);
           break;
 
         default:
@@ -1812,13 +1812,13 @@ void codecmanager::Init() {
       switch (param.count) {
         case 1:
           buf[0] = Asciival((valInt >> 4) & 0x0F);
-          buf[1] = Asciival((valInt)&0x0F);
+          buf[1] = Asciival((valInt) & 0x0F);
           break;
         case 2:
           buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[3] = Asciival((valInt >> 8) & 0x0F);
           buf[0] = Asciival((valInt >> 4) & 0x0F);
-          buf[1] = Asciival((valInt)&0x0F);
+          buf[1] = Asciival((valInt) & 0x0F);
           break;
         case 4:
           buf[6] = Asciival(((valInt >> 24) >> 4) & 0x0F);
@@ -1828,7 +1828,7 @@ void codecmanager::Init() {
           buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[3] = Asciival((valInt >> 8) & 0x0F);
           buf[0] = Asciival((valInt >> 4) & 0x0F);
-          buf[1] = Asciival((valInt)&0x0F);
+          buf[1] = Asciival((valInt) & 0x0F);
           break;
 
         case 8:
@@ -1847,7 +1847,7 @@ void codecmanager::Init() {
           buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[3] = Asciival((valInt >> 8) & 0x0F);
           buf[0] = Asciival((valInt >> 4) & 0x0F);
-          buf[1] = Asciival((valInt)&0x0F);
+          buf[1] = Asciival((valInt) & 0x0F);
           break;
 
         default:
@@ -1872,13 +1872,13 @@ void codecmanager::Init() {
       switch (param.count) {
         case 1:
           buf[0] = Asciival((valInt >> 4) & 0x0F);
-          buf[1] = Asciival((valInt)&0x0F);
+          buf[1] = Asciival((valInt) & 0x0F);
           break;
         case 2:
           buf[0] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[1] = Asciival((valInt >> 8) & 0x0F);
           buf[2] = Asciival((valInt >> 4) & 0x0F);
-          buf[3] = Asciival((valInt)&0x0F);
+          buf[3] = Asciival((valInt) & 0x0F);
           break;
         case 4:
           buf[0] = Asciival(((valInt >> 24) >> 4) & 0x0F);
@@ -1888,7 +1888,7 @@ void codecmanager::Init() {
           buf[4] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[5] = Asciival((valInt >> 8) & 0x0F);
           buf[6] = Asciival((valInt >> 4) & 0x0F);
-          buf[7] = Asciival((valInt)&0x0F);
+          buf[7] = Asciival((valInt) & 0x0F);
           break;
 
         case 8:
@@ -1907,7 +1907,7 @@ void codecmanager::Init() {
           buf[12] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[13] = Asciival((valInt >> 8) & 0x0F);
           buf[14] = Asciival((valInt >> 4) & 0x0F);
-          buf[15] = Asciival((valInt)&0x0F);
+          buf[15] = Asciival((valInt) & 0x0F);
           break;
 
         default:
@@ -1932,13 +1932,13 @@ void codecmanager::Init() {
       switch (param.count) {
         case 1:
           buf[0] = Asciival((valInt >> 4) & 0x0F);
-          buf[1] = Asciival((valInt)&0x0F);
+          buf[1] = Asciival((valInt) & 0x0F);
           break;
         case 2:
           buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[3] = Asciival((valInt >> 8) & 0x0F);
           buf[0] = Asciival((valInt >> 4) & 0x0F);
-          buf[1] = Asciival((valInt)&0x0F);
+          buf[1] = Asciival((valInt) & 0x0F);
           break;
         case 4:
           buf[6] = Asciival(((valInt >> 24) >> 4) & 0x0F);
@@ -1948,7 +1948,7 @@ void codecmanager::Init() {
           buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[3] = Asciival((valInt >> 8) & 0x0F);
           buf[0] = Asciival((valInt >> 4) & 0x0F);
-          buf[1] = Asciival((valInt)&0x0F);
+          buf[1] = Asciival((valInt) & 0x0F);
           break;
         case 8:
           buf[14] = Asciival(((valInt >> 56) >> 4) & 0x0F);
@@ -1966,7 +1966,7 @@ void codecmanager::Init() {
           buf[2] = Asciival(((valInt >> 8) >> 4) & 0x0F);
           buf[3] = Asciival((valInt >> 8) & 0x0F);
           buf[0] = Asciival((valInt >> 4) & 0x0F);
-          buf[1] = Asciival((valInt)&0x0F);
+          buf[1] = Asciival((valInt) & 0x0F);
           break;
 
         default:
@@ -2038,16 +2038,16 @@ void codecmanager::Init() {
     }
 
     if (out_encode.empty()) out_encode = "gb2312";
-    if ( out_encode == "utf8" ) out_encode = "utf-8";
+    if (out_encode == "utf8") out_encode = "utf-8";
 
     auto bf = [in_encode, out_encode](const IntDoubleString &value, const CodecParam &param, uint8_t *buf) -> int {
       if (value.index() != 2) return -1;
-      
+
       std::string res;
       try {
         auto conv = std::make_shared<iconvpp::converter>(out_encode, in_encode);
         conv->convert(std::get<2>(value), res);
-      } catch (const std::runtime_error& e) {
+      } catch (const std::runtime_error &e) {
         std::cout << "\nCodeConvert convert failed:" << e.what() << std::endl;
         return -1;
       }
@@ -2728,7 +2728,7 @@ void codecmanager::Init() {
     if (size <= 0) {
       size = 0;
     }
-    auto bf = [startPos,size](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+    auto bf = [startPos, size](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
       if (param.bitcount > 0) {
@@ -2736,18 +2736,17 @@ void codecmanager::Init() {
       }
       std::string res = "";
 
-      if(size>0){
+      if (size > 0) {
         for (int i = startPos; i < (startPos + size); i++) {
-        res += HexTOChar(valBuffer[i] >> 4);
-        res += HexTOChar(valBuffer[i] & 0x0f);
-      }
-      }else{
+          res += HexTOChar(valBuffer[i] >> 4);
+          res += HexTOChar(valBuffer[i] & 0x0f);
+        }
+      } else {
         for (int i = 0; i < param.count; i++) {
-        res+= HexTOChar(valBuffer[i] >> 4);
-        res += HexTOChar(valBuffer[i] & 0x0f);
+          res += HexTOChar(valBuffer[i] >> 4);
+          res += HexTOChar(valBuffer[i] & 0x0f);
+        }
       }
-      }
-
 
       value = res;
       return 0;
@@ -2944,14 +2943,12 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      std::string res="";
-      for(int i =0; i<param.count;i++)
-      {
-        if(valBuffer[i]==0)
-        {
-          res+="00";
-        }else{
-          res+=valBuffer[i];
+      std::string res = "";
+      for (int i = 0; i < param.count; i++) {
+        if (valBuffer[i] == 0) {
+          res += "00";
+        } else {
+          res += valBuffer[i];
         }
       }
       value = res;
@@ -2986,18 +2983,15 @@ void codecmanager::Init() {
     return bf;
   };
 
-  DecodeFuncMap["BFloat32Nan"] =
-      [](const std::vector<std::string_view> &args) -> DecodeFunc {
-    auto bf = [](const uint8_t *buf, const CodecParam &param,
-                 IntDoubleString &value) -> int {
+  DecodeFuncMap["BFloat32Nan"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
       int tempval;
-      tempval = (((int)valBuffer[0]) << 24 | ((int)valBuffer[1]) << 16 |
-                 ((int)valBuffer[2]) << 8 | ((int)valBuffer[3]));
+      tempval = (((int)valBuffer[0]) << 24 | ((int)valBuffer[1]) << 16 | ((int)valBuffer[2]) << 8 | ((int)valBuffer[3]));
       float res = (*(float *)&tempval);
       // float res = (float)tempval;
       if (std::isnan(res)) {
@@ -3736,7 +3730,7 @@ void codecmanager::Init() {
           for (auto i = 0; i < 1; i++) {
             uint8_t a = uint8_t(
                 // 数组大小为运行时确定，由该函数的调用者保证数组大小
-                TwoHexCharToChar(valBuffer[2 * i], // NOSONAR
+                TwoHexCharToChar(valBuffer[2 * i],        // NOSONAR
                                  valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
@@ -3744,7 +3738,7 @@ void codecmanager::Init() {
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i],        // NOSONAR
                                                  valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
@@ -3752,7 +3746,7 @@ void codecmanager::Init() {
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i],        // NOSONAR
                                                  valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
@@ -3760,7 +3754,7 @@ void codecmanager::Init() {
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i],        // NOSONAR
                                                  valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
@@ -3797,28 +3791,28 @@ void codecmanager::Init() {
       switch (param.count) {
         case 2:
           for (auto i = 0; i < 1; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = buf_temp[0];
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int)buf_temp[1] << 8 | (int)buf_temp[0]);
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int64_t)buf_temp[3] << 24 | (int)buf_temp[2] << 16 | (int)buf_temp[1] << 8 | (int)buf_temp[0]);
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int64_t)((int64_t)buf_temp[7] << 56 | (int64_t)buf_temp[6] << 48 | (int64_t)buf_temp[5] << 40 | (int64_t)buf_temp[4] << 32 |
@@ -3854,28 +3848,28 @@ void codecmanager::Init() {
       switch (param.count) {
         case 2:
           for (auto i = 0; i < 1; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int8_t)buf_temp[0];
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int16_t)(buf_temp[0] << 8 | buf_temp[1]);
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int32_t)(buf_temp[0] << 24 | buf_temp[1] << 16 | buf_temp[2] << 8 | buf_temp[3]);
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = ((int64_t)buf_temp[0] << 56 | (int64_t)buf_temp[1] << 48 | (int64_t)buf_temp[2] << 40 | (int64_t)buf_temp[3] << 32 | buf_temp[4] << 24 |
@@ -3911,28 +3905,28 @@ void codecmanager::Init() {
       switch (param.count) {
         case 2:
           for (auto i = 0; i < 1; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int8_t)buf_temp[0];
           break;
         case 4:
           for (auto i = 0; i < 2; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int16_t)(buf_temp[1] << 8 | buf_temp[0]);
           break;
         case 8:
           for (auto i = 0; i < 4; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = (int32_t)(buf_temp[3] << 24 | buf_temp[2] << 16 | buf_temp[1] << 8 | buf_temp[0]);
           break;
         case 16:
           for (auto i = 0; i < 8; i++) {
-            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1])); // NOSONAR
+            uint8_t a = uint8_t(TwoHexCharToChar(valBuffer[2 * i], valBuffer[2 * i + 1]));  // NOSONAR
             buf_temp[i] = a;
           }
           res = ((int64_t)buf_temp[7] << 56 | (int64_t)buf_temp[6] << 48 | (int64_t)buf_temp[5] << 40 | (int64_t)buf_temp[4] << 32 | buf_temp[3] << 24 |
@@ -3963,8 +3957,7 @@ void codecmanager::Init() {
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
-      value = (int64_t)((int)valBuffer[2] << 24 | (int)valBuffer[3] << 16 |
-                        (int)valBuffer[0] << 8 | (int)valBuffer[1]);
+      value = (int64_t)((int)valBuffer[2] << 24 | (int)valBuffer[3] << 16 | (int)valBuffer[0] << 8 | (int)valBuffer[1]);
       // res = data[2] << 24 | data[3] << 16 | data[0] << 8 | data[1];
       return 0;
     };
@@ -4047,18 +4040,15 @@ void codecmanager::Init() {
     return bf;
   };
 
-  DecodeFuncMap["L2FloatNan"] =
-      [](const std::vector<std::string_view> &args) -> DecodeFunc {
-    auto bf = [](const uint8_t *buf, const CodecParam &param,
-                 IntDoubleString &value) -> int {
+  DecodeFuncMap["L2FloatNan"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint64_t tmpVal;
       uint8_t *valBuffer = (uint8_t *)(buf + param.offset);
       if (param.bitcount > 0) {
         valBuffer = PreOffset(param, buf, tmpVal);
       }
       int tempval;
-      tempval = (((int)valBuffer[2]) << 24 | ((int)valBuffer[3]) << 16 |
-                 ((int)valBuffer[0]) << 8 | ((int)valBuffer[1]));
+      tempval = (((int)valBuffer[2]) << 24 | ((int)valBuffer[3]) << 16 | ((int)valBuffer[0]) << 8 | ((int)valBuffer[1]));
       float res = (*(float *)&tempval);
       if (std::isnan(res)) {
         value = (double)0;
@@ -4089,8 +4079,8 @@ void codecmanager::Init() {
       float targetValue = 0;
       val_temp = valBuffer[0] | ((valBuffer[1] & 0x7F) << 8);
       int8_t signValue = 1;
-      //取符号位
-      if ((valBuffer[1] & 0x80) == 0x80) {  //表示负
+      // 取符号位
+      if ((valBuffer[1] & 0x80) == 0x80) {  // 表示负
         signValue = -1;
       }
       if (valBuffer[2] == 0x01) {
@@ -4123,13 +4113,13 @@ void codecmanager::Init() {
       float targetValue = 0;
       tempV = ((int32_t)valBuffer[1] << 16) + ((int32_t)valBuffer[2] << 8) + (int32_t)valBuffer[3];
       int8_t signValue = (valBuffer[0] & 0x80) ? -1 : 1;
-      int8_t signExp = (valBuffer[0] & 0x40) ? -1 : 1;  //阶码符号位
-      int exp = valBuffer[0] & 0x3F;                    //阶码
+      int8_t signExp = (valBuffer[0] & 0x40) ? -1 : 1;  // 阶码符号位
+      int exp = valBuffer[0] & 0x3F;                    // 阶码
       if (signExp == 1) {
         targetValue = (float)(tempV << exp);
       } else {
         targetValue = (float)(tempV >> exp);
-        float tail = (float)(tempV & (tempV << (32 - exp) >> (32 - exp)));  //小数部分
+        float tail = (float)(tempV & (tempV << (32 - exp) >> (32 - exp)));  // 小数部分
         while (1) {
           if (tail >= 1) {
             tail *= 0.1;
@@ -4320,8 +4310,7 @@ void codecmanager::Init() {
    * @param params 需要寻找的字段
    * @param value 生成的值为字符串
    */
-  DecodeFuncMap["JsonString"] =
-      [](const std::vector<std::string_view> &args) -> DecodeFunc {
+  DecodeFuncMap["JsonString"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     std::string tag;
     for (const auto &a : args) {
       if (!a.empty() && a != "JsonString") {
@@ -4345,21 +4334,42 @@ void codecmanager::Init() {
    * @param param 不需要
    * @param value 输出字符串
    */
-  DecodeFuncMap["KeepStr"] =
-      [](const std::vector<std::string_view> &args) -> DecodeFunc {
-    auto bf = [](const uint8_t *buf, const CodecParam &param,
-                 IntDoubleString &value) -> int {
+  DecodeFuncMap["KeepStr"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
       uint8_t *valBuffer = (uint8_t *)(buf);
       std::string res = "";
       for (int i = 0; i < param.size; ++i) {
         if ((valBuffer[i] != 0) &&
-            (std::isalnum(static_cast<char>(valBuffer[i])) ||
-             std::ispunct(static_cast<char>(valBuffer[i])) ||
-             std::isspace(static_cast<char>(valBuffer[i])))) {
+            (std::isalnum(static_cast<char>(valBuffer[i])) || std::ispunct(static_cast<char>(valBuffer[i])) || std::isspace(static_cast<char>(valBuffer[i])))) {
           res.push_back(static_cast<char>(valBuffer[i]));
         }
       }
       value = res;
+      return 0;
+    };
+    return bf;
+  };
+  /**
+   * @brief 将输入的16进制的字符串转为10进制数
+   * @example
+   * @param buf  字符串
+   * @param param 不需要
+   * @param value 输出字符串
+   */
+  DecodeFuncMap["HexStrToInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
+    auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      uint8_t *valBuffer = (uint8_t *)(buf);
+      std::string res = "0";
+      for (int i = 0; i < param.size; ++i) {
+        if (valBuffer[i] != 0) {
+          res.push_back(static_cast<char>(valBuffer[i]));
+        }
+      }
+      try {
+        value = std::stoi(res);
+      } catch (const std::exception &e) {
+        return -1;
+      }
       return 0;
     };
     return bf;
