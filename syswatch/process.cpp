@@ -132,7 +132,7 @@ pid_t process::getPidbyName(const std::string &processName) {
   char filepath[50];
   char cur_task_name[50];
   char buf[BUF_SIZE];
-  pid_t pid;
+  pid_t pid = -1;
   dir = opendir("/proc");
   if (NULL != dir) {
     while ((ptr = readdir(dir)) != NULL)  //循环读取/proc下的每一个文件/文件夹
@@ -171,8 +171,13 @@ pid_t process::getPidbyName(const std::string &processName) {
 }
 
 void process::processKillName(const std::string &proName) {
-  int pid = getPidbyName(proName);
   try {
+    int pid = getPidbyName(proName);
+    if (pid < 0) {
+      SPDLOG_ERROR("{0} is not running, do not need to kill", proName.c_str());
+      return;
+    }
+
     int ret = kill(pid, SIGKILL);
     if (ret < 0) {
       SPDLOG_ERROR("kill {0} failed, error {1}", proName.c_str(),
@@ -332,7 +337,9 @@ string process::times() {
   struct rusage usage;
   if (state_ == "RUNING") {
     auto curTime = std::chrono::steady_clock::now();
-    auto dataDuration = std::chrono::duration_cast<std::chrono::seconds>(curTime - runTime_).count();
+    auto dataDuration =
+        std::chrono::duration_cast<std::chrono::seconds>(curTime - runTime_)
+            .count();
     int h = dataDuration / 3600;
     int m = (dataDuration / 60) % 60;
     int s = dataDuration % 60;
@@ -480,7 +487,7 @@ void processes::parseConfig(string path) {
         item.env_[val[0]] = val[1];
       }
     }
-    //keep_alive
+    // keep_alive
     auto keep_alive_line = reader.Get(sec, "keep_alive_url", "");
     if (keep_alive_line != "") {
       item.keep_alive_url = keep_alive_line;
