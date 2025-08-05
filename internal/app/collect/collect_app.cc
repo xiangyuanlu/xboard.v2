@@ -2718,6 +2718,8 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
     svPtr->time_ms = sv_cp.time_ms;
     svPtr->quality = sv_cp.quality;
     svPtr->labels = sv_cp.labels;
+    svPtr->collect_ms = sv_cp.collect_ms;
+    Debug("spot {} collect time {}, timestamp {}, data time {}", sv_cp.resource_id, sv_cp.collect_ms, sv_cp.timestamp, sv_cp.time_ms);
     return true;
   }
   return false;
