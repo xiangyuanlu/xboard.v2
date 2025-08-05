@@ -1473,6 +1473,24 @@ int CollectApp::PushValue(const SpotValue& bv,
         Trace("substitute spot:{} val from {} to {} , qual from {} to {}",
               sv.resource_id, sv_cp.value, sv.value, sv_cp.quality, sv.quality);
       }
+      if (sv_cp.collect_ms == 0) {
+        std::chrono::time_point<std::chrono::system_clock,
+                                std::chrono::milliseconds>
+            tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
+                std::chrono::system_clock::now());
+        auto tmp = std::chrono::duration_cast<std::chrono::milliseconds>(
+            tp.time_since_epoch());
+        sv_cp.collect_ms = tmp.count();
+      }
+      if (sv_cp.timestamp == 0) {
+        std::chrono::time_point<std::chrono::system_clock,
+                                std::chrono::milliseconds>
+            tp = std::chrono::time_point_cast<std::chrono::milliseconds>(
+                std::chrono::system_clock::now());
+        auto tmp = std::chrono::duration_cast<std::chrono::milliseconds>(
+            tp.time_since_epoch());
+        sv_cp.timestamp = tmp.count() / 1000;
+      }
       svsNew.push_back(sv_cp);
     }
   }
@@ -2541,7 +2559,6 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
       auto tmp = std::chrono::duration_cast<std::chrono::milliseconds>(
           tp.time_since_epoch());
       sv_cp.collect_ms = tmp.count();
-      sv.collect_ms = tmp.count();
     }
     svPtr->collect_ms = sv_cp.collect_ms;
     return true;
