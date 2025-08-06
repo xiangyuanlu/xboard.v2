@@ -620,6 +620,7 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   int cmdSts;
   int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
   for (int i = 0; i < retry_times; ++i) {
+    auto timeStart1 = std::chrono::system_clock::now();
     cmdSts = Do(cmd, transfer);
     brd->last_command_id_ = command.id_;
     if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
@@ -650,6 +651,18 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
                     XbrotherStatus::CommunicationError);  //无回包或者发送失败
         }
       }
+    } else {
+      // 测试连接是在 XbrotherStatus::StopCollect 状态下，不需要推送数据
+      break;
+    }
+    if (i < retry_times - 1) {
+      brd->status_.SetCommandState(brd->board_info_->resource_id, command);
+      auto timeEnd1 = std::chrono::system_clock::now();
+      auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(
+          timeEnd1 - timeStart1);
+      collectTimeCost = diff.count();
+      // 执行返回处休眠采集间隔
+      WaitThisCmd(*brd, command, collectTimeCost);
     }
   }
   command.Notify(cmdSts);
