@@ -210,7 +210,7 @@ int MetricManager::AddMetric(const BoardMetric& boardMetric,
   auto it = std::find_if(
       list.begin(), list.end(),
       [id](const OrderMetric& metric) -> bool { return metric.id_ == id; });
-  if (it != list.end()) {
+  if (it != list.end() && id != -1) {
     if (it->decs_ != orderMetic.decs_) {
       it->decs_ = orderMetic.decs_;
     }
@@ -241,7 +241,7 @@ int MetricManager::AddMetric(const BoardMetric& boardMetric,
     if (it->last_collect_time_ != orderMetic.last_collect_time_) {
       it->last_collect_time_ = orderMetic.last_collect_time_;
     }
-  } else {
+  } else if (id != -1) {
     list.push_back(orderMetic);
   }
   if (metriToDiskTh == nullptr) {
