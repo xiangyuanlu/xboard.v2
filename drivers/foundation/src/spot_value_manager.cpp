@@ -134,7 +134,7 @@ int SpotValueManager::AddMetric(const BoardMetric& boardMetric,
   auto it = std::find_if(
       list.begin(), list.end(),
       [id](const OrderMetric& metric) -> bool { return metric.id_ == id; });
-  if (it != list.end()) {
+  if (it != list.end() && id != -1) {
     if (it->decs_ != orderMetic.decs_) {
       it->decs_ = orderMetic.decs_;
     }
@@ -165,7 +165,7 @@ int SpotValueManager::AddMetric(const BoardMetric& boardMetric,
     if (it->last_collect_time_ != orderMetic.last_collect_time_) {
       it->last_collect_time_ = orderMetic.last_collect_time_;
     }
-  } else {
+  } else if (id != -1) {
     list.push_back(orderMetic);
   }
   if (metriToDiskTh == nullptr) {
@@ -237,7 +237,8 @@ int SpotValueManager::RemoveValue(const std::string& resourceId) {
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
 
   for (auto it = spotValMap.begin(); it != spotValMap.end();) {
-    if (std::strncmp(it->first.c_str(), resourceId.c_str(), resourceId.size()) == 0) {
+    if (std::strncmp(it->first.c_str(), resourceId.c_str(),
+                     resourceId.size()) == 0) {
       it = spotValMap.erase(it);
     } else {
       ++it;
@@ -254,7 +255,8 @@ int SpotValueManager::RemoveMetric(const std::string& resourceId) {
   return 0;
 }
 
-int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {
+int SpotValueManager::GetValue(const std::vector<std::string>& ids,
+                               std::vector<SpotValue>& values) {
   std::shared_lock<std::shared_mutex> lock(mtxValMap);
   values.clear();
   for (const auto& id : ids) {
