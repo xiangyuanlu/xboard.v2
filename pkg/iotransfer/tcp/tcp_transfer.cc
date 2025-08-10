@@ -110,6 +110,22 @@ int TcpTransfer::ConnectNonb() {
       socklen_t optlen = sizeof(optval);
       rc = getsockopt(socketfd_, SOL_SOCKET, SO_ERROR, &optval, &optlen);
       if (rc == 0 && optval == 0) {
+        int keepalive = 1;
+        if (setsockopt(socketfd_, SOL_SOCKET, SO_KEEPALIVE, &keepalive,
+                       sizeof(keepalive))) {
+          Error("Warning: Failed to set SO_KEEPALIVE: {}", strerror(errno));
+        } else {
+          // 设置更积极的keepalive参数
+          int keepidle = 30;   // 30秒空闲后开始探测
+          int keepintvl = 10;  // 10秒探测一次
+          int keepcnt = 3;     // 尝试3次
+          setsockopt(socketfd_, IPPROTO_TCP, TCP_KEEPIDLE, &keepidle,
+                     sizeof(keepidle));
+          setsockopt(socketfd_, IPPROTO_TCP, TCP_KEEPINTVL, &keepintvl,
+                     sizeof(keepintvl));
+          setsockopt(socketfd_, IPPROTO_TCP, TCP_KEEPCNT, &keepcnt,
+                     sizeof(keepcnt));
+        }
         return 0;
       } else {
         close(socketfd_);
@@ -128,7 +144,8 @@ int TcpTransfer::SetSockOptions() {
   int option;
   //  set tcp no delay flag
   option = -1;
-  rc = setsockopt(socketfd_, IPPROTO_TCP, TCP_NODELAY, (const void*)&option, sizeof(int));
+  rc = setsockopt(socketfd_, IPPROTO_TCP, TCP_NODELAY, (const void*)&option,
+                  sizeof(int));
   if (rc == -1) {
     return rc;
   }
@@ -165,20 +182,16 @@ int TcpTransfer::Send(const char* buf, size_t len) {
   size_t transferred = 0;
   int n = 0;
   // 循环发送所有数据
-  int retryNum = 100;
   for (transferred = 0; transferred < len; transferred += n) {
     n = send(socketfd_, buf + transferred, len - transferred, MSG_NOSIGNAL);
     if (0 == n || -1 == n) {  // 出错或收到EOF
-      if ((n == -1) && (errno == EWOULDBLOCK || errno == ENOBUFS) && (retryNum > 0)) {
+      if ((n == -1) &&
+          (errno == EWOULDBLOCK || errno == ENOBUFS || errno == EINTR)) {
         int rtn = HandleWriteReady(socketfd_, timeout_);
         if (rtn != -1) {
           n = 0;
-          --retryNum;
           continue;
         }
-      }
-      if (retryNum <= 0) {
-        Error("TcpTransfer send retryTimes limiout, errno {}", strerror(errno));
       }
       Close();
       return -1;  // TODO(jzhli) add error code
@@ -210,24 +223,19 @@ int TcpTransfer::Recv(char* buf, size_t len) {
   size_t transferred = 0;
   int n = 0;
   // 循环收取所有数据
-  int retryNum = 100;
   for (transferred = 0; transferred < len; transferred += n) {
-    n = recv(socketfd_, buf + transferred, len - transferred, 0);
+    n = recv(socketfd_, buf + transferred, len - transferred, MSG_NOSIGNAL);
     if (0 == n) {  // 收到EOF
       Close();
       return -1;
     }
     if (-1 == n) {  // 出错
-      if ((errno == EWOULDBLOCK) && (retryNum > 0)) {
+      if (errno == EWOULDBLOCK || errno == EINTR) {
         int rtn = HandleReadReady(socketfd_, timeout_);
         if (rtn != -1) {
           n = 0;
-          --retryNum;
           continue;
         }
-      }
-      if (retryNum <= 0) {
-        Error("TcpTransfer recv retryTimes limiout, errno {}", strerror(errno));
       }
       return -1;  // TODO(jzhli) add error code
     }
@@ -250,27 +258,32 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
   // 当前无数据可接收
   if (-1 == n) {
     // 无数据可接收，errno为重试，就对接收动作启用超时。
-    if (n == -1 && (errno == EWOULDBLOCK)) {
+    if (n == -1 && (errno == EWOULDBLOCK || errno == EINTR)) {
       int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
       int rtn = HandleReadReady(socketfd_, tmo_effect);
       // 超时
       if (-1 == rtn && ETIME == errno) {
+        shutdown(socketfd_, SHUT_RDWR);
         close(socketfd_);
         socketfd_ = -1;
         return -2;
       }
       // 有数据需要读
       if (rtn != -1) {
-        n = recv(socketfd_, buf, buf_len, 0);
+        n = recv(socketfd_, buf, buf_len, MSG_NOSIGNAL);
         return n;
       }
     }
+    shutdown(socketfd_, SHUT_RDWR);
+    close(socketfd_);
+    socketfd_ = -1;
     return -1;
   }
   return n;
 }
 
-int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_ready, int exception_ready) {
+int TcpTransfer::HandleReady(int fd, int timeout, int read_ready,
+                             int write_ready, int exception_ready) {
   struct pollfd pfd;
   pfd.fd = fd;
   pfd.events = read_ready ? POLLIN : 0;
@@ -293,9 +306,13 @@ int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_read
   }
 }
 
-int TcpTransfer::HandleReadReady(int fd, int timeout) { return HandleReady(fd, timeout, 1, 0, 0); }
+int TcpTransfer::HandleReadReady(int fd, int timeout) {
+  return HandleReady(fd, timeout, 1, 0, 0);
+}
 
-int TcpTransfer::HandleWriteReady(int fd, int timeout) { return HandleReady(fd, timeout, 0, 1, 0); }
+int TcpTransfer::HandleWriteReady(int fd, int timeout) {
+  return HandleReady(fd, timeout, 0, 1, 0);
+}
 
 void TcpTransfer::Destroy() { return; }
 
