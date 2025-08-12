@@ -99,8 +99,8 @@ void supervise::run(int argc, char **args) {
     thread run([this] { recovery(); });
     run.detach();
 
-    thread detectTh([this] { detectLoad(); });
-    detectTh.detach();
+    //thread detectTh([this] { detectLoad(); });
+    //detectTh.detach();
 
     //定期监控进程5分钟作一次
     msg.addTask(

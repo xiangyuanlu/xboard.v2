@@ -206,6 +206,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         if (errorcmd_.size() == 0) {
           xSts_ = tempStatus;  //板卡要恢复通讯正常
         }
+        xSts_ = tempStatus;
       }
       if (prevSts != xSts_) {
         SpotValue brdVal;
