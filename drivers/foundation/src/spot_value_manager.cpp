@@ -237,7 +237,8 @@ int SpotValueManager::RemoveValue(const std::string& resourceId) {
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
 
   for (auto it = spotValMap.begin(); it != spotValMap.end();) {
-    if (std::strncmp(it->first.c_str(), resourceId.c_str(), resourceId.size()) == 0) {
+    if (std::strncmp(it->first.c_str(), resourceId.c_str(),
+                     resourceId.size()) == 0) {
       it = spotValMap.erase(it);
     } else {
       ++it;
@@ -254,8 +255,9 @@ int SpotValueManager::RemoveMetric(const std::string& resourceId) {
   return 0;
 }
 
-int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {
-  std::shared_lock<std::shared_mutex> lock(mtxValMap);
+int SpotValueManager::GetValue(const std::vector<std::string>& ids,
+                               std::vector<SpotValue>& values) {
+  std::unique_lock<std::shared_mutex> lock(mtxValMap);
   values.clear();
   for (const auto& id : ids) {
     if (auto kv = spotValMap.find(id); kv != spotValMap.end()) {
@@ -268,7 +270,7 @@ int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<
 
 int SpotValueManager::GetMetric(const std::string& id, BoardMetric& boardMetric,
                                 std::vector<OrderMetric>& orderMeticList) {
-  std::shared_lock<std::shared_mutex> lock(mtxValMap);
+  std::unique_lock<std::shared_mutex> lock(mtxValMap);
   orderMeticList.clear();
   if (auto it = metricMap.find(id); it != metricMap.end()) {
     boardMetric = it->second.first;
@@ -280,7 +282,7 @@ int SpotValueManager::GetMetric(const std::string& id, BoardMetric& boardMetric,
 int SpotValueManager::GetMetric(const std::string& id, uint32_t order_id,
                                 BoardMetric& boardMetric,
                                 OrderMetric& orderMetic) {
-  std::shared_lock<std::shared_mutex> lock(mtxValMap);
+  std::unique_lock<std::shared_mutex> lock(mtxValMap);
   if (auto it = metricMap.find(id); it != metricMap.end()) {
     boardMetric = it->second.first;
     auto& list = it->second.second;

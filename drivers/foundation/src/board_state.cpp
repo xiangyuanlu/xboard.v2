@@ -13,7 +13,8 @@
 
 BoardState::BoardState() {}
 void BoardState::UpdateParam(const std::string& params) {
-  std::map<std::string, std::string> paramMap = absl::StrSplit(params, absl::ByAnyChar(";="), absl::SkipEmpty());
+  std::map<std::string, std::string> paramMap =
+      absl::StrSplit(params, absl::ByAnyChar(";="), absl::SkipEmpty());
 
   int ruleVal = 1;
 
@@ -41,9 +42,10 @@ void BoardState::UpdateParam(const std::string& params) {
     enableValueRule_ = enableValueRule == 1;
   }
 
-  std::vector<std::string> vecValue = absl::StrSplit(paramMap["abnormal_value"], absl::ByAnyChar(",，"), absl::SkipEmpty());
+  std::vector<std::string> vecValue = absl::StrSplit(
+      paramMap["abnormal_value"], absl::ByAnyChar(",，"), absl::SkipEmpty());
   errValues_.clear();
-  for(auto &strValue : vecValue){
+  for (auto& strValue : vecValue) {
     double errValue;
     if (absl::SimpleAtod(strValue, &errValue)) {
       errValues_.push_back(errValue);
@@ -70,14 +72,17 @@ void BoardState::StartCollect() {
     xSts_ = XbrotherStatus::UnKown;
   }
 }
-void BoardState::virDevInterrupt() { xSts_ = XbrotherStatus::CommunicationError; }
+void BoardState::virDevInterrupt() {
+  xSts_ = XbrotherStatus::CommunicationError;
+}
 
 void BoardState::virDevNormal() { xSts_ = XbrotherStatus::UnKown; }
 
 bool BoardState::IsEnableValueRule() { return enableValueRule_; }
 
 void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
-  if (xSts_ == XbrotherStatus::StopCollect) return;  //停止采集的状态下不对板卡状态做更新
+  if (xSts_ == XbrotherStatus::StopCollect)
+    return;  //停止采集的状态下不对板卡状态做更新
   if ((cmd.cmdSts_ & 0xff) == 0) {
     auto prevSts = xSts_;  //采集数据正常
     auto tempStatus = xSts_;
@@ -104,7 +109,9 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         for (auto& c : board->read_commands_) {
           Command& command = dynamic_cast<Command&>(*c);
           int sts = command.cmdSts_ & 0xff;
-          if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) || (sts == CommandStatus::kStatusResponseErr)) {
+          if ((sts == CommandStatus::kStatusSendFail) ||
+              (sts == CommandStatus::kStatusNoResponse) ||
+              (sts == CommandStatus::kStatusResponseErr)) {
             errNum_ += command.spots_.size();
           }
         }
@@ -155,11 +162,11 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               break;
           }
           double epsion = 1e-5;  // 0.00001
-          for(auto &errValue : errValues_){
+          for (auto& errValue : errValues_) {
             if (std::abs(errValue - tmpValue) < epsion) {
-            errCount++;
-            abnormalSpot.push_back(s->resource_id);
-            break;
+              errCount++;
+              abnormalSpot.push_back(s->resource_id);
+              break;
             }
           }
         }
@@ -208,6 +215,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         if (errorcmd_.size() == 0) {
           xSts_ = tempStatus;  //板卡要恢复通讯正常
         }
+        xSts_ = tempStatus;
       }
       if (prevSts != xSts_) {
         SpotValue brdVal;
@@ -223,14 +231,23 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
   } else {
     int sts = cmd.cmdSts_ & 0xff;
     switch (rule_) {
-      case InterruptRule::IRTCommandError:  //通信异常(1:发送失败 ,2:返回数据格式不正确 3:无回数据)
-        if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) || (sts == CommandStatus::kStatusResponseErr)) {
+      case InterruptRule::IRTCommandError:  //通信异常(1:发送失败
+                                            //,2:返回数据格式不正确 3:无回数据)
+        if ((sts == CommandStatus::kStatusSendFail) ||
+            (sts == CommandStatus::kStatusNoResponse) ||
+            (sts == CommandStatus::kStatusResponseErr)) {
           errorcmd_.insert(cmd.id_);
           errNum_++;
           if (errNum_ > CfgNum_) {
-            if (errNum_ % 100 == 0) Error("brd:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+            if (errNum_ % 100 == 0)
+              Error(
+                  "brd:{} -> cmd:{} collect failed,failed count:{} ? "
+                  "maxCount:{}",
+                  resId, cmd.id_, errNum_, CfgNum_);
           } else {
-            Error("brd:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+            Error(
+                "brd:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}",
+                resId, cmd.id_, errNum_, CfgNum_);
           }
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
@@ -249,14 +266,20 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           }
         }
         break;
-      case InterruptRule::IRTCommandFailed:  //命令不回报(1:发送失败 ,2:无回数据)
-        if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse)) {
+      case InterruptRule::IRTCommandFailed:  //命令不回报(1:发送失败
+                                             //,2:无回数据)
+        if ((sts == CommandStatus::kStatusSendFail) ||
+            (sts == CommandStatus::kStatusNoResponse)) {
           errorcmd_.insert(cmd.id_);
           errNum_++;
           if (errNum_ > CfgNum_) {
-            if (errNum_ % 100 == 0) Error("brd:{} cmd:{} collect failed,failed count:{} , maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+            if (errNum_ % 100 == 0)
+              Error(
+                  "brd:{} cmd:{} collect failed,failed count:{} , maxCount:{}",
+                  resId, cmd.id_, errNum_, CfgNum_);
           } else {
-            Error("brd:{} cmd:{} collect failed,failed count:{} , maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+            Error("brd:{} cmd:{} collect failed,failed count:{} , maxCount:{}",
+                  resId, cmd.id_, errNum_, CfgNum_);
           }
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
@@ -282,14 +305,17 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         for (auto& c : board->read_commands_) {
           Command& command = dynamic_cast<Command&>(*c);
           int sts = command.cmdSts_ & 0xff;
-          if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) || (sts == CommandStatus::kStatusResponseErr)) {
+          if ((sts == CommandStatus::kStatusSendFail) ||
+              (sts == CommandStatus::kStatusNoResponse) ||
+              (sts == CommandStatus::kStatusResponseErr)) {
             errNum_ += command.spots_.size();
           }
         }
 
         if (errNum_ >= precentage) {
           errorcmd_.insert(cmd.id_);
-          Error("board:{}  collect failed,failed spots count:{} > maxCount:{}", resId, errNum_, precentage);
+          Error("board:{}  collect failed,failed spots count:{} > maxCount:{}",
+                resId, errNum_, precentage);
           auto prevSts = xSts_;
           xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
           if (prevSts != xSts_) {
