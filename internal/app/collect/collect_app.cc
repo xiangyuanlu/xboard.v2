@@ -1384,6 +1384,19 @@ int CollectApp::PushValue(const PushValueReq* request, Empty* response) {
   return ret;
 }
 
+std::string millisecondsToDateTime(uint64_t milliseconds) {
+    // 转换为秒和毫秒
+    time_t seconds = milliseconds / 1000;
+    int millis = milliseconds % 1000;
+    // 转换为本地时间
+    std::tm* localTime = std::localtime(&seconds);
+    // 格式化输出
+    std::ostringstream oss;
+    oss << std::put_time(localTime, "%Y-%m-%d %H:%M:%S");
+    oss << "." << std::setfill('0') << std::setw(3) << millis;
+    return oss.str();
+}
+
 int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs) {
   int ret = 0;
 
@@ -1413,6 +1426,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
               sv_cp.quality, sv.quality);
       }
       svsNew.push_back(sv_cp);
+      SpotShot("spot {}, value {}, collect time {}", sv.resource_id, sv.value, millisecondsToDateTime(sv.collect_ms));
     }
   }
 
@@ -2415,6 +2429,7 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
     svPtr->time_ms = sv_cp.time_ms;
     svPtr->quality = sv_cp.quality;
     svPtr->labels = sv_cp.labels;
+    svPtr->collect_ms = sv_cp.collect_ms;
     return true;
   }
   return false;

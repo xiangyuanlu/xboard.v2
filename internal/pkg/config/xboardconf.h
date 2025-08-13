@@ -11,13 +11,14 @@ namespace xbrother {
 		std::string dir;				//日志目录
 		std::string run;				//运行日志
 		std::string debug;				//调试日志
+		std::string info;				//调试日志
 		int count;						//日志文件数量
 		int size;						//日志文件大小
 		std::string unit;				//日志文件大小单位
 		std::string level;				//日志级别
 		int flushInterval;				//日志刷新间隔
 
-		XPACK(O(dir,run,debug,count,size,unit,level,flushInterval));
+		XPACK(O(dir,run,debug,info,count,size,unit,level,flushInterval));
 	};
 
 	//APP管理器配置
