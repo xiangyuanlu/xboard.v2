@@ -127,7 +127,7 @@
 #define SpotShot(...)                                                   \
   do {                                                                  \
     SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Spot().get(), \
-                       spdlog::level::err, __VA_ARGS__);                \
+                       spdlog::level::info, __VA_ARGS__);                \
   } while (0)
 
 #define MAX_LOG_RECORD_LEN 2048
