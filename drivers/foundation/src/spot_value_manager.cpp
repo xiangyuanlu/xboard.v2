@@ -1,6 +1,8 @@
 #include <spot_value_manager.h>
 #include <cstring>
 #include <chrono>
+#include <spdlog/fmt/fmt.h>
+#include "log/log.h"
 
 SpotValueManager::SpotValueManager() {}
 
@@ -78,12 +80,15 @@ int SpotValueManager::AddValue(const SpotValue& boardVal,
       deviceData->spotMap[boardVal.resource_id] = boardVal;
     }
   }
-  
+  auto timeStart_cost = std::chrono::system_clock::now();
   // 4. 在锁外执行回调，避免在锁内执行耗时操作
   if (spotChangedHandler_ != nullptr && isContorl) {
     spotChangedHandler_(boardVal, valList);
   }
-
+  auto timeEnd_cost = std::chrono::system_clock::now();
+  auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd_cost - timeStart_cost);
+  auto testCost = diff.count();
+  Debug("add value to queue, cost {} ms", testCost);
   return 0;
 }
 

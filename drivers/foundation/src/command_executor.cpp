@@ -164,8 +164,13 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
+      auto timeStart_cost = std::chrono::system_clock::now();
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
+      auto timeEnd_cost  = std::chrono::system_clock::now();
+      auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd_cost  - timeStart_cost );
+      auto testCost = diff.count();
+      Debug("SpotValueManager::Instance().AddValue cost {} ms", testCost);
     }
   }
 
@@ -353,7 +358,12 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     if (brd->status_.Value() != XbrotherStatus::StopCollect) {
       if (cmdSts == CommandStatus::kStatusOK) {
         command.retryNum_ = 0;
+        auto timeStart_cost  = std::chrono::system_clock::now();
         PushValue(command, XbrotherStatus::Normal);  //正常数据
+        auto timeEnd_cost  = std::chrono::system_clock::now();
+        auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd_cost  - timeStart_cost );
+        auto testCost = diff.count();
+        Debug("PingpongCommandExecutor::Exec push normal value cost {} ms", testCost);
         break;
       } else if ((cmdSts & 0xff00) ==
                  CommandStatus::kStatusLimitOut) {  //重试超限

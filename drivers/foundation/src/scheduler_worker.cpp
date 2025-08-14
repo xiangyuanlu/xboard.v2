@@ -222,9 +222,16 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
             agent_.executor_->Exec(*cmdWr, *transfer);
             continue;
           }
+          auto timeStart_cost  = std::chrono::system_clock::now();
           int rc = agent_.executor_->Exec(*cmd, *transfer);
+          auto timeEnd_cost  = std::chrono::system_clock::now();
+          auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd_cost  - timeStart_cost );
+          auto testCost = diff.count();
+          Debug("work exec cost {} ms", testCost);
           if (CommandFinished(rc)) {
             i++;
+          } else {
+            Debug("not finished wait next");
           }
         } catch (const std::exception& e) {
           Error("exec cath exception {}", e.what());
