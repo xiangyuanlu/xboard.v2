@@ -250,8 +250,6 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
       int rtn = HandleReadReady(socketfd_, tmo_effect);
       //超时
       if (-1 == rtn && ETIME == errno) {
-        close(socketfd_);
-        socketfd_ = -1;
         return -2;
       }
       //有数据需要读
@@ -260,8 +258,6 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
         return n;
       }
     }
-    close(socketfd_);
-    socketfd_ = -1;
     return -1;
   }
   return n;
