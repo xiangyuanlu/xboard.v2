@@ -2,6 +2,9 @@
 
 #include <iostream>
 
+#include <sched.h>
+#include <stdio.h>
+
 #include "abstract_agent.h"
 #include "config/collect_config.h"
 #include "internal/pkg/env/env.h"
@@ -11,7 +14,11 @@
 #include "soemodbus/soe_command.h"
 using namespace std;
 
-SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {}
+SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {
+  cpu_index_.store(0);
+  num_cpus_av_.store(sysconf(_SC_NPROCESSORS_ONLN));
+  num_cpus_av_.store(num_cpus_av_ > 2 ? 2 : 1);
+}
 
 SchedulerWorker::~SchedulerWorker() {
   disposed_ = true;
@@ -44,7 +51,7 @@ int SchedulerWorker::Concurrency(int num) {
 
     int cmdTrdNum = agent_.commnds_.size() / concurrency_.load();
 
-    for (; index < processes; ++index) {
+    for (; index < processes; ++index, ++cpu_index_) {
       if (threads_[index].joinable()) {
         threads_[index].join();
       }
@@ -57,6 +64,7 @@ int SchedulerWorker::Concurrency(int num) {
       std::string transParam = agent_.paramLine_;
       std::thread trd =
           std::thread([this, id = index, transParam, cmdIdx, cmdNum]() {
+            bind_thread_to_cpu(pthread_self(), cpu_index_ % num_cpus_av_);
             this->Work(id, transParam, cmdIdx, cmdNum);
           });
       threads_[index] = std::move(trd);
@@ -67,6 +75,7 @@ int SchedulerWorker::Concurrency(int num) {
     stopMonit_.store(false);
     // 启动一个监控线程，监控不是正常的线程退出时应当拉起
     std::thread th = std::thread([this, processes]() {
+      pthread_setname_np(pthread_self(), "monit_collect");
       std::string transParam = agent_.paramLine_;
       int waitMillis = 1000 * 60;
       int i = 0;
@@ -175,6 +184,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   // if (transfer != nullptr) {
   //   transfer->Connect();
   // }
+  pthread_setname_np(pthread_self(), "collect");
 
   std::vector<std::shared_ptr<ICommand>> commnds;
   //处理优先级配置
@@ -425,4 +435,18 @@ int SchedulerWorker::ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::sh
     }
   }
   return 0;
+}
+
+void SchedulerWorker::bind_thread_to_cpu(pthread_t thread, int cpu_id) {
+  cpu_set_t cpuset;
+  CPU_ZERO(&cpuset);         // 清空CPU集合
+  CPU_SET(cpu_id, &cpuset);  // 将指定CPU加入集合
+
+  // 设置线程亲和性
+  int ret = pthread_setaffinity_np(thread, sizeof(cpu_set_t), &cpuset);
+  if (ret != 0) {
+    Error("fail to pthread_setaffinity_np");
+  } else {
+    Info("success to set thread on cpu {}", cpu_id);
+  }
 }
