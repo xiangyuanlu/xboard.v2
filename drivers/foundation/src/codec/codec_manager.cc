@@ -4366,7 +4366,7 @@ void codecmanager::Init() {
         }
       }
       try {
-        int64_t result = std::stol(res);
+        int64_t result = std::stol(res,0,16);
         value = result;
       } catch (const std::exception &e) {
         return -1;

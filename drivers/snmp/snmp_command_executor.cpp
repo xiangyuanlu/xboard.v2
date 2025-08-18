@@ -176,7 +176,11 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
           if(std::isnan(rst_tmp)){
             return;
           }else{
-            	valTxt = std::to_string(rst_tmp);
+              if (spot->value_type == XbrotherValueType::VInt) {
+            	  valTxt = std::to_string((int)rst_tmp);
+              } else {
+            	  valTxt = std::to_string(rst_tmp);
+              }
 		if (true == reg_spot) {
 			Debug("snmp read command trigger spot id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
 		}
