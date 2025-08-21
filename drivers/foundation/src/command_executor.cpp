@@ -506,12 +506,23 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   auto brd = command.board_.lock();
   int cmdSts;
   int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
-  for (int i = 0; i < retry_times; ++i) {
+  for (int i = 0; (i < retry_times) && (brd->write_commands_.size() == 0 || i == 0); ++i) {
     auto timeStart1 = std::chrono::system_clock::now();
-    cmdSts = Do(cmd, transfer);
-    brd->last_command_id_ = command.id_;
-    if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
-      cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+    try
+    {
+      cmdSts = Do(cmd, transfer);
+      brd->last_command_id_ = command.id_;
+      if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
+        cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+      }
+    } catch (const std::exception& e) {
+      Error("exec cath exception {}, board {}, cmd {}", e.what(), brd->board_info_->resource_id, command.id_);
+      cmdSts = cmdSts | CommandStatus::kStatusSendFail;
+      i = retry_times - 1;
+    } catch(...) {
+      Error("exec cath exception, board {}, cmd {}", brd->board_info_->resource_id, command.id_);
+      cmdSts = cmdSts | CommandStatus::kStatusSendFail;
+      i = retry_times - 1;
     }
     command.Notify(cmdSts);
     if (brd->status_.Value() != XbrotherStatus::StopCollect) {
