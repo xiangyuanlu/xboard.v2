@@ -18,7 +18,9 @@
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
 UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) {
-  runtime.LoadFile(luaFile);
+  luafile_ = luaFile;
+  runtime = new RuntimeLua;
+  runtime->LoadFile(luaFile);
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
   periodCommandHandler_->RegisterCmdFunc([this](Command& command, XbrotherStatus sts) -> int {
     return PushValue(command, sts);
@@ -184,9 +186,43 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
 int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
-  int cmdSts = Do(cmd, transfer);
-  if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
-    cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+  int cmdSts;
+  try
+  {
+    cmdSts = Do(cmd, transfer);
+    if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
+      cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+    }
+  } catch(const std::exception& e) {
+    if (runtime != nullptr) {
+      delete runtime;
+      runtime = new RuntimeLua;
+      runtime->LoadFile(luafile_);
+    }
+    Error("exec cath exception {}, board {}, cmd {}", e.what(), brd->board_info_->resource_id, command.id_);
+    cmdSts = cmdSts | CommandStatus::kStatusSendFail;
+    if (command.retryNum_ >= brd->retry_times_) {
+    command.retryNum_ = 0;
+    }
+    if (command.retryNum_ < 0) {
+      command.retryNum_ = 0;
+    }
+    command.retryNum_++;
+  } catch (...) {
+    if (runtime != nullptr) {
+      delete runtime;
+      runtime = new RuntimeLua;
+      runtime->LoadFile(luafile_);
+    }
+    Error("exec cath exception, board {}, cmd {}", brd->board_info_->resource_id, command.id_);
+    cmdSts = cmdSts | CommandStatus::kStatusSendFail;
+    if (command.retryNum_ >= brd->retry_times_) {
+      command.retryNum_ = 0;
+    }
+    if (command.retryNum_ < 0) {
+      command.retryNum_ = 0;
+    }
+    command.retryNum_++;
   }
   if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
@@ -242,6 +278,7 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     brd->capture_.Capture(command);
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
+  std::this_thread::sleep_for(std::chrono::milliseconds(200));
   return cmdSts;
 }
 
@@ -334,10 +371,13 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.retryNum_++;
 
   //执行LUA
-  runtime.SetTransfer(&transfer);
-  runtime.SetWriteCallback([&](std::string res) -> int {
-    command.request_->buf.resize(res.size());
-    std::memcpy(&command.request_->buf[0], res.data(), res.size());
+  runtime->SetTransfer(&transfer);
+  runtime->SetWriteCallback([&](std::string res) -> int {
+    command.request_->buf.clear();
+    if (res.size() > 0) {
+      command.request_->buf.resize(res.size());
+      std::memcpy(&command.request_->buf[0], res.data(), res.size());
+    }
     return 0;
   });
   auto& flows = command.Flows();
@@ -353,11 +393,23 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   for (auto& flow : flows) {
     try {
       command.request_->timestamp = std::chrono::system_clock::now();
-      command.retArgs = flow->DO(runtime);
+      command.retArgs = flow->DO(*runtime);
       command.response_->timestamp = std::chrono::system_clock::now();
-    } catch (const char* e) {
-      Error("board:{}:{}", command.board_.lock()->board_info_->resource_id, e);
+    } catch (const std::exception& e) {
+      if (runtime != nullptr) {
+        delete runtime;
+        runtime = new RuntimeLua;
+        runtime->LoadFile(luafile_);
+      }
+      Error("flow catch exptr board:{}:{}", command.board_.lock()->board_info_->resource_id, e.what());
       break;
+    } catch (...) {
+      if (runtime != nullptr) {
+        delete runtime;
+        runtime = new RuntimeLua;
+        runtime->LoadFile(luafile_);
+      }
+      Error("flow catch exptr board:{}", command.board_.lock()->board_info_->resource_id);
     }
 
     if (command.retArgs.has_value()) {
@@ -366,8 +418,11 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       if (sts == 0) continue;
       msgLen = sts;
       std::string rsp = command.retArgs->get_or<std::string>("rsp", "");
-      command.response_->buf.resize(rsp.size());
-      std::memcpy(&command.response_->buf[0], rsp.data(), rsp.size());
+      command.response_->buf.clear();
+      if (rsp.size() > 0) {
+        command.response_->buf.resize(rsp.size());
+        std::memcpy(&command.response_->buf[0], rsp.data(), rsp.size());
+      }
     }
     break;
   }
