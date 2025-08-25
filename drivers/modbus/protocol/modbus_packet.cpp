@@ -253,6 +253,10 @@ int ModbusResponsePacket::unpack() {
         check_(buf.data(), size - 2, false, crc);
 
         if ((crc[0] == buf[size - 2]) && (crc[1] == buf[size - 1])) {
+          // 加强一个长度校验
+          if (size != (3 + buf[2] + 2)) {
+            return -1;
+          }
           return size;  // CRC OK,存在一个数据包
         }
 
