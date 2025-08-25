@@ -563,9 +563,7 @@ int WzSerialPort::send(const void *buf, int len) {
   }
   //没有写满长度在通过timeout一次
   ssize_t tmp;
-  int retryNum = 100;
-  while ((length > 0) && poll(timeout_, WzSerialPort::SELECT_WRITE) &&
-         (retryNum > 0)) {
+  while ((length > 0) && poll(timeout_, WzSerialPort::SELECT_WRITE)) {
     if ((tmp = write(pHandle, buffer, length)) <= 0) {
       if (tmp < 0 && errno == EINTR) {
         tmp = 0;
@@ -573,10 +571,6 @@ int WzSerialPort::send(const void *buf, int len) {
     }
     length -= tmp;
     buffer += tmp;
-    --retryNum;
-  }
-  if (retryNum <= 0) {
-    Error("ComTransfer write retryTimes limiout, errno {}", strerror(errno));
   }
   sendCount = len - length;
   Debug("write byte size:{}", sendCount);
