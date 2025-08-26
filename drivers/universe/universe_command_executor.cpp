@@ -350,7 +350,7 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   boardMetric.resource_id_ = board->board_info_->resource_id;
   OrderMetric orderMetric;
   orderMetric.id_ = command.id_;
-  SpotValueManager::Instance().GetMetric(
+  MetricManager::Instance().GetMetric(
       boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
   auto begin_timestamp = std::chrono::system_clock::now();
   if (board->send_collect_num_ == 0){
@@ -434,15 +434,15 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     if (command.response_->buf.size() > 0) {
       boardMetric.check_error_count_++;
       orderMetric.check_error_count_++;
-      SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+      MetricManager::Instance().AddMetric(boardMetric, orderMetric);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
-    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+  MetricManager::Instance().AddMetric(boardMetric, orderMetric);
   //解析测点
   return CommandStatus::kStatusOK;
 }

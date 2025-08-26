@@ -223,7 +223,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
       std::shared_ptr<Spot> spot = nullptr;
       try {
         spot = snmpCmd.spotMap_.at(oid);
-        fillingSpot(spot);
+        fillingSpot(spot, false);
       } catch (std::out_of_range) {
         continue;
       }
@@ -414,7 +414,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
   boardMetric.resource_id_ = board->board_info_->resource_id;
   OrderMetric orderMetric;
   orderMetric.id_ = command.id_;
-  SpotValueManager::Instance().GetMetric(
+  MetricManager::Instance().GetMetric(
       boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
   auto begin_timestamp = std::chrono::system_clock::now();
   if (board->send_collect_num_ == 0){
@@ -464,7 +464,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
         std::chrono::duration_cast<std::chrono::seconds>(
             command.request_->timestamp.time_since_epoch())
             .count();
-    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusSendFail;
   }
 
@@ -567,12 +567,12 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
         boardMetric.bits_error_count_++;
         orderMetric.bits_error_count_++;
       }
-      SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+      MetricManager::Instance().AddMetric(boardMetric, orderMetric);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
-    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
   SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);

@@ -30,7 +30,7 @@ int VirtualCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   boardMetric.resource_id_ = board->board_info_->resource_id;
   OrderMetric orderMetric;
   orderMetric.id_ = command.id_;
-  SpotValueManager::Instance().GetMetric(
+  MetricManager::Instance().GetMetric(
       boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
   auto begin_timestamp = std::chrono::system_clock::now();
   if (command.command_type_ == CommandType::ReadCommand) {

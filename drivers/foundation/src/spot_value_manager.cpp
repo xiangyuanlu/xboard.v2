@@ -8,7 +8,58 @@
 #include <nlohmann/json.hpp>
 
 #include "log/log.h"
-SpotValueManager::SpotValueManager() {
+SpotValueManager::SpotValueManager() {}
+
+SpotValueManager::~SpotValueManager() {}
+
+int SpotValueManager::AddValue(const SpotValue& boardVal,
+                               const std::vector<SpotValue>& valList,
+                               bool isContorl) {
+  // if (valList.size() < 1) return 0;
+  if (spotChangedHandler_ != nullptr && isContorl) {
+    spotChangedHandler_(boardVal, valList);
+  }
+  std::unique_lock<std::shared_mutex> lock(mtxValMap);
+
+  for (auto& sv : valList) {
+    spotValMap[sv.resource_id] = sv;
+  }
+  spotValMap[boardVal.resource_id] = boardVal;
+
+  return 0;
+}
+
+int SpotValueManager::AddSpotChangedHandler(SpotChangedHandler handler) {
+  spotChangedHandler_ = handler;
+
+  return 0;
+}
+int SpotValueManager::RemoveValue(const std::string& resourceId) {
+  std::unique_lock<std::shared_mutex> lock(mtxValMap);
+
+  for (auto it = spotValMap.begin(); it != spotValMap.end();) {
+    if (std::strncmp(it->first.c_str(), resourceId.c_str(), resourceId.size()) == 0) {
+      it = spotValMap.erase(it);
+    } else {
+      ++it;
+    }
+  }
+  return 0;
+}
+
+int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {
+  std::shared_lock<std::shared_mutex> lock(mtxValMap);
+  values.clear();
+  for (const auto& id : ids) {
+    if (auto kv = spotValMap.find(id); kv != spotValMap.end()) {
+      values.push_back(kv->second);
+    }
+  }
+
+  return 0;
+}
+
+MetricManager::MetricManager() {
   const char* fileName = "/xbrother/data/log/metrics.json";
   if (access(fileName, F_OK) == 0) {
     std::ifstream file("/xbrother/data/log/metrics.json");
@@ -82,26 +133,9 @@ SpotValueManager::SpotValueManager() {
   }
 }
 
-SpotValueManager::~SpotValueManager() {}
+MetricManager::~MetricManager() {}
 
-int SpotValueManager::AddValue(const SpotValue& boardVal,
-                               const std::vector<SpotValue>& valList,
-                               bool isContorl) {
-  // if (valList.size() < 1) return 0;
-  if (spotChangedHandler_ != nullptr && isContorl) {
-    spotChangedHandler_(boardVal, valList);
-  }
-  std::unique_lock<std::shared_mutex> lock(mtxValMap);
-
-  for (auto& sv : valList) {
-    spotValMap[sv.resource_id] = sv;
-  }
-  spotValMap[boardVal.resource_id] = boardVal;
-
-  return 0;
-}
-
-int SpotValueManager::AddMetric(
+int MetricManager::AddMetric(
     const BoardMetric& boardMetric,
     const std::vector<OrderMetric>& orderMeticList) {
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
@@ -110,7 +144,7 @@ int SpotValueManager::AddMetric(
   return 0;
 }
 
-int SpotValueManager::AddMetric(const BoardMetric& boardMetric,
+int MetricManager::AddMetric(const BoardMetric& boardMetric,
                                 const OrderMetric& orderMetic) {
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
   metricMap[boardMetric.resource_id_].first.resource_id_ =
@@ -282,25 +316,7 @@ int SpotValueManager::AddMetric(const BoardMetric& boardMetric,
   return 0;
 }
 
-int SpotValueManager::AddSpotChangedHandler(SpotChangedHandler handler) {
-  spotChangedHandler_ = handler;
-
-  return 0;
-}
-int SpotValueManager::RemoveValue(const std::string& resourceId) {
-  std::unique_lock<std::shared_mutex> lock(mtxValMap);
-
-  for (auto it = spotValMap.begin(); it != spotValMap.end();) {
-    if (std::strncmp(it->first.c_str(), resourceId.c_str(), resourceId.size()) == 0) {
-      it = spotValMap.erase(it);
-    } else {
-      ++it;
-    }
-  }
-  return 0;
-}
-
-int SpotValueManager::RemoveMetric(const std::string& resourceId) {
+int MetricManager::RemoveMetric(const std::string& resourceId) {
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
   if (auto it = metricMap.find(resourceId); it != metricMap.end()) {
     it = metricMap.erase(it);
@@ -308,19 +324,7 @@ int SpotValueManager::RemoveMetric(const std::string& resourceId) {
   return 0;
 }
 
-int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {
-  std::shared_lock<std::shared_mutex> lock(mtxValMap);
-  values.clear();
-  for (const auto& id : ids) {
-    if (auto kv = spotValMap.find(id); kv != spotValMap.end()) {
-      values.push_back(kv->second);
-    }
-  }
-
-  return 0;
-}
-
-int SpotValueManager::GetMetric(const std::string& id, BoardMetric& boardMetric,
+int MetricManager::GetMetric(const std::string& id, BoardMetric& boardMetric,
                                 std::vector<OrderMetric>& orderMeticList) {
   std::shared_lock<std::shared_mutex> lock(mtxValMap);
   orderMeticList.clear();
@@ -331,7 +335,7 @@ int SpotValueManager::GetMetric(const std::string& id, BoardMetric& boardMetric,
   return 0;
 }
 
-int SpotValueManager::GetMetric(const std::string& id, uint32_t order_id,
+int MetricManager::GetMetric(const std::string& id, uint32_t order_id,
                                 BoardMetric& boardMetric,
                                 OrderMetric& orderMetic) {
   std::shared_lock<std::shared_mutex> lock(mtxValMap);

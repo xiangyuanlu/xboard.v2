@@ -274,7 +274,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   boardMetric.resource_id_ = board->board_info_->resource_id;
   OrderMetric orderMetric;
   orderMetric.id_ = command.id_;
-  SpotValueManager::Instance().GetMetric(
+  MetricManager::Instance().GetMetric(
       boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
 
   command.forceExec_ = false;  //做完一次采集，就将强制执行清空
@@ -339,7 +339,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         std::chrono::duration_cast<std::chrono::seconds>(
             command.request_->timestamp.time_since_epoch())
             .count();
-    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusSendFail;
   }
   bool firstRcv = true;
@@ -443,17 +443,17 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         boardMetric.bits_error_count_++;
         orderMetric.bits_error_count_++;
       }
-      SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+      MetricManager::Instance().AddMetric(boardMetric, orderMetric);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
     Error("brd:{} cmdID:{} ErrorResp:No Response!",
           board->board_info_->resource_id, command.id_);
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
-    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+  MetricManager::Instance().AddMetric(boardMetric, orderMetric);
   //解析测点
   isFisrt_ = true;
   return CommandStatus::kStatusOK;

@@ -76,7 +76,7 @@ LECS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<SpotVa
 
 LECS_EXPORT int GetMetrics(const std::string &id, BoardMetric &boardMetric,
                            std::vector<OrderMetric> &ordeMetric) {
-  SpotValueManager::Instance().GetMetric(id, boardMetric, ordeMetric);
+  MetricManager::Instance().GetMetric(id, boardMetric, ordeMetric);
   return 0;
 }
 

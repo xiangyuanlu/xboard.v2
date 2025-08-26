@@ -281,7 +281,7 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   boardMetric.resource_id_ = board->board_info_->resource_id;
   OrderMetric orderMetric;
   orderMetric.id_ = command.id_;
-  SpotValueManager::Instance().GetMetric(
+  MetricManager::Instance().GetMetric(
       boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
 
   auto begin_timestamp = std::chrono::system_clock::now();
@@ -324,14 +324,14 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     cli->close();
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
-    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;
   } else if (resp.resp_body.size() == 0) {
     Debug("Http request(no resp): %s", req);
     cli->close();
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
-    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusResponseErr;
   }
 
@@ -346,12 +346,12 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   if (parseResult < 0) {
     boardMetric.other_error_count_++;
     orderMetric.other_error_count_++;
-    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusResponseErr;
   }
 
   PushValue(command, XbrotherStatus::Normal);
   cli->close();
-  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+  MetricManager::Instance().AddMetric(boardMetric, orderMetric);
   return CommandStatus::kStatusOK;
 }

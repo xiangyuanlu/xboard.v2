@@ -229,7 +229,7 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   boardMetric.resource_id_ = board->board_info_->resource_id;
   OrderMetric orderMetric;
   orderMetric.id_ = command.id_;
-  SpotValueManager::Instance().GetMetric(
+  MetricManager::Instance().GetMetric(
       boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
   auto begin_timestamp = std::chrono::system_clock::now();
   if (board->send_collect_num_ == 0){
@@ -477,6 +477,6 @@ CommandStatus IIOCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       std::chrono::duration_cast<std::chrono::seconds>(
           command.request_->timestamp.time_since_epoch())
           .count();
-  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+  MetricManager::Instance().AddMetric(boardMetric, orderMetric);
   return CommandStatus::kStatusOK;
 }
