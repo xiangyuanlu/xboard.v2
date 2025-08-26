@@ -237,34 +237,36 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
-  auto client = m_clientMgr->GetClient(mqttOpt);
-  if (client == nullptr) {
-    if (m_isNewVersion) {
-      for (int i = 0; i < m_topicCount; i++) {
-        auto option_cp = option;
-        auto id_new = option_cp.id();
-        id_new.append(std::to_string(i));
-        // option_cp.set_id(std::to_string(std::stoi(id_new) + i));
-        option_cp.set_id(id_new);
-        AddOption(option_cp);
-        auto mqttOpt_cp = TransterOption(option_cp);
-        m_vecNatsClient.emplace_back(m_clientMgr->GetClient(mqttOpt_cp));
-        m_vecNatsClient.back()->SetSubject("xboard.slots." + std::to_string(i));
-        m_vecVal.emplace_back(ValpkgBundle4Nats());
-        m_vecValLock.emplace_back(std::make_unique<std::mutex>());
-        m_threadSpotCount.emplace_back(0);
+  std::thread upThread([mqttOpt, option, this]{
+    auto client = m_clientMgr->GetClient(mqttOpt);
+    if (client == nullptr) {
+      if (m_isNewVersion) {
+        for (int i = 0; i < m_topicCount; i++) {
+          auto option_cp = option;
+          auto id_new = option_cp.id();
+          id_new.append(std::to_string(i));
+          // option_cp.set_id(std::to_string(std::stoi(id_new) + i));
+          option_cp.set_id(id_new);
+          AddOption(option_cp);
+          auto mqttOpt_cp = TransterOption(option_cp);
+          m_vecNatsClient.emplace_back(m_clientMgr->GetClient(mqttOpt_cp));
+          m_vecNatsClient.back()->SetSubject("xboard.slots." + std::to_string(i));
+          m_vecVal.emplace_back(ValpkgBundle4Nats());
+          m_vecValLock.emplace_back(std::make_unique<std::mutex>());
+          m_threadSpotCount.emplace_back(0);
+        }
+        if (m_pool == nullptr) {
+          m_pool = std::make_shared<ThreadPool>(m_maxThread);
+          Info("nats create {} thread for push value", m_maxThread);
+        }
+        return;
       }
-      if (m_pool == nullptr) {
-        m_pool = std::make_shared<ThreadPool>(m_maxThread);
-        Info("nats create {} thread for push value", m_maxThread);
-      }
-      return 0;
-    }
-    return AddOption(option);
-  } else {
-    Error("UpdateOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
-  }
-  return 1;
+      AddOption(option);
+    } else {
+      Error("UpdateOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
+  }});
+  upThread.detach();
+  return 0;
 }
 
 int NatsCenter::DeleteOption(const XnorthOption& option) {

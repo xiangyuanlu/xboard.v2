@@ -130,6 +130,12 @@
                        spdlog::level::info, __VA_ARGS__);                \
   } while (0)
 
+#define ComError(...)                                                   \
+  do {                                                                  \
+    SPDLOG_LOGGER_CALL(xbrother::log::getLog().getLogger4Error().get(), \
+                       spdlog::level::err, __VA_ARGS__);                \
+  } while (0)
+
 #define MAX_LOG_RECORD_LEN 2048
 
 namespace xbrother {
@@ -145,18 +151,24 @@ class log {
   void setLogLevel(const std::string &level);
 
   //初始化日志
-  void installLog(const std::string &dir, const std::string &run, const std::string &debug, const std::string &info, int count, int size, const std::string &unit,
+  void installLog(const std::string &dir, const std::string &run, const std::string &debug, const std::string &info, const std::string &error, int count, int size, const std::string &unit,
                   const std::string &level, int flushInterval, const std::string &moduleName);
 
   //返回日志器
   std::shared_ptr<spdlog::logger> getLogger4Run() { return m_logger4Run; }
   std::shared_ptr<spdlog::logger> getLogger4Debug() { return m_logger4Debug; }
   std::shared_ptr<spdlog::logger> getLogger4Spot() { return m_logger4Spot; }
+  std::shared_ptr<spdlog::logger> getLogger4Error() { return m_logger4Error; }
+
+  static log& getLog();
+
+  void logv(const std::string &type, const std::string &level, const char *file, int line, const char *fmt...);
 
  private:
   std::shared_ptr<spdlog::logger> m_logger4Run;    // spdlog运行日志
   std::shared_ptr<spdlog::logger> m_logger4Debug;  // spdlog调试日志
   std::shared_ptr<spdlog::logger> m_logger4Spot;
+  std::shared_ptr<spdlog::logger> m_logger4Error;
   char m_logBuf[MAX_LOG_RECORD_LEN];
 
   //返回日志大小单位，支持KB、MB、GB

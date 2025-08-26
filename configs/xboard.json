@@ -4,6 +4,7 @@
         "run": "xboardRun.log",
         "debug": "xboardDebug.log",
         "info": "spotShot.log",
+        "error": "xboardError.log",
         "count": 3,
         "size": 5,
         "unit": "MB",
