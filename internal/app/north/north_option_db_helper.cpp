@@ -16,10 +16,11 @@ int NorthOptionDBHelper::Init(const OptionDBConf *dbConf) {
     optionDB_ = std::make_shared<NorthOptionDBSqlite>();
   } else if (dbConf->name == "file") {
     optionDB_ = std::make_shared<NorthOptionDBFile>();
+    optionDB2_ = std::make_shared<NorthOptionDBSqlite>();
   } else {
     return PARAMS_ERROR;
   }
-
+  optionDB2_->Init("/home/xbrother/app/xboard.v2/config/sqlite.json");
   return optionDB_->Init(dbConf->conf);
 }
 
