@@ -4358,8 +4358,11 @@ void codecmanager::Init() {
    */
   DecodeFuncMap["HexStrToInt"] = [](const std::vector<std::string_view> &args) -> DecodeFunc {
     auto bf = [](const uint8_t *buf, const CodecParam &param, IntDoubleString &value) -> int {
+      if (buf == nullptr) {
+        return -1;
+      }
       uint8_t *valBuffer = (uint8_t *)(buf);
-      std::string res = "0";
+      std::string res;
       for (int i = 0; i < param.size; ++i) {
         if (valBuffer[i] != 0) {
           res.push_back(static_cast<char>(valBuffer[i]));
