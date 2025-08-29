@@ -49,7 +49,8 @@ class Board {
   std::list<std::shared_ptr<ICommand>> write_commands_;
   std::vector<std::shared_ptr<ICommand>> soe_read_commands_;
   uint32_t send_collect_num_ = 0;
-  int last_command_id_ = 0;
+  int last_command_id_ = -1;
+  int begin_command_id_ = -1;
   std::pair<int, std::string> AddTransFunc(const std::string& funcTxt, int id);
   void CompileFunc();
 

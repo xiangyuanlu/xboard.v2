@@ -276,7 +276,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   orderMetric.id_ = command.id_;
   MetricManager::Instance().GetMetric(
       boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
-
+  if (board->send_collect_num_ == 0){
+    auto board_begin_timestamp = std::chrono::system_clock::now();
+    boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
+  }
   command.forceExec_ = false;  //做完一次采集，就将强制执行清空
   //使用了RAII 特性，函数返回前统一作下延时
   // defer _{nullptr, [&](auto&&) { WaitThisCmd(*board, command); }};
@@ -314,6 +317,28 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
     boardMetric.other_error_count_++;
     orderMetric.other_error_count_++;
+
+    if (board->last_command_id_ != command.id_) {
+      if (board->send_collect_num_ == 0) {
+        board->begin_command_id_ = command.id_;
+      }
+      board->send_collect_num_++;
+    }
+    if (board->send_collect_num_ >= board->read_commands_.size() && board->begin_command_id_ == command.id_) {
+      board->send_collect_num_ = 0;
+      board->begin_command_id_ = command.id_;
+      boardMetric.colloct_whole_times_++;
+      auto board_end_timestamp = std::chrono::system_clock::now();
+      uint64_t internal_one_whole = std::chrono::duration_cast<std::chrono::milliseconds>(board_end_timestamp.time_since_epoch()).count() - boardMetric.board_collect_begin_;
+      boardMetric.colloct_whole_interval_sum_ += internal_one_whole;
+      boardMetric.average_collect_interval_ = boardMetric.colloct_whole_interval_sum_ /  boardMetric.colloct_whole_times_;
+      if (internal_one_whole > boardMetric.max_collect_interval_ ||  boardMetric.max_collect_interval_ == 0) {
+        boardMetric.max_collect_interval_ = internal_one_whole;
+      }
+      if (internal_one_whole < boardMetric.min_collect_interval_ || boardMetric.min_collect_interval_ == 0) {
+        boardMetric.min_collect_interval_ = internal_one_whole;
+      }
+    }
     auto end_timestamp = std::chrono::system_clock::now();
     uint64_t send_interval =
         std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -372,10 +397,14 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
   }
   if (board->last_command_id_ != command.id_) {
+    if (board->send_collect_num_ == 0) {
+        board->begin_command_id_ = command.id_;
+    }
     board->send_collect_num_++;
   }
-  if (board->send_collect_num_ >= board->read_commands_.size()) {
+  if (board->send_collect_num_ >= board->read_commands_.size() && board->begin_command_id_ == command.id_) {
     board->send_collect_num_ = 0;
+    board->begin_command_id_ = command.id_;
     boardMetric.colloct_whole_times_++;
     auto board_end_timestamp = std::chrono::system_clock::now();
     uint64_t internal_one_whole = std::chrono::duration_cast<std::chrono::milliseconds>(board_end_timestamp.time_since_epoch()).count() - boardMetric.board_collect_begin_;
