@@ -27,14 +27,14 @@ class IEC61850Controller : public IEC61850baseBusiness {
   IEC61850Controller(std::shared_ptr<IEC61850Model> model);
   ~IEC61850Controller();
 
-  bool select(std::string& ref, bool inVal);
-  bool select(std::string& ref, sMmsValue* inVal);
-  bool select(std::string& ref);
+  bool select(std::string& ref, bool inVal, const std::string& id);
+  bool select(std::string& ref, sMmsValue* inVal, const std::string& id);
+  bool select(std::string& ref, const std::string& id);
 
-  bool operate(std::string& ref, bool inVal);
-  bool operate(std::string& ref, sMmsValue* inVal);
+  bool operate(std::string& ref, bool inVal, const std::string& id);
+  bool operate(std::string& ref, sMmsValue* inVal, const std::string& id);
 
-  bool cancel(std::string& ref);
+  bool cancel(std::string& ref, const std::string& id);
 
   virtual bool start() override;
   virtual bool exit() override;

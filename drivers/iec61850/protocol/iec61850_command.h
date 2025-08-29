@@ -44,6 +44,7 @@ class iec61850WriteSpot : public Spot {
   std::string controlType;    // 选控、直控,遥调
   std::string controlSpotMode;
   eFunctionalConstraint fc;
+  std::string id;
 };
 
 class IEC61850Command : public Command {
@@ -58,7 +59,7 @@ class IEC61850Command : public Command {
   // 控制的参数
   std::variant<int64_t, double, std::string> val;
   std::function<bool(std::shared_ptr<IEC61850Model>& model, std::string& ref,
-                     MmsValue* invalue)>
+                     MmsValue* invalue, const std::string& id)>
       streamFunc;
 };
 
