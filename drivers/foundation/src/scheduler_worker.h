@@ -39,7 +39,6 @@ class SchedulerWorker {
   std::atomic<int> concurrency_ = 0;       //并发数量
   std::array<std::thread, 1000> threads_;  //一个Agent下最大支持64个线程
   AbstractAgent& agent_;
-  std::thread monitor_;
   std::atomic<int> cpu_index_ = 0;
   std::atomic<int> num_cpus_av_ = 0;
   struct CollectThreadParm {
