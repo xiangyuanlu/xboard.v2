@@ -421,6 +421,13 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
 
     } else {
       sp->set_val_is_nan(true);
+      try {
+        sp->set_val(std::stod(spot.value));
+        sp->set_is_str(false);
+      } catch (const std::exception& e) {
+        sp->set_is_str(true);
+        sp->set_str(spot.value);
+      }
     }
     sp->set_status(static_cast<ResourceStatus>(spot.status));
     sp->set_quality(spot.quality);

@@ -98,8 +98,14 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
 
       if (sts == XbrotherStatus::StopCollect) {
         collect_time = spot->last_collect_time;
-      } else {
+      } else if (ver != "new") {
         spot->last_collect_time = collect_time;
+      }
+
+      if (ver == "new") {
+        spot->data_ms = spot->last_collect_time;
+      } else {
+        spot->data_ms = static_cast<uint64_t>(now_ms);
       }
 
       std::string valTxt;
