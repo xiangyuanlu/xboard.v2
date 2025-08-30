@@ -23,7 +23,7 @@
         "virtual_path": "/xbrother/data/limit",
         "lua_extra_library": "",
         "break_off_value": "-",
-        "collect_rule": "",
+        "collect_rule": "new",
         "failQueue": {
             "capacity": 500,
             "sleepInterval": 50
