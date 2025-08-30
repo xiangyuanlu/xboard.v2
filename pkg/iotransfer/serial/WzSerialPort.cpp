@@ -494,20 +494,15 @@ bool WzSerialPort::poll(int timeout, int mode) {
   if (mode & WzSerialPort::SELECT_READ) pollBuf.events |= POLLIN;
   if (mode & WzSerialPort::SELECT_WRITE) pollBuf.events |= POLLOUT;
   int rc;
-  int retryNum = 100;
   do {
     rc = ::poll(&pollBuf, 1, timeout);
-    --retryNum;
-  } while ((rc < 0) && (errno == EINTR) && (retryNum > 0));
+  } while ((rc < 0) && (errno == EINTR));
   if (rc == 0) {
     if (mode & WzSerialPort::SELECT_READ) {
       Debug("########## read poll time out :{}", timeout_);
     } else {
       Debug("########## write poll time out :{}", timeout_);
     }
-  }
-  if (retryNum <= 0) {
-    Error("ComTransfer poll retryTimes limiout, errno {}", strerror(errno));
   }
   return rc > 0;
 }
@@ -571,9 +566,7 @@ int WzSerialPort::send(const void *buf, int len) {
   }
   //没有写满长度在通过timeout一次
   ssize_t tmp;
-  int retryNum = 100;
-  while ((length > 0) && poll(timeout_, WzSerialPort::SELECT_WRITE) &&
-         (retryNum > 0)) {
+  while ((length > 0) && poll(timeout_, WzSerialPort::SELECT_WRITE)) {
     if ((tmp = write(pHandle, buffer, length)) <= 0) {
       if (tmp < 0 && errno == EINTR) {
         tmp = 0;
@@ -581,10 +574,6 @@ int WzSerialPort::send(const void *buf, int len) {
     }
     length -= tmp;
     buffer += tmp;
-    --retryNum;
-  }
-  if (retryNum <= 0) {
-    Error("ComTransfer write retryTimes limiout, errno {}", strerror(errno));
   }
   sendCount = len - length;
   Debug("write byte size:{}", sendCount);
@@ -628,8 +617,7 @@ int WzSerialPort::receive(void *buf, int maxlen) {
     tmpBuf += readN;
     nRead += readN;
   }
-  int retryNum = 100;
-  while (len && poll(timeout_, WzSerialPort::SELECT_READ) && (retryNum > 0)) {
+  while (len && poll(timeout_, WzSerialPort::SELECT_READ)) {
     ssize_t receiveCount = read(pHandle, tmpBuf, len);
     Debug("read data state:{}", receiveCount);
     if (receiveCount <= 0) {
@@ -642,10 +630,6 @@ int WzSerialPort::receive(void *buf, int maxlen) {
     len -= receiveCount;
     nRead += receiveCount;
     tmpBuf += receiveCount;
-    --retryNum;
-  }
-  if (retryNum <= 0) {
-    Error("ComTransfer receive retryTimes limiout. errno {}", strerror(errno));
   }
   Debug("read byte size:{}", nRead);
   return nRead;
