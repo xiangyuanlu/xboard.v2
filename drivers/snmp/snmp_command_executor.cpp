@@ -123,8 +123,9 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
       //if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
       //  valTxt += " " + command.spotidToUnit_[spot->resource_id];
       //}
+      auto timestamp = static_cast<uint64_t>(now_ms);
       valList.emplace_back(
-          valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
+          valueQuality, spot->spot_type, valueLable, timestamp / 1000,
           spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
           spot->resource_id, spot->standard_id, valTxt, reason);
     }

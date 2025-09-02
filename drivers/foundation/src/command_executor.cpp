@@ -161,7 +161,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
     //if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
     //  valTxt += " " + command.spotidToUnit_[spot->resource_id];
     //}
-    valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id,
+    auto timestamp = static_cast<uint64_t>(now_ms);
+    valList.emplace_back(valueQuality, spot->spot_type, valueLable, timestamp / 1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id,
                          sts_publish, spot->resource_id, spot->standard_id, valTxt, reason);
   }
   if (valList.size() > 0) {
