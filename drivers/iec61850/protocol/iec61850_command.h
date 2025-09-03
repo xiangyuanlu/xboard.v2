@@ -45,6 +45,8 @@ class iec61850WriteSpot : public Spot {
   std::string controlSpotMode;
   eFunctionalConstraint fc;
   std::string id;
+  std::string transformFunc;  //转换函数
+  int mode;
 };
 
 class IEC61850Command : public Command {
@@ -64,3 +66,5 @@ class IEC61850Command : public Command {
 };
 
 bool Transfunc(std::shared_ptr<Board> board, iec61850ReadSpot& spotinfo, std::variant<int64_t, double, std::string>& result);
+
+bool TransfuncWr(std::shared_ptr<Board> board, std::shared_ptr<iec61850WriteSpot> spotinfo, std::variant<int64_t, double, std::string>& result);

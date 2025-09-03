@@ -188,6 +188,10 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
     std::string identity =
         templateinfo->GetWriteSpotPropertyValue(i, "identity");
 
+    std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);
+      auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
+    Info("61850 transformFunc {}, mode {}", transformFunc, mode);
+
     // 3:取出控制类型
     if (controlSpotType == "select") {
       writeCmd->streamFunc = [](std::shared_ptr<IEC61850Model>& model,
@@ -239,6 +243,8 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
     spotinfo->ControlStream = controlSpotType;
     spotinfo->fc = getReadSpotFC(fcType);
     spotinfo->id = identity;
+    spotinfo->mode = mode;
+    spotinfo->transformFunc = funcTransTxt;
     iec61850_board->installWriteSpotMap(ref, spotinfo);
 
     spot->command_id = writeCmd->id_;

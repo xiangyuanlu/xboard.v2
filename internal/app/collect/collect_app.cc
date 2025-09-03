@@ -1615,6 +1615,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     return ret;
   }
 
+  bool boardIsSend = checkSpotValueIsSend(bv);
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;
   for (auto& sv : svs) {
@@ -1626,7 +1627,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
       }
     }
     // spotIds.emplace(sv.resource_id);
-    if (checkSpotValueIsSend(sv)) {
+    if (checkSpotValueIsSend(sv) || boardIsSend) {
       auto sv_cp = sv;
       //取代功能
       // if (isSubstituted(sv)) {
@@ -1636,7 +1637,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
               sv.resource_id, sv_cp.value, sv.value, sv_cp.quality, sv.quality);
       }
       svsNew.push_back(sv_cp);
-      SpotShot("spot {}, value {}, collect time {}", sv.resource_id, sv.value, millisecondsToDateTime(sv.collect_ms));
+      //SpotShot("spot {}, value {}, collect time {}", sv.resource_id, sv.value, millisecondsToDateTime(sv.collect_ms));
     }
   }
 

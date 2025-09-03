@@ -217,6 +217,12 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         brdVal.value = std::to_string((int)xSts_);
         brdVal.status = xSts_;
         std::vector<SpotValue> spotVal;
+        std::vector<std::string> allSpot;
+        auto& spots = cmd.spots_;
+        for (auto& s : spots) {
+          allSpot.push_back(s->resource_id);
+        }
+        SpotValueManager::Instance().GetValue(allSpot, spotVal);
         brdVal.reason = XbrotherComReason::OK;
         SpotValueManager::Instance().AddValue(brdVal, spotVal);
       }

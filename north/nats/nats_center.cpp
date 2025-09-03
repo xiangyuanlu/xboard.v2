@@ -406,22 +406,26 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
     // auto sp = valbd.add_spots();
     auto sp = m_vecVal[index].add_spots();
     sp->set_resource_id(spot.resource_id);
-    sp->set_timestamp(timestamp_ms / 1000);
-    sp->set_timestamp_ms(timestamp_ms);
 
     if (spot.status == XbrotherStatus::Normal) {
       sp->set_val_is_nan(false);
+      sp->set_timestamp(timestamp_ms / 1000);
+      sp->set_timestamp_ms(timestamp_ms);
       try {
         sp->set_val(std::stod(spot.value));
         sp->set_is_str(false);
       } catch (const std::exception& e) {
+        Debug("normal spot {} val {} catch {}", spot.resource_id, spot.value, e.what());
         sp->set_is_str(true);
         sp->set_str(spot.value);
       }
 
     } else {
+      Debug("nan spot {} val {}", spot.resource_id, spot.value);
       if (spot.value.empty() || spot.value == "-") {
         sp->set_val_is_nan(true);
+        sp->set_timestamp(timestamp_ms / 1000);
+        sp->set_timestamp_ms(timestamp_ms);
       } else {
         sp->set_val_is_nan(false);
         sp->set_timestamp(spot.time_ms / 1000);
@@ -430,6 +434,11 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
           sp->set_val(std::stod(spot.value));
           sp->set_is_str(false);
         } catch (const std::exception& e) {
+          Debug("nan spot {} val {} catch {}", spot.resource_id, spot.value, e.what());
+          sp->set_is_str(true);
+          sp->set_str(spot.value);
+        } catch (...) {
+          Debug("nan spot {} val {} catch exp", spot.resource_id, spot.value);
           sp->set_is_str(true);
           sp->set_str(spot.value);
         }
