@@ -189,14 +189,14 @@ void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared
     m_threadSpotCount[index] = 0;
   }
   auto curSpotCount = body->size();
-  if (now_ms - timestamp_ms > m_timeInterval) {
+  //if (now_ms - timestamp_ms > m_timeInterval) {
     timestamp_ms = now_ms;
     // auto data = Encode2PB();
     auto data = m_vecVal[index].SerializeAsString();
     m_vecVal[index].Clear();
     m_vecNatsClient[index]->PushValueNew(data);
     buffSize_ += data.size();
-  }
+  //}
 }
 
 std::shared_ptr<TNorthOption> NatsCenter::TransterOption(const XnorthOption& option) {
@@ -420,13 +420,19 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
       }
 
     } else {
-      sp->set_val_is_nan(true);
-      try {
-        sp->set_val(std::stod(spot.value));
-        sp->set_is_str(false);
-      } catch (const std::exception& e) {
-        sp->set_is_str(true);
-        sp->set_str(spot.value);
+      if (spot.value.empty() || spot.value == "-") {
+        sp->set_val_is_nan(true);
+      } else {
+        sp->set_val_is_nan(false);
+        sp->set_timestamp(spot.time_ms / 1000);
+        sp->set_timestamp_ms(spot.time_ms);
+        try {
+          sp->set_val(std::stod(spot.value));
+          sp->set_is_str(false);
+        } catch (const std::exception& e) {
+          sp->set_is_str(true);
+          sp->set_str(spot.value);
+        }
       }
     }
     sp->set_status(static_cast<ResourceStatus>(spot.status));
