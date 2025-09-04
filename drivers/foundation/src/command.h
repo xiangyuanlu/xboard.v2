@@ -24,6 +24,7 @@ enum CommandStatus
   kStatusSendFail = 0x10,     //命令请求数据发送失败
   kStatusNoResponse = 0x11,   //没有回包
   kStatusResponseErr = 0x12,  //回包错误
+  kStatusTransferClose = 0x13,
 
   kStatusLimitOut = 0x0100,  //执行超限
 };

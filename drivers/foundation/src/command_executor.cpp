@@ -284,6 +284,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
   command.request_->timestamp = std::chrono::system_clock::now();
   if (rc <= 0) {
+    if (rc != -10) {
+      Error("brd:{} cmd:{} connect failed", board->board_info_->resource_id, command.id_);
+      return CommandStatus::kStatusTransferClose;
+    }
     Error("brd:{} cmd:{} send failed", board->board_info_->resource_id, command.id_);
     return CommandStatus::kStatusSendFail;
   }
@@ -344,8 +348,20 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   auto brd = command.board_.lock();
   int cmdSts;
   int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
+  int closeRery = 3;
   for (int i = 0; i < retry_times; ++i) {
     cmdSts = Do(cmd, transfer);
+    if (cmdSts == CommandStatus::kStatusTransferClose && closeRery > 0) {
+      if (closeRery > 0) {
+        command.retryNum_ = 0;
+        closeRery--;
+        i = -1;
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+        continue;
+      } else {
+        cmdSts = CommandStatus::kStatusSendFail;
+      }
+    }
     if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
       cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
     }
