@@ -55,6 +55,7 @@ class WzSerialPort {
 
   private:
   bool poll(int timeout, int mode);
+  int pollv1(int timeout, int mode);
   //设置
   bool setRts(unsigned int dataSize);
   enum SelectMode

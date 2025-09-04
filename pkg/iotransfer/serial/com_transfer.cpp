@@ -47,8 +47,20 @@ int ComTransfer::Flush() {
   return port_.flushRreadBuffer();
 }
 int ComTransfer::Send(const char *buf, size_t len) { return port_.send(buf, len); }
-int ComTransfer::Recv(char *buf, size_t len) { return port_.receive(buf, len); }
-int ComTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) { return port_.receive(buf, buf_len, tmo_ms); }
+int ComTransfer::Recv(char *buf, size_t len) {
+  int ret = port_.receive(buf, len);
+  if (ret < 0) {
+    Close();
+  }
+  return ret;
+}
+int ComTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) { 
+  int ret = port_.receive(buf, buf_len, tmo_ms);
+  // if (ret < 0) {
+  //   Close();
+  // }
+  return ret;
+}
 
 // int ComTransfer::SendWithParam(const char *buf, size_t len, std::map<std::string, std::string> param) { return 0; }
 // int ComTransfer::RecvWithParam(char *buf, size_t len, std::map<std::string, std::string> param, int tmo_ms) { return 0; }
