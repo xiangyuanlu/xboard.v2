@@ -312,12 +312,16 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   //收包不全时的重试次数,防止死循环
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
-    int sz = transfer.Recv(buffer, 2048, -1);
-    firstRcv = false;
+    int tmo = (true == firstRcv) ? -1 : 250;
+    int sz = transfer.Recv(buffer, 2048, tmo);
     if (sz <= 0) {
       break;
     }
-    command.response_->timestamp = std::chrono::system_clock::now();
+
+    if(true == firstRcv){
+      command.response_->timestamp = std::chrono::system_clock::now();
+    }
+    firstRcv = false;
 
     int length = command.response_->buf.size();
     command.response_->buf.resize(sz + length);

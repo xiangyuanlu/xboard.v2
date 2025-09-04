@@ -503,6 +503,16 @@ bool WzSerialPort::poll(int timeout, int mode) {
   }
   return rc > 0;
 }
+
+int WzSerialPort::pollv1(int timeout, int mode) {
+  pollfd pollBuf;
+  memset(&pollBuf, 0, sizeof(pollfd));
+  pollBuf.fd = pHandle;
+  if (mode & WzSerialPort::SELECT_READ) pollBuf.events |= POLLIN;
+  if (mode & WzSerialPort::SELECT_WRITE) pollBuf.events |= POLLOUT;
+  return ::poll(&pollBuf, 1, timeout);
+}
+
 //刷新读的缓冲区
 bool WzSerialPort::flushRreadBuffer() {
   char buf[128];
@@ -636,30 +646,58 @@ int WzSerialPort::receive(void *buf, int maxlen) {
   Debug("read byte size:{}", nRead);
   return nRead;
 }
-
+// <=0 break
 int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
   if (!reconnection()) {
     return -1;
   }
-  // step 1先读一次， 读到数据就返回
+
+  int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
+  int pret = pollv1(tmo_effect, WzSerialPort::SELECT_READ);
+  if(pret <= 0){
+    return pret;
+  }
+
   ssize_t readN = read(pHandle, buf, buf_len);
   if (readN > 0) {
-    Debugf("read data state:%X", readN);
+    Debugf("read data com:{}  readlen:{}", commName_, readN);
     return readN;
   }
-  int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
-  //无数据，poll等待超时
-  int poll_ret = poll(tmo_effect, WzSerialPort::SELECT_READ);
-  //如果poll出错
-  if (-1 == poll_ret) {
-    return -1;
+
+  if(-1 == readN && (ETIME == errno|| EAGAIN == errno || EWOULDBLOCK == errno || EINTR == errno)){
+    Debugf("read data may timeout com:{}  readlen:{}  errno:{}", commName_, readN, errno);
+    return 0;
   }
-  //超时
-  if (0 == poll_ret) {
-    return -2;
-  }
-  // timeout过期前有数据到来，或者超时结束，再读一次
-  return readN = read(pHandle, buf, buf_len);
+
+  Error("read data com:{}  readlen:{}  errno:{} will close", commName_, readN, errno);
+  close();
+
+  return -1;
 }
+
+// int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
+//   if (!reconnection()) {
+//     return -1;
+//   }
+//   // step 1先读一次， 读到数据就返回
+//   ssize_t readN = read(pHandle, buf, buf_len);
+//   if (readN > 0) {
+//     Debugf("read data state:%X", readN);
+//     return readN;
+//   }
+//   int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
+//   //无数据，poll等待超时
+//   int poll_ret = poll(tmo_effect, WzSerialPort::SELECT_READ);
+//   //如果poll出错
+//   if (-1 == poll_ret) {
+//     return -1;
+//   }
+//   //超时
+//   if (0 == poll_ret) {
+//     return -2;
+//   }
+//   // timeout过期前有数据到来，或者超时结束，再读一次
+//   return readN = read(pHandle, buf, buf_len);
+// }
 }  // namespace transfer
 }  // namespace xbrother

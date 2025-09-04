@@ -56,9 +56,9 @@ int ComTransfer::Recv(char *buf, size_t len) {
 }
 int ComTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) { 
   int ret = port_.receive(buf, buf_len, tmo_ms);
-  if (ret < 0) {
-    Close();
-  }
+  // if (ret < 0) {
+  //   Close();
+  // }
   return ret;
 }
 
