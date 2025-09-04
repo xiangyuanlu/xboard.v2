@@ -655,17 +655,18 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
   int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
   int pret = pollv1(tmo_effect, WzSerialPort::SELECT_READ);
   if(pret <= 0){
+    Debug("read data com:{}  poll ret:{}", commName_, pret);
     return pret;
   }
 
   ssize_t readN = read(pHandle, buf, buf_len);
   if (readN > 0) {
-    Debugf("read data com:{}  readlen:{}", commName_, readN);
+    Debug("read data com:{}  readlen:{}", commName_, readN);
     return readN;
   }
 
   if(-1 == readN && (ETIME == errno|| EAGAIN == errno || EWOULDBLOCK == errno || EINTR == errno)){
-    Debugf("read data may timeout com:{}  readlen:{}  errno:{}", commName_, readN, errno);
+    Debug("read data may timeout com:{}  readlen:{}  errno:{}", commName_, readN, errno);
     return 0;
   }
 
