@@ -386,7 +386,7 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
     break;
   }
-  if (board->last_command_id_ != command.id_) {
+  if (board->last_command_id_ != command.id_ || board->read_commands_.size() == 1) {
     if (board->send_collect_num_ == 0) {
       board->begin_command_id_ = command.id_;
     }

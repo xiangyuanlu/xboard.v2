@@ -447,7 +447,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
     boardMetric.other_error_count_++;
     orderMetric.other_error_count_++;
 
-    if (board->last_command_id_ != command.id_) {
+    if (board->last_command_id_ != command.id_ || board->read_commands_.size() == 1) {
       if (board->send_collect_num_ == 0) {
         board->begin_command_id_ = command.id_;
       }
@@ -526,7 +526,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
       break;
     }
   }
-  if (board->last_command_id_ != command.id_) {
+  if (board->last_command_id_ != command.id_ || board->read_commands_.size() == 1) {
     if (board->send_collect_num_ == 0) {
         board->begin_command_id_ = command.id_;
     }
