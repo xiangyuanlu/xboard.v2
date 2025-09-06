@@ -329,7 +329,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       }
       board->send_collect_num_++;
     }
-    if (board->send_collect_num_ >= board->read_commands_.size() && board->begin_command_id_ == command.id_) {
+    if (((board->send_collect_num_ >= board->read_commands_.size() && board->read_commands_.size() > 1) || (board->send_collect_num_ > board->read_commands_.size() && board->read_commands_.size() == 1)) 
+          && (board->begin_command_id_ == command.id_)) {
       board->send_collect_num_ = 0;
       board->begin_command_id_ = command.id_;
       boardMetric.colloct_whole_times_++;
@@ -407,7 +408,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
     board->send_collect_num_++;
   }
-  if (board->send_collect_num_ >= board->read_commands_.size() && board->begin_command_id_ == command.id_) {
+  if (((board->send_collect_num_ >= board->read_commands_.size() && board->read_commands_.size() > 1) || (board->send_collect_num_ > board->read_commands_.size() && board->read_commands_.size() == 1)) 
+          && (board->begin_command_id_ == command.id_)) {
     board->send_collect_num_ = 0;
     board->begin_command_id_ = command.id_;
     boardMetric.colloct_whole_times_++;
