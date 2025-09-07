@@ -224,6 +224,7 @@ int TcpTransfer::Recv(char* buf, size_t len) {
       if (retryNum <= 0) {
         Error("TcpTransfer recv retryTimes limiout, errno {}", strerror(errno));
       }
+      Close();
       return -1;  // TODO(jzhli) add error code
     }
   }
@@ -250,6 +251,7 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
       int rtn = HandleReadReady(socketfd_, tmo_effect);
       //超时
       if (-1 == rtn && ETIME == errno) {
+        Close();
         return -2;
       }
       //有数据需要读
@@ -258,6 +260,7 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
         return n;
       }
     }
+    Close();
     return -1;
   }
   return n;
