@@ -71,7 +71,7 @@
     },
     "north_nats": {
         "target": "nats://127.0.0.1:6882",
-        "guid": "blob-port:6950",
+        "guid": "127.0.0.1:8095",
         "id": "nats-id-conf",
         "name": "nats-name-conf",
         "protocol": "nats",

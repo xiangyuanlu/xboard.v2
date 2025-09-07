@@ -416,7 +416,7 @@ int NorthApp::Open(BlobInfo& info) {
   string param = "Key=" + info.Key + "&Mime=" + info.Mime + "&pParam=" + info.prvParam;
 
   string result = "";
-
+  int ret = 0;
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
@@ -432,7 +432,7 @@ int NorthApp::Open(BlobInfo& info) {
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
         Error("Open north option id:{} of northor:{} result{} error code:{}", it.id(), conf->name, result.c_str(), rc);
-        return rc;
+        ret = rc;
       }
     }
   }
@@ -456,7 +456,7 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
   string url = "write?Key=" + info.Key + "&Mime=" + info.Mime + "&pParam=" + info.prvParam;
 
   string param = string((char*)buf, len);
-
+  int ret = 0;
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
@@ -472,7 +472,7 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
         Info("Close north option id:{} of northor:{} result{} error code:{}", it.id(), conf->name, result.c_str(), rc);
-        return rc;
+        ret = rc;
       }
     }
   }

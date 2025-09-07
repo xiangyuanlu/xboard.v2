@@ -304,7 +304,7 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
   std::string ip = "127.0.0.1";
 
   std::vector<std::string> sp;
-  int port = 6950;
+  int port = 8095;
   util::SplitString(mqttOpt->sGuid, ":", sp);
   try {
     ip = sp.front();
