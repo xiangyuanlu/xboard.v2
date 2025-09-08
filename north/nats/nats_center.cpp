@@ -421,12 +421,12 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
       }
 
     } else {
-      Debug("nan spot {} val {}", spot.resource_id, spot.value);
       if (spot.value.empty() || spot.value == "-") {
         sp->set_val_is_nan(true);
         sp->set_timestamp(timestamp_ms / 1000);
         sp->set_timestamp_ms(timestamp_ms);
       } else {
+        Debug("nan spot {} val {}, timestamp_ms {}", spot.resource_id, spot.value, spot.time_ms);
         sp->set_val_is_nan(false);
         sp->set_timestamp(spot.time_ms / 1000);
         sp->set_timestamp_ms(spot.time_ms);
