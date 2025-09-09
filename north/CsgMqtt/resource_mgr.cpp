@@ -67,6 +67,7 @@ void ResourceMgr::OnDevicesDeleted(const std::shared_ptr<ResourceIDs>& resource_
       devRidThirdSpot.erase(deviceRID);
     }
   }
+  PrintTopic();
 }
 
 void ResourceMgr::OnDevicesUpdate(const std::shared_ptr<nlohmann::json>& resources) {
@@ -162,6 +163,7 @@ bool ResourceMgr::ParseResource(const nlohmann::json& resJson) {
       }
       deviceTypes.emplace_back(deviceType);
     }
+    PrintTopic();
     bool updateMapper = false;
     int oidCount = 0;
   } catch (const std::exception& e) {
@@ -246,6 +248,7 @@ void ResourceMgr::AddNewDevice(const nlohmann::json& resJson) {
         }
       }
     }
+    PrintTopic();
   } catch (const std::exception& e) {
     Error("get resource_id from resource error:", e.what());
   }
@@ -433,8 +436,8 @@ std::string ResourceMgr::GetDeviceDataTopicByRid(const std::string& resourceID) 
   if (ThirdDeviceIter == ridThirdDevice.end()) {
     return "";
   } else {
-    res = "/" + au02id + "/" +
-          ThirdDeviceIter->second->deviceid + "/property/data";
+    res = "/guian/" + au02id + "/" +
+          ThirdDeviceIter->second->deviceid + "/property/post";
     return res;
   }
 }
