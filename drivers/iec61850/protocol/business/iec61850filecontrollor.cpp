@@ -21,6 +21,7 @@ IEC61850FileControllor::IEC61850FileControllor(std::shared_ptr<IEC61850Model> mo
   this->model = model;
   run = false;
   maxTimestamp = GetLastBlobTime(model->board.lock()->board_info_->resource_id);
+  maxTimestamp = -1;
 }
 
 IEC61850FileControllor::~IEC61850FileControllor() {}
