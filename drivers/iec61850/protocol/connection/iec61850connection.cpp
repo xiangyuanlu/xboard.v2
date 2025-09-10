@@ -111,14 +111,14 @@ void IEC61850connection::ConnectionListen() {
           reportpool->restart();
           Info("report restart");
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
 
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
       int64_t timeNow = getMillisecondTimeNow();
       MmsError mmsError;
-      if (timeNow - lastTime > 50000) {
+      if (timeNow - lastTime > 500) {
         MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnA),
                                      &mmsError);
         if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED ||
@@ -167,7 +167,7 @@ void IEC61850connection::ConnectionListen() {
     {
       std::unique_lock<std::mutex> lock(this->mu);
       while (1) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(400));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
         if (this->terminalflag == 0) {
           return;
         }

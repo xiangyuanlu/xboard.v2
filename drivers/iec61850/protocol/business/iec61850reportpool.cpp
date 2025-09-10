@@ -433,6 +433,7 @@ bool IEC61850reportpool::collect() {
   }
 
   if (!temModel->conn->available()) {
+    PushCommunicationError(XbrotherStatus::CommunicationError);
     res = false;
     return false;
   }
