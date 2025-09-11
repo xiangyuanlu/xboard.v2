@@ -611,7 +611,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
     MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+  MetricManager::Instance().AddMetric(boardMetric, orderMetric);
   isFisrt_ = true;
   return CommandStatus::kStatusOK;
 }

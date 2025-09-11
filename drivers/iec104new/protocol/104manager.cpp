@@ -219,7 +219,7 @@ void ConnectionManager::workHandler() {
             begin_timestamp.time_since_epoch())
             .count();
     boardMetric.sum_count_++;
-    SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
   }
   Handleset_destroy(handleSet);
   handleSet = nullptr;
