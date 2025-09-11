@@ -44,6 +44,7 @@ class IEC61850Singleconnection : public iec61850::IConnection {
   std::string GetRunningIP() override;
   bool available();
   bool netOk();
+  void testConnect();
   void Close() override;
 
   IedConnection GetConnection();

@@ -99,7 +99,7 @@ IedClientError IEC61850reportpool::GIALL() {
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
       Error("IEC61850:Board {}   report {} GI err  {}", temBoard->board_info_->resource_id, iter->second->ref, error);
-      PushCommunicationError(iter->second->refwithoutinstance, XbrotherStatus::CommunicationError);
+      //PushCommunicationError(iter->second->refwithoutinstance, XbrotherStatus::CommunicationError);
       GiErrCount++;
       //总召失败超过5次将该报告使能状态置为false，由自检函数重新使能
       if (GiErrCount >= 5) {
@@ -315,6 +315,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
     }
     SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
     temValue.collect_ms = timeNow;
+    temValue.timestamp = timeNow / 1000;
     val_vector.emplace_back(temValue);
   }
 
@@ -369,6 +370,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
     }
     SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
     temValue.collect_ms = timeNow;
+    temValue.timestamp = timeNow / 1000;
     valVector.emplace_back(temValue);
   }
 
@@ -414,6 +416,7 @@ void IEC61850reportpool::PushCommunicationNormal(enum XbrotherStatus status) {
     }
     SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, XbrotherStatus::Normal, spot->timestamp, valueQuality, spot->time_ms);
     temValue.collect_ms = timeNow;
+    temValue.timestamp = timeNow / 1000;
     val_vector.emplace_back(temValue);
   }
 
@@ -461,6 +464,7 @@ bool IEC61850reportpool::collect() {
     PushCommunicationError(XbrotherStatus::CommunicationError);
     setEnableStatus(false);
     res = false;
+    toBeRestore = true;
     return false;
   }
 

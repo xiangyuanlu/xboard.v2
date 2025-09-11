@@ -39,6 +39,26 @@ bool IEC61850Singleconnection::exit() {
   return true;
 }
 
+ void IEC61850Singleconnection::testConnect() {
+    IedClientError err1;
+    IedConnection conna;
+    conna = IedConnection_create();
+    IedConnection_setConnectTimeout(conna, 200);
+    IedConnection_connect(conna, &err1, netParam->IPA.c_str(), netParam->port);
+    IedConnection_close(conna);
+    IedConnection_destroy(conna);
+    conna = nullptr;
+    if (err1 != IedClientError::IED_ERROR_OK) {
+      Debug("test failed host {}", netParam->IPA);
+      std::unique_lock<std::mutex> lock(this->statMu);
+      netstate = false;
+    } else {
+      Debug("test success host {}", netParam->IPA);
+      std::unique_lock<std::mutex> lock(this->statMu);
+      netstate = true;
+    }
+ }
+
 // TODO: 负责重新连接
 void IEC61850Singleconnection::ConnectionRecoverer() {
   IedClientError err;
@@ -48,32 +68,14 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
   auto temBoard = temModel->board.lock();
   if (temBoard == nullptr) return;
   while (1) {
-    {
-      IedClientError err1;
-      IedConnection conna;
-      conna = IedConnection_create();
-      IedConnection_setConnectTimeout(conna, 500);
-      IedConnection_connect(conna, &err1, netParam->IPA.c_str(), netParam->port);
-      IedConnection_close(conna);
-      IedConnection_destroy(conna);
-      conna = nullptr;
-      if (err1 != IedClientError::IED_ERROR_OK) {
-        Debug("test failed host {}", netParam->IPA);
-        std::unique_lock<std::mutex> lock(this->statMu);
-        netstate = false;
-      } else {
-        Debug("test success host {}", netParam->IPA);
-        std::unique_lock<std::mutex> lock(this->statMu);
-        netstate = true;
-      }
-    }
+    testConnect();
     {
       auto iter = temModel->businessPool.find("reportPool");
       if (iter != temModel->businessPool.end()) {
         auto reportpool = std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
         //报告业务没起来则拉起，部分报告使能失败由业务线程自己拉起
         if (!reportpool->isRun()) reportpool->restart();
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
       }
     }
 
@@ -95,10 +97,6 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
 
     //连接断开切换状态
     if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-      {
-        std::unique_lock<std::mutex> lock(this->statMu);
-        netstate = false;
-      }
       temBoard->status_.virDevInterrupt();
       //切换报告控制块使能状态
       auto iter = temModel->businessPool.find("reportPool");
@@ -112,11 +110,8 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
 
     // 尝试重联
     while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+      testConnect();
       std::this_thread::sleep_for(std::chrono::milliseconds(300));
-      {
-        std::unique_lock<std::mutex> lock(this->statMu);
-        netstate = false;
-      }
       //处于恢复过程也要判断是否被主动关闭
       if (this->is_close == 1) return;
       if (this->getTerminalFlag() == false) {
