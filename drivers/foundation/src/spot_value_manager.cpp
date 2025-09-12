@@ -52,11 +52,20 @@ int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<
   values.clear();
   for (const auto& id : ids) {
     if (auto kv = spotValMap.find(id); kv != spotValMap.end()) {
+      if (auto ku = spotUnitMap.find(id); ku == spotUnitMap.end()) {
+        spotUnitMap[id] = "";
+      }
+      kv->second.value += std::string(" ")  + spotUnitMap[id];
       values.push_back(kv->second);
     }
   }
 
   return 0;
+}
+
+int SpotValueManager::SetResourceIdToUnit(const std::string& resource_id, const std::string& unit) {
+  std::unique_lock<std::shared_mutex> lock(mtxValMap);
+  spotUnitMap[resource_id] = unit;
 }
 
 MetricManager::MetricManager() {

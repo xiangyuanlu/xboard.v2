@@ -115,6 +115,7 @@ int IEC104CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     std::string addr = templateinfo->GetReadSpotPropertyValue(i, xbrother::label::Label_CMDINFO);
     std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, xbrother::label::Label_Transform);            // 变比
     std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, xbrother::label::Label_TransformFunc);  // 转换函数
+    std::string unitStr = templateinfo->GetReadSpotPropertyValue(i, xbrother::label::Label_Units);
 
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
@@ -133,6 +134,7 @@ int IEC104CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     //添加<addr-spot>
     iec104Board->addReadSpot(ioa, spot);
     board->spotByIdx_[spot->id] = spot;
+    iec104Board->spotidToUnit_[spot->id] = unitStr;
   }
 
   //读写测点

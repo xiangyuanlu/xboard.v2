@@ -367,6 +367,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
       if (status == XbrotherStatus::StopCollect)
         timeNow = spot->collect_ms;
     }
+    SpotValueManager::Instance().SetResourceIdToUnit(spot->resource_id, spotinfo->unit);
     SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
     temValue.collect_ms = timeNow;
     valVector.emplace_back(temValue);

@@ -892,7 +892,9 @@ bool IEC104Model::pushVaule(std::shared_ptr<IEC104ASDU> asdu) {
         valTxt = std::get<2>(value);
         break;
     }
-
+    if (iec104Board->spotidToUnit_.find(par->second->id) != iec104Board->spotidToUnit_.end()) {
+      SpotValueManager::Instance().SetResourceIdToUnit(par->second->resource_id, iec104Board->spotidToUnit_[par->second->id]);
+    }
     spotValues.emplace_back(quality, par->second->spot_type, lable, io->getTimestampOfIO() / 1000, par->second->data_ms, getTimeMsNow(),
                             par->second->id, sts, par->second->resource_id, par->second->standard_id, valTxt);
     std::vector<std::string> args;

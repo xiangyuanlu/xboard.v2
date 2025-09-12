@@ -81,7 +81,7 @@ struct SpotValue {
   uint64_t time_ms;         //数据时间  毫秒
   uint64_t collect_ms;      //采集时间  毫秒
   uint64_t reserve1;        //预留1 //页面统计占用
-  uint64_t reserve2;        //预留2
+  uint64_t reserve2;        //预留2 //unit
   uint32_t id;              //测点序号
   XbrotherStatus status;    //测点状态
   std::string resource_id;  // rid

@@ -131,6 +131,8 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
             absl::StrSplit(value_index_quality_str, '_');  //按_分割
       }
 
+      std::string unitStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Units);
+
       // 7:取出rptID
       std::string rptID = templateinfo->GetReadSpotPropertyValue(i, "rptID");
 
@@ -158,6 +160,7 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
       spotinfo->name = spotName;
       spotinfo->rptID = rptID;
       spotinfo->rate = rate;
+      spotinfo->unit = unitStr;
 
       iec61850_board->installReportMap(ref, spotinfo);
       // iec61850_board->installSpotInfoMap(spot->resource_id, spotinfo);

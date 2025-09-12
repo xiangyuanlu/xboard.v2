@@ -23,10 +23,14 @@ class SpotValueManager {
 
   int GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
 
+  int SetResourceIdToUnit(const std::string& resource_id, const std::string& unit);
+
  private:
   SpotChangedHandler spotChangedHandler_;
   std::shared_mutex mtxValMap;
   std::unordered_map<std::string, SpotValue> spotValMap;
+  // resource_id ---- unit
+  std::unordered_map<std::string, std::string> spotUnitMap;
 
  private:
   SpotValueManager();

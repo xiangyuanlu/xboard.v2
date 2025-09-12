@@ -94,6 +94,7 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     std::string parseFunc = templateinfo->GetReadSpotPropertyValue(i, label::Label_ParseFunc);   // 解析函数
     std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);     // 变比
     std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
+    std::string unitStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Units);
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
       rate = 1;
@@ -130,7 +131,10 @@ int SantakCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
       if (cmdSantak->TryPushSpot(spot, cmdId, spotIdInCmdInt)) {
         board->spotByIdx_[spot->id] = spot;
         cmdSantak->SetPriority(priority);
+        cmdSantak->spotidToUnit_[spot->resource_id] = unitStr;
         break;
+      } else {
+        cmdSantak->spotidToUnit_[spot->resource_id] = unitStr;
       }
     }
   }

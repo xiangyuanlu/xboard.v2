@@ -164,9 +164,9 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           valTxt = std::get<2>(result);
           break;
       }
-      //if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
-      //  valTxt += " " + command.spotidToUnit_[spot->resource_id];
-      //}
+      if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
+        SpotValueManager::Instance().SetResourceIdToUnit(spot->resource_id, command.spotidToUnit_[spot->resource_id]);
+      }
       auto timestamp = static_cast<uint64_t>(now_ms);
       valList.emplace_back(
           valueQuality, spot->spot_type, valueLable, timestamp / 1000,

@@ -34,6 +34,7 @@ class iec61850ReadSpot : public Spot {
   std::vector<std::string> qualityIndex;  //值的品质属性在报告中的解析层次
   eFunctionalConstraint fc;
   std::string rptID = "";
+  std::string unit;
 };
 
 class iec61850WriteSpot : public Spot {
