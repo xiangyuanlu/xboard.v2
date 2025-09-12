@@ -96,7 +96,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
     auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
 
     //连接断开切换状态
-    if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+    if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED || !available()) {
       temBoard->status_.virDevInterrupt();
       //切换报告控制块使能状态
       auto iter = temModel->businessPool.find("reportPool");
@@ -109,7 +109,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
     }
 
     // 尝试重联
-    while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+    while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED || !available()) {
       testConnect();
       std::this_thread::sleep_for(std::chrono::milliseconds(300));
       //处于恢复过程也要判断是否被主动关闭
