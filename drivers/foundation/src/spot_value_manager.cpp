@@ -55,8 +55,10 @@ int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<
       if (auto ku = spotUnitMap.find(id); ku == spotUnitMap.end()) {
         spotUnitMap[id] = "";
       }
-      kv->second.value += std::string(" ")  + spotUnitMap[id];
-      values.push_back(kv->second);
+      SpotValue spot;
+      spot = kv->second;
+      spot.value += std::string(" ")  + spotUnitMap[id];
+      values.push_back(spot);
     }
   }
 

@@ -260,6 +260,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         //设置品质和标签
         setSpotQuality(temSpot, valueQuality);
 
+        SpotValueManager::Instance().SetResourceIdToUnit(spotinfo->resource_id, spotinfo->unit);
         valList.emplace_back(temSpot);
         uint id = spotinfo->id - 1;
         if (id < iec61850_board->reportValues.size()) {

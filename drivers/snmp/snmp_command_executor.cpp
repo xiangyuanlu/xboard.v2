@@ -656,6 +656,11 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       // 测试连接是在 XbrotherStatus::StopCollect 状态下，不需要推送数据
       break;
     }
+    if (i < retry_times - 1) {
+      brd->status_.SetCommandState(brd->board_info_->resource_id, command);
+      // 执行返回处休眠采集间隔
+      WaitThisCmd(*brd, command);
+    }
   }
   command.Notify(cmdSts);
   command.DO(
@@ -698,5 +703,7 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     brd->capture_.Capture(command);
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
+  //执行返回处休眠采集间隔
+  WaitThisCmd(*brd, command);
   return cmdSts;
 }
