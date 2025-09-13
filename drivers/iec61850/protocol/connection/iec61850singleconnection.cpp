@@ -106,6 +106,8 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
         if (business != nullptr) business->setEnableStatus(false);
         business->lastTime = 0;
       }
+      // 主动关闭更快恢复
+      IedConnection_close(ConnA);
     }
 
     // 尝试重联
