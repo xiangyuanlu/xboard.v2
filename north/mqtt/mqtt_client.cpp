@@ -67,7 +67,7 @@ bool MqttClient::Init() {
     Error("{} mosquitto_new failed, clientOption:{}", __FUNCTION__, m_option->ToString());
     return false;
   }
-
+  Info("success to new mosquitt, id {}", m_option->sGuid);
   //设置回调
   mosquitto_disconnect_callback_set(m_mosq, &MqttClient::OnDisConnect);
   mosquitto_connect_callback_set(m_mosq, &MqttClient::OnConnect);
@@ -106,7 +106,7 @@ bool MqttClient::Connect() {
     userName = m_token;
   }
 
-  if (mosquitto_username_pw_set(m_mosq, userName.c_str(), m_option->sPassword.c_str()) != MOSQ_ERR_SUCCESS) {
+  if (mosquitto_username_pw_set(m_mosq, nullptr, nullptr) != MOSQ_ERR_SUCCESS) {
     Error("Connect mosquitto_username_pw_set failed, client id:{}", m_option->sId);
     return false;
   }
@@ -444,7 +444,7 @@ void MqttClient::PrintPubCount(const std::string& topic) {
 }
 
 void MqttClient::DoSubscribe() {
-  Info("{} client id:{}", __FUNCTION__, m_option->sId);
+  Info("{} client id:{}", __FUNCTION__, m_option->sGuid);
   //订阅下行设置数据
   int rc = mosquitto_subscribe(m_mosq, NULL, (m_topicSubSetSpotValue + "#").c_str(), 1);
   if (rc != MOSQ_ERR_SUCCESS) {
@@ -470,14 +470,15 @@ void MqttClient::RemoveBreakCacheDir() {
 }
 
 void MqttClient::DoRegister() {
-  Info("{} client id:{}", __FUNCTION__, m_option->sId);
+  Info("{} client id:{}", __FUNCTION__, m_option->sGuid);
   //设置账号密码
   int rc = MOSQ_ERR_SUCCESS;
-  rc = mosquitto_username_pw_set(m_mosq, m_option->sName.c_str(), m_option->sPassword.c_str());
+  rc = mosquitto_username_pw_set(m_mosq, nullptr, nullptr);
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("DoRegister mosquitto_username_pw_set error, info:{}, clientOption:{}", mosquitto_strerror(rc),
           m_option->ToString());
   }
+  m_option->isStandard = false;
   if (!m_option->isStandard) {
     UnStandardStep();
   } else {

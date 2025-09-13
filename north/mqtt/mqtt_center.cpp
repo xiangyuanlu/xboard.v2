@@ -589,12 +589,12 @@ void MqttCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
 }
 
 void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) {
-  Info("NotifyXwebPushResource id:{}", mqttclient->GetOption()->sId);
+  Info("NotifyXwebPushResource id:{}", mqttclient->GetOption()->sGuid);
   //目前http写死，后续改成宏定义
   auto DoGetResource = [=]() {
     std::string clientId = "";
     if (mqttclient != nullptr) {
-      clientId = mqttclient->GetOption()->sId;
+      clientId = mqttclient->GetOption()->sGuid;
       if (needclear) {
         mqttclient->ClearResource();
       }
