@@ -301,7 +301,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
     std::string result = "0";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = "0";
+      spot->value = "";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -313,7 +313,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
       if (status == XbrotherStatus::StopCollect)
         timeNow = spot->collect_ms;
     }
-    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, timeNow);
     temValue.collect_ms = timeNow;
     temValue.timestamp = timeNow / 1000;
     val_vector.emplace_back(temValue);
@@ -356,7 +356,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
     std::string result = "0";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = "0";
+      spot->value = "";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -368,7 +368,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
       if (status == XbrotherStatus::StopCollect)
         timeNow = spot->collect_ms;
     }
-    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, timeNow);
     temValue.collect_ms = timeNow;
     temValue.timestamp = timeNow / 1000;
     valVector.emplace_back(temValue);
