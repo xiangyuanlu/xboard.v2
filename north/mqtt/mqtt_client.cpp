@@ -34,14 +34,14 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   localBreakCache = false;
   m_isNeedPushDev.store(true);
   m_PushDev.store(false);
-  m_breakCacheDir = "/media/mmcblk0p1/breakCache/" + m_option->sId;
+  m_breakCacheDir = "/media/mmcblk0p1/breakCache/" + m_option->sGuid;
   if (!NorthUtil::CheckTF() && System::GetMachineType() == "RBC02-PRO") {
-    m_breakCacheDir = "/opt/data/breakCache/" + m_option->sId;
+    m_breakCacheDir = "/opt/data/breakCache/" + m_option->sGuid;
     localBreakCache = true;
   }
 
   if (NorthUtil::CheckTF() && System::GetMachineType() == "RBC02-PRO") {
-    m_breakCacheDir = "/media/mmcblk1p1/breakCache/" + m_option->sId;
+    m_breakCacheDir = "/media/mmcblk1p1/breakCache/" + m_option->sGuid;
   }
 
   m_mosq = nullptr;
@@ -94,7 +94,7 @@ bool MqttClient::Connect() {
   m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
   if (m_localIp == "") {
     m_localIp = NorthUtil::getLocalIp();
-    Info("getLocalIp ip:{}, client id:{}", m_localIp, m_option->sId);
+    Info("getLocalIp ip:{}, client id:{}", m_localIp, m_option->sGuid);
   }
   //得到密码
   m_option->sPassword = StringForRegister(m_localIp);
@@ -107,7 +107,7 @@ bool MqttClient::Connect() {
   }
 
   if (mosquitto_username_pw_set(m_mosq, nullptr, nullptr) != MOSQ_ERR_SUCCESS) {
-    Error("Connect mosquitto_username_pw_set failed, client id:{}", m_option->sId);
+    Error("Connect mosquitto_username_pw_set failed, client id:{}", m_option->sGuid);
     return false;
   }
 
@@ -172,7 +172,7 @@ void MqttClient::LoadBreakCache() {
 }
 
 void MqttClient::Start() {
-  Info("Start client id:{}", m_option->sId);
+  Info("Start client id:{}", m_option->sGuid);
   if (!m_run) {
     std::lock_guard<std::mutex> lock(m_muOther);
     m_run = true;
@@ -187,7 +187,7 @@ void MqttClient::Start() {
 }
 
 void MqttClient::Stop() {
-  Info("Stop client id:{}", m_option->sId);
+  Info("Stop client id:{}", m_option->sGuid);
   {
     std::lock_guard<std::mutex> lock(m_muOther);
     if (m_mosq != NULL && m_run == true) {
@@ -222,7 +222,7 @@ std::shared_ptr<TNorthOption> MqttClient::GetOption() { return m_option; }
 
 void MqttClient::Run() {
   //清理过期数据
-  Info("Run client id:{}", m_option->sId);
+  Info("Run client id:{}", m_option->sGuid);
   CleanBreakCache();
 
   while (m_run) {
@@ -249,57 +249,57 @@ void MqttClient::InitTopic(const std::string& SN) {
   //上行注册
   m_topicPubReg = "mrpc/response/" + SN + "/xbt.v2.SouthCtrl/Register";
   //上行推送测点值
-  m_topicPubSpotValue = "xlink/v1/" + SN + "/bizmod.UpSide/PushValue";
+  m_topicPubSpotValue = "xlink/v1/" + SN + "/bizmod.UpsGuide/PushValue";
   //上行推送事件
-  m_topicPubEvent = "xlink/v1/" + SN + "/bizmod.UpSide/PushEvent";
+  m_topicPubEvent = "xlink/v1/" + SN + "/bizmod.UpsGuide/PushEvent";
   //上行推送测点信息
-  m_topicPubResource = "xlink/v1/" + SN + "/bizmod.UpSide/PushResource";
+  m_topicPubResource = "xlink/v1/" + SN + "/bizmod.UpsGuide/PushResource";
   //下行设置测点值 请求
-  m_topicSubSetSpotValue = "mrpc/request/" + SN + "/bizmod.DownSide/SetValue/";
+  m_topicSubSetSpotValue = "mrpc/request/" + SN + "/bizmod.DownsGuide/SetValue/";
   //下行设置测点值 回调
-  m_topicPubSetSpotValue = "mrpc/response/" + SN + "/bizmod.DownSide/SetValue/";
+  m_topicPubSetSpotValue = "mrpc/response/" + SN + "/bizmod.DownsGuide/SetValue/";
   //下行获取测点信息 请求
-  m_topicSubGetResource = "mrpc/request/" + SN + "/bizmod.DownSide/GetResource/";
+  m_topicSubGetResource = "mrpc/request/" + SN + "/bizmod.DownsGuide/GetResource/";
   //下行获取测点信息 回调
-  m_topicPubGetResource = "mrpc/response/" + SN + "/bizmod.DownSide/GetResource/";
-  m_topicSubSetEvent = "mrpc/request/" + SN + "/bizmod.DownSide/SetEvent/";
+  m_topicPubGetResource = "mrpc/response/" + SN + "/bizmod.DownsGuide/GetResource/";
+  m_topicSubSetEvent = "mrpc/request/" + SN + "/bizmod.DownsGuide/SetEvent/";
   //下行获取测点信息 回调
-  m_topicPubSetEvent = "mrpc/response/" + SN + "/bizmod.DownSide/SetEvent/";
+  m_topicPubSetEvent = "mrpc/response/" + SN + "/bizmod.DownsGuide/SetEvent/";
   //断点续传
-  m_topicPubHistory = "xlink/v1/" + SN + "/bizmod.UpSide/PushHistoryValue";
+  m_topicPubHistory = "xlink/v1/" + SN + "/bizmod.UpsGuide/PushHistoryValue";
   //下行获取全部定值组定义
-  m_topicSubListSettingGroups = "mrpc/request/" + SN + "/bizmod.DownSide/ListSettingGroups/";
-  m_topicPubListSettingGroups = "mrpc/response/" + SN + "/bizmod.DownSide/ListSettingGroups/";
+  m_topicSubListSettingGroups = "mrpc/request/" + SN + "/bizmod.DownsGuide/ListSettingGroups/";
+  m_topicPubListSettingGroups = "mrpc/response/" + SN + "/bizmod.DownsGuide/ListSettingGroups/";
   //下行获取某一组定值的预设
-  m_topicSubGetSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownSide/GetSettingGroupPreset/";
-  m_topicPubGetSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownSide/GetSettingGroupPreset/";
+  m_topicSubGetSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownsGuide/GetSettingGroupPreset/";
+  m_topicPubGetSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownsGuide/GetSettingGroupPreset/";
   //下行获取激活区
-  m_topicSubGetEnableSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownSide/GetEnableSettingGroupPreset/";
-  m_topicPubGetEnableSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownSide/GetEnableSettingGroupPreset/";
+  m_topicSubGetEnableSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownsGuide/GetEnableSettingGroupPreset/";
+  m_topicPubGetEnableSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownsGuide/GetEnableSettingGroupPreset/";
   //下行定值组下装
-  m_topicSubBeginUpdateSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownSide/BeginUpdateSettingGroupPreset/";
-  m_topicPubBeginUpdateSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownSide/BeginUpdateSettingGroupPreset/";
+  m_topicSubBeginUpdateSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownsGuide/BeginUpdateSettingGroupPreset/";
+  m_topicPubBeginUpdateSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownsGuide/BeginUpdateSettingGroupPreset/";
   //下行定值组整定
-  m_topicSubCommitUpdateSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownSide/CommitUpdateSettingGroupPreset/";
-  m_topicPubCommitUpdateSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownSide/CommitUpdateSettingGroupPreset/";
+  m_topicSubCommitUpdateSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownsGuide/CommitUpdateSettingGroupPreset/";
+  m_topicPubCommitUpdateSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownsGuide/CommitUpdateSettingGroupPreset/";
   //下行定值组激活
-  m_topicSubEnableSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownSide/EnableSettingGroupPreset/";
-  m_topicPubEnableSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownSide/EnableSettingGroupPreset/";
+  m_topicSubEnableSettingGroupPreset = "mrpc/request/" + SN + "/bizmod.DownsGuide/EnableSettingGroupPreset/";
+  m_topicPubEnableSettingGroupPreset = "mrpc/response/" + SN + "/bizmod.DownsGuide/EnableSettingGroupPreset/";
   //下行获取参数值列表
-  m_topicSubListSetPoints = "mrpc/request/" + SN + "/bizmod.DownSide/ListSetpoints/";
-  m_topicPubListSetPoints = "mrpc/response/" + SN + "/bizmod.DownSide/ListSetpoints/";
+  m_topicSubListSetPoints = "mrpc/request/" + SN + "/bizmod.DownsGuide/ListSetpoints/";
+  m_topicPubListSetPoints = "mrpc/response/" + SN + "/bizmod.DownsGuide/ListSetpoints/";
   //下行设置参数值列表
-  m_topicSubBatchUpdateSetPoints = "mrpc/request/" + SN + "/bizmod.DownSide/BatchUpdateSetpoints/";
-  m_topicPubBatchUpdateSetPoints = "mrpc/response/" + SN + "/bizmod.DownSide/BatchUpdateSetpoints/";
+  m_topicSubBatchUpdateSetPoints = "mrpc/request/" + SN + "/bizmod.DownsGuide/BatchUpdateSetpoints/";
+  m_topicPubBatchUpdateSetPoints = "mrpc/response/" + SN + "/bizmod.DownsGuide/BatchUpdateSetpoints/";
   //下行取代激活
-  m_topicSubBatchEnableSubstitutes = "mrpc/request/" + SN + "/bizmod.DownSide/BatchEnableSubstitutes/";
-  m_topicPubBatchEnableSubstitutes = "mrpc/response/" + SN + "/bizmod.DownSide/BatchEnableSubstitutes/";
+  m_topicSubBatchEnableSubstitutes = "mrpc/request/" + SN + "/bizmod.DownsGuide/BatchEnableSubstitutes/";
+  m_topicPubBatchEnableSubstitutes = "mrpc/response/" + SN + "/bizmod.DownsGuide/BatchEnableSubstitutes/";
   //下行取代禁用
-  m_topicSubBatchDisableSubstitutes = "mrpc/request/" + SN + "/bizmod.DownSide/BatchDisableSubstitutes/";
-  m_topicPubBatchDisableSubstitutes = "mrpc/response/" + SN + "/bizmod.DownSide/BatchDisableSubstitutes/";
+  m_topicSubBatchDisableSubstitutes = "mrpc/request/" + SN + "/bizmod.DownsGuide/BatchDisableSubstitutes/";
+  m_topicPubBatchDisableSubstitutes = "mrpc/response/" + SN + "/bizmod.DownsGuide/BatchDisableSubstitutes/";
   //下行取代更新值
-  m_topicSubBatchUpdateSubstitutes = "mrpc/request/" + SN + "/bizmod.DownSide/BatchUpdateSubstitutes/";
-  m_topicPubBatchUpdateSubstitutes = "mrpc/response/" + SN + "/bizmod.DownSide/BatchUpdateSubstitutes/";
+  m_topicSubBatchUpdateSubstitutes = "mrpc/request/" + SN + "/bizmod.DownsGuide/BatchUpdateSubstitutes/";
+  m_topicPubBatchUpdateSubstitutes = "mrpc/response/" + SN + "/bizmod.DownsGuide/BatchUpdateSubstitutes/";
 
 }
 
@@ -418,7 +418,7 @@ std::string MqttClient::StringForRegister(std::string& sLocalIp) {
   } else if (sHardWare == "RBA02") {
     sHardWare = "彩虹A02";
   } else {
-    Error("{} wrong hardware type, client id:{}", __FUNCTION__, m_option->sId);
+    Error("{} wrong hardware type, client id:{}", __FUNCTION__, m_option->sGuid);
   }
 
   RootAttributes rootAttributes;
@@ -523,7 +523,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     std::string token = reg.token();
 
     mqtt->SetVersion(reg.version());
-    Info("OnMessage client id:{}, token:{},version:{}", mqtt->GetOption()->sId, token, reg.version());
+    Info("OnMessage client id:{}, token:{},version:{}", mqtt->GetOption()->sGuid, token, reg.version());
     //设置token
     mqtt->SetReg(true, token);
     //重设账号密码
@@ -552,7 +552,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     auto value = vp.value();
     auto msgID = std::string(msg->topic + mqtt->m_topicSubSetSpotValue.size());
 
-    Info("OnMessage resource_id:{}, value:{}, client id:{}", resource_id, value, mqtt->m_option->sId);
+    Info("OnMessage resource_id:{}, value:{}, client id:{}", resource_id, value, mqtt->m_option->sGuid);
     std::string pubTopic = "";
     //设置值
     int rc = MqttCenter::GetInstance().Control(resource_id, value);
@@ -804,7 +804,7 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     auto type = "1";
     auto msgID = std::string(msg->topic + mqtt->m_topicSubSetEvent.size());
 
-    Info("OnMessage eventID:{}, type:{}, client id:{}", eventID, type, mqtt->m_option->sId);
+    Info("OnMessage eventID:{}, type:{}, client id:{}", eventID, type, mqtt->m_option->sGuid);
     std::string pubTopic = "";
     //设置值
     int rc = MqttCenter::GetInstance().EventConfir(eventID, type);
@@ -993,7 +993,7 @@ void MqttClient::ProccessResource() {
         m_resourceSize -= len;
         auto index = msg.find("@EOF");
         if (index != string::npos) {
-          Info("catch ResourceEOF, client id:{}", m_option->sId);
+          Info("catch ResourceEOF, client id:{}", m_option->sGuid);
           //如果遇到表示结束的Resource节点，则完成前面节点发送后向上发送结束标志
           int totalLen = atoi(msg.substr(4).c_str());
           isEOF = true;
@@ -1001,7 +1001,7 @@ void MqttClient::ProccessResource() {
             Error(
                 "client id:{}, IP:{} Send resource len:{} Recv resource "
                 "len:{}, devices {}",
-                m_option->sId, m_option->sIp, totalLen, m_allResourceSize,
+                m_option->sGuid, m_option->sIp, totalLen, m_allResourceSize,
                 devNum);
           }
           break;
@@ -1023,7 +1023,7 @@ void MqttClient::ProccessResource() {
       do {
         ret = PushToServer(sPayload, m_topicPubResource, 1, 0);
         if (!ret) {
-          Error("client id:{} ,PushToServer Failed, devices {}", m_option->sId,
+          Error("client id:{} ,PushToServer Failed, devices {}", m_option->sGuid,
                 devNum);
         } else {
           Info("push devices {} success", devNum);
@@ -1048,7 +1048,7 @@ void MqttClient::ProccessResource() {
         ret = PushToServer("", sEOFTopic, 0, 0);
         if (ret) {
           Info("==>push resource end, client id:{}, topic:{}, devices {}",
-               m_option->sId, sEOFTopic, devNum);
+               m_option->sGuid, sEOFTopic, devNum);
           if (hasPushed) {
             SetPushedDev(true);
           }
@@ -1056,7 +1056,7 @@ void MqttClient::ProccessResource() {
           Error(
               "==>fail to push resource end, client id:{}, topic:{}, devices "
               "{}",
-              m_option->sId, sEOFTopic, devNum);
+              m_option->sGuid, sEOFTopic, devNum);
         }
         --retry;
       } while (!ret && retry > 0);
@@ -1170,12 +1170,12 @@ void MqttClient::ClearResource() {
   }
   m_allResourceSize = 0;
   std::string sClearTopic = m_topicPubResource + "/Xdr-Resource-Full-Dose";
-  Info("client id:{}, ClearResource push topic:{}", m_option->sId, sClearTopic.c_str());
+  Info("client id:{}, ClearResource push topic:{}", m_option->sGuid, sClearTopic.c_str());
   PushToServer("", sClearTopic, 0, 0);
 }
 
 void MqttClient::PushRespTopic(const std::string& respTopic) {
-  Info("{} client id:{}, topic:{}", __FUNCTION__, m_option->sId, respTopic.c_str());
+  Info("{} client id:{}, topic:{}", __FUNCTION__, m_option->sGuid, respTopic.c_str());
   std::lock_guard<std::mutex> guard(m_muRespTopic);
   m_queueRespTopic.push(respTopic);
 }
@@ -1185,7 +1185,7 @@ void MqttClient::AdjustCacheSize() {
   //测点值缓存
   if (m_spotValueSize > MQTT_MAX_VALUE_LIST_SIZE && m_queueSpotValue.size() > 100) {
     std::lock_guard<std::mutex> guard(m_muSpotValue);
-    Error("AdjustCacheSize spotvalue queue is full!, client id:{}, size:{}", m_option->sId, m_spotValueSize);
+    Error("AdjustCacheSize spotvalue queue is full!, client id:{}, size:{}", m_option->sGuid, m_spotValueSize);
     while (m_spotValueSize > MQTT_MAX_VALUE_LIST_SIZE * 0.8) {
       m_spotValueSize -= m_queueSpotValue.front().size();
       if (!m_queueSpotValue.empty()) {
@@ -1197,7 +1197,7 @@ void MqttClient::AdjustCacheSize() {
   //测点信息缓存
   if (m_resourceSize > MQTT_MAX_RESOURCE_LIST_SIZE && m_queueResource.size() > 100) {
     std::lock_guard<std::mutex> guard(m_muResource);
-    Error("AdjustCacheSize resource  queue is full!, client id:{}, size:{}", m_option->sId, m_resourceSize);
+    Error("AdjustCacheSize resource  queue is full!, client id:{}, size:{}", m_option->sGuid, m_resourceSize);
     while (m_resourceSize > MQTT_MAX_RESOURCE_LIST_SIZE * 0.8) {
       m_resourceSize -= m_queueResource.front().size();
       if (!m_queueResource.empty()) {
@@ -1209,7 +1209,7 @@ void MqttClient::AdjustCacheSize() {
   //事件信息缓存
   if (m_eventSize > MQTT_MAX_VALUE_LIST_SIZE && m_queueEvent.size() > 100) {
     std::lock_guard<std::mutex> guard(m_muEvent);
-    Error("AdjustCacheSize spotvalue queue is full!, client id:{}, size:{}", m_option->sId, m_eventSize);
+    Error("AdjustCacheSize spotvalue queue is full!, client id:{}, size:{}", m_option->sGuid, m_eventSize);
     while (m_eventSize > MQTT_MAX_VALUE_LIST_SIZE * 0.8) {
       m_eventSize -= m_queueEvent.front().size();
       if (!m_queueEvent.empty()) {
@@ -1253,7 +1253,7 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
   }
 
   if (!CanAccess(m_breakCacheDir)) {
-    Info("WriteBreakCache mkdir: {}, client id:{}", m_breakCacheDir, m_option->sId);
+    Info("WriteBreakCache mkdir: {}, client id:{}", m_breakCacheDir, m_option->sGuid);
     mkdir(m_breakCacheDir);
   }
 
@@ -1274,21 +1274,21 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
   file.Sync();
   file.Close();
   delete tempBuff;
-  Info("{} end, client id:{}", __FUNCTION__, m_option->sId);
+  Info("{} end, client id:{}", __FUNCTION__, m_option->sGuid);
 }
 
 void MqttClient::ReadBreakCache() {
   if (m_option->needBreakCache == 1) {
     if (!CanAccess(m_breakCacheDir)) {
-      Error("ReadBreakCache client client id:{}, can not access dir:{}", m_option->sId, m_breakCacheDir);
+      Error("ReadBreakCache client client id:{}, can not access dir:{}", m_option->sGuid, m_breakCacheDir);
       return;
     }
   } else {
     // Info("ReadBreakCache client client id:{}, needBreakCache is 0",
-    // m_option->sId);
+    // m_option->sGuid);
     return;
   }
-  Info("{} begin, client id:{}", __FUNCTION__, m_option->sId);
+  Info("{} begin, client id:{}", __FUNCTION__, m_option->sGuid);
 
   std::lock_guard<mutex> mu(m_muReadCache);
 
@@ -1297,27 +1297,27 @@ void MqttClient::ReadBreakCache() {
   ScanDir(m_breakCacheDir.c_str(), sub_dirs);
   for (string& value_dir : sub_dirs) {
     if (m_run == false || IsConnect() == false || IsReg() == false) {
-      Error("ReadBreakCache disconnect or not run or undo register, client id:{}", m_option->sId);
+      Error("ReadBreakCache disconnect or not run or undo register, client id:{}", m_option->sGuid);
       break;
     }
     if (value_dir.find("value_") == string::npos) {
-      Error("ReadBreakCache value_dir:{} error, client id:{}", value_dir, m_option->sId);
+      Error("ReadBreakCache value_dir:{} error, client id:{}", value_dir, m_option->sGuid);
       continue;
     }
 
     MemMapFile file;
     if (!file.Open(value_dir.c_str(), false)) {
-      Error("ReadBreakCache file open error, value_dir:{}, client id:{}", value_dir, m_option->sId);
+      Error("ReadBreakCache file open error, value_dir:{}, client id:{}", value_dir, m_option->sGuid);
       continue;
     }
     int file_size = file.FileSize();
     if (file_size <= sizeof(uint32_t)) {
-      Error("ReadBreakCache file file_size error, file_size:{}, client id:{}", file_size, m_option->sId);
+      Error("ReadBreakCache file file_size error, file_size:{}, client id:{}", file_size, m_option->sGuid);
       continue;
     }
     uint8_t* pFileBase = file.GetBaseAddr();
     if (pFileBase == nullptr) {
-      Error("ReadBreakCache file GetBaseAddr error,value_dir:{}, client id:{}", value_dir, m_option->sId);
+      Error("ReadBreakCache file GetBaseAddr error,value_dir:{}, client id:{}", value_dir, m_option->sGuid);
       continue;
     }
     int file_offset = 0;
@@ -1339,7 +1339,7 @@ void MqttClient::ReadBreakCache() {
         Error(
             "ReadBreakCache disconnect or not run  or undo register, client "
             "id:{}",
-            m_option->sId);
+            m_option->sGuid);
         if (tempBuff) delete[] tempBuff;
         file.Close();
         //异常导致读取文件到一半退出，记录读取位置
@@ -1351,20 +1351,20 @@ void MqttClient::ReadBreakCache() {
         Info(
             "ReadBreakCache value_dir:{} read end, file_offset:{}, "
             "file_size:{}, client id:{}",
-            value_dir, file_offset, file_size, m_option->sId);
+            value_dir, file_offset, file_size, m_option->sGuid);
         break;
       }
       int dataSize;
       // Info("{} size int：{} datesize: {}, file_offset: {}, client id:{}",
-      // __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sId);
+      // __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sGuid);
       memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(uint32_t));
-      Info(" {} file: {} datesize: {},offset: {}, client id:{}", __FUNCTION__, value_dir, dataSize, file_offset, m_option->sId);
+      Info(" {} file: {} datesize: {},offset: {}, client id:{}", __FUNCTION__, value_dir, dataSize, file_offset, m_option->sGuid);
       file_offset += sizeof(uint32_t);
       if (dataSize <= 0 || dataSize > 1048576) {
         Error(
             "ReadBreakCache value_dir:{} read error, dataSize:{},file_size:{}, "
             "client id:{}",
-            value_dir, dataSize, file_size, m_option->sId);
+            value_dir, dataSize, file_size, m_option->sGuid);
         break;
       }
       if (buffLen < dataSize) {
@@ -1377,7 +1377,7 @@ void MqttClient::ReadBreakCache() {
           tempBuff = new char[dataSize];
           buffLen = dataSize;
         } catch (...) {
-          Error("SearchRecData buf_decompress new fail, client id:{}", m_option->sId);
+          Error("SearchRecData buf_decompress new fail, client id:{}", m_option->sGuid);
           break;
         }
       }
@@ -1421,7 +1421,7 @@ void MqttClient::ReadBreakCache() {
   if (tempBuff) {
     delete[] tempBuff;
   }
-  Info("{} end, client id:{}", __FUNCTION__, m_option->sId);
+  Info("{} end, client id:{}", __FUNCTION__, m_option->sGuid);
 }
 
 void MqttClient::CleanBreakCache() {
@@ -1429,7 +1429,7 @@ void MqttClient::CleanBreakCache() {
     string sCmd = "find " + m_breakCacheDir + " -mmin +" + to_string(int(m_option->dMaxCache * 60 * 24)) +
                   R"( -name "value_*" -exec rm -rf {} \;)";
     int rtn = system(sCmd.c_str());
-    Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sId, rtn, sCmd);
+    Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sGuid, rtn, sCmd);
   }
 }
 
@@ -1442,7 +1442,7 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
       return true;
     } else {
       Error("PushToServer id:{}, mosquitto_publish error, info:{}",
-            m_option->sId, mosquitto_strerror(rc));
+            m_option->sGuid, mosquitto_strerror(rc));
     }
   }
   return false;

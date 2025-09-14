@@ -87,7 +87,7 @@ int MqttCenter::AddOption(const XnorthOption& option) {
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
     if (m_clientMgr->AddClient(mqttOpt)) {
-      Info("AddClient success, client id:{}", mqttOpt->sId);
+      Info("AddClient success, client id:{}", mqttOpt->sGuid);
       return SUCCESS_X;
     }
   } else {
@@ -155,7 +155,7 @@ int MqttCenter::DeleteOption(const XnorthOption& option) {
     //删除北向需加锁，否则debuglog获取的指针指向对象可能已经被析构
     std::lock_guard<std::mutex> lock(m_mutex);
     if (m_clientMgr->DeClient(mqttOpt)) {
-      Info("DeleteOption success, client id:{}", mqttOpt->sId);
+      Info("DeleteOption success, client id:{}", mqttOpt->sGuid);
       return SUCCESS_X;
     }
   } else {
