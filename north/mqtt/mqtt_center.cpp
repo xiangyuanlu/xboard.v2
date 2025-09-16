@@ -572,7 +572,7 @@ void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
     auto bSourceCopy = std::make_shared<std::vector<SpotValue>>(*body);
 
     if (client.second->Preprocess(hSourceCopy, bSourceCopy)) {
-      std::string data = NorthUtil::EncodeByProtobuf(hSourceCopy, bSourceCopy);
+      std::string data = NorthUtil::EncodeByJson(hSourceCopy, bSourceCopy);
       client.second->PushValue(data);
       logger->LogPrint(client.first, header, body);
     }
