@@ -29,6 +29,8 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   std::string timezone;
   bool createDefaultRCB;
   bool toBeRestore = false;
+  uint32_t gi_interval_ms = 1000;
+  int64_t lastGiTime = 0;  //上一次执行总召的时间；
 
   IEC61850reportpool(std::shared_ptr<IEC61850Model> model);
   ~IEC61850reportpool();

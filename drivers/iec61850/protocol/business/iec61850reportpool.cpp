@@ -506,7 +506,11 @@ bool IEC61850reportpool::collect() {
     PushCommunicationNormal(XbrotherStatus::Normal);
   }
   //总召
-  this->GIALL();
+  int64_t giTimeNow = IEC61850reportpool::getMillisecondTimeNow();
+  if (giTimeNow - lastGiTime > gi_interval_ms) {
+    lastGiTime = giTimeNow;
+    this->GIALL();
+  }
   Debug("report end collect");
   return true;
 }
@@ -559,9 +563,9 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   std::string giInterval = std::string(protocolParams["giInterval"]);
   int intGiInterval = 0;
   //若有总召间隔参数则用总召间隔，否则使用采集间隔
-  //if (absl::SimpleAtoi(giInterval, &intGiInterval))
-  //  reportpool->interval_ms = intGiInterval;
-  // else
+  if (absl::SimpleAtoi(giInterval, &intGiInterval))
+    reportpool->gi_interval_ms = intGiInterval;
+
     reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
 
   if (iec61850Board->model->conn->available() == false) {
