@@ -17,6 +17,8 @@
 
 #include <cerrno>
 #include <cstring>
+#include <chrono>
+#include <thread>
 
 #include "log/log.h"
 #ifdef CAKE_INCLUDE_IOTRANSFER
@@ -237,6 +239,10 @@ int TcpTransfer::Recv(char* buf, size_t len) {
 }
 
 int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
+  if (tmo_ms == -2) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(timeout_));
+    return -1;
+  }
   if (!isConnectd()) {
     return -1;
   }

@@ -338,6 +338,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
             command.request_->timestamp.time_since_epoch())
             .count();
     SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+    char buffer[2048];
+    transfer.Recv(buffer, 2048, -2);
     return CommandStatus::kStatusSendFail;
   }
   bool firstRcv = true;
