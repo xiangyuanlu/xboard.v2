@@ -95,6 +95,9 @@ IedClientError IEC61850reportpool::GIALL() {
     return IED_ERROR_UNKNOWN;
   }
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
+    if (!model.lock()->conn->available()) {
+      return IED_ERROR_NOT_CONNECTED;
+    }
     error = iter->second->GI();
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
@@ -298,7 +301,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
 
   for (auto& spot : iec61850_board->reportValues) {
     spot->status = status;
-    std::string result = "0";
+    std::string result = "";
     //第一次采集就失败
     if (spot->time_ms == 0) {
       spot->value = "";
@@ -353,7 +356,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
       continue;
     auto& spot = iec61850Board->reportValues[id];
     spot->status = status;
-    std::string result = "0";
+    std::string result = "";
     //第一次采集就失败
     if (spot->time_ms == 0) {
       spot->value = "";
@@ -397,12 +400,17 @@ void IEC61850reportpool::PushCommunicationNormal(enum XbrotherStatus status) {
   std::vector<SpotValue> val_vector;
   XbrotherValueQuality valueQuality = XbrotherValueQuality::Invaild;
 
+  if (!this->model.lock()->conn->available()) {
+    PushCommunicationError(XbrotherStatus::CommunicationError);
+    return;
+  }
+
   for (auto& spot : iec61850_board->reportValues) {
     spot->status = status;
-    std::string result = "0";
+    std::string result = "";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = "0";
+      spot->value = "";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -453,7 +461,7 @@ bool IEC61850reportpool::collect() {
   int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
   if (timeNow - lastTime < interval_ms) return false;
   lastTime = timeNow;
-
+  Debug("report begin collect");
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
     PushCommunicationError(XbrotherStatus::StopCollect);
     setEnableStatus(false);
@@ -461,16 +469,11 @@ bool IEC61850reportpool::collect() {
     return false;
   }
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
+    Debug("report begin collect, communication error");
     PushCommunicationError(XbrotherStatus::CommunicationError);
     setEnableStatus(false);
     res = false;
     toBeRestore = true;
-    return false;
-  }
-
-  if (!isRun()) {
-    //报告业务起不来可能连接未断读取所有rcb失败
-    PushCommunicationError(XbrotherStatus::CommunicationError);
     return false;
   }
 
@@ -482,18 +485,29 @@ bool IEC61850reportpool::collect() {
   }
 
   if (!temModel->conn->available()) {
+    Debug("report begin collect, communication error, is not avilable");
     PushCommunicationError(XbrotherStatus::CommunicationError);
     res = false;
     toBeRestore = true;
     return false;
   }
+
+  if (!isRun()) {
+    //报告业务起不来可能连接未断读取所有rcb失败
+    Debug("report begin collect, communication error, is not running");
+    PushCommunicationError(XbrotherStatus::CommunicationError);
+    toBeRestore = true;
+    return false;
+  }
+
   if (toBeRestore) {
     toBeRestore = false;
+    Debug("report begin collect, communication error, restore");
     PushCommunicationNormal(XbrotherStatus::Normal);
   }
   //总召
   this->GIALL();
-
+  Debug("report end collect");
   return true;
 }
 

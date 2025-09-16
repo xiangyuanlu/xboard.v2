@@ -50,11 +50,11 @@ bool IEC61850Singleconnection::exit() {
     conna = nullptr;
     if (err1 != IedClientError::IED_ERROR_OK) {
       Debug("test failed host {}", netParam->IPA);
-      std::unique_lock<std::mutex> lock(this->statMu);
+      std::lock_guard<std::mutex> lock(this->statMu);
       netstate = false;
     } else {
       Debug("test success host {}", netParam->IPA);
-      std::unique_lock<std::mutex> lock(this->statMu);
+      std::lock_guard<std::mutex> lock(this->statMu);
       netstate = true;
     }
  }
@@ -74,8 +74,8 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
       if (iter != temModel->businessPool.end()) {
         auto reportpool = std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
         //报告业务没起来则拉起，部分报告使能失败由业务线程自己拉起
-        if (!reportpool->isRun()) reportpool->restart();
-        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+        if (!reportpool->isRun() && available()) reportpool->restart();
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
     }
 
@@ -107,13 +107,15 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
         business->lastTime = 0;
       }
       // 主动关闭更快恢复
-      IedConnection_close(ConnA);
+      if (IedConnection_getState(this->ConnA) == IED_STATE_CONNECTED) {
+        IedConnection_close(ConnA);
+      }
     }
 
     // 尝试重联
     while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED || !available()) {
       testConnect();
-      std::this_thread::sleep_for(std::chrono::milliseconds(300));
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
       //处于恢复过程也要判断是否被主动关闭
       if (this->is_close == 1) return;
       if (this->getTerminalFlag() == false) {
@@ -121,15 +123,19 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
         return;
       }
       //连接断开，尝试重连
-      IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(), netParam->port);
-      reconnected = true;
+      if (available()) {
+        IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(), netParam->port);
+        if (err == IedClientError::IED_ERROR_OK) {
+          reconnected = true;
+          {
+            std::lock_guard<std::mutex>lock(this->statMu);
+            netstate = true;
+          }
+        }
+      }
     }
 
     if (reconnected) {
-      {
-        std::unique_lock<std::mutex> lock(this->statMu);
-        netstate = true;
-      }
       //通信状态切为正常
       temBoard->status_.virDevNormal();
 
@@ -168,7 +174,7 @@ IedClientError IEC61850Singleconnection::Connect() {
   return IED_ERROR_OK;
 }
 bool IEC61850Singleconnection::netOk() {
-  std::unique_lock<std::mutex> lock(this->statMu);
+  std::lock_guard<std::mutex> lock(this->statMu);
   return netstate;
 }
 

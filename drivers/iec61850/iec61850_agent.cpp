@@ -282,15 +282,15 @@ int IEC61850Agent ::ResetAgent() {
   if (boards_.size() <= 0) return 0;
   int collectThreadnum = 1;
   int blobThreadnum = 1;
+  Info("collect pool {}", collectPool.size());
   //给采集线程分配业务数量
-  if (collectPool.size() % 10 > 0) {
-    collectThreadnum = collectPool.size() / 10 + 1;
-  } else {
-    collectThreadnum = collectPool.size() / 10;
-  }
-  if (collectThreadnum < 1 || collectThreadnum > 64) {
+  collectThreadnum = collectPool.size();
+  if (collectThreadnum < 1) {
     collectThreadnum = 1;
+  } else if (collectThreadnum > 64) {
+     collectThreadnum = 64;
   }
+  Info("collect thread {}", collectThreadnum);
   collectScheduler->Concurrency(collectThreadnum, "collect");
 
   //给录波线程分配录波业务数量
