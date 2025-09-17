@@ -318,12 +318,15 @@ std::pair<std::string, std::string> ResourceMgr::UpdateSpotValue(const std::shar
   std::lock_guard<std::mutex> guard(resourceMutex);
   auto deviceIter = ridThirdDevice.find(boardInfo->resource_id);
   if (deviceIter == ridThirdDevice.end()) {
+    Debug("cache board {} not in cache", boardInfo->resource_id);
     return std::make_pair(boardInfo->resource_id, "");
   }
+  Debug("cache board {} in cache", boardInfo->resource_id);
   //更新快照
   for (auto& spotValue : *spotValues) {
     auto ridThirdSpotIter = ridThirdSpot.find(spotValue.resource_id);
     if (ridThirdSpotIter == ridThirdSpot.end()) {
+      Debug("cache spot {} not in cache", spotValue.resource_id);
       continue;
     } else {
       auto timestampIter = timestampMap.find(spotValue.resource_id);
@@ -338,6 +341,7 @@ std::pair<std::string, std::string> ResourceMgr::UpdateSpotValue(const std::shar
         spotValue.timestamp = ridThirdSpot[spotValue.resource_id]->timestamp;
       } else {
         //实时更新
+        Debug("cache spot {} value {}", spotValue.resource_id, spotValue.value);
         ridThirdSpot[spotValue.resource_id]->value = spotValue.value;
         ridThirdSpot[spotValue.resource_id]->timestamp = spotValue.timestamp;
       }

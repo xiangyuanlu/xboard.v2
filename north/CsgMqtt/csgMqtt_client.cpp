@@ -263,8 +263,10 @@ void CsgMqttClient::PushDataInterval() {
       auto boards = resourceMgr->GetBoards();
       //遍历快照推送设备数据到队列
       for (auto& boardID : boards) {
+        Debug("PushDataInterval boardID {}", boardID);
         auto deviceValue = resourceMgr->GetDeviceData(boardID);
         if (deviceValue.first.empty() || deviceValue.second.empty()) {
+          Debug("PushDataInterval boardID {} is empty", boardID);
           continue;
         } else {
           std::lock_guard<std::mutex> lock1(m_muSpotValue);
@@ -288,6 +290,7 @@ std::string CsgMqttClient::GetConnectStatus() {
 }
 
 void CsgMqttClient::PrintPubCount(const std::string& topic) {
+  Debug("push topic {}", topic);
 }
 
 bool CsgMqttClient::getImportFlag() {
@@ -346,14 +349,11 @@ bool CsgMqttClient::getImportFlag() {
     }
 
     void CsgMqttClient::ProccessSpotValue() {
-      if (m_queueDeviceValue.empty()) {
-        return;
-      }
-
       std::lock_guard<std::mutex> guard(m_muSpotValue);
       while (!m_queueDeviceValue.empty() && m_run) {
         auto pairVal = m_queueDeviceValue.front();
         std::string topic = resourceMgr->GetDeviceDataTopicByRid(pairVal.first);
+        Debug("ProccessSpotValue topic {}, data {}", topic, pairVal.second);
         PushToServer(pairVal.second, topic, 1, true);
         m_queueDeviceValue.pop();
       }

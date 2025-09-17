@@ -288,11 +288,11 @@ void CsgMqttCenter::RecvSpotValue() {
       for (int i = 0; i < size; ++i) {
         SpotValue_Proto2Agent(request.spots(i), &spotValues[i]);
       }
-
+      Debug("undiect has value {}", data);
 #endif
 
 #ifdef PUSHDIRECT
-
+      Debug("pushdirect has board {}", wrapper->boardinfo->resource_id);
       PushValue(wrapper->boardinfo, wrapper->spotvalues);
 #else
       PushValue(boardInfo, spotValues);
