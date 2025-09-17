@@ -216,10 +216,10 @@ int MqttCenter::RefreshOption(const XnorthOption& option) {
     Error("RefreshOption error, client cannot find, clientOption:{}", mqttOpt->ToString());
     return NORTH_REFRESH_ERROR;
   } else {
-    //client->SetPushedDev(false);
-    //client->SetNotifyWebDev(true);
-    //client->SetNeedPushDev(true);
-    //NotifyXwebPushResource(client.get());
+    client->SetPushedDev(false);
+    client->SetNotifyWebDev(true);
+    client->SetNeedPushDev(true);
+    NotifyXwebPushResource(client.get());
     return SUCCESS_X;
   }
 }
@@ -245,8 +245,8 @@ void MqttCenter::StartThreads() {
   m_runResource = true;
   m_runSpotValue = true;
   m_runEvent = true;
-  //std::thread thread_recv_resource(&MqttCenter::RevcResource, this);
-  //thread_recv_resource.detach();
+  std::thread thread_recv_resource(&MqttCenter::RevcResource, this);
+  thread_recv_resource.detach();
   std::thread thread_recv_spotvalue(&MqttCenter::RecvSpotValue, this);
   thread_recv_spotvalue.detach();
   std::thread thread_recv_event(&MqttCenter::RecvEvent, this);
