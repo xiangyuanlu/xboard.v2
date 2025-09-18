@@ -114,8 +114,8 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
 
     // 尝试重联
     while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED || !available()) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(200));
       testConnect();
-      std::this_thread::sleep_for(std::chrono::milliseconds(100));
       //处于恢复过程也要判断是否被主动关闭
       if (this->is_close == 1) return;
       if (this->getTerminalFlag() == false) {
@@ -134,7 +134,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
         }
       }
     }
-
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
     if (reconnected) {
       //通信状态切为正常
       temBoard->status_.virDevNormal();
