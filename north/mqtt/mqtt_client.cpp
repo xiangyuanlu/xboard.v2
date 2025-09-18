@@ -233,7 +233,7 @@ void MqttClient::Run() {
     //处理设置测点值和测点信息应答缓存
     // PreccessRespTopic();
     //处理测点信息数据
-    ProccessResource();
+    //ProccessResource();
     //处理测点缓存数据
     ProccessSpotValue();
     //处理事件缓存数据
@@ -375,8 +375,8 @@ void MqttClient::Monitor() {
             }
           }
           SetNeedPushDev(true);
-          MqttCenter::GetInstance().NotifyXwebPushResource(this);
-          Info("finish to restart notify xweb to push resource");
+          //MqttCenter::GetInstance().NotifyXwebPushResource(this);
+          //Info("finish to restart notify xweb to push resource");
         }
       }
     }
@@ -493,7 +493,7 @@ void MqttClient::UnStandardStep() {
   Info("Unstandard registe step");
   SetReg(true, m_option->sGuid.c_str());
   SetNeedPushDev(true);
-  MqttCenter::GetInstance().NotifyXwebPushResource(this);
+  //MqttCenter::GetInstance().NotifyXwebPushResource(this);
   DoSubscribe();
   //注册成功也加载一次缓存
   LoadBreakCache();
