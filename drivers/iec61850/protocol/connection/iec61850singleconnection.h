@@ -26,6 +26,7 @@ class IEC61850Singleconnection : public iec61850::IConnection {
   std::thread TcpRecoverer;
   std::mutex statMu;
   bool netstate = false;
+  int failNUm = 0;
 
   std::mutex mu_terminalflag;
   bool terminalflag = 1;

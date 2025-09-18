@@ -51,11 +51,15 @@ bool IEC61850Singleconnection::exit() {
     if (err1 != IedClientError::IED_ERROR_OK) {
       Debug("test failed host {}", netParam->IPA);
       std::lock_guard<std::mutex> lock(this->statMu);
-      netstate = false;
+      failNUm++;
+      if (failNUm >= 3) {
+        netstate = false;
+      }
     } else {
       Debug("test success host {}", netParam->IPA);
       std::lock_guard<std::mutex> lock(this->statMu);
       netstate = true;
+      failNUm = 0;
     }
  }
 
@@ -130,6 +134,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
           {
             std::lock_guard<std::mutex>lock(this->statMu);
             netstate = true;
+            failNUm = 0;
           }
         }
       }
