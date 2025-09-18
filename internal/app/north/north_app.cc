@@ -632,7 +632,7 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   Info("update north option id:{} of northor:{} success", response->id(), conf->name);
 
   //存储代理选项
-  if (response->payload().protocol() == "mqtt") {
+  if (response->payload().protocol() != "nats") {
     ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->UpdateOption(response->id(), response->payload());
     {
       std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
