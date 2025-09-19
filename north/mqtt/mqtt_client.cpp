@@ -1233,12 +1233,15 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
   }
   if (localBreakCache) {
     std::string cmd = " df  |grep home |awk  '{print $3}'";
+    if (!NorthUtil::CheckTF()) {
+      cmd = " df /opt/data |grep home |awk  '{print $4}'";
+    }
     std::string usage = "";
     writeSystemCmdWithResultNoEndl(cmd, usage);
     try {
       int usedSpace = std::stoi(usage);
-      if (usedSpace > 10485760) {
-        Error("used space more than 10 G ,remove all saved file, usage:{}", usedSpace);
+      if (usedSpace > (10485760 / 2)) {
+        Error("used space more than 5 G ,remove all saved file, usage:{}", usedSpace);
         std::string cmd = "rm -rf " + m_breakCacheDir + "/*";
         ExecCmdWithoutResult(cmd);
 
