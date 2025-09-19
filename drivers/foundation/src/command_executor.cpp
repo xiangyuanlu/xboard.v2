@@ -85,7 +85,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   std::string ver;
   CollectConfig::Instance().ConfigGet("collect_rule", ver);
   uint8_t reason = command.reason_;
-
+  std::string product;
   for (auto& spot : spotList) {
     std::string valTxt;
     int valueQuality = XbrotherValueQuality::Good;
@@ -161,9 +161,13 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
     if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
       SpotValueManager::Instance().SetResourceIdToUnit(spot->resource_id, command.spotidToUnit_[spot->resource_id]);
     }
+    product = spot->product_id;
     auto timestamp = static_cast<uint64_t>(now_ms);
-    valList.emplace_back(valueQuality, spot->spot_type, valueLable, timestamp / 1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id,
+    SpotValue spottmp(valueQuality, spot->spot_type, valueLable, timestamp / 1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id,
                          sts_publish, spot->resource_id, spot->standard_id, valTxt, reason);
+    spottmp.product_id = product;
+    spottmp.xblink_id = spot->xblink_id;
+    valList.emplace_back(spottmp);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -174,6 +178,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       brdVal.reserve1 = reason;
+      brdVal.product_id = product;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }

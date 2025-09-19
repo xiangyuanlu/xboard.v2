@@ -176,6 +176,10 @@ int ModbusCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     std::string transform = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);   // 变比
     std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
     std::string unitStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Units);
+    std::string productID = templateinfo->GetReadSpotPropertyValue(i, label::Label_Product_ID);
+    std::string xblinkID = templateinfo->GetReadSpotPropertyValue(i, label::Label_XBlink_ID);
+    spot->product_id = productID;
+    spot->xblink_id = xblinkID;
     spot_unit_[spot->resource_id] = unitStr;
     double rate = 1;
     if (absl::SimpleAtod(transform, &rate) == false) {

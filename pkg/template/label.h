@@ -46,5 +46,7 @@ class label {
   constexpr static const char *Label_SHEET_SOE_READ_SPOT = "测点表_读-SOE";
   constexpr static const char *Label_SHEET_SOE_COMMAND = "命令表-SOE";
   constexpr static const char *Label_SpotType = "测点类型";
+  constexpr static const char *Label_Product_ID = "产品ID";
+  constexpr static const char *Label_XBlink_ID = "XBlink物模型ID";
 };
 }  // namespace xbrother

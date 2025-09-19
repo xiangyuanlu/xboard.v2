@@ -11,6 +11,8 @@ class Spot {
   uint32_t id;  //  测点序号
   std::string standard_id;
   std::string resource_id;
+  std::string product_id;
+  std::string xblink_id;
   std::string name;
   XbrotherSpotType spot_type;
   XbrotherValueType value_type;

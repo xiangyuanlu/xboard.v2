@@ -51,6 +51,7 @@ std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
   jsData["real_value"] = boardInfo->value;
   jsData["timestamp"] = boardInfo->timestamp;
   jsData["status"] = boardInfo->status;
+  jsData["dev_model_id"] = boardInfo->product_id;
   auto spots = nlohmann::ordered_json::array();
   for (int i = 0; i < (*spotValue).size(); i++) {
     // spots[i].emplace_back("resource_id", (*spotValue)[i].resource_id);
@@ -69,6 +70,7 @@ std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
     spots[i]["data_timestamp_ms"] = (*spotValue)[i].time_ms;
     spots[i]["substitute"] = (*spotValue)[i].reserve3;
     spots[i]["simulation"] = (*spotValue)[i].reserve4;
+    spots[i]["spot_model_id"] = (*spotValue)[i].xblink_id;
   }
 
   // jsData.emplace_back("spots", spots);
