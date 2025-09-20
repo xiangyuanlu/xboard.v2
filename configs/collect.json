@@ -68,13 +68,5 @@
     "capCmd": {
         "path": "/xbrother/data/capCmd/capCmd.json",
         "persist": true
-    },
-    "north_nats": {
-        "target": "nats://127.0.0.1:6882",
-        "guid": "blob-port:6950",
-        "id": "nats-id-conf",
-        "name": "nats-name-conf",
-        "protocol": "nats",
-        "format": "pb"
     }
 }

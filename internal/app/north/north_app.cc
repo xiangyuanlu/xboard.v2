@@ -633,7 +633,11 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
 
   //存储代理选项
   if (response->payload().protocol() != "nats") {
-    ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->UpdateOption(response->id(), response->payload());
+    if (NorthOptionDBHelper::GetInstance()->GetOptionDB2() != nullptr) {
+      ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->UpdateOption(response->id(), response->payload());
+    } else {
+      ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), response->payload());
+    }
     {
       std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
       idToNorthOption_[response->id()] = response->payload();
@@ -879,10 +883,12 @@ int NorthApp::createNorths() {
     Error("GetAllOption failed:{}", getErrMsg(ret));
     return ret;
   }
-  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->GetAllOption(idToNorthOption_);
-  if (ret != SUCCESS_X) {
-    Error("GetAllOption failed:{}", getErrMsg(ret));
-    return ret;
+  if (NorthOptionDBHelper::GetInstance()->GetOptionDB2() != nullptr) {
+    ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->GetAllOption(idToNorthOption_);
+    if (ret != SUCCESS_X) {
+      Error("GetAllOption failed:{}", getErrMsg(ret));
+      return ret;
+    }
   }
   Info("get all northor option from optionDB success");
 
