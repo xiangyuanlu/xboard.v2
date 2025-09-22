@@ -403,18 +403,11 @@ int NorthApp::AdvanceRPCNorth(const std::string& requestJson, std::string& respo
 }
 
 int NorthApp::Open(BlobInfo& info) {
-  bool hasNats = false;
   std::list<XnorthOption> listOptions;
   {
     std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
     for (auto& it : idToNorthOption_) {
       listOptions.push_back(it.second);
-      NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.second.protocol());
-      if (conf != nullptr) {
-        if (conf->name == "nats") {
-          hasNats = true;
-        }
-      }
     }
   }
 
@@ -423,6 +416,8 @@ int NorthApp::Open(BlobInfo& info) {
   string param = "Key=" + info.Key + "&Mime=" + info.Mime + "&pParam=" + info.prvParam;
 
   string result = "";
+  bool hasFail = false;
+  int failRet = 0;
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
@@ -432,18 +427,19 @@ int NorthApp::Open(BlobInfo& info) {
     if (conf->name != "MqttNorth" && conf->name != "nats") {
       continue;
     }
-    if (hasNats && conf->name != "nats") {
-      continue;
-    }
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
       result = "";
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
         Error("Open north option id:{} of northor:{} result{} error code:{}", it.id(), conf->name, result.c_str(), rc);
-        return rc;
+        hasFail = true;
+        failRet = rc;
       }
     }
+  }
+  if (hasFail) {
+    return failRet;
   }
   if (listOptions.size() == 0) {
     Info("NorthApp Open failed,no northOptions  key:{} mime:{}", info.Key, info.Mime);
@@ -454,24 +450,20 @@ int NorthApp::Open(BlobInfo& info) {
 }
 
 int NorthApp::Write(BlobInfo& info, void* buf, int len) {
-  bool hasNats = false;
   std::list<XnorthOption> listOptions;
   {
     std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
     for (auto& it : idToNorthOption_) {
       listOptions.push_back(it.second);
-      NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.second.protocol());
-      if (conf != nullptr) {
-        if (conf->name == "nats") {
-          hasNats = true;
-        }
-      }
     }
   }
 
   string url = "write?Key=" + info.Key + "&Mime=" + info.Mime + "&pParam=" + info.prvParam;
 
   string param = string((char*)buf, len);
+
+  bool hasFail = false;
+  int failRet = 0;
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
@@ -481,18 +473,19 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
     if (conf->name != "MqttNorth" && conf->name != "nats") {
       continue;
     }
-    if (hasNats && conf->name != "nats") {
-      continue;
-    }
     std::shared_ptr<Northor> northor = findNorthByName(conf->name);
     if (northor) {
       string result = "";
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
         Info("Close north option id:{} of northor:{} result{} error code:{}", it.id(), conf->name, result.c_str(), rc);
-        return rc;
+        hasFail = true;
+        failRet = rc;
       }
     }
+  }
+  if (hasFail) {
+    return failRet;
   }
   Info("NorthApp Write success, key:{} mime:{}", info.Key, info.Mime);
   return SUCCESS_X;

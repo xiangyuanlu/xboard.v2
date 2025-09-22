@@ -219,7 +219,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int addTask(std::string resId, DeviceChangeTaskType taskType);
   int addUpdateFailToTask(std::string resId);
 
-  bool checkSpotValueIsSend(const SpotValue& sv);
+  bool checkSpotValueIsSend(const SpotValue& sv, bool isBoard = false);
 
   int delBoardSpotValues(std::string resourceID);
 
@@ -256,6 +256,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;  //测点与取代配置映射
   std::unordered_map<std::string, std::string> standIdToResourceId_;  //测点stand_id,resource_id配置映射
   std::unordered_map<std::string, std::shared_ptr<CapCmdConfig>> capCmdConfig_;  //抓取命令配置
+  std::unordered_map<std::string, int16_t> boardPusNum_;  //board----pushnum
 
  private:
 #ifdef LIBGO
