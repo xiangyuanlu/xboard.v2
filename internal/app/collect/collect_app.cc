@@ -1646,7 +1646,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   }
 
   //设备也是一个测点，当设备和测点信息无变化时，就不推送了
-  if ((!checkSpotValueIsSend(bv)) && svsNew.size() == 0) {
+  if (!boardIsSend && svsNew.size() == 0) {
     return ret;
   }
 
