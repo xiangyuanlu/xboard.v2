@@ -1274,6 +1274,9 @@ int CollectApp::GetMetrics(const Empty* request, std::string& response) {
                                  boardMetric.bits_error_count_);
       monitor.updateDeviceMetric(pair.first, "其他异常包（解析函数失败）",
                                  boardMetric.other_error_count_);
+      monitor.updateDeviceMetric(pair.first, "平均采集周期(ms)", boardMetric.average_collect_interval_);
+      monitor.updateDeviceMetric(pair.first, "最大采集周期(ms)", boardMetric.max_collect_interval_);
+      monitor.updateDeviceMetric(pair.first, "最小采集周期(ms)", boardMetric.min_collect_interval_);
     }
   }
   std::ostringstream ss;
@@ -1615,7 +1618,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     return ret;
   }
 
-  bool boardIsSend = checkSpotValueIsSend(bv);
+  bool boardIsSend = checkSpotValueIsSend(bv, true);
   if (boardIsSend) {
     Debug("push board {} status {}", bv.resource_id, bv.status);
   }
@@ -2658,7 +2661,7 @@ int CollectApp::addUpdateFailToTask(std::string resId) {
   return SUCCESS_X;
 }
 
-bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
+bool CollectApp::checkSpotValueIsSend(const SpotValue& sv, bool isBoard) {
   if (sv.status == XbrotherStatus::UnKown) {
     return false;
   }
@@ -2690,13 +2693,17 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
   if (it == snapshotSpotValues_.end()) {
     return false;
   }
+
   auto svPtr = it->second;
+  if (isBoard && sv_cp.status != svPtr->status) {
+    boardPusNum_[sv.resource_id] = 3;
+  }
   if (sv_cp.timestamp - svPtr->timestamp > cfg_->publish.pushInterval ||
       sv_cp.status != svPtr->status || sv_cp.value.compare(svPtr->value) != 0 ||
       sv_cp.quality != svPtr->quality ||
       sv_cp.status ==
           XbrotherStatus::
-              StopCollect) {  //停止采集时，各类数据均不更新，又周期补齐
+              StopCollect || (isBoard && boardPusNum_[sv.resource_id] > 0)) {  //停止采集时，各类数据均不更新，又周期补齐
     svPtr->value = sv_cp.value;
     svPtr->status = sv_cp.status;
     svPtr->timestamp = sv_cp.timestamp;
@@ -2704,6 +2711,7 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv) {
     svPtr->quality = sv_cp.quality;
     svPtr->labels = sv_cp.labels;
     svPtr->collect_ms = sv_cp.collect_ms;
+    boardPusNum_[sv.resource_id]--;
     return true;
   }
   return false;
