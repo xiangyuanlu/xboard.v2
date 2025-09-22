@@ -293,6 +293,11 @@ string processes::start(const std::string &param, bool isInit) {
     if (param != "all" && cnf.second.programName_ != param) {
       continue;
     }
+    if (cnf.second.programName_.find("xnorth_volcanic_clound") != std::string::npos) {
+      if (access("/opt/data/xnorth_volcanic_clound/xnorth_volcanic_clound", F_OK) != 0) {
+        continue;
+      }
+    }
     auto it = procs.find(cnf.second.programName_);
     if (it != procs.end()) {
       if (stopProcess_.find(cnf.second.programName_) != stopProcess_.end()) {
