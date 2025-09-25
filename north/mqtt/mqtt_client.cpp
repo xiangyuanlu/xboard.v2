@@ -389,10 +389,14 @@ void MqttClient::Monitor() {
 }
 
 void MqttClient::PubStatus() {
+  std::string sysName;
+  {
+    std::lock_guard<std::mutex> lock(m_muOther);
+    sysName = m_option->sName;
+  }
   while (m_run) {
     std::this_thread::sleep_for(std::chrono::milliseconds(30000));
-    std::lock_guard<std::mutex> lock(m_muOther);
-    std::string status = "{\"dev_model_id\":\"" + m_option->sName + "\"}";
+    std::string status = "{\"dev_model_id\":\"" + sysName + "\"}";
     PushToServer(status, m_topicPubDeviceStatus, 1, 0);
   }
 }
