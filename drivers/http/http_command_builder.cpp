@@ -36,6 +36,10 @@ bool HttpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templ
     }
   }
 
+  if (maps.find("product_id") != maps.end()) {
+     board->board_info_->product_id = maps["product_id"];
+  }
+
   //重试次数最大127
   if (auto kv = templateinfo->baseInfo_.find("retry_times"); kv != templateinfo->baseInfo_.end()) {
     int retryCnt = 1;

@@ -32,6 +32,10 @@ bool IIOCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templa
     }
   }
 
+  if (maps.find("product_id") != maps.end()) {
+     board->board_info_->product_id = maps["product_id"];
+  }
+
   if (templateinfo->baseInfo_.find("retry_times") != templateinfo->baseInfo_.end()) {
     board->retry_times_ = atoi(templateinfo->baseInfo_.at("retry_times").c_str()) & Board::MaxTryNum;
     if (board->retry_times_ < retryCntParm) {

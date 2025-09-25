@@ -35,6 +35,9 @@ bool Iec104CommandBuilder::buildBoardBaseInfo(
   if (retryCntParm != 0) {
     board->retry_times_ = retryCntParm;
   }
+  if (maps.find("product_id") != maps.end()) {
+     board->board_info_->product_id = maps["product_id"];
+  }
   board->is_capture_packet_ = false;
   // 采集间隔
   board->board_info_->limit_interval =

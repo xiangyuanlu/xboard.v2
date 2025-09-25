@@ -24,6 +24,7 @@ struct BoardStatus {
 
 struct BoardInfo {
   std::string resource_id;                             //板卡id，平台生成
+  std::string product_id;
   std::string name;                                    //板卡名称
   std::string board_type;                              //板卡类型
   bool is_template_board;                              //是否模板设备

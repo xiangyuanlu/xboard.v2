@@ -357,6 +357,14 @@
                     "err:options": {
                         "required": "不能为空"
                     }
+                },
+                "product_id": {
+                    "type": "string",
+                    "title": "产品ID",
+                    "default": "0_1",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
                 }
             },
             "title": "TCP客户端",
@@ -537,6 +545,14 @@
                     "err:options": {
                         "required": "不能为空"
                     }
+                },
+                "product_id": {
+                    "type": "string",
+                    "title": "产品ID",
+                    "default": "0_1",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
                 }
             },
             "type": "object",
@@ -673,6 +689,14 @@
                     "description": "通信失败重试次数，原excel协议点表中的retry_times字段，如果retry_times在点表和界面均配置，取最大的那那个值生效",
                     "default": "3",
                     "err:pattern": "必须为1到100之间的数字",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
+                },
+                "product_id": {
+                    "type": "string",
+                    "title": "产品ID",
+                    "default": "0_1",
                     "err:options": {
                         "required": "不能为空"
                     }

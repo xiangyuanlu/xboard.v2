@@ -178,7 +178,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       brdVal.reserve1 = reason;
-      brdVal.product_id = product;
+      brdVal.product_id = brd->board_info_->product_id;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }
