@@ -72,6 +72,8 @@ class MqttClient {
   //监控
   void Monitor();
 
+  void PubStatus();
+
  public:
   //推送
   bool PushToServer(const std::string& payloadData, const std::string& topic, const uint& Qos, const uint& retained);
@@ -179,6 +181,9 @@ class MqttClient {
   std::thread m_threadRun;
   //监控线程
   std::thread m_threadMonitor;
+
+  std::thread m_threadPubStatus;
+
   //启动标识
   bool m_run;
   //断点续传路径
@@ -222,6 +227,7 @@ class MqttClient {
   std::string m_topicPubBatchDisableSubstitutes;
   std::string m_topicSubBatchUpdateSubstitutes;
   std::string m_topicPubBatchUpdateSubstitutes;
+  std::string m_topicPubDeviceStatus;
 
  private:
   //测点信息缓存

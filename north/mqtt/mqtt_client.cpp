@@ -183,6 +183,8 @@ void MqttClient::Start() {
     //监控
     m_threadMonitor = thread(&MqttClient::Monitor, this);
     // m_threadMonitor.detach();
+
+    m_threadPubStatus = thread(&MqttClient::PubStatus, this);
   }
 }
 
@@ -199,6 +201,7 @@ void MqttClient::Stop() {
   }
   if (m_threadMonitor.joinable()) m_threadMonitor.join();
   if (m_threadRun.joinable()) m_threadRun.join();
+  if (m_threadPubStatus.joinable()) m_threadPubStatus.join();
 }
 
 void MqttClient::SetOption(std::shared_ptr<TNorthOption> option) {
@@ -301,6 +304,8 @@ void MqttClient::InitTopic(const std::string& SN) {
   m_topicSubBatchUpdateSubstitutes = "mrpc/request/" + SN + "/bizmod.DownsGuide/BatchUpdateSubstitutes/";
   m_topicPubBatchUpdateSubstitutes = "mrpc/response/" + SN + "/bizmod.DownsGuide/BatchUpdateSubstitutes/";
 
+  // 向 xlink 上报采集器状态
+  m_topicPubDeviceStatus = "xlink/v1/"+ SN +"/bizmod.UpsGuide/online";
 }
 
 void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
@@ -380,6 +385,15 @@ void MqttClient::Monitor() {
         }
       }
     }
+  }
+}
+
+void MqttClient::PubStatus() {
+  while (m_run) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(30000));
+    std::lock_guard<std::mutex> lock(m_muOther);
+    std::string status = "{\"dev_model_id\":\"" + m_option->sName + "\"}";
+    PushToServer(status, m_topicPubDeviceStatus, 1, 0);
   }
 }
 
