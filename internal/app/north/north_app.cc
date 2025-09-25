@@ -632,8 +632,12 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   Info("update north option id:{} of northor:{} success", response->id(), conf->name);
 
   //存储代理选项
-  if (response->payload().protocol() == "mqtt") {
-    ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->UpdateOption(response->id(), response->payload());
+  if (response->payload().protocol() != "nats") {
+    if (NorthOptionDBHelper::GetInstance()->GetOptionDB2() != nullptr) {
+      ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->UpdateOption(response->id(), response->payload());
+    } else {
+      ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), response->payload());
+    }
     {
       std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
       idToNorthOption_[response->id()] = response->payload();
@@ -879,10 +883,12 @@ int NorthApp::createNorths() {
     Error("GetAllOption failed:{}", getErrMsg(ret));
     return ret;
   }
-  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->GetAllOption(idToNorthOption_);
-  if (ret != SUCCESS_X) {
-    Error("GetAllOption failed:{}", getErrMsg(ret));
-    return ret;
+  if (NorthOptionDBHelper::GetInstance()->GetOptionDB2() != nullptr) {
+    ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->GetAllOption(idToNorthOption_);
+    if (ret != SUCCESS_X) {
+      Error("GetAllOption failed:{}", getErrMsg(ret));
+      return ret;
+    }
   }
   Info("get all northor option from optionDB success");
 

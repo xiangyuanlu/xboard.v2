@@ -26,7 +26,7 @@ namespace xbrother {
 			private:
 				static NorthOptionDBHelper * g_pNorthOptionDBHelper;	//helper单例
 				std::shared_ptr<INorthOptionDB> optionDB_;				//选项数据库
-				std::shared_ptr<INorthOptionDB> optionDB2_;
+				std::shared_ptr<INorthOptionDB> optionDB2_ = nullptr;
 		};
 
 	} // namespace xboard

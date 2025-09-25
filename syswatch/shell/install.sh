@@ -48,6 +48,8 @@ installXweb(){
 	then 
 	ln -sf /usr/share/zoneinfo/posix/Hongkong /etc/localtime
 	fi
+	cp /xbrother/app/xweb/ntpdate /usr/sbin
+	chmod +x /usr/sbin/ntpdate
 }
 
 uninstallXweb(){
@@ -63,10 +65,19 @@ uninstallXtsdb(){
     fi
 }
 
+addEnv(){
+	if grep -q "LD_LIBRARY_PATH" ~/.bashrc;then
+		sed -i '/LD_LIBRARY_PATH/d' ~/.bashrc
+	fi
+	echo "export LD_LIBRARY_PATH=/lib/arm-linux-gnueabi:\$LD_LIBRARY_PATH" >> ~/.bashrc
+	echo "LD_LIBRARY_PATH 已经添加到 .bashrc 文件中"
+}
+
 #设置syswatch开机启动
 normalInstallSyswatchAndXboard(){
 	config="/etc/init.d/rcS"
 	syswatchinfo=`cat $config|grep "init.sh"`
+	addEnv
 	#step1增加开机启动
 	if [ "$syswatchinfo" = "" ];then
 		echo '/xbrother/app/init.sh'>>$config
@@ -136,8 +147,9 @@ proInstallSyswatchAndXboard(){
 	#开机自启
 	
 	cp /xbrother/app/syswatchService /etc/init.d
-	systemctl enable syswatchService
+	/lib/systemd/systemd-sysv-install enable syswatchService
 	chmod 755 /etc/init.d/syswatchService
+	addEnv
 	#step 2增加到系统的软连接
 	if [ ! -f "/bin/syswatch" ];then
 		ln -s /xbrother/app/syswatch/syswatch  /bin/syswatch
@@ -147,9 +159,9 @@ proInstallSyswatchAndXboard(){
 		ln -s /xbrother/app/syswatch/config.ini  /etc/syswatch.ini
 	fi
 	
-	#cp /xbrother/app/xmonit /etc/init.d
-	#systemctl enable xmonit
-	#chmod 755 /etc/init.d/xmonit
+	cp /xbrother/app/xmonit /etc/init.d
+	systemctl enable xmonit
+	chmod 755 /etc/init.d/xmonit
 
 	check_and_set_limit
 	# 验证结果
@@ -181,10 +193,10 @@ stopService(){
 uninstallSyswatchAndXboard(){
 	stopService
 	if [ "$hardware" = "rainbowC02-PRO" ]; then
-	systemctl disable syswatchService
+	/lib/systemd/systemd-sysv-install disable syswatchService
 	rm -rf /etc/init.d/syswatchService
-	#systemctl disable xmonit
-	#rm -rf /etc/init.d/xmonit
+	systemctl disable xmonit
+	rm -rf /etc/init.d/xmonit
  	fi		
 	#config="/etc/init.d/rcS"
 	#syswatchinfo=`cat $config|grep "init.sh"`
@@ -210,8 +222,8 @@ uninstallSyswatchAndXboard(){
 	rm -rf /xbrother/app/export_gpio.sh
 	rm -rf /xbrother/app/init.sh
 	rm -rf /xbrother/app/syswatchService
-	#rm -rf /xbrother/app/xmonit
-	#rm -rf /xbrother/app/xmonitSys
+	rm -rf /xbrother/app/xmonit
+	rm -rf /xbrother/app/xmonitSys
 	rm -rf /xbrother/app/upgrade.sh
 	rm -rf /xbrother/data/*
 	rm -rf $MODULE_PATH
@@ -222,10 +234,10 @@ uninstallSyswatchAndXboard(){
 	fi
 	tsdbFile=`find /media -name spot.csv | sed -e 's/spot.csv//g'`
 	rm -rf "$tsdbFile" 
-	#info=`ps -A|grep "xmonit"|awk '{print $1}'`
-	#if [ "$info" != "" ];then
-	#	kill -9 $info
-	#fi
+	info=`ps -A|grep "xmonit"|awk '{print $1}'`
+	if [ "$info" != "" ];then
+		kill -9 $info
+	fi
 }
 
 install(){
@@ -242,7 +254,7 @@ install(){
     while [ $i -ge 0 ]
     do
         printf "%d\r" "$i"
-		let i-=1
+		i=$(($i-1))
         sleep 1
     done
 	echo
@@ -322,12 +334,17 @@ getHardware(){
 }
 
 main(){
-[[ "$INSTALL" == "1" ]] && install && return
-[[ "$START" == "1" ]] && start && return
-[[ "$UNINSTALL" == "1" ]] && uninstall && return
-[[ "$HELP" == "1" ]] && helpMess && return
-[[ "$VERSION" == "1" ]] && versionMsg && return
-helpMess
+if [ "$INSTALL" = "1" ]; then
+    install
+elif [ "$START" = "1" ]; then
+    start
+elif [ "$UNINSTALL" = "1" ]; then
+    uninstall
+elif [ "$HELP" = "1" ]; then
+    helpMess
+elif [ "$VERSION" = "1" ]; then
+    versionMsg 
+fi
 }
 
 main

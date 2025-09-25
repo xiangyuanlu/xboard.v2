@@ -276,6 +276,11 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
         if(std::isnan(rst_tmp)){
           return;
         }else{
+          if (spot->value_type == XbrotherValueType::VInt) {
+            	val_str = std::to_string((int)rst_tmp);
+          } else {
+            	val_str = std::to_string(rst_tmp);
+          }
           Debug("snmp trap trigger spots id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
         }
       }
