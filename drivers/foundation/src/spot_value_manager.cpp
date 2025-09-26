@@ -47,7 +47,7 @@ int SpotValueManager::RemoveValue(const std::string& resourceId) {
   return 0;
 }
 
-int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values) {
+int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values, bool addUnit) {
   std::shared_lock<std::shared_mutex> lock(mtxValMap);
   values.clear();
   for (const auto& id : ids) {
@@ -57,7 +57,9 @@ int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<
       }
       SpotValue spot;
       spot = kv->second;
-      spot.value += std::string(" ")  + spotUnitMap[id];
+      if (addUnit) {
+        spot.value += std::string(" ")  + spotUnitMap[id];
+      }
       values.push_back(spot);
     }
   }

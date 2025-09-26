@@ -21,7 +21,7 @@ class SpotValueManager {
   int AddSpotChangedHandler(SpotChangedHandler handler);
   int RemoveValue(const std::string& resourceId);
 
-  int GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values);
+  int GetValue(const std::vector<std::string>& ids, std::vector<SpotValue>& values, bool addUnit = true);
 
   int SetResourceIdToUnit(const std::string& resource_id, const std::string& unit);
 

@@ -166,11 +166,11 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
       }
       // auto prevSts = xSts_;
       std::vector<SpotValue> allSpotVal;
-      SpotValueManager::Instance().GetValue(allSpot, allSpotVal);
+      SpotValueManager::Instance().GetValue(allSpot, allSpotVal, false);
       if (errCount < errSpotCount_) {
         // 对应的测点要标记异常状态
         SpotValueManager::Instance().GetValue(abnormalSpot,
-                                              abnormalSpotValList);
+                                              abnormalSpotValList, false);
         for (auto& val : abnormalSpotValList) {
           val.status = XbrotherStatus::CommunicationError;
           auto it = std::find_if(allSpotVal.begin(), allSpotVal.end(),
@@ -222,7 +222,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         for (auto& s : spots) {
           allSpot.push_back(s->resource_id);
         }
-        SpotValueManager::Instance().GetValue(allSpot, spotVal);
+        SpotValueManager::Instance().GetValue(allSpot, spotVal, false);
         brdVal.reserve1 = XbrotherComReason::OK;
         SpotValueManager::Instance().AddValue(brdVal, spotVal);
       }
