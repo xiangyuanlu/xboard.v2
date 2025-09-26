@@ -242,17 +242,8 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       Error("snmp cmd reges is nullptr");
       return;
     }
-    for (int i=0; i<pdu.get_vb_count(); i++)
-    {
-      pdu.get_vb(nextVb, i);
-      std::string oid_str = nextVb.get_printable_oid();
-      auto oid_strippre = absl::StripPrefix(oid_str, ".");
-      auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
-      std::string oid(oid_tripsuf);
-      std::string val_str = nextVb.get_printable_value();
-      Debug("snmp trap recv oid:{}  val:{}",oid,val_str);
 
-    auto fillingSpot = [&](std::shared_ptr<Spot> spot) {
+    auto fillingSpot = [&](std::shared_ptr<Spot> spot, std::string val_str, int pos) {
       auto val_type = spot->value_type;
       std::variant<int64_t, double, std::string> result = val_str;
       switch (val_type) {
@@ -267,7 +258,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
           break;
       }
       unsigned char dummy_buf[6];
-      memcpy((void*)dummy_buf, "Dummy", 5);
+      memcpy((void*)dummy_buf, "dummy", 5);
       auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
       spot->lastValue_ = result;
       // Debug("02 snmp trap spots parse id:{0} standard_id:{1}  result_idx:{2}", spot->id,spot->standard_id,result.index());
@@ -281,11 +272,38 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
           } else {
             	val_str = std::to_string(rst_tmp);
           }
-          Debug("snmp trap trigger spots id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
+          Debug("snmp trap trigger spots id:{0} standard_id:{1}  val:{2}  pos:{3}", spot->id,spot->standard_id,val_str, pos);
         }
       }
       valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
     };
+
+    for (int i=0; i<pdu.get_vb_count(); i++)
+    {
+      pdu.get_vb(nextVb, i);
+      std::string oid_str = nextVb.get_printable_oid();
+      auto oid_strippre = absl::StripPrefix(oid_str, ".");
+      auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
+      std::string oid(oid_tripsuf);
+      std::string val_str = nextVb.get_printable_value();
+      Debug("snmp trap recv match trap oid:{}  val:{}",oid,val_str);
+      try {
+        auto spot = cmd_trap->spotMap_.at(oid);
+        fillingSpot(spot, val_str,1);
+      }catch(std::out_of_range){
+          Error("snmp trap recv oid can not match in cmd_trap:{0}", oid);
+      }
+    }
+
+    for (int i=0; i<pdu.get_vb_count(); i++)
+    {
+      pdu.get_vb(nextVb, i);
+      std::string oid_str = nextVb.get_printable_oid();
+      auto oid_strippre = absl::StripPrefix(oid_str, ".");
+      auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
+      std::string oid(oid_tripsuf);
+      std::string val_str = nextVb.get_printable_value();
+      Debug("snmp trap recv match regex oid:{}  val:{}",oid,val_str);
   
       //match regex
       if(!cmd_regex->spotsRegex_.empty()){
@@ -295,19 +313,14 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
           if(std::regex_match(oid,oid_pattern )){
             for(auto &spot:kv.second){
               if(nullptr != spot){
-                fillingSpot(spot);
+                fillingSpot(spot, val_str, 2);
               }
             }
           }
         }
       }
-      try {
-        auto spot = cmd_trap->spotMap_.at(oid);
-        fillingSpot(spot);
-      }catch(std::out_of_range){
-          Error("snmp trap recv oid can not match in cmd_trap:{0}", oid);
-      }
     }
+
     if (valList.size() > 0) {
       auto brd = cmd_trap->board_.lock();
       SpotValue brdVal;
