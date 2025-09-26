@@ -1240,8 +1240,8 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
     writeSystemCmdWithResultNoEndl(cmd, usage);
     try {
       int usedSpace = std::stoi(usage);
-      if (usedSpace > (10485760 / 2)) {
-        Error("used space more than 5 G ,remove all saved file, usage:{}", usedSpace);
+      if (usedSpace > (10485760 / 4)) {
+        Error("used space more than 2.5 G ,remove all saved file, usage:{}", usedSpace);
         std::string cmd = "rm -rf " + m_breakCacheDir + "/*";
         ExecCmdWithoutResult(cmd);
 
@@ -1391,7 +1391,7 @@ void MqttClient::ReadBreakCache() {
           }
           predataSize = dataSize;
           if (ratio > 10) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            //std::this_thread::sleep_for(std::chrono::milliseconds(100));
           }
         } catch (const std::exception& e) {
           Error("error : {}", e.what());
@@ -1403,12 +1403,12 @@ void MqttClient::ReadBreakCache() {
         //发送数据成功移动到数据后面下一个数据头位置
         file_offset += dataSize;
         failDelay = 100;  //发送成功后，失败延时重新变为100
-        std::this_thread::sleep_for(std::chrono::milliseconds(succDelay));
+        //std::this_thread::sleep_for(std::chrono::milliseconds(succDelay));
         succDelay = std::max(succDelay - 100, 100);
       } else {
         //发送失败访问指针回退到数据头前面
         file_offset -= sizeof(uint32_t);
-        std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
+        //std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
         failDelay = std::min(failDelay * 2, maxDelay);
       }
     }
