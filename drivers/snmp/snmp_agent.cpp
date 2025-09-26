@@ -258,7 +258,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
           break;
       }
       unsigned char dummy_buf[6];
-      memcpy((void*)dummy_buf, "Dummy", 5);
+      memcpy((void*)dummy_buf, "dummy", 5);
       auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
       spot->lastValue_ = result;
       // Debug("02 snmp trap spots parse id:{0} standard_id:{1}  result_idx:{2}", spot->id,spot->standard_id,result.index());
