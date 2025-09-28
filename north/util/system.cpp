@@ -25,6 +25,11 @@ float FormatBlockSize(const string &src, const string &unit) {
 }
 
 string System::GetMachineType() {
+  std::string archResult;
+  writeSystemCmdWithResultOriginal("uname -a", archResult);
+  if (archResult.find("FAU-C3000-CN") != std::string::npos) {
+    return "FAU-C3000-CN";
+  }
   if (CanAccess("/dev/fb0")) {
     return "XBM";
   } else if (CanAccess("/dev/i2c-1") && !CanAccess("/dev/i2c-0")) {

@@ -417,6 +417,8 @@ std::string MqttClient::StringForRegister(std::string& sLocalIp) {
     sHardWare = "彩虹C02-AGO1";
   } else if (sHardWare == "RBA02") {
     sHardWare = "彩虹A02";
+  } else if (sHardWare == "FAU-C3000-CN") {
+    sHardWare = "彩虹C02-PHX-CN";
   } else {
     Error("{} wrong hardware type, client id:{}", __FUNCTION__, m_option->sId);
   }
