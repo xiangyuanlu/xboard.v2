@@ -1010,7 +1010,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
       //对tar打包文件进行zlib压缩
       std::string resFileTGZ = captureDir + "/" + it->second + ".tgz";
       std::string cmd = std::string("rm -f ") + resFileTGZ;
-      system(cmd);
+      system(cmd.c_str());
       // 对 tar 包压缩
       if (!MakeTgzFile(resFileTGZ, resFileTar)) {
         Error("make tgz failed, path {}", resFileTGZ);

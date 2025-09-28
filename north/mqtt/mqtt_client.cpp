@@ -1234,16 +1234,16 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
     return;
   }
   if (localBreakCache) {
-    std::string cmd = " df  |grep home |awk  '{print $3}'";
+    std::string cmd = " df  |grep home |awk  '{print $4}'";
     if (!NorthUtil::CheckTF()) {
-      cmd = " df /opt/data |grep home |awk  '{print $4}'";
+      cmd = " df |grep /opt/data |awk  '{print $4}'";
     }
-    std::string usage = "";
-    writeSystemCmdWithResultNoEndl(cmd, usage);
+    std::string unusage = "";
+    writeSystemCmdWithResultNoEndl(cmd, unusage);
     try {
-      int usedSpace = std::stoi(usage);
-      if (usedSpace > (10485760 / 4)) {
-        Error("used space more than 2.5 G ,remove all saved file, usage:{}", usedSpace);
+      int unusedSpace = std::stoi(unusage);
+      if (unusedSpace < (10485760 / 4)) {
+        Error("unused space less than 2.5 G ,remove all saved file, usage:{}", unusedSpace);
         std::string cmd = "rm -rf " + m_breakCacheDir + "/*";
         ExecCmdWithoutResult(cmd);
 
