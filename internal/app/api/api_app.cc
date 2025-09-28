@@ -996,10 +996,28 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   } else {
     std::string latestFile = FindLatestShareding(captureDir);
     if (latestFile.empty()) {
+      Error("there is no  capture file");
       sendERROR(conn, UNKNOW_ERROR, "");
       return;
     } else {
-      response.set_filename(latestFile);
+      //对抓包原文件进行tar打包
+      std::string resFileTar = std::string(captureDir.c_str()) + ".tar";
+      if (!MakeTarFile(captureDir, resFileTar)) {
+        Error("make tar failed, path {}", resFileTar);
+        sendERROR(conn, UNKNOW_ERROR, "");
+        return;
+      }
+      //对tar打包文件进行zlib压缩
+      std::string resFileTGZ = captureDir + "/" + it->second + ".tgz";
+      std::string cmd = std::string("rm -f ") + resFileTGZ;
+      system(cmd);
+      // 对 tar 包压缩
+      if (!MakeTgzFile(resFileTGZ, resFileTar)) {
+        Error("make tgz failed, path {}", resFileTGZ);
+        sendERROR(conn, UNKNOW_ERROR, "");
+        return;
+      }
+      response.set_filename(resFileTGZ);
     }
   }
   MessageToJsonString(response, &json);
