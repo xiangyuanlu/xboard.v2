@@ -265,7 +265,7 @@ int ModbusResponsePacket::unpack() {
       std::size_t size = buf.size();
 
       if (size > headerSize_) {
-        uint16_t payloadLen = (buf[4] << 8) | buf[5];
+        uint16_t payloadLen = buf[5];
         //校验功能码
         if (buf[6] != addr_) {
           errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[6]);
