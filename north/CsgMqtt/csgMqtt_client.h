@@ -126,6 +126,8 @@ class CsgMqttClient {
 
   void SleepCheck();
 
+  bool ReloadResource();
+
  public:
   //断开连接回调
   static void OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code);

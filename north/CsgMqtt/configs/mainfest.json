@@ -3,7 +3,7 @@
     "sharedLibrary": "libcsgmqtt_northor.so",
     "uiSchema": "uiSchema.json",
     "configs": [],
-    "version": "1.0.0",
+    "version": "1.0.8",
     "minPlatformVersion": "V300R004C100",
     "createTime": "打包时自动更新"
 }

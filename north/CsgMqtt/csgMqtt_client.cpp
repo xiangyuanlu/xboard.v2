@@ -81,6 +81,18 @@ bool CsgMqttClient::Init() {
   return true;
 }
 
+ bool CsgMqttClient::ReloadResource() {
+  if (!resourceMgr->Init(m_option)) {
+    Error("csgshou mqtt init faild: parse file :{} faild", GetResourceFilePath());
+    return false;
+  }
+  if (!resourceMgr->isReg) {
+    resource::SHRCenter::GetInstance().Attach(resourceMgr);
+    resourceMgr->isReg = true;
+  }
+  return true;
+ }
+ 
 bool CsgMqttClient::Connect() {
   if (IsConnect()) return true;
 
@@ -171,6 +183,11 @@ bool CsgMqttClient::Start() {
 
     //推送
     m_threadPush = thread(&CsgMqttClient::PushDataInterval, this);
+  } else {
+    if (!ReloadResource()) {
+      Error("CsgShou mqtt reload resource failed!");
+      return false;
+    }
   }
   return true;
 }
