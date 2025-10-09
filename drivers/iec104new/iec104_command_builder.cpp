@@ -9,6 +9,8 @@
 #include "pkg/util/log/log.h"
 #include "pkg/util/strings/x_split.h"
 #include "spot_build.h"
+#include "util/util.h"
+using namespace xbrother;
 
 IEC104CommandBuilder::IEC104CommandBuilder() {
   iec104TyMap = {

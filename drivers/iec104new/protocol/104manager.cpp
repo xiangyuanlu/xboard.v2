@@ -129,7 +129,7 @@ void ConnectionManager::workHandler() {
     boardMetric.resource_id_ = temBoard->board_info_->resource_id;
     OrderMetric orderMetric;
     orderMetric.id_ = -1;
-    SpotValueManager::Instance().GetMetric(
+    MetricManager::Instance().GetMetric(
         boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
     auto begin_timestamp = std::chrono::system_clock::now();
     Handleset_reset(handleSet);

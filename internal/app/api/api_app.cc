@@ -3055,12 +3055,7 @@ void ApiApp::sendOK(const handy::HttpConnPtr &conn, const std::string &resp_data
           "{\"error_code\":\"00\",\"error_msg\":\"success\"," +
           resp_data.substr(1, resp_data.size() - 2) + "}";
       conn.sendResponse();
-      return;
-    }
-    // 避免不必要的内存复制
-    conn.getResponse().body = "{\"error_code\":\"00\",\"error_msg\":\"success\"," + resp_data.substr(1, resp_data.size() - 2) + "}";
-    conn.sendResponse();
-    // counter_map_["success"]->Increment();
+      // counter_map_["success"]->Increment();
   } catch (...) {
     Error("api send response err:{}", conn.getRequest().uri);
   }
