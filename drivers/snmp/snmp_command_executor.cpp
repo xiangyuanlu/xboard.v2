@@ -135,7 +135,11 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts)
       std::variant<int64_t, double, std::string> result = val_str;
       switch (val_type) {
         case XbrotherValueType::VInt:
-          result = (int64_t)std::atoll(val_str);
+          if('0' == val_str[0] && 'x' == val_str[1]) {
+            result = (int64_t)std::stoi(std::string(val_str), 0, 16);
+          } else {
+            result = (int64_t)std::atoll(val_str);
+          }
           break;
         case XbrotherValueType::VFloat:
           result = std::atof(val_str);
