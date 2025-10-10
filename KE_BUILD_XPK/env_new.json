@@ -1,0 +1,39 @@
+{
+    "vars": [{
+            "name": "RT_ROOT_PATH",
+            "value": "@RUNTIME_ROOTFS@"
+        },
+        {
+            "name": "NODE_ROLE",
+            "value": "@INSTALL_SERVER_NODE@"
+        },
+        {
+            "name": "@RUNPATH@",
+            "value": "@PRODUCT_DIR@"
+        },
+        {
+            "name": "@LOGPATH@",
+            "value": "@RUNTIME_ROOTFS@/opt/log"
+        },
+        {
+            "name": "@QUEUEFILE@",
+            "value": "@PRODUCT_DIR@/config/north_fail_queue.stxxl"
+        },
+        {
+            "name": "@QUEUECONF@",
+            "value": "disk=@PRODUCT_DIR@/dbs/queue/north_fail_queue,1G,syscall"
+        },
+        {
+            "name": "@RDBPATH@",
+            "value": "@PRODUCT_DIR@/dbs/sqlite"
+        },
+        {
+            "name": "@TFCARD@",
+            "value": "/dev/mmcblk0p1"
+        },
+        {
+            "name": "@TSDBPATH@",
+            "value": "@PRODUCT_DIR@/dbs/tsdb"
+        }
+    ]
+}
