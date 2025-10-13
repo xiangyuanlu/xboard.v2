@@ -685,26 +685,30 @@ int CollectApp::GetTask(const ResourceID* request, CommonMsg* response) {
   //定位Agent
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
+  Error("GetTask Enter 6");
   if (agent == nullptr) {
     return AGENT_BOARD_ERROR;
   }
-
+  Error("GetTask Enter 7");
   //调用Agent接口
   std::string res;
   int ret = agent->AdvancedRPC(resID, "capture/status", "", res);
+  Error("GetTask Enter 8");
   if (ret != SUCCESS_X) {
     Error("{} agent AdvancedRPC resID:{} capture/status failed:{}",
           findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
+  Error("GetTask Enter 9");
   if (res.empty()) {
     Error("{} agent AdvancedRPC resID:{} capture/status return null",
           findNameByAgent(agent), resID);
     return UNKNOW_ERROR;
   }
-
+  Error("GetTask Enter 10");
   //返回结果
   response->set_data(res);
+  Error("GetTask Enter 11");
   return ret;
 }
 
@@ -825,6 +829,7 @@ int CollectApp::PostValueKE(const PostValueReq* request,
 
 int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
   //构造测点数组
+  Error("PostStatus Enter8");
   int size = request->resource_id_size();
   std::vector<std::string> ids(size);
   for (int i = 0; i < size; ++i) {
@@ -839,6 +844,7 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
     Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
     return ret;
   }
+  Error("PostStatus Enter9");
   if (agentToResIDs.empty()) {
     Error(" maybe device:{} did not load or device do not exit! ",
           ids.empty() ? 0 : ids[0]);
@@ -876,7 +882,7 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
       }
       --retry;
     } while (ret == AGENT_BOARD_ERROR && retry > 0);
-
+    Error("PostStatus Enter10");
     if (ret != SUCCESS_X) {
       Error("{} agent Start/Stop BoardCollect failed:{}",
             findNameByAgent(pair.first), getErrMsg(ret));
@@ -926,7 +932,7 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
     Error("post device resource size is error");
     return PARAMS_ERROR;
   }
-
+  Info("PostDevice Enter 8");
   for (int i = 0; i < size; ++i) {
     resID = request->resource_id(i);
 
@@ -947,7 +953,7 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
     }
 #else
     addTask(resID, DEVICE_UPDATE);
-
+    Info("PostDevice Enter 9");
     ret = SUCCESS_X;
 #endif
   }

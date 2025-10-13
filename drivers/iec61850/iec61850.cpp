@@ -261,9 +261,11 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
                                 std::string &result) {
   auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
   auto iec61850Board = std::dynamic_pointer_cast<IEC61850Board>(board);
+  Info("IEC61850:  AdvancedRPC Enter 1");
   if (board == nullptr || iec61850Board == nullptr) {
     return -1;
   }
+  Info("IEC61850:  AdvancedRPC Enter 2");
   if (url == "debug/start") {
     board->SetDebug(params);
   } else if (url == "debug/stop") {
@@ -278,6 +280,7 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
     result = board->StopTrace(params);
   } else if (url == "capture/status") {
     result = board->capture_.Status();
+    Info("IEC61850:  AdvancedRPC Enter 3");
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
   }
@@ -303,6 +306,7 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
   } else if (url == "BatchUpdateSetPoints") {
     return SGBusiness->UpdateSettingValues(params, result);
   }
+  Info("IEC61850:  AdvancedRPC Enter 4");
   return 0;
 }
 

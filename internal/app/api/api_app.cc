@@ -650,12 +650,13 @@ void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
 
 void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
   // 检查业务服务是否正常起来
+  Error("GetTask Enter 1");
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
-
+  Error("GetTask Enter 2");
   // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
@@ -664,6 +665,7 @@ void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
     return;
   }
 
+  Error("GetTask Enter 3");
   // 构造业务接口参数
   ResourceID request;
   request.set_resource_id(it->second);
@@ -671,13 +673,13 @@ void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
   // 调用业务接口
   CommonMsg response;
   int ret = app->GetTask(&request, &response);
-
+  Error("GetTask Enter 4");
   // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
-
+  Error("GetTask Enter 5");
   // 成功则构造返回值
   sendOK3(conn, response.data());
 }
@@ -1089,12 +1091,13 @@ void ApiApp::PostValueKE(const handy::HttpConnPtr &conn) {
 
 void ApiApp::PostStatus(const handy::HttpConnPtr &conn) {
   // 检查业务服务是否正常起来
+  Info("PostStatus Enter 1");
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
-
+  Info("PostStatus Enter 2");
   // 检查HTTP请求合法性
   PostStatusReq request;
   auto body = conn.getRequest().getBody();
@@ -1105,12 +1108,12 @@ void ApiApp::PostStatus(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
     return;
   }
-
+  Info("PostStatus Enter 3");
   if (request.resource_id_size() == 0) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-
+  Info("PostStatus Enter 4");
   // 调用业务接口
   Empty response;
   int ret = app->PostStatus(&request, &response);
@@ -1120,11 +1123,12 @@ void ApiApp::PostStatus(const handy::HttpConnPtr &conn) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
-
+  Info("PostStatus Enter 5");
   // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
+  Info("PostStatus Enter 6");
 }
 
 void ApiApp::PostControl(const handy::HttpConnPtr &conn) {
@@ -1174,7 +1178,7 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
-
+  Info("PostDevice Enter 2");
   // 检查HTTP请求合法性
   ResourceIDs request;
   // ps:request只含有设备resource_id in 22-10-21
@@ -1185,27 +1189,29 @@ void ApiApp::PostDevice(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, getErrMsg(PARAMS_ERROR));
     return;
   }
+  Info("PostDevice Enter 3");
   if (request.resource_id_size() == 0) {
     Error("receive resource is empty");
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-
+  Info("PostDevice Enter 4");
   // 调用业务接口
   Empty response;
   int ret = app->PostDevice(&request, &response);
-
+  Info("PostDevice Enter 5");
   // 失败则回复失败
   if (ret != SUCCESS_X) {
     Error("fail to post device, error {}", ret);
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
-
+  Info("PostDevice Enter 6");
   // 成功则构造返回值
   std::string json;
   MessageToJsonString(response, &json);
   sendOK(conn, json);
+  Info("PostDevice Enter 7");
 }
 
 void ApiApp::SynPostDevice(const handy::HttpConnPtr &conn) {
