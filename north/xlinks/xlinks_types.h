@@ -43,7 +43,8 @@ struct TNorthOption {
     temp += "\nMaxCache:" + std::to_string(dMaxCache);
     temp += "\nNeedTimingPush:" + std::to_string(needTimingPush);
     temp += "\nPushInterval:" + std::to_string(iPushInterval);
-    temp += "\nIsStandard:" + (isStandard ? "true" : "false");
+    temp += "\nIsStandard:";
+    temp += (isStandard ? "true" : "false");
     temp += "\nKeepAlive:" + std::to_string(keepAlive);
     return temp;
   }

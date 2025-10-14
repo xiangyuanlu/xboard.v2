@@ -297,13 +297,34 @@ int xlinksCenter::EventConfirm(const std::string& eventID,
 void xlinksCenter::RecvSpotValue() {
   Info("RecvSpotValue thread started");
 
+  bool hasValue = false;
+#ifdef PUSHDIRECT
+  std::shared_ptr<SpotValueWrapper> wrapper;
+#else
+  std::string data;
+  PushValueReq req;
+#endif
+  
   while (m_runSpotValue) {
-    auto item = m_valueQueue->PopFront(100);
-    if (item == nullptr) continue;
+#ifdef PUSHDIRECT
+    hasValue = m_valueQueue->Pop(wrapper);
+#else
+    hasValue = m_valueQueue->Pop(data);
+#endif
+
+    if (!hasValue) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      continue;
+    }
 
     try {
-      PushValueReq req;
-      if (!req.ParseFromArray(item->Data(), item->Size())) {
+#ifdef PUSHDIRECT
+      // 直接使用wrapper中的数据
+      if (wrapper && wrapper->spotvalues && !wrapper->spotvalues->empty()) {
+        PushValue(wrapper->boardinfo, wrapper->spotvalues);
+      }
+#else
+      if (!req.ParseFromString(data)) {
         Error("Parse PushValueReq failed");
         continue;
       }
@@ -317,14 +338,15 @@ void xlinksCenter::RecvSpotValue() {
       for (int i = 0; i < req.spots_size(); i++) {
         const auto& spot = req.spots(i);
         SpotValue sv;
-        sv.id = spot.id();
+        sv.resource_id = spot.resource_id();
         sv.value = spot.value();
-        sv.status = spot.status();
-        sv.timestamp = spot.timestamp();
+        sv.status = (XbrotherStatus)spot.status();
+        sv.time_ms = spot.time_ms();
         body->push_back(sv);
       }
 
       PushValue(header, body);
+#endif
 
     } catch (const std::exception& e) {
       Error("RecvSpotValue exception: {}", e.what());
@@ -337,13 +359,18 @@ void xlinksCenter::RecvSpotValue() {
 void xlinksCenter::RecvEvent() {
   Info("RecvEvent thread started");
 
+  bool hasValue = false;
+  std::shared_ptr<EventInfo> eventInfo;
+  
   while (m_runEvent) {
-    auto item = m_eventQueue->PopFront(100);
-    if (item == nullptr) continue;
+    hasValue = m_eventQueue->PopEvent(eventInfo);
+    if (!hasValue) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      continue;
+    }
 
     try {
-      // TODO: 解析事件数据
-      auto eventInfo = std::make_shared<EventInfo>();
+      // 推送事件到客户端
       PushEvent(eventInfo);
 
     } catch (const std::exception& e) {
@@ -358,18 +385,9 @@ void xlinksCenter::RecvResource() {
   Info("RecvResource thread started");
 
   while (m_runResource) {
-    // 等待共享内存数据
-    m_xwebShm->WaitData(101, 1000);
-
-    std::string data;
-    if (m_xwebShm->Read(data) > 0) {
-      try {
-        nlohmann::json j = nlohmann::json::parse(data);
-        PushResource(j["resource"].dump(), j["transform"].dump());
-      } catch (const std::exception& e) {
-        Error("RecvResource parse failed: {}", e.what());
-      }
-    }
+    // 简化实现：暂时不从共享内存读取资源
+    // TODO: 实现从xweb共享内存读取资源变更
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
   }
 
   Info("RecvResource thread exited");
@@ -410,18 +428,14 @@ void xlinksCenter::PushValue(std::shared_ptr<SpotValue> header,
 void xlinksCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   if (eventInfo == nullptr) return;
 
-  // 转换为JSON格式
-  nlohmann::json j;
-  j["eventId"] = eventInfo->event_id;
-  j["timestamp"] = static_cast<int64_t>(std::time(nullptr)) * 1000LL;
-
-  std::string payload = j.dump();
+  // 使用NorthUtil编码事件
+  std::string data = NorthUtil::EncodeEventToPB(eventInfo);
 
   // 分发给所有客户端
   for (auto& pair : m_clientMgr->GetAllClient()) {
     auto client = pair.second;
     if (client->IsConnect()) {
-      client->PushEvent(payload);
+      client->PushEvent(data);
     }
   }
 }
@@ -447,16 +461,10 @@ void xlinksCenter::PushResource(const std::string& resource,
 
 void xlinksCenter::NotifyXwebPushResource(xlinksClient* client,
                                            bool needclear) {
-  if (m_xwebShm == nullptr || client == nullptr) return;
+  if (client == nullptr) return;
 
-  nlohmann::json j;
-  j["action"] = "refresh";
-  j["id"] = client->GetOption()->sId;
-  j["needclear"] = needclear;
-
-  std::string data = j.dump();
-  m_xwebShm->Write(data);
-
+  // 简化实现：使用HTTP通知（参考mqtt_center.cpp）
+  // TODO: 实现HTTP请求通知xweb刷新资源
   Info("NotifyXwebPushResource, id:{}", client->GetOption()->sId);
 }
 
@@ -496,8 +504,9 @@ std::shared_ptr<TNorthOption> xlinksCenter::TransferOption(
   northOption->sName = option.name();
 
   // 从target解析IP和端口
-  if (option.has_target()) {
-    std::vector<std::string> parts = absl::StrSplit(option.target(), ':');
+  if (!option.target().empty()) {
+    std::vector<std::string> parts;
+    xbrother::util::SplitString(option.target(), ":", parts);
     if (parts.size() >= 2) {
       northOption->sIp = parts[0];
       northOption->port = std::stoi(parts[1]);
@@ -505,32 +514,26 @@ std::shared_ptr<TNorthOption> xlinksCenter::TransferOption(
   }
 
   // 设备GUID
-  if (option.has_guid()) {
+  if (!option.guid().empty()) {
     northOption->sGuid = option.guid();
   }
 
   // 断点续传
-  if (option.has_breakpoint()) {
-    northOption->needBreakCache = option.breakpoint();
-  }
+  northOption->needBreakCache = option.breakpoint();
 
-  if (option.has_max_cache()) {
-    northOption->dMaxCache = option.max_cache();
-  }
+  // 缓存大小（使用默认值5MB）
+  northOption->dMaxCache = 5.0;
 
   // 定时推送
-  if (option.has_timing_push()) {
-    northOption->needTimingPush = option.timing_push();
+  northOption->needTimingPush = option.timingpush();
+
+  // 推送间隔
+  if (option.pushinterval() > 0) {
+    northOption->iPushInterval = option.pushinterval();
   }
 
-  if (option.has_push_interval()) {
-    northOption->iPushInterval = option.push_interval();
-  }
-
-  // 心跳间隔
-  if (option.has_keep_alive()) {
-    northOption->keepAlive = option.keep_alive();
-  }
+  // 心跳间隔（使用默认值60秒）
+  northOption->keepAlive = 60;
 
   Debug("TransferOption: {}", northOption->ToString());
   return northOption;

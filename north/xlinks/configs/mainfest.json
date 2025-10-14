@@ -1,22 +1,21 @@
 {
-  "northName": "xlinks",
-  "version": "1.0.0",
-  "sharedLibrary": "libxlinks_north.so",
-  "uiSchema": "uiSchema.json",
-  "configs": [
-    "config.json"
-  ],
-  "minPlatformVersion": "V300R004C00B308_CP002B009",
-  "commands": {
-    "require": {
-      "type": "expression",
-      "command": "free -k | grep buffers/cache | awk '{print ($4 > 61440)}'"
+    "northName": "xlinks",
+    "version": "1.0.0",
+    "sharedLibrary": "libxlinks_northor.so",
+    "uiSchema": "uiSchema.json",
+    "configs": [
+        "config.json"
+    ],
+    "minPlatformVersion": "V300R004C00B308_CP002B009",
+    "commands": {
+        "require": {
+            "type": "expression",
+            "command": "free -k | grep buffers/cache | awk '{print ($4 > 61440)}'"
+        },
+        "prepare": "mkdir -p /opt/data/breakCache && mkdir -p /media/mmcblk0p1/breakCache",
+        "clean": "echo 'xlinks north plugin installed successfully'"
     },
-    "prepare": "mkdir -p /opt/data/breakCache && mkdir -p /media/mmcblk0p1/breakCache",
-    "clean": "echo 'xlinks north plugin installed successfully'"
-  },
-  "createTime": "2025-01-14",
-  "author": "xbrother",
-  "description": "xlinks物联网平台北向插件，基于MQTT协议实现设备数据上报和远程控制功能"
+    "createTime": "2025-10-14",
+    "author": "xbrother",
+    "description": "xlinks物联网平台北向插件，基于MQTT协议实现设备数据上报和远程控制功能"
 }
-
