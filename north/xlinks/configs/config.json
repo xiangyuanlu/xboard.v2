@@ -1,0 +1,17 @@
+{
+  "northName": "xlinks",
+  "version": "1.0.0",
+  "defaultOptions": {
+    "name": "",
+    "protocol": "xlinks",
+    "target": "127.0.0.1:1883",
+    "guid": "",
+    "breakpoint": 0,
+    "maxCache": 100.0,
+    "timingPush": 0,
+    "pushInterval": 60,
+    "keepAlive": 60
+  },
+  "description": "xlinks物联网平台北向插件，支持设备属性上报、事件上报和下行控制"
+}
+

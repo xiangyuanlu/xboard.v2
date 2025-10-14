@@ -1,0 +1,92 @@
+{
+  "comment": "xlinks北向插件配置示例",
+  "examples": [
+    {
+      "name": "xlinks示例1 - 基础配置",
+      "description": "最基础的xlinks配置，只配置必需参数",
+      "config": {
+        "name": "xlinks北向实例1",
+        "protocol": "xlinks",
+        "target": "192.168.1.100:1883",
+        "guid": "DEVICE_SN_001",
+        "breakpoint": 0,
+        "timingPush": 0,
+        "keepAlive": 60
+      }
+    },
+    {
+      "name": "xlinks示例2 - 启用断点续传",
+      "description": "启用断点续传功能，网络断开时数据会缓存到本地",
+      "config": {
+        "name": "xlinks北向实例2",
+        "protocol": "xlinks",
+        "target": "iot.xlinks.com:1883",
+        "guid": "DEVICE_SN_002",
+        "breakpoint": 1,
+        "maxCache": 500.0,
+        "timingPush": 0,
+        "keepAlive": 60
+      }
+    },
+    {
+      "name": "xlinks示例3 - 启用定时推送",
+      "description": "启用定时推送，减少推送频率，节省带宽",
+      "config": {
+        "name": "xlinks北向实例3",
+        "protocol": "xlinks",
+        "target": "192.168.1.200:1883",
+        "guid": "DEVICE_SN_003",
+        "breakpoint": 0,
+        "timingPush": 1,
+        "pushInterval": 300,
+        "keepAlive": 60
+      }
+    },
+    {
+      "name": "xlinks示例4 - 完整配置",
+      "description": "启用所有功能的完整配置",
+      "config": {
+        "name": "xlinks北向实例4",
+        "protocol": "xlinks",
+        "target": "iot-platform.company.com:1883",
+        "guid": "DEVICE_SN_004",
+        "breakpoint": 1,
+        "maxCache": 1000.0,
+        "timingPush": 1,
+        "pushInterval": 120,
+        "keepAlive": 30
+      }
+    }
+  ],
+  "topicStructure": {
+    "description": "xlinks平台Topic结构",
+    "topics": {
+      "online": "/xlinks-iot/{deviceId}/online",
+      "offline": "/xlinks-iot/{deviceId}/offline",
+      "propertyReport": "/xlinks-iot/{deviceId}/properties/report",
+      "eventReport": "/xlinks-iot/{deviceId}/events/report",
+      "propertyRead": "/xlinks-iot/{deviceId}/properties/read",
+      "propertyWrite": "/xlinks-iot/{deviceId}/properties/write",
+      "functionInvoke": "/xlinks-iot/{deviceId}/function/invoke"
+    }
+  },
+  "dataFormat": {
+    "propertyReport": {
+      "timestamp": 1672531200000,
+      "properties": [
+        {
+          "id": "Device01.AI01",
+          "value": "123.45",
+          "status": 0,
+          "timestamp": 1672531200000
+        }
+      ]
+    },
+    "eventReport": {
+      "eventId": "Alarm_001",
+      "timestamp": 1672531200000,
+      "data": {}
+    }
+  }
+}
+
