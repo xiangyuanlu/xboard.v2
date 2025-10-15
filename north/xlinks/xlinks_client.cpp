@@ -13,6 +13,7 @@
 #include "north/util/os_file.h"
 #include "north/util/shell_util.h"
 #include "north/util/system.h"
+#include "xlinks_center.h"
 
 namespace xbrother {
 namespace xboard {
@@ -308,6 +309,31 @@ void xlinksClient::PushResource(const std::string& resource) {
   m_resourceSize += resource.size();
 }
 
+void xlinksClient::PushValueForDevice(const std::string& data, 
+                                      const std::string& deviceId) {
+  if (!m_isConnect || !m_isOnline) {
+    Debug("Not connected or online, cannot push device data, deviceId:{}", deviceId);
+    // 写入断点续传
+    if (m_option->needBreakCache) {
+      WriteBreakCache(data.c_str(), data.size());
+    }
+    return;
+  }
+
+  // 构建子设备专用Topic
+  // 格式：/xlinks-iot/{gatewayId}/device/{deviceId}/properties/report
+  std::string topic = "/xlinks-iot/" + m_option->sGuid + 
+                     "/device/" + deviceId + "/properties/report";
+
+  // 直接发送到子设备Topic
+  bool ret = PushToServer(data, topic, 1, 0);
+  if (ret) {
+    Debug("Push device data success, deviceId:{}, topic:{}", deviceId, topic);
+  } else {
+    Error("Push device data failed, deviceId:{}, topic:{}", deviceId, topic);
+  }
+}
+
 bool xlinksClient::Preprocess(std::shared_ptr<SpotValue>& header,
                                std::shared_ptr<std::vector<SpotValue>>& body) {
   if (m_option->needTimingPush == 0) {
@@ -382,14 +408,14 @@ bool xlinksClient::PushToServer(void* payloadData, const int& payloadLen,
 void xlinksClient::DoSubscribe() {
   if (m_mosq == nullptr) return;
 
-  // 订阅属性读取
+  // 订阅网关自身的属性读取
   int rc = mosquitto_subscribe(m_mosq, nullptr, m_topicPropertyRead.c_str(), 1);
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("Subscribe {} failed: {}", m_topicPropertyRead,
           mosquitto_strerror(rc));
   }
 
-  // 订阅属性写入
+  // 订阅网关自身的属性写入
   rc = mosquitto_subscribe(m_mosq, nullptr, m_topicPropertyWrite.c_str(), 1);
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("Subscribe {} failed: {}", m_topicPropertyWrite,
@@ -402,8 +428,26 @@ void xlinksClient::DoSubscribe() {
     Error("Subscribe {} failed: {}", m_topicFunctionInvoke,
           mosquitto_strerror(rc));
   }
+  
+  // 订阅所有子设备的属性读取（使用通配符）
+  std::string childDeviceReadTopic = "/xlinks-iot/" + m_option->sGuid + "/device/+/properties/read";
+  rc = mosquitto_subscribe(m_mosq, nullptr, childDeviceReadTopic.c_str(), 1);
+  if (rc != MOSQ_ERR_SUCCESS) {
+    Error("Subscribe {} failed: {}", childDeviceReadTopic, mosquitto_strerror(rc));
+  } else {
+    Debug("Subscribed to child device read topic: {}", childDeviceReadTopic);
+  }
+  
+  // 订阅所有子设备的属性写入（使用通配符）
+  std::string childDeviceWriteTopic = "/xlinks-iot/" + m_option->sGuid + "/device/+/properties/write";
+  rc = mosquitto_subscribe(m_mosq, nullptr, childDeviceWriteTopic.c_str(), 1);
+  if (rc != MOSQ_ERR_SUCCESS) {
+    Error("Subscribe {} failed: {}", childDeviceWriteTopic, mosquitto_strerror(rc));
+  } else {
+    Debug("Subscribed to child device write topic: {}", childDeviceWriteTopic);
+  }
 
-  Info("Subscribed to control topics, id:{}", m_option->sId);
+  Info("Subscribed to control topics (gateway and child devices), id:{}", m_option->sId);
 }
 
 void xlinksClient::InitTopic(const std::string& deviceId) {
@@ -428,6 +472,12 @@ void xlinksClient::InitTopic(const std::string& deviceId) {
 
   // 功能调用（订阅）
   m_topicFunctionInvoke = prefix + "/function/invoke";
+  
+  // 属性读取响应
+  m_topicPropertyReadReply = prefix + "/properties/read/reply";
+  
+  // 属性写入响应
+  m_topicPropertyWriteReply = prefix + "/properties/write/reply";
 
   Debug("Topics initialized for device:{}", deviceId);
 }
@@ -620,6 +670,188 @@ void xlinksClient::OnDisConnect(struct mosquitto* mosq, void* obj,
   Info("Disconnected, reason:{}, id:{}", reason_code, client->m_option->sId);
 }
 
+// 处理属性写入请求
+void xlinksClient::HandlePropertyWrite(const std::string& topic, const std::string& payload) {
+  try {
+    nlohmann::json j = nlohmann::json::parse(payload);
+    
+    // 提取必要字段
+    std::string messageId = j.value("messageId", "");
+    std::string deviceId = j.value("deviceId", "");
+    
+    if (messageId.empty()) {
+      Error("Property write request missing messageId");
+      return;
+    }
+    
+    // 判断是否为子设备请求
+    bool isChildDevice = (deviceId != m_option->sGuid && !deviceId.empty());
+    
+    Info("Handle property write, messageId:{}, deviceId:{}, isChild:{}", 
+         messageId, deviceId, isChildDevice);
+    
+    // 获取要写入的属性
+    if (!j.contains("properties") || !j["properties"].is_object()) {
+      SendPropertyWriteResponse(messageId, false, "Missing properties field", deviceId);
+      return;
+    }
+    
+    nlohmann::json properties = j["properties"];
+    int successCount = 0;
+    int failCount = 0;
+    std::string errorMsg;
+    
+    // 遍历每个属性进行写入
+    for (auto& [propertyId, value] : properties.items()) {
+      // 构造spot_id
+      // 格式：对于子设备是 deviceId.propertyId，对于网关自身是 gatewayId.propertyId
+      std::string spotId;
+      if (isChildDevice) {
+        spotId = deviceId + "." + propertyId;
+      } else {
+        spotId = m_option->sGuid + "." + propertyId;
+      }
+      
+      std::string valueStr;
+      if (value.is_string()) {
+        valueStr = value.get<std::string>();
+      } else {
+        valueStr = value.dump();
+      }
+      
+      Debug("Writing property: spotId:{}, value:{}", spotId, valueStr);
+      
+      // 调用平台Control接口写入
+      int ret = xlinksCenter::GetInstance().Control(spotId, valueStr);
+      if (ret == 0) {
+        successCount++;
+        Debug("Property write success: spotId:{}", spotId);
+      } else {
+        failCount++;
+        errorMsg += propertyId + "(" + std::to_string(ret) + "), ";
+        Error("Property write failed: spotId:{}, ret:{}", spotId, ret);
+      }
+    }
+    
+    // 返回结果
+    bool allSuccess = (failCount == 0 && successCount > 0);
+    std::string message;
+    if (allSuccess) {
+      message = "All properties written successfully, count:" + std::to_string(successCount);
+    } else {
+      message = "Failed properties: " + errorMsg + 
+                "success:" + std::to_string(successCount) + 
+                ", failed:" + std::to_string(failCount);
+    }
+    
+    SendPropertyWriteResponse(messageId, allSuccess, message, deviceId);
+    
+  } catch (const std::exception& e) {
+    Error("HandlePropertyWrite exception: {}", e.what());
+  }
+}
+
+// 处理属性读取请求
+void xlinksClient::HandlePropertyRead(const std::string& topic, const std::string& payload) {
+  try {
+    nlohmann::json j = nlohmann::json::parse(payload);
+    
+    std::string messageId = j.value("messageId", "");
+    std::string deviceId = j.value("deviceId", "");
+    
+    if (messageId.empty()) {
+      Error("Property read request missing messageId");
+      return;
+    }
+    
+    Info("Handle property read, messageId:{}, deviceId:{}", messageId, deviceId);
+    
+    // TODO: 实现属性读取逻辑
+    // 暂时返回空属性列表
+    nlohmann::json properties = nlohmann::json::object();
+    SendPropertyReadResponse(messageId, properties, deviceId);
+    
+  } catch (const std::exception& e) {
+    Error("HandlePropertyRead exception: {}", e.what());
+  }
+}
+
+// 发送属性写入响应
+void xlinksClient::SendPropertyWriteResponse(const std::string& messageId, bool success,
+                                               const std::string& message, const std::string& deviceId) {
+  try {
+    nlohmann::json response;
+    response["messageId"] = messageId;
+    response["success"] = success;
+    response["message"] = message;
+    response["timestamp"] = static_cast<int64_t>(std::time(nullptr)) * 1000LL;
+    
+    if (!deviceId.empty() && deviceId != m_option->sGuid) {
+      response["deviceId"] = deviceId;
+    }
+    
+    std::string payload = response.dump();
+    
+    // 构造响应Topic
+    std::string replyTopic;
+    if (!deviceId.empty() && deviceId != m_option->sGuid) {
+      // 子设备响应
+      replyTopic = "/xlinks-iot/" + m_option->sGuid + "/device/" + deviceId + "/properties/write/reply";
+    } else {
+      // 网关自身响应
+      replyTopic = m_topicPropertyWriteReply;
+    }
+    
+    bool ret = PushToServer(payload, replyTopic, 1, 0);
+    if (ret) {
+      Debug("Property write response sent, messageId:{}, success:{}", messageId, success);
+    } else {
+      Error("Property write response failed, messageId:{}", messageId);
+    }
+    
+  } catch (const std::exception& e) {
+    Error("SendPropertyWriteResponse exception: {}", e.what());
+  }
+}
+
+// 发送属性读取响应
+void xlinksClient::SendPropertyReadResponse(const std::string& messageId, 
+                                              const nlohmann::json& properties,
+                                              const std::string& deviceId) {
+  try {
+    nlohmann::json response;
+    response["messageId"] = messageId;
+    response["properties"] = properties;
+    response["timestamp"] = static_cast<int64_t>(std::time(nullptr)) * 1000LL;
+    
+    if (!deviceId.empty() && deviceId != m_option->sGuid) {
+      response["deviceId"] = deviceId;
+    }
+    
+    std::string payload = response.dump();
+    
+    // 构造响应Topic
+    std::string replyTopic;
+    if (!deviceId.empty() && deviceId != m_option->sGuid) {
+      // 子设备响应
+      replyTopic = "/xlinks-iot/" + m_option->sGuid + "/device/" + deviceId + "/properties/read/reply";
+    } else {
+      // 网关自身响应
+      replyTopic = m_topicPropertyReadReply;
+    }
+    
+    bool ret = PushToServer(payload, replyTopic, 1, 0);
+    if (ret) {
+      Debug("Property read response sent, messageId:{}", messageId);
+    } else {
+      Error("Property read response failed, messageId:{}", messageId);
+    }
+    
+  } catch (const std::exception& e) {
+    Error("SendPropertyReadResponse exception: {}", e.what());
+  }
+}
+
 void xlinksClient::OnMessage(struct mosquitto* mosq, void* obj,
                               const struct mosquitto_message* msg) {
   xlinksClient* client = static_cast<xlinksClient*>(obj);
@@ -631,17 +863,19 @@ void xlinksClient::OnMessage(struct mosquitto* mosq, void* obj,
   Debug("Received message, topic:{}, payload:{}", topic, payload);
 
   try {
-    nlohmann::json j = nlohmann::json::parse(payload);
-
+    // 检查是否为子设备Topic
+    std::string devicePattern = "/xlinks-iot/" + client->m_option->sGuid + "/device/";
+    bool isChildDeviceTopic = (topic.find(devicePattern) == 0);
+    
     // 属性读取
-    if (topic == client->m_topicPropertyRead) {
-      // TODO: 处理属性读取请求
-      Info("Property read request received");
+    if (topic == client->m_topicPropertyRead || 
+        (isChildDeviceTopic && topic.find("/properties/read") != std::string::npos)) {
+      client->HandlePropertyRead(topic, payload);
     }
     // 属性写入
-    else if (topic == client->m_topicPropertyWrite) {
-      // TODO: 处理属性写入请求
-      Info("Property write request received");
+    else if (topic == client->m_topicPropertyWrite ||
+             (isChildDeviceTopic && topic.find("/properties/write") != std::string::npos)) {
+      client->HandlePropertyWrite(topic, payload);
     }
     // 功能调用
     else if (topic == client->m_topicFunctionInvoke) {

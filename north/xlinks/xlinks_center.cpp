@@ -1,6 +1,7 @@
 #include "xlinks_center.h"
 
 #include <fstream>
+#include <map>
 #include <nlohmann/json.hpp>
 
 #include "internal/pkg/proto/north/north.pb.h"
@@ -397,29 +398,43 @@ void xlinksCenter::PushValue(std::shared_ptr<SpotValue> header,
                               std::shared_ptr<std::vector<SpotValue>> body) {
   if (body == nullptr || body->empty()) return;
 
-  // 转换为JSON格式
-  nlohmann::json j;
-  j["timestamp"] = static_cast<int64_t>(std::time(nullptr)) * 1000LL;
-  j["properties"] = nlohmann::json::array();
-
+  // 网关模式：按resource_id分组（子设备分组）
+  std::map<std::string, std::vector<SpotValue>> deviceGroups;
   for (const auto& spot : *body) {
-    nlohmann::json item;
-    item["id"] = spot.id;
-    item["value"] = spot.value;
-    item["status"] = spot.status;
-    item["timestamp"] = spot.timestamp;
-    j["properties"].push_back(item);
+    // 使用resource_id作为子设备ID
+    std::string deviceId = spot.resource_id.empty() ? "default" : spot.resource_id;
+    deviceGroups[deviceId].push_back(spot);
   }
 
-  std::string payload = j.dump();
+  // 为每个子设备生成独立消息
+  for (const auto& devicePair : deviceGroups) {
+    const std::string& deviceId = devicePair.first;
+    const auto& spots = devicePair.second;
 
-  // 分发给所有客户端
-  for (auto& pair : m_clientMgr->GetAllClient()) {
-    auto client = pair.second;
-    if (client->IsConnect()) {
-      // 预处理（定时推送过滤）
-      if (client->Preprocess(header, body)) {
-        client->PushValue(payload);
+    // 构建消息
+    nlohmann::json j;
+    j["deviceId"] = deviceId;
+    j["timestamp"] = static_cast<int64_t>(std::time(nullptr)) * 1000LL;
+    j["properties"] = nlohmann::json::array();
+
+    for (const auto& spot : spots) {
+      nlohmann::json item;
+      item["id"] = spot.id;
+      item["resource_id"] = spot.resource_id;  // 包含子设备ID
+      item["value"] = spot.value;
+      item["status"] = spot.status;
+      item["timestamp"] = spot.timestamp;
+      j["properties"].push_back(item);
+    }
+
+    std::string payload = j.dump();
+
+    // 分发给所有客户端（使用子设备专用Topic）
+    for (auto& pair : m_clientMgr->GetAllClient()) {
+      auto client = pair.second;
+      if (client->IsConnect()) {
+        // 使用子设备专用Topic推送
+        client->PushValueForDevice(payload, deviceId);
       }
     }
   }

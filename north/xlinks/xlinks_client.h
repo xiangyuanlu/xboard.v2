@@ -15,6 +15,7 @@
 #include "north/util/north_define.h"
 #include "pkg/boarddef/spot_value.h"
 #include "pkg/util/log/log.h"
+#include "third_party/nlohmann_json-3.9.1/single_include/nlohmann/json.hpp"
 #include "xlinks_types.h"
 
 namespace xbrother {
@@ -58,6 +59,9 @@ class xlinksClient {
   void PushEvent(const std::string& event);
   // 推送资源（设备属性）
   void PushResource(const std::string& resource);
+  
+  // 网关模式：推送子设备数据（使用独立Topic）
+  void PushValueForDevice(const std::string& data, const std::string& deviceId);
 
   // 预处理（定时推送过滤）
   bool Preprocess(std::shared_ptr<SpotValue>& header,
@@ -102,6 +106,14 @@ class xlinksClient {
 
   // 打印发布计数
   void PrintPubCount(const std::string& topic);
+  
+  // 下行控制处理
+  void HandlePropertyWrite(const std::string& topic, const std::string& payload);
+  void HandlePropertyRead(const std::string& topic, const std::string& payload);
+  void SendPropertyWriteResponse(const std::string& messageId, bool success, 
+                                  const std::string& message, const std::string& deviceId = "");
+  void SendPropertyReadResponse(const std::string& messageId, const nlohmann::json& properties,
+                                 const std::string& deviceId = "");
 
  public:
   // MQTT回调函数
@@ -138,6 +150,8 @@ class xlinksClient {
   std::string m_topicPropertyRead;     // 属性读取（订阅）
   std::string m_topicPropertyWrite;    // 属性写入（订阅）
   std::string m_topicFunctionInvoke;   // 功能调用（订阅）
+  std::string m_topicPropertyReadReply;   // 属性读取响应
+  std::string m_topicPropertyWriteReply;  // 属性写入响应
 
   // 数据缓存队列
   std::queue<std::string> m_queueSpotValue;
