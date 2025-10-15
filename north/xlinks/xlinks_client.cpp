@@ -55,7 +55,15 @@ xlinksClient::xlinksClient(std::shared_ptr<TNorthOption> option)
 xlinksClient::~xlinksClient() { Stop(); }
 
 bool xlinksClient::Init() {
-  if (m_mosq != nullptr || m_option == nullptr) return false;
+  // 如果已经初始化，直接返回成功
+  if (m_mosq != nullptr) {
+    return true;
+  }
+  
+  if (m_option == nullptr) {
+    Error("Init failed: option is nullptr");
+    return false;
+  }
 
   // 确保mosquitto_lib_init只调用一次
   std::call_once(g_mosquitto_init_flag, []() { mosquitto_lib_init(); });

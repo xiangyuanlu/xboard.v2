@@ -1,17 +1,23 @@
 {
-  "northName": "xlinks",
-  "version": "1.0.0",
-  "defaultOptions": {
-    "name": "",
-    "protocol": "xlinks",
-    "target": "127.0.0.1:1883",
-    "guid": "",
-    "breakpoint": 0,
-    "maxCache": 100.0,
-    "timingPush": 0,
-    "pushInterval": 60,
-    "keepAlive": 60
-  },
-  "description": "xlinks物联网平台北向插件，支持设备属性上报、事件上报和下行控制"
+    "xlinksPaths": {
+        "breakCachePath": "/opt/data/breakCache",
+        "breakCacheBackupPath": "/media/mmcblk0p1/breakCache",
+        "logPath": "/home/xbrother/data/log/"
+    },
+    "mqttConf": {
+        "clientIdPrefix": "xlinks_client_",
+        "qos": 1,
+        "reconnectInterval": 5,
+        "maxRetryTimes": 10
+    },
+    "breakpointConf": {
+        "maxCacheSize": 100,
+        "maxCacheFiles": 1000,
+        "cleanupThreshold": 0.9
+    },
+    "timingPushConf": {
+        "minInterval": 1,
+        "maxInterval": 3600,
+        "defaultInterval": 60
+    }
 }
-
