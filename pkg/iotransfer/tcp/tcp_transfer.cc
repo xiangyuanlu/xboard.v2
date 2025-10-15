@@ -19,6 +19,7 @@
 #include <cstring>
 
 #include "log/log.h"
+#include "pkg/net/traceroute.h"
 #ifdef CAKE_INCLUDE_IOTRANSFER
 #include "macro.h"
 #include "strings/x_split.h"
@@ -104,6 +105,7 @@ int TcpTransfer::ConnectNonb() {
         close(socketfd_);
         socketfd_ = -1;
         Error("poll failed, errno:{}", errno);
+        tracerouteByOrder(addr_);  // 跟踪路由节点
         continue;  // TODO(error numb) timeout or failed
       }
       int optval;
@@ -126,10 +128,15 @@ int TcpTransfer::ConnectNonb() {
           setsockopt(socketfd_, IPPROTO_TCP, TCP_KEEPCNT, &keepcnt,
                      sizeof(keepcnt));
         }
+        // 首次连接成功，跟踪路由节点作为基准
+        Info("TCP connection established to {}", addr_);
+        tracerouteByOrder(addr_);
         return 0;
       } else {
         close(socketfd_);
         socketfd_ = -1;
+        Error("getsockopt failed, optval:{}", optval);
+        tracerouteByOrder(addr_);  // 跟踪路由节点
         continue;
       }
     }
@@ -226,6 +233,8 @@ int TcpTransfer::Recv(char* buf, size_t len) {
   for (transferred = 0; transferred < len; transferred += n) {
     n = recv(socketfd_, buf + transferred, len - transferred, MSG_NOSIGNAL);
     if (0 == n) {  // 收到EOF
+      Error("Recv failed, received EOF from {}", addr_);
+      tracerouteByOrder(addr_);  // 跟踪路由节点
       Close();
       return -1;
     }
@@ -237,6 +246,8 @@ int TcpTransfer::Recv(char* buf, size_t len) {
           continue;
         }
       }
+      Error("Recv failed, errno:{} from {}", errno, addr_);
+      tracerouteByOrder(addr_);  // 跟踪路由节点
       return -1;  // TODO(jzhli) add error code
     }
   }
@@ -251,6 +262,8 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
   n = recv(socketfd_, buf, buf_len, 0);
   // socket出错，比如连接已断开
   if (0 == n) {  // 收到EOF
+    Error("Recv(with timeout) failed, received EOF from {}", addr_);
+    tracerouteByOrder(addr_);  // 跟踪路由节点
     close(socketfd_);
     socketfd_ = -1;
     return -1;
@@ -263,6 +276,8 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
       int rtn = HandleReadReady(socketfd_, tmo_effect);
       // 超时
       if (-1 == rtn && ETIME == errno) {
+        Error("Recv(with timeout) timeout from {}", addr_);
+        tracerouteByOrder(addr_);  // 跟踪路由节点
         shutdown(socketfd_, SHUT_RDWR);
         close(socketfd_);
         socketfd_ = -1;
@@ -274,6 +289,8 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
         return n;
       }
     }
+    Error("Recv(with timeout) failed, errno:{} from {}", errno, addr_);
+    tracerouteByOrder(addr_);  // 跟踪路由节点
     shutdown(socketfd_, SHUT_RDWR);
     close(socketfd_);
     socketfd_ = -1;
