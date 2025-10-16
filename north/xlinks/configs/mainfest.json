@@ -3,9 +3,7 @@
     "version": "1.0.0",
     "sharedLibrary": "libxlinks_northor.so",
     "uiSchema": "uiSchema.json",
-    "configs": [
-        "config.json"
-    ],
+    "configs": [],
     "minPlatformVersion": "V300R004C00B308_CP002B009",
     "commands": {
         "require": {
