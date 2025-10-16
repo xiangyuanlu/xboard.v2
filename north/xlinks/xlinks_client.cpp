@@ -5,6 +5,7 @@
 #include <time.h>
 
 #include <algorithm>
+#include <chrono>
 #include <fstream>
 #include <nlohmann/json.hpp>
 
@@ -13,7 +14,9 @@
 #include "north/util/os_file.h"
 #include "north/util/shell_util.h"
 #include "north/util/system.h"
+#include "xlinks_auth.h"
 #include "xlinks_center.h"
+#include "xlinks_device_mapper.h"
 
 namespace xbrother {
 namespace xboard {
@@ -37,6 +40,13 @@ xlinksClient::xlinksClient(std::shared_ptr<TNorthOption> option)
       m_spotValueSize(0),
       m_eventSize(0),
       m_resourceSize(0) {
+  // 初始化 Topic 配置（使用标准 JetLinks 格式）
+  TopicConfig topicConfig;
+  topicConfig.productId = m_option->sProductId;  // 从配置读取产品ID
+  topicConfig.deviceId = m_option->sGuid;         // 设备ID (网关ID)
+  
+  m_topicManager = std::make_unique<XlinksTopic>(topicConfig);
+  
   // 初始化断点续传路径
   m_breakCacheDir = "/media/mmcblk0p1/breakCache/" + m_option->sId;
   if (!NorthUtil::CheckTF() && System::GetMachineType() == "RBC02-PRO") {
@@ -105,10 +115,57 @@ bool xlinksClient::Connect() {
     m_localIp = NorthUtil::getLocalIp();
   }
 
-  // 设置用户名和密码（如果需要）
-  if (!m_option->sGuid.empty()) {
-    mosquitto_username_pw_set(m_mosq, m_option->sGuid.c_str(),
-                               m_option->sPassword.c_str());
+  // 设置MQTT认证用户名和密码
+  std::string username;
+  std::string password;
+  
+  if (m_option->sAuthType == "jetlinks") {
+    // JetLinks 标准认证
+    if (!m_option->sSecureId.empty()) {
+      // 获取当前时间戳（毫秒）
+      uint64_t timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+          std::chrono::system_clock::now().time_since_epoch()).count();
+      
+      // 用户名: secureId|timestamp
+      username = m_option->sSecureId + "|" + std::to_string(timestamp);
+      
+      // 密码: md5(secureId|timestamp|secureKey)
+      std::string toHash = m_option->sSecureId + "|" + 
+                           std::to_string(timestamp) + "|" + 
+                           m_option->sSecureKey;
+      password = XlinksAuth::MD5(toHash);
+      
+      Info("Using JetLinks authentication: secureId={}, timestamp={}", 
+           m_option->sSecureId, timestamp);
+    }
+  } else if (m_option->sAuthType == "simple") {
+    // 简单用户名密码认证
+    if (!m_option->sUsername.empty()) {
+      username = m_option->sUsername;
+      password = m_option->sPassword;
+      
+      Info("Using simple authentication: username={}", username);
+    }
+  } else {
+    // 无认证或向后兼容：使用 guid 作为用户名
+    if (!m_option->sGuid.empty()) {
+      username = m_option->sGuid;
+      password = m_option->sPassword.empty() ? "" : m_option->sPassword;
+      
+      if (m_option->sAuthType != "none") {
+        Warn("No authentication configured, using guid as username for compatibility");
+      }
+    }
+  }
+
+  // 设置 MQTT 用户名和密码
+  if (!username.empty()) {
+    int rc = mosquitto_username_pw_set(m_mosq, username.c_str(), 
+                                        password.empty() ? nullptr : password.c_str());
+    if (rc != MOSQ_ERR_SUCCESS) {
+      Error("mosquitto_username_pw_set failed: {}", mosquitto_strerror(rc));
+      return false;
+    }
   }
 
   // 异步连接
@@ -190,6 +247,9 @@ void xlinksClient::Start() {
 
   // 启动监控线程
   m_threadMonitor = std::thread(&xlinksClient::Monitor, this);
+  
+  // 启动心跳线程
+  m_threadHeartbeat = std::thread(&xlinksClient::HeartbeatLoop, this);
 }
 
 void xlinksClient::Stop() {
@@ -211,6 +271,7 @@ void xlinksClient::Stop() {
   // 等待线程结束
   if (m_threadRun.joinable()) m_threadRun.join();
   if (m_threadMonitor.joinable()) m_threadMonitor.join();
+  if (m_threadHeartbeat.joinable()) m_threadHeartbeat.join();
 }
 
 void xlinksClient::Run() {
@@ -328,10 +389,8 @@ void xlinksClient::PushValueForDevice(const std::string& data,
     return;
   }
 
-  // 构建子设备专用Topic
-  // 格式：/xlinks-iot/{gatewayId}/device/{deviceId}/properties/report
-  std::string topic = "/xlinks-iot/" + m_option->sGuid + 
-                     "/device/" + deviceId + "/properties/report";
+  // 使用 Topic 管理器生成子设备 Topic
+  std::string topic = m_topicManager->GetChildDevicePropertiesReport(deviceId);
 
   // 直接发送到子设备Topic
   bool ret = PushToServer(data, topic, 1, 0);
@@ -437,8 +496,17 @@ void xlinksClient::DoSubscribe() {
           mosquitto_strerror(rc));
   }
   
+  // 订阅状态检查
+  rc = mosquitto_subscribe(m_mosq, nullptr, m_topicStateCheck.c_str(), 1);
+  if (rc != MOSQ_ERR_SUCCESS) {
+    Error("Subscribe {} failed: {}", m_topicStateCheck,
+          mosquitto_strerror(rc));
+  } else {
+    Debug("Subscribed to state-check topic: {}", m_topicStateCheck);
+  }
+  
   // 订阅所有子设备的属性读取（使用通配符）
-  std::string childDeviceReadTopic = "/xlinks-iot/" + m_option->sGuid + "/device/+/properties/read";
+  std::string childDeviceReadTopic = m_topicManager->GetChildDevicePropertiesReadWildcard();
   rc = mosquitto_subscribe(m_mosq, nullptr, childDeviceReadTopic.c_str(), 1);
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("Subscribe {} failed: {}", childDeviceReadTopic, mosquitto_strerror(rc));
@@ -447,7 +515,7 @@ void xlinksClient::DoSubscribe() {
   }
   
   // 订阅所有子设备的属性写入（使用通配符）
-  std::string childDeviceWriteTopic = "/xlinks-iot/" + m_option->sGuid + "/device/+/properties/write";
+  std::string childDeviceWriteTopic = m_topicManager->GetChildDevicePropertiesWriteWildcard();
   rc = mosquitto_subscribe(m_mosq, nullptr, childDeviceWriteTopic.c_str(), 1);
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("Subscribe {} failed: {}", childDeviceWriteTopic, mosquitto_strerror(rc));
@@ -459,35 +527,43 @@ void xlinksClient::DoSubscribe() {
 }
 
 void xlinksClient::InitTopic(const std::string& deviceId) {
-  // xlinks物联网平台Topic规范
-  std::string prefix = "/xlinks-iot/" + deviceId;
-
-  // 设备上线/离线
-  m_topicOnline = prefix + "/online";
-  m_topicOffline = prefix + "/offline";
-
-  // 属性上报
-  m_topicPropertyReport = prefix + "/properties/report";
-
-  // 事件上报
-  m_topicEventReport = prefix + "/events/report";
-
-  // 属性读取（订阅）
-  m_topicPropertyRead = prefix + "/properties/read";
-
-  // 属性写入（订阅）
-  m_topicPropertyWrite = prefix + "/properties/write";
-
-  // 功能调用（订阅）
-  m_topicFunctionInvoke = prefix + "/function/invoke";
+  // 使用 Topic 管理器生成所有 Topic
+  if (!m_topicManager) {
+    Error("Topic manager not initialized!");
+    return;
+  }
   
-  // 属性读取响应
-  m_topicPropertyReadReply = prefix + "/properties/read/reply";
-  
-  // 属性写入响应
-  m_topicPropertyWriteReply = prefix + "/properties/write/reply";
+  // 更新设备ID
+  TopicConfig config = m_topicManager->GetConfig();
+  config.deviceId = deviceId;
+  m_topicManager->UpdateConfig(config);
 
-  Debug("Topics initialized for device:{}", deviceId);
+  // 网关 Topic
+  m_topicOnline = m_topicManager->GetGatewayOnline();
+  m_topicOffline = m_topicManager->GetGatewayOffline();
+  m_topicPropertyReport = m_topicManager->GetGatewayPropertiesReport();
+  m_topicEventReport = m_topicManager->GetGatewayEvent("report");  // 兼容旧格式
+  m_topicPropertyRead = m_topicManager->GetGatewayPropertiesRead();
+  m_topicPropertyWrite = m_topicManager->GetGatewayPropertiesWrite();
+  m_topicFunctionInvoke = m_topicManager->GetGatewayFunctionInvoke();
+  m_topicStateCheck = m_topicManager->GetGatewayStateCheck();
+  m_topicPropertyReadReply = m_topicManager->GetGatewayPropertiesReadReply();
+  m_topicPropertyWriteReply = m_topicManager->GetGatewayPropertiesWriteReply();
+  m_topicStateCheckReply = m_topicManager->GetGatewayStateCheckReply();
+
+  Info("Topics initialized for device:{}, productId:{}", 
+        deviceId, config.productId);
+  
+  Debug("  Online: {}", m_topicOnline);
+  Debug("  PropertiesReport: {}", m_topicPropertyReport);
+}
+
+void xlinksClient::UpdateTopicConfig(const TopicConfig& config) {
+  if (m_topicManager) {
+    m_topicManager->UpdateConfig(config);
+    InitTopic(config.deviceId);  // 重新初始化所有Topic
+    Info("Topic config updated, productId:{}", config.productId);
+  }
 }
 
 void xlinksClient::DoOnline() {
@@ -710,7 +786,10 @@ void xlinksClient::HandlePropertyWrite(const std::string& topic, const std::stri
     std::string errorMsg;
     
     // 遍历每个属性进行写入
-    for (auto& [propertyId, value] : properties.items()) {
+    for (auto it = properties.begin(); it != properties.end(); ++it) {
+      const std::string& propertyId = it.key();
+      const auto& value = it.value();
+      
       // 构造spot_id
       // 格式：对于子设备是 deviceId.propertyId，对于网关自身是 gatewayId.propertyId
       std::string spotId;
@@ -800,11 +879,11 @@ void xlinksClient::SendPropertyWriteResponse(const std::string& messageId, bool 
     
     std::string payload = response.dump();
     
-    // 构造响应Topic
+    // 使用 Topic 管理器构造响应 Topic
     std::string replyTopic;
     if (!deviceId.empty() && deviceId != m_option->sGuid) {
       // 子设备响应
-      replyTopic = "/xlinks-iot/" + m_option->sGuid + "/device/" + deviceId + "/properties/write/reply";
+      replyTopic = m_topicManager->GetChildDevicePropertiesWriteReply(deviceId);
     } else {
       // 网关自身响应
       replyTopic = m_topicPropertyWriteReply;
@@ -838,11 +917,11 @@ void xlinksClient::SendPropertyReadResponse(const std::string& messageId,
     
     std::string payload = response.dump();
     
-    // 构造响应Topic
+    // 使用 Topic 管理器构造响应 Topic
     std::string replyTopic;
     if (!deviceId.empty() && deviceId != m_option->sGuid) {
       // 子设备响应
-      replyTopic = "/xlinks-iot/" + m_option->sGuid + "/device/" + deviceId + "/properties/read/reply";
+      replyTopic = m_topicManager->GetChildDevicePropertiesReadReply(deviceId);
     } else {
       // 网关自身响应
       replyTopic = m_topicPropertyReadReply;
@@ -871,9 +950,8 @@ void xlinksClient::OnMessage(struct mosquitto* mosq, void* obj,
   Debug("Received message, topic:{}, payload:{}", topic, payload);
 
   try {
-    // 检查是否为子设备Topic
-    std::string devicePattern = "/xlinks-iot/" + client->m_option->sGuid + "/device/";
-    bool isChildDeviceTopic = (topic.find(devicePattern) == 0);
+    // 使用 Topic 管理器判断是否为子设备 Topic
+    bool isChildDeviceTopic = client->m_topicManager->IsChildDeviceTopic(topic);
     
     // 属性读取
     if (topic == client->m_topicPropertyRead || 
@@ -885,6 +963,10 @@ void xlinksClient::OnMessage(struct mosquitto* mosq, void* obj,
              (isChildDeviceTopic && topic.find("/properties/write") != std::string::npos)) {
       client->HandlePropertyWrite(topic, payload);
     }
+    // 状态检查
+    else if (topic == client->m_topicStateCheck) {
+      client->HandleStateCheck(topic, payload);
+    }
     // 功能调用
     else if (topic == client->m_topicFunctionInvoke) {
       // TODO: 处理功能调用请求
@@ -892,6 +974,214 @@ void xlinksClient::OnMessage(struct mosquitto* mosq, void* obj,
     }
   } catch (const std::exception& e) {
     Error("Parse message failed: {}, topic:{}", e.what(), topic);
+  }
+}
+
+// ============================================================================
+// 心跳和子设备管理功能
+// ============================================================================
+
+void xlinksClient::HeartbeatLoop() {
+  Info("Heartbeat thread started, id:{}", m_option->sId);
+  
+  // 等待连接建立
+  while (m_run && !m_isConnect) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+  
+  // 首次发送子设备在线消息（采集器已在 OnConnect 中发送）
+  if (m_run && m_isConnect) {
+    Info("Sending initial online messages for all child devices");
+    SendAllChildDevicesConnected();  // 所有子设备上线
+  }
+  
+  // 心跳循环：每5秒发送一次
+  while (m_run) {
+    auto start = std::chrono::steady_clock::now();
+    
+    // 等待5秒（可中断）
+    for (int i = 0; i < 50 && m_run; ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    
+    if (!m_run) break;
+    
+    // 如果已连接，发送心跳
+    if (m_isConnect) {
+      // 发送采集器在线消息
+      nlohmann::json j;
+      j["deviceId"] = m_option->sGuid;
+      j["timestamp"] = static_cast<int64_t>(std::time(nullptr)) * 1000LL;
+      
+      std::string payload = j.dump();
+      bool ret = PushToServer(payload, m_topicOnline, 1, 0);
+      
+      if (ret) {
+        Debug("Gateway heartbeat sent, id:{}", m_option->sId);
+      } else {
+        Warn("Gateway heartbeat failed, id:{}", m_option->sId);
+      }
+      
+      // 发送所有子设备在线消息
+      SendAllChildDevicesConnected();
+      
+      auto end = std::chrono::steady_clock::now();
+      auto duration = std::chrono::duration_cast<std::chrono::seconds>(end - start);
+      Debug("Heartbeat cycle completed in {} seconds", duration.count());
+    } else {
+      Debug("Skipping heartbeat - not connected");
+    }
+  }
+  
+  // 线程退出前发送离线消息
+  if (m_isConnect) {
+    Info("Sending offline messages for gateway and all child devices");
+    SendAllChildDevicesDisconnect();  // 所有子设备离线
+    DoOffline();  // 采集器离线
+  }
+  
+  Info("Heartbeat thread exited, id:{}", m_option->sId);
+}
+
+void xlinksClient::SendChildDeviceConnected(const std::string& childDeviceId) {
+  if (!m_isConnect || m_mosq == nullptr) return;
+  
+  nlohmann::json j;
+  j["deviceId"] = childDeviceId;
+  j["timestamp"] = static_cast<int64_t>(std::time(nullptr)) * 1000LL;
+  
+  std::string payload = j.dump();
+  std::string topic = m_topicManager->GetChildDeviceConnected(childDeviceId);
+  
+  bool ret = PushToServer(payload, topic, 1, 0);
+  if (ret) {
+    Debug("Child device connected message sent, childId:{}", childDeviceId);
+  } else {
+    Warn("Child device connected message failed, childId:{}", childDeviceId);
+  }
+}
+
+void xlinksClient::SendChildDeviceDisconnect(const std::string& childDeviceId) {
+  if (!m_isConnect || m_mosq == nullptr) return;
+  
+  nlohmann::json j;
+  j["deviceId"] = childDeviceId;
+  j["timestamp"] = static_cast<int64_t>(std::time(nullptr)) * 1000LL;
+  
+  std::string payload = j.dump();
+  std::string topic = m_topicManager->GetChildDeviceDisconnect(childDeviceId);
+  
+  bool ret = PushToServer(payload, topic, 1, 0);
+  if (ret) {
+    Debug("Child device disconnect message sent, childId:{}", childDeviceId);
+  } else {
+    Warn("Child device disconnect message failed, childId:{}", childDeviceId);
+  }
+}
+
+void xlinksClient::SendAllChildDevicesConnected() {
+  // 获取所有子设备ID
+  std::vector<std::string> childDeviceIds = GetAllChildDeviceIds();
+  
+  if (childDeviceIds.empty()) {
+    Debug("No child devices found");
+    return;
+  }
+  
+  Info("Sending connected messages for {} child devices", childDeviceIds.size());
+  
+  for (const auto& childId : childDeviceIds) {
+    SendChildDeviceConnected(childId);
+  }
+}
+
+void xlinksClient::SendAllChildDevicesDisconnect() {
+  // 获取所有子设备ID
+  std::vector<std::string> childDeviceIds = GetAllChildDeviceIds();
+  
+  if (childDeviceIds.empty()) {
+    return;
+  }
+  
+  Info("Sending disconnect messages for {} child devices", childDeviceIds.size());
+  
+  for (const auto& childId : childDeviceIds) {
+    SendChildDeviceDisconnect(childId);
+  }
+}
+
+std::vector<std::string> xlinksClient::GetAllChildDeviceIds() {
+  std::vector<std::string> childDeviceIds;
+  
+  // 从设备映射器获取所有子设备ID
+  try {
+    auto& mapper = XlinksDeviceMapper::GetInstance();
+    auto allDevices = mapper.GetAllDeviceIds();
+    
+    for (const auto& deviceId : allDevices) {
+      // 排除网关自身的ID
+      if (deviceId != m_option->sGuid) {
+        childDeviceIds.push_back(deviceId);
+      }
+    }
+    
+    Debug("Found {} child devices from mapper", childDeviceIds.size());
+  } catch (const std::exception& e) {
+    Error("Failed to get child device IDs: {}", e.what());
+  }
+  
+  return childDeviceIds;
+}
+
+// ============================================================================
+// 状态检查功能
+// ============================================================================
+
+void xlinksClient::HandleStateCheck(const std::string& topic, const std::string& payload) {
+  Debug("HandleStateCheck, topic:{}, payload:{}", topic, payload);
+  
+  try {
+    nlohmann::json j = nlohmann::json::parse(payload);
+    
+    std::string messageId = j.value("messageId", "");
+    if (messageId.empty()) {
+      Error("HandleStateCheck: messageId is empty");
+      return;
+    }
+    
+    Info("Received state-check request, messageId:{}", messageId);
+    
+    // 立即回复状态检查
+    SendStateCheckResponse(messageId);
+    
+  } catch (const std::exception& e) {
+    Error("HandleStateCheck exception: {}", e.what());
+  }
+}
+
+void xlinksClient::SendStateCheckResponse(const std::string& messageId) {
+  if (!m_isConnect || m_mosq == nullptr) {
+    Warn("SendStateCheckResponse: not connected");
+    return;
+  }
+  
+  try {
+    nlohmann::json response;
+    response["messageId"] = messageId;
+    response["success"] = true;
+    response["timestamp"] = static_cast<int64_t>(std::time(nullptr)) * 1000LL;
+    
+    std::string payload = response.dump();
+    
+    bool ret = PushToServer(payload, m_topicStateCheckReply, 1, 0);
+    if (ret) {
+      Info("State-check response sent, messageId:{}", messageId);
+    } else {
+      Error("State-check response failed, messageId:{}", messageId);
+    }
+    
+  } catch (const std::exception& e) {
+    Error("SendStateCheckResponse exception: {}", e.what());
   }
 }
 

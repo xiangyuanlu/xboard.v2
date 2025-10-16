@@ -4,19 +4,22 @@ set(TARGET_NAME xlinks_northor)
 add_library(${TARGET_NAME} MODULE)
 
 target_sources(${TARGET_NAME} PRIVATE 
-                             ./xlinks_client.cpp 
-                             ./xlinks_client_mgr.cpp 
-                             ./xlinks_center.cpp
-                             ./interface.cpp
-                             ../util/north_util.cpp
-                             ../util/shell_util.cc
-                             ../util/os_file.cpp
-                             ../util/mem_map_file.cpp
-                             ../util/file_util.cc
-                             ../util/xshm.cc
-                             ../util/shm_implement.cc
-                             ../../internal/pkg/util/valuetrans.cpp
-                             ../util/system.cpp
+                            ./xlinks_client.cpp 
+                            ./xlinks_client_mgr.cpp 
+                            ./xlinks_center.cpp
+                            ./xlinks_auth.cpp
+                            ./xlinks_topic.cpp
+                            ./xlinks_device_mapper.cpp
+                            ./interface.cpp
+                            ../util/north_util.cpp
+                            ../util/shell_util.cc
+                            ../util/os_file.cpp
+                            ../util/mem_map_file.cpp
+                            ../util/file_util.cc
+                            ../util/xshm.cc
+                            ../util/shm_implement.cc
+                            ../../internal/pkg/util/valuetrans.cpp
+                            ../util/system.cpp
 )
 
 set_target_properties(${TARGET_NAME} PROPERTIES POSITION_INDEPENDENT_CODE ON)
@@ -36,6 +39,8 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     xlib::utils
     common
     nlohmann_json
+    ssl
+    crypto
 )
 
 target_include_directories(${TARGET_NAME} PUBLIC

@@ -10,6 +10,7 @@
 #include "north/util/system.h"
 #include "pkg/error/error_code.h"
 #include "strings/x_split.h"
+#include "xlinks_device_mapper.h"
 
 namespace xbrother {
 namespace xboard {
@@ -195,7 +196,7 @@ int xlinksCenter::DeleteOption(const XnorthOption& option) {
   auto client = m_clientMgr->GetClient(xlinkOpt);
   if (client != nullptr) {
     std::lock_guard<std::mutex> lock(m_mutex);
-    if (m_clientMgr->DelClient(xlinkOpt)) {
+    if (m_clientMgr->DeClient(xlinkOpt)) {
       Info("DeleteOption success, id:{}", xlinkOpt->sId);
       return SUCCESS_X;
     }
@@ -398,43 +399,106 @@ void xlinksCenter::PushValue(std::shared_ptr<SpotValue> header,
                               std::shared_ptr<std::vector<SpotValue>> body) {
   if (body == nullptr || body->empty()) return;
 
-  // 网关模式：按resource_id分组（子设备分组）
-  std::map<std::string, std::vector<SpotValue>> deviceGroups;
+  // 网关模式：按 (deviceId, timestamp) 分组，同一设备同一时间的数据合并为一个包
+  // resource_id 格式: {deviceId}_{propertyId}，例如: "0_1_6" -> deviceId="0_1", propertyId="6"
+  // 使用 map<deviceId, map<timestamp, vector<SpotValue>>> 进行二级分组
+  std::map<std::string, std::map<uint64_t, std::vector<SpotValue>>> deviceTimeGroups;
+  
   for (const auto& spot : *body) {
-    // 使用resource_id作为子设备ID
-    std::string deviceId = spot.resource_id.empty() ? "default" : spot.resource_id;
-    deviceGroups[deviceId].push_back(spot);
+    if (spot.resource_id.empty()) {
+      Warn("SpotValue has empty resource_id, spot_id:{}, skipping", spot.id);
+      continue;
+    }
+    
+    // 解析 resource_id: {resourceId}_{propertyId}
+    // 找到最后一个下划线，之前的是 resourceId，之后的是 propertyId
+    size_t lastUnderscorePos = spot.resource_id.rfind('_');
+    std::string resourceId;
+    
+    if (lastUnderscorePos != std::string::npos && lastUnderscorePos > 0) {
+      // 有下划线，提取 resourceId（最后一个下划线之前的部分）
+      resourceId = spot.resource_id.substr(0, lastUnderscorePos);
+    } else {
+      // 没有下划线，整个 resource_id 就是 resourceId
+      resourceId = spot.resource_id;
+    }
+    
+    if (resourceId.empty()) {
+      Warn("Failed to extract resourceId from resource_id:{}, spot_id:{}, skipping", 
+           spot.resource_id, spot.id);
+      continue;
+    }
+    
+    // 通过映射器获取真正的设备编码（device_id）
+    std::string deviceId = XlinksDeviceMapper::GetInstance().GetDeviceId(resourceId);
+    if (deviceId.empty()) {
+      Warn("Failed to get deviceId for resourceId:{}, spot_id:{}, skipping", 
+           resourceId, spot.id);
+      continue;
+    }
+    
+    // 使用 time_ms（毫秒时间戳）进行分组
+    // 如果 time_ms 为 0，使用 timestamp * 1000
+    uint64_t timestampMs = spot.time_ms > 0 ? spot.time_ms : (spot.timestamp * 1000);
+    
+    deviceTimeGroups[deviceId][timestampMs].push_back(spot);
   }
 
-  // 为每个子设备生成独立消息
-  for (const auto& devicePair : deviceGroups) {
-    const std::string& deviceId = devicePair.first;
-    const auto& spots = devicePair.second;
+  int totalPackets = 0;
+  for (const auto& devicePair : deviceTimeGroups) {
+    totalPackets += devicePair.second.size();
+  }
+  
+  Debug("PushValue: grouped {} devices, {} packets from {} spots", 
+        deviceTimeGroups.size(), totalPackets, body->size());
 
-    // 构建消息
-    nlohmann::json j;
-    j["deviceId"] = deviceId;
-    j["timestamp"] = static_cast<int64_t>(std::time(nullptr)) * 1000LL;
-    j["properties"] = nlohmann::json::array();
+  // 为每个 (deviceId, timestamp) 组合生成独立消息
+  for (const auto& devicePair : deviceTimeGroups) {
+    const std::string& childDeviceId = devicePair.first;  // 提取出的 deviceId
+    const auto& timeGroups = devicePair.second;  // 该设备的时间分组
+    
+    for (const auto& timePair : timeGroups) {
+      uint64_t timestampMs = timePair.first;  // 时间戳（毫秒）
+      const auto& spots = timePair.second;    // 该时间点的所有测点
+      
+      // 构建 JetLinks 标准格式消息
+      nlohmann::json j;
+      j["deviceId"] = childDeviceId;  // 子设备ID
+      j["timestamp"] = static_cast<int64_t>(timestampMs);  // 使用数据点的实际时间戳
+      
+      // 构建属性对象（按 JetLinks 标准格式）
+      nlohmann::json properties;
+      for (const auto& spot : spots) {
+        // 从 resource_id 中提取 propertyId（最后一个下划线之后的部分）
+        std::string propertyId;
+        size_t lastUnderscorePos = spot.resource_id.rfind('_');
+        
+        if (lastUnderscorePos != std::string::npos && lastUnderscorePos < spot.resource_id.length() - 1) {
+          // 提取最后一个下划线之后的部分作为 propertyId
+          propertyId = spot.resource_id.substr(lastUnderscorePos + 1);
+        } else {
+          // 没有下划线或格式不对，使用 standard_id 或 spot.id
+          propertyId = spot.standard_id.empty() 
+                      ? std::to_string(spot.id) 
+                      : spot.standard_id;
+        }
+        
+        properties[propertyId] = spot.value;
+      }
+      j["properties"] = properties;
 
-    for (const auto& spot : spots) {
-      nlohmann::json item;
-      item["id"] = spot.id;
-      item["resource_id"] = spot.resource_id;  // 包含子设备ID
-      item["value"] = spot.value;
-      item["status"] = spot.status;
-      item["timestamp"] = spot.timestamp;
-      j["properties"].push_back(item);
-    }
+      std::string payload = j.dump();
+      
+      Debug("Pushing data for device:{}, timestamp:{}, properties count:{}", 
+            childDeviceId, timestampMs, spots.size());
 
-    std::string payload = j.dump();
-
-    // 分发给所有客户端（使用子设备专用Topic）
-    for (auto& pair : m_clientMgr->GetAllClient()) {
-      auto client = pair.second;
-      if (client->IsConnect()) {
-        // 使用子设备专用Topic推送
-        client->PushValueForDevice(payload, deviceId);
+      // 分发给所有客户端（使用子设备专用 Topic）
+      // Topic 格式: /{productId}/{gatewayId}/child/{childDeviceId}/properties/report
+      for (auto& pair : m_clientMgr->GetAllClient()) {
+        auto client = pair.second;
+        if (client->IsConnect()) {
+          client->PushValueForDevice(payload, childDeviceId);
+        }
       }
     }
   }
@@ -518,6 +582,50 @@ std::shared_ptr<TNorthOption> xlinksCenter::TransferOption(
   northOption->sId = option.id();
   northOption->sName = option.name();
 
+  // 从 option 字段解析 JSON 配置
+  std::string productId = "jetlinks_gateway";  // 默认产品ID
+  if (!option.option().empty()) {
+    try {
+      nlohmann::json optionJson = nlohmann::json::parse(option.option());
+      
+      // 解析产品ID
+      if (optionJson.contains("productId") && optionJson["productId"].is_string()) {
+        productId = optionJson["productId"].get<std::string>();
+        Debug("Parsed productId from option: {}", productId);
+      }
+      
+      // 解析认证配置
+      if (optionJson.contains("authType") && optionJson["authType"].is_string()) {
+        northOption->sAuthType = optionJson["authType"].get<std::string>();
+        Debug("Parsed authType: {}", northOption->sAuthType);
+      }
+      
+      // 解析 JetLinks 认证参数
+      if (optionJson.contains("secureId") && optionJson["secureId"].is_string()) {
+        northOption->sSecureId = optionJson["secureId"].get<std::string>();
+        Debug("Parsed secureId: {}", northOption->sSecureId);
+      }
+      if (optionJson.contains("secureKey") && optionJson["secureKey"].is_string()) {
+        northOption->sSecureKey = optionJson["secureKey"].get<std::string>();
+        Debug("Parsed secureKey: [HIDDEN]");  // 不输出密钥
+      }
+      
+      // 解析简单认证参数
+      if (optionJson.contains("username") && optionJson["username"].is_string()) {
+        northOption->sUsername = optionJson["username"].get<std::string>();
+        Debug("Parsed username: {}", northOption->sUsername);
+      }
+      if (optionJson.contains("password") && optionJson["password"].is_string()) {
+        northOption->sPassword = optionJson["password"].get<std::string>();
+        Debug("Parsed password: [HIDDEN]");  // 不输出密码
+      }
+      
+    } catch (const std::exception& e) {
+      Error("Failed to parse option JSON: {}", e.what());
+    }
+  }
+  northOption->sProductId = productId;
+
   // 从target解析IP和端口
   if (!option.target().empty()) {
     std::vector<std::string> parts;
@@ -528,7 +636,7 @@ std::shared_ptr<TNorthOption> xlinksCenter::TransferOption(
     }
   }
 
-  // 设备GUID
+  // 设备GUID (deviceId)
   if (!option.guid().empty()) {
     northOption->sGuid = option.guid();
   }

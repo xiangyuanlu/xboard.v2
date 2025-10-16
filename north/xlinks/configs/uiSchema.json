@@ -1,13 +1,13 @@
 {
     "northName": "xlinks",
-    "title": "xlinks物联网平台",
+    "title": "JetLinks物联网平台",
     "protocolName": "xlinks",
-    "description": "xlinks物联网平台北向插件，支持设备属性上报、事件上报和下行控制",
+    "description": "JetLinks官方MQTT协议北向插件，支持网关和子设备数据上报、下行控制",
     "detail": true,
     "heatbeat": true,
     "version": "1.0.0",
     "leftModel": "toggle",
-    "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"name\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (value.length > 32) {\n return \"字符长度不能超过32位\";\n }\n },\n },\n {\n rule: \"target\",\n validator(value, rootFormData) {\n const pattern = /^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}):(\\d{1,5})$/;\n if (!pattern.test(value)) {\n return \"请输入正确的IP:端口格式（例如：192.168.1.100:1883）\";\n }\n },\n },\n {\n rule: \"guid\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (value.length > 64) {\n return \"字符长度不能超过64位\";\n }\n },\n },\n {\n rule: \"pushInterval\",\n validator(value, rootFormData) {\n if (Number(value) < 1 || Number(value) > 3600) {\n return \"推送间隔必须在1-3600秒之间\";\n }\n },\n },\n {\n rule: \"keepAlive\",\n validator(value, rootFormData) {\n if (Number(value) < 10 || Number(value) > 300) {\n return \"心跳间隔必须在10-300秒之间\";\n }\n },\n }\n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
+    "customRule": "({ field, value, rootFormData, callback }) => {\n const rules = [\n {\n rule: \"name\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (value.length > 32) {\n return \"字符长度不能超过32位\";\n }\n },\n },\n {\n rule: \"productId\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (value.length > 64) {\n return \"字符长度不能超过64位\";\n }\n },\n },\n {\n rule: \"target\",\n validator(value, rootFormData) {\n const pattern = /^(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}):(\\d{1,5})$/;\n if (!pattern.test(value)) {\n return \"请输入正确的IP:端口格式（例如：192.168.1.100:1883）\";\n }\n },\n },\n {\n rule: \"guid\",\n validator(value, rootFormData) {\n if (/^[ ]+$/.test(value)) {\n return \"不能为空字符\";\n } else if (value.length > 64) {\n return \"字符长度不能超过64位\";\n }\n },\n },\n {\n rule: \"pushInterval\",\n validator(value, rootFormData) {\n if (Number(value) < 1 || Number(value) > 3600) {\n return \"推送间隔必须在1-3600秒之间\";\n }\n },\n },\n {\n rule: \"keepAlive\",\n validator(value, rootFormData) {\n if (Number(value) < 10 || Number(value) > 300) {\n return \"心跳间隔必须在10-300秒之间\";\n }\n },\n }\n ];\n for (const ruleItem of rules) {\n if (\n (String(ruleItem.rule) === ruleItem.rule &&\n ruleItem.rule === field) ||\n (Object.prototype.toString.call(ruleItem.rule) ===\n \"[object RegExp]\" &&\n ruleItem.rule.test(field))\n ) {\n const error = ruleItem.validator(value, rootFormData);\n if (error) return callback(error);\n }\n }\n return callback();\n }",
     "schema": {
         "properties": {
             "name": {
@@ -25,6 +25,17 @@
                 "default": "xlinks",
                 "ui:hidden": true,
                 "type": "string"
+            },
+            "productId": {
+                "default": "jetlinks_gateway",
+                "err:options": {
+                    "required": "不能为空"
+                },
+                "title": "产品ID",
+                "type": "string",
+                "ui:options": {
+                    "placeholder": "请输入JetLinks平台的产品ID"
+                }
             },
             "target": {
                 "default": "127.0.0.1:1883",
@@ -47,6 +58,54 @@
                 "ui:options": {
                     "placeholder": "请输入设备序列号（SN）"
                 }
+            },
+            "authType": {
+                "default": "none",
+                "enum": ["none", "jetlinks", "simple"],
+                "enumNames": ["无需认证", "Xlinks标准认证", "简单用户名密码"],
+                "title": "MQTT认证方式",
+                "type": "string",
+                "ui:widget": "RadioWidget"
+            },
+            "secureId": {
+                "default": "",
+                "title": "安全ID (secureId)",
+                "type": "string",
+                "ui:hidden": "{{rootFormData.authType !== 'jetlinks'}}",
+                "ui:options": {
+                    "placeholder": "请输入JetLinks平台配置的安全ID"
+                }
+            },
+            "secureKey": {
+                "default": "",
+                "title": "安全密钥 (secureKey)",
+                "type": "string",
+                "ui:hidden": "{{rootFormData.authType !== 'jetlinks'}}",
+                "ui:options": {
+                    "placeholder": "请输入JetLinks平台配置的安全密钥",
+                    "autocomplete": "new-password"
+                },
+                "ui:widget": "schemaPasswordInput"
+            },
+            "username": {
+                "default": "",
+                "title": "MQTT用户名",
+                "type": "string",
+                "ui:hidden": "{{rootFormData.authType !== 'simple'}}",
+                "ui:options": {
+                    "placeholder": "请输入MQTT Broker的用户名"
+                }
+            },
+            "password": {
+                "default": "",
+                "title": "MQTT密码",
+                "type": "string",
+                "ui:hidden": "{{rootFormData.authType !== 'simple'}}",
+                "ui:options": {
+                    "placeholder": "请输入MQTT Broker的密码",
+                    "autocomplete": "new-password"
+                },
+                "ui:widget": "schemaPasswordInput"
             },
             "breakpoint": {
                 "default": 0,
@@ -91,13 +150,19 @@
                 }
             }
         },
-        "required": ["name", "protocol", "target", "guid"],
+        "required": ["name", "protocol", "productId", "target", "guid"],
         "type": "object",
         "ui:order": [
             "name",
             "protocol",
+            "productId",
             "target",
             "guid",
+            "authType",
+            "secureId",
+            "secureKey",
+            "username",
+            "password",
             "breakpoint",
             "maxCache",
             "timingPush",

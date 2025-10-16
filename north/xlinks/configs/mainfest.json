@@ -15,7 +15,7 @@
         "prepare": "mkdir -p /opt/data/breakCache && mkdir -p /media/mmcblk0p1/breakCache",
         "clean": "echo 'xlinks north plugin installed successfully'"
     },
-    "createTime": "2025-10-15",
+    "createTime": "2025-10-16",
     "author": "xbrother",
     "description": "xlinks物联网平台北向插件，基于MQTT协议实现设备数据上报和远程控制功能"
 }

@@ -17,6 +17,8 @@
 #include "pkg/util/log/log.h"
 #include "third_party/nlohmann_json-3.9.1/single_include/nlohmann/json.hpp"
 #include "xlinks_types.h"
+#include "xlinks_config.h"
+#include "xlinks_topic.h"
 
 namespace xbrother {
 namespace xboard {
@@ -51,6 +53,8 @@ class xlinksClient {
   void Run();
   // 监控线程
   void Monitor();
+  // 心跳线程（每5秒发送在线状态）
+  void HeartbeatLoop();
 
  public:
   // 推送测点值
@@ -71,6 +75,9 @@ class xlinksClient {
   std::string GetConnectStatus();
   bool IsConnect();
   bool IsReg();
+  
+  // 清理断点续传缓存目录
+  void RemoveBreakCacheDir();
 
  private:
   // 推送到服务器
@@ -84,10 +91,21 @@ class xlinksClient {
   void DoSubscribe();
   // 初始化topic
   void InitTopic(const std::string& deviceId);
+  // 更新Topic配置（用于动态切换Topic模式）
+  void UpdateTopicConfig(const TopicConfig& config);
   // 设备注册/上线
   void DoOnline();
   // 设备离线
   void DoOffline();
+  
+  // 子设备连接/断开消息
+  void SendChildDeviceConnected(const std::string& childDeviceId);
+  void SendChildDeviceDisconnect(const std::string& childDeviceId);
+  void SendAllChildDevicesConnected();
+  void SendAllChildDevicesDisconnect();
+  
+  // 获取所有子设备ID列表
+  std::vector<std::string> GetAllChildDeviceIds();
 
   // 处理各类缓存队列
   void ProcessSpotValue();
@@ -99,7 +117,6 @@ class xlinksClient {
   void ReadBreakCache();
   void CleanBreakCache();
   void LoadBreakCache();
-  void RemoveBreakCacheDir();
 
   // 调整缓存大小
   void AdjustCacheSize();
@@ -110,10 +127,12 @@ class xlinksClient {
   // 下行控制处理
   void HandlePropertyWrite(const std::string& topic, const std::string& payload);
   void HandlePropertyRead(const std::string& topic, const std::string& payload);
+  void HandleStateCheck(const std::string& topic, const std::string& payload);
   void SendPropertyWriteResponse(const std::string& messageId, bool success, 
                                   const std::string& message, const std::string& deviceId = "");
   void SendPropertyReadResponse(const std::string& messageId, const nlohmann::json& properties,
                                  const std::string& deviceId = "");
+  void SendStateCheckResponse(const std::string& messageId);
 
  public:
   // MQTT回调函数
@@ -125,6 +144,9 @@ class xlinksClient {
  private:
   // 配置
   std::shared_ptr<TNorthOption> m_option;
+  
+  // Topic 管理器（新增）
+  std::unique_ptr<XlinksTopic> m_topicManager;
 
   // MQTT客户端
   mosquitto* m_mosq;
@@ -138,6 +160,7 @@ class xlinksClient {
   // 线程
   std::thread m_threadRun;
   std::thread m_threadMonitor;
+  std::thread m_threadHeartbeat;  // 心跳线程
 
   // 断点续传路径
   std::string m_breakCacheDir;
@@ -150,8 +173,10 @@ class xlinksClient {
   std::string m_topicPropertyRead;     // 属性读取（订阅）
   std::string m_topicPropertyWrite;    // 属性写入（订阅）
   std::string m_topicFunctionInvoke;   // 功能调用（订阅）
+  std::string m_topicStateCheck;       // 状态检查（订阅）
   std::string m_topicPropertyReadReply;   // 属性读取响应
   std::string m_topicPropertyWriteReply;  // 属性写入响应
+  std::string m_topicStateCheckReply;     // 状态检查响应
 
   // 数据缓存队列
   std::queue<std::string> m_queueSpotValue;
