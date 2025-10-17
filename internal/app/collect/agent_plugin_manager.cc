@@ -115,8 +115,24 @@ int AgentPluginManager::GetAgentName(const std::string &protocolName, std::strin
 
     try {
       xpack::json::decode_file(alpProtocolFile, *cfg_alp);
-      if (cfg_alp->tlpDriverName.empty()) return FORMAT_ERROR;
-      agentName = cfg_alp->tlpDriverName;
+      if (cfg_alp->tlpDriverName.empty()) {
+        Error("protocol:{} cfg_alp tlpDriverName driver name is empty", alpProtocolFile);
+        auto cfg_alp2 = std::make_shared<xbrother::AlpProtocolConf2>();
+        try{
+          xpack::json::decode_file(alpProtocolFile, *cfg_alp2);
+          if(cfg_alp2->tlp_driver_name.empty()){
+            Error("protocol:{} cfg_alp tlp_driver_name driver name is empty", alpProtocolFile);
+            return FORMAT_ERROR;
+          }
+          agentName = cfg_alp2->tlp_driver_name;
+        }catch (const std::exception &e) {
+          Error("protocol:{} json file does not exist or  json format is wrong:{}",
+            alpProtocolFile, e.what());
+          return FORMAT_ERROR;
+        }
+      } else {
+        agentName = cfg_alp->tlpDriverName;
+      }
     } catch (const std::exception &e) {
       Error("protocol:{} json file does not exist or  json format is wrong:{}",
             alpProtocolFile, e.what());
