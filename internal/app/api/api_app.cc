@@ -900,7 +900,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
       return;
     }
     // 对tar打包文件进行zlib压缩
-    std::string resFileTGZ = captureDir+ "/" + it->second + ".tgz";
+    std::string resFileTGZ = captureDir + ".tgz";
 
     // 对 tar 包压缩
     if (!MakeTgzFile(resFileTGZ, resFileTar)) {
@@ -912,35 +912,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   // 成功则构造返回值
   std::string json;
   GetTaskExportResp response;
-  if (tfMountPath_.empty()) {
-    response.set_filename(it->second + ".tgz");
-  } else {
-    std::string latestFile = FindLatestShareding(captureDir);
-    if (latestFile.empty()) {
-      Error("there is no  capture file");
-      sendERROR(conn, UNKNOW_ERROR, "");
-      return;
-    } else {
-      //对抓包原文件进行tar打包
-      std::string resFileTar = std::string(captureDir.c_str()) + ".tar";
-      if (!MakeTarFile(captureDir, resFileTar)) {
-        Error("make tar failed, path {}", resFileTar);
-        sendERROR(conn, UNKNOW_ERROR, "");
-        return;
-      }
-      //对tar打包文件进行zlib压缩
-      std::string resFileTGZ = captureDir + "/" + it->second + ".tgz";
-      std::string cmd = std::string("rm -f ") + resFileTGZ;
-      system(cmd.c_str());
-      // 对 tar 包压缩
-      if (!MakeTgzFile(resFileTGZ, resFileTar)) {
-        Error("make tgz failed, path {}", resFileTGZ);
-        sendERROR(conn, UNKNOW_ERROR, "");
-        return;
-      }
-      response.set_filename(resFileTGZ);
-    }
-  }
+  response.set_filename(captureDir+ ".tgz");
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
