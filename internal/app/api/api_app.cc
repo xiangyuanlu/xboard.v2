@@ -876,14 +876,6 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "no resource id");
     return;
   }
-  auto it2 = req.args.find("path");
-  if (tfMountPath_.empty()) {
-    if (it2 == req.args.end()) {
-      sendERROR(conn, PARAMS_ERROR, "no path");
-      Error("download path is empty");
-      return;
-    }
-  }
 
   std::string captureDir;
   if (tfMountPath_.empty()) {
@@ -908,17 +900,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
       return;
     }
     // 对tar打包文件进行zlib压缩
-    std::string resFileTGZ;
-    // 如果下载目录不存在则创建
-    if (access(it2->second.c_str(), F_OK) != 0) {
-      if (createDir(it2->second.c_str(), 0755) != 0) {
-        Error("createDir {} failed", it2->second);
-        sendERROR(conn, UNKNOW_ERROR, "");
-        return;
-      }
-    }
-
-    resFileTGZ = it2->second + "/" + it->second + ".tgz";
+    std::string resFileTGZ = captureDir+ "/" + it->second + ".tgz";
 
     // 对 tar 包压缩
     if (!MakeTgzFile(resFileTGZ, resFileTar)) {
