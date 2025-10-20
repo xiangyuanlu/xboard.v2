@@ -1277,7 +1277,7 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
   file.Write(tempBuff, dataLen);
   file.Sync();
   file.Close();
-  delete tempBuff;
+  delete []tempBuff;
   Info("{} end, client id:{}", __FUNCTION__, m_option->sId);
 }
 
