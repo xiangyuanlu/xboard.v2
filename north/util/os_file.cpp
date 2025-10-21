@@ -208,7 +208,7 @@ bool FileTool::RemoveFile(const char *pFile) {
   if (pFile == nullptr) return false;
 
   if (unlink(pFile) < 0) {
-    return true;
+    return false;
   }
 
   return true;
