@@ -85,6 +85,7 @@ int MqttCenter::AddOption(const XnorthOption& option) {
   if (client == nullptr) {
     if (m_clientMgr->AddClient(mqttOpt)) {
       Info("AddClient success, client id:{}", mqttOpt->sId);
+      pushSystemInfo(mqttOpt);
       return SUCCESS_X;
     }
   } else {
@@ -139,6 +140,7 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
       return AddOption(option);
     }
     client->SetOption(mqttOpt);
+    pushSystemInfo(mqttOpt);
     return SUCCESS_X;
   }
 }
@@ -217,6 +219,7 @@ int MqttCenter::RefreshOption(const XnorthOption& option) {
     client->SetNotifyWebDev(true);
     client->SetNeedPushDev(true);
     NotifyXwebPushResource(client.get());
+    pushSystemInfo(mqttOpt);
     return SUCCESS_X;
   }
 }
@@ -304,11 +307,12 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
   const auto& des = option.GetDescriptor();
   const auto& field = des->FindFieldByName("isStandard");
   if (field != nullptr && !ref->HasField(option, field)) {
-    Error("{} isStandard does not set ,set defalut:true", option.id());
-    mqttOption->isStandard = true;
+    // Error("{} isStandard does not set ,set defalut:true", option.id());
+    mqttOption->isStandard = false;
   } else if (field != nullptr && ref->HasField(option, field)) {
     mqttOption->isStandard = option.isstandard();
   }
+
   // keepAlive
   try {
     nlohmann::json optionJson = nlohmann::json::parse(option.option());
@@ -321,8 +325,41 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
       }
     } else {
       mqttOption->keepAlive = 10;
-      Info("north option does not contains keepAlive, option {}",
-           option.option());
+      Info("north option does not contains keepAlive, option {}", option.option());
+    }
+
+    if (optionJson.contains("account")) {
+      if (optionJson["account"].empty()) {
+        Error("{} account does not set ,set defalut:"" ", option.id());
+        mqttOption->account = "";
+      } else {
+        mqttOption->account = optionJson["account"];
+      }
+    } else {
+      mqttOption->account = "";
+      Info("north option does not contains account, option: {}", option.option());
+    }
+    if (optionJson.contains("pwd")) {
+      if (optionJson["pwd"].empty()) {
+        Error("{} pwd does not set ,set defalut:""  ", option.id());
+        mqttOption->pwd = "";
+      } else {
+        mqttOption->pwd = optionJson["pwd"];
+      }
+    } else {
+      mqttOption->pwd = "";
+      Info("north option does not contains pwd, option: {}", option.option());
+    }
+    if (optionJson.contains("isJsonFormat")) {
+      if (optionJson["isJsonFormat"].empty()) {
+        Error(" {} isJsonFormat does not set ,set defalut:protobuf  ", option.id());
+        mqttOption->isJsonFormat = "protobuf";
+      } else {
+        mqttOption->isJsonFormat = optionJson["isJsonFormat"];
+      }
+    } else {
+      mqttOption->isJsonFormat = "protobuf";
+      Info("north option does not contains isJsonFormat, option: {}", option.option());
     }
   } catch (const std::exception& e) {
     Info("parse north option json from db catch exption {}, option {}",
@@ -366,34 +403,98 @@ void MqttCenter::RevcResource() {
     }
 
     string temStr = buf.substr(pos + 2, size - pos - 2);
-    if (buf.find("@EOF") != string::npos) {
-      //含结束符的数据包不做转换，直接push
-      Error("RevcResource data end:{}, recv devices {}", temStr.c_str(),
-            devNum);
-      PushResource(temStr, temStr, token);
-      devNum = 0;
-    } else {
-      //资源resource ID根据上层KE版本转换
-      std::string result;
-      ResourceBundle resourceBundle;
-      resourceBundle.ParseFromString(temStr);
-      for (int i = 0; i < resourceBundle.resources_size(); i++) {
-        if (resourceBundle.resources(i).parent_id() == "project_root") continue;
-        nlohmann::json resJs;
-        try {
-          resJs = nlohmann::json::parse(resourceBundle.resources(i).attributes());
-          resourceBundle.mutable_resources(i)->set_resource_id((std::string)(resourceBundle.resources(i).parent_id()) +
-                                                               "_" + (std::string)resJs["map_ids"]);
-        } catch (const std::exception& e) {
-          Error("parse resource failed! err:{},rid:{}", e.what(), resourceBundle.resources(i).resource_id());
-          continue;
+    for (auto client : m_clientMgr->GetAllClient()) {
+      if (buf.find("@EOF") != string::npos) {
+        //含结束符的数据包不做转换，直接push
+        Error("RevcResource data end:{}, recv devices {}", temStr.c_str(),
+              devNum);
+        PushResource(temStr, temStr, client.second);
+        devNum = 0;
+      } else {
+        //资源resource ID根据上层KE版本转换
+        std::string result;
+        ResourceBundle resourceBundle;
+        resourceBundle.ParseFromString(temStr);
+        // Info(" ****** origin parsed resourceBundle={}", resourceBundle.DebugString());
+
+        nlohmann::ordered_json jsData;
+        auto res = nlohmann::ordered_json::array();
+
+        auto mqttOpt = client.second->GetOption();
+        if (mqttOpt->isJsonFormat == "protobuf") {
+          for (int i = 0; i < resourceBundle.resources_size(); i++) {
+            if (resourceBundle.resources(i).parent_id() == "project_root") {
+              res[i]["resource_id"] =
+                  resourceBundle.mutable_resources(i)->resource_id();
+              res[i]["parent_id"] =
+                  resourceBundle.mutable_resources(i)->parent_id();
+              res[i]["version"] = resourceBundle.mutable_resources(i)->version();
+              res[i]["deleted"] = resourceBundle.mutable_resources(i)->deleted();
+              try {
+                res[i]["attributes"] =
+                    nlohmann::json::parse(resourceBundle.resources(i).attributes());
+              } catch (const std::exception& e) {
+                Error("json error {}", e.what());
+              }
+              continue;
+            }
+
+            nlohmann::json resJs;
+            try {
+              resJs = nlohmann::json::parse(resourceBundle.resources(i).attributes());
+              resourceBundle.mutable_resources(i)->set_resource_id((std::string)(resourceBundle.resources(i).parent_id()) + "_" + (std::string)resJs["map_ids"]);
+            } catch (const std::exception& e) {
+              Error("parse resource failed! err:{},rid:{}", e.what(), resourceBundle.resources(i).resource_id());
+              continue;
+            }
+          }
+          resourceBundle.SerializePartialToString(&result);
+          ++devNum;
+          PushResource(temStr, result, client.second);
+
+        } else if (mqttOpt->isJsonFormat == "json") {
+          for (int i = 0; i < resourceBundle.resources_size(); i++) {
+            if (resourceBundle.resources(i).parent_id() == "project_root") {
+              res[i]["resource_id"] =
+                  resourceBundle.mutable_resources(i)->resource_id();
+              res[i]["parent_id"] =
+                  resourceBundle.mutable_resources(i)->parent_id();
+              res[i]["version"] = resourceBundle.mutable_resources(i)->version();
+              res[i]["deleted"] = resourceBundle.mutable_resources(i)->deleted();
+              try {
+                res[i]["attributes"] =
+                    nlohmann::json::parse(resourceBundle.resources(i).attributes());
+              } catch (const std::exception& e) {
+                Error("json error {}", e.what());
+              }
+              continue;
+            }
+
+            nlohmann::json attrJs;
+            try {
+              attrJs = nlohmann::json::parse(resourceBundle.resources(i).attributes());
+              resourceBundle.mutable_resources(i)->set_resource_id((std::string)(resourceBundle.resources(i).parent_id()) + "_" + (std::string)attrJs["map_ids"]);
+              res[i]["resource_id"] =
+                  resourceBundle.mutable_resources(i)->resource_id();
+              res[i]["parent_id"] =
+                  resourceBundle.mutable_resources(i)->parent_id();
+              res[i]["version"] = resourceBundle.mutable_resources(i)->version();
+              res[i]["deleted"] = resourceBundle.mutable_resources(i)->deleted();
+              res[i]["attributes"] = attrJs;
+            } catch (const std::exception& e) {
+              Error("parse resource failed! err:{},rid:{}", e.what(), resourceBundle.resources(i).resource_id());
+              continue;
+            }
+          }
+          jsData["resources"] = res;
+          try {
+            PushResource(temStr, jsData.dump(4), client.second);
+          } catch (const std::exception& e) {
+            Error("json error {}", e.what());
+          }
         }
       }
-      resourceBundle.SerializePartialToString(&result);
-      ++devNum;
-      PushResource(temStr, result, token);
     }
-
     buf.clear();
     buf.shrink_to_fit();
   }
@@ -538,28 +639,32 @@ void MqttCenter::RecvEvent() {
   Info("==========>Stop RecvEvent success");
 }
 
-void MqttCenter::PushResource(const std::string& resource, const std::string& resource_transform,
-                              const std::string& id) {
-  // Debug("PushResource, id:{},resource:{}", id, resource);
-  if (id.empty()) {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    for (auto client : m_clientMgr->GetAllClient()) {
-      if (client.second->IsNewVersionKE())
-        client.second->PushResource(resource);
-      else
-        client.second->PushResource(resource_transform);
-    }
-  } else {
-    auto client = m_clientMgr->GetClient(id);
+void MqttCenter::pushSystemInfo(std::shared_ptr<TNorthOption> mqttOpt) {
+  Info(" ---{} begin ", __FUNCTION__);
+  std::lock_guard<std::mutex> lock(m_mutex);
+  std::string data;
+  nlohmann::ordered_json sysInfoJson;
+  if (mqttOpt->isJsonFormat == "json") {
+    sysInfoJson["system_name"] = mqttOpt->sName;
+    sysInfoJson["system_id"] = mqttOpt->sGuid;
+
+    data = sysInfoJson.dump(4);
+    Info(" SystemInfo data:{} ", data);
+
+    auto client = m_clientMgr->GetClient(mqttOpt);
     if (client != nullptr) {
-      if (client->IsNewVersionKE())
-        client->PushResource(resource);
-      else
-        client->PushResource(resource_transform);
-    } else {
-      Error("{} unknow client id:{}", __FUNCTION__, id);
+      client->PushSystemInfo(data);
     }
   }
+}
+
+void MqttCenter::PushResource(const std::string& resource, const std::string& resource_transform,
+                              std::shared_ptr<MqttClient> cli) {
+  std::lock_guard<std::mutex> lock(m_mutex);
+  if (cli->IsNewVersionKE())
+    cli->PushResource(resource);
+  else
+    cli->PushResource(resource_transform);
 }
 
 void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<std::vector<SpotValue>> body) {
@@ -569,7 +674,14 @@ void MqttCenter::PushValue(std::shared_ptr<SpotValue> header, std::shared_ptr<st
     auto bSourceCopy = std::make_shared<std::vector<SpotValue>>(*body);
 
     if (client.second->Preprocess(hSourceCopy, bSourceCopy)) {
-      std::string data = NorthUtil::EncodeByProtobuf(hSourceCopy, bSourceCopy);
+      // todo
+      std::string data;
+      auto mqttOpt = client.second->GetOption();
+      if (mqttOpt->isJsonFormat == "protobuf") {
+        data = NorthUtil::EncodeByProtobuf(hSourceCopy, bSourceCopy);
+      } else if(mqttOpt->isJsonFormat == "json"){
+        data = NorthUtil::EncodeByJson(hSourceCopy, bSourceCopy);
+      }
       client.second->PushValue(data);
       logger->LogPrint(client.first, header, body);
     }

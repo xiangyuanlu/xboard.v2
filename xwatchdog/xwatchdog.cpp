@@ -45,40 +45,49 @@ void xwatchdog::sendWatchDog() {
     } while (watchDog == -1 && retry > 0);
 
     int timeout = 10;
-    int ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
-    if (ret < 0) {
-      SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
-                   strerror(errno));
-      do {
-        timeout = 8;
-        ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
-        if (ret < 0) {
-          SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
-                       strerror(errno));
-        } else {
-          SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
-          break;
-        }
-        timeout = 5;
-        ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
-        if (ret < 0) {
-          SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
-                       strerror(errno));
-        } else {
-          SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
-          break;
-        }
-      } while (false);
-    } else {
-      SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
+    int ret;
+    try {
+      ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
+      if (ret < 0) {
+        SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
+                     strerror(errno));
+        do {
+          timeout = 8;
+          ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
+          if (ret < 0) {
+            SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
+                         strerror(errno));
+          } else {
+            SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
+            break;
+          }
+          timeout = 5;
+          ret = ioctl(watchDog, WDIOC_SETTIMEOUT, &timeout);
+          if (ret < 0) {
+            SPDLOG_ERROR("watchdog set timeout {0} failed, error {1}", timeout,
+                         strerror(errno));
+          } else {
+            SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
+            break;
+          }
+        } while (false);
+      } else {
+        SPDLOG_ERROR("watchdog set timeout {0} ok", timeout);
+      }
+    } catch (...) {
+      SPDLOG_ERROR("watchdog set catch excwption");
     }
   });
   if (watchDog != -1) {
-    int ret = ioctl(watchDog, WDIOC_KEEPALIVE, 0);
-    if (ret < 0) {
-      SPDLOG_ERROR("watchdog run failed, errno {0}", strerror(errno));
-    } else {
-      SPDLOG_INFO("watchdog run");
+    try {
+      int ret = ioctl(watchDog, WDIOC_KEEPALIVE, 0);
+      if (ret < 0) {
+        SPDLOG_ERROR("watchdog run failed, errno {0}", strerror(errno));
+      } else {
+        SPDLOG_INFO("watchdog run");
+      }
+    } catch (...) {
+      SPDLOG_ERROR("watchdog catch excwption");
     }
   }
 }

@@ -41,29 +41,18 @@ std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo,
 std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
                                     std::shared_ptr<std::vector<SpotValue>> spotValue) {
   nlohmann::ordered_json jsData;
-  // nlohmann::json jsData;
-  // jsData.emplace_back("resource_id", boardInfo->resource_id);
-  // jsData.emplace_back("real_value", boardInfo->value);
-  // jsData.emplace_back("timestamp", boardInfo->timestamp);
-  // jsData.emplace_back("status", boardInfo->status);
-
   jsData["resource_id"] = boardInfo->resource_id;
-  jsData["real_value"] = boardInfo->value;
+  jsData["value"] = boardInfo->value;
   jsData["timestamp"] = boardInfo->timestamp;
   jsData["status"] = boardInfo->status;
+
   auto spots = nlohmann::ordered_json::array();
   for (int i = 0; i < (*spotValue).size(); i++) {
-    // spots[i].emplace_back("resource_id", (*spotValue)[i].resource_id);
-    // spots[i].emplace_back("real_value", (*spotValue)[i].value);
-    // spots[i].emplace_back("timestamp", (*spotValue)[i].timestamp);
-    // spots[i].emplace_back("status", (*spotValue)[i].status);
-    // spots[i].emplace_back("timestamp_ms", (*spotValue)[i].time_ms);
-    // spots[i].emplace_back("quality", (*spotValue)[i].quality);
-
     spots[i]["resource_id"] = (*spotValue)[i].resource_id;
-    spots[i]["real_value"] = (*spotValue)[i].value;
-    spots[i]["timestamp"] = (*spotValue)[i].collect_ms/1000;
+    spots[i]["value"] = (*spotValue)[i].value;
+    spots[i]["timestamp"] = (*spotValue)[i].collect_ms / 1000;
     spots[i]["status"] = (*spotValue)[i].status;
+    spots[i]["labels"] = (*spotValue)[i].labels;
     spots[i]["timestamp_ms"] = (*spotValue)[i].collect_ms;
     spots[i]["quality"] = (*spotValue)[i].quality;
     spots[i]["data_timestamp_ms"] = (*spotValue)[i].time_ms;
@@ -73,68 +62,8 @@ std::string NorthUtil::EncodeByJson(std::shared_ptr<SpotValue> boardInfo,
 
   // jsData.emplace_back("spots", spots);
   jsData["spots"] = spots;
-  return jsData.dump(4);
 
-  // rapidjson::StringBuffer sb;
-  // rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(sb);
-  // writer.StartObject();
-  // //设备信息
-  // writer.Key("resource_id");
-  // writer.String(boardInfo->resource_id.c_str());
-  // writer.Key("real_value");
-  // writer.String(boardInfo->value.c_str());
-  // writer.Key("timestamp");
-  // writer.Int64(boardInfo->timestamp);
-  // writer.Key("status");
-  // writer.Int((int)boardInfo->status);
-  // // writer.Key("timestamp_ms");
-  // // writer.Int64(0);
-  // // writer.Key("quality");
-  // // writer.Int(0);
-  // // writer.Key("labels");
-  // // writer.Int(0);
-  // //测点信息
-  // writer.Key("spots");
-  // writer.StartArray();
-  // std::string lab_str = "{}";
-  // for (int i = 0; i < (*spotValue).size(); i++) {
-  //   writer.StartObject();
-  //   writer.Key("resource_id");
-  //   writer.String((*spotValue)[i].resource_id.c_str());
-  //   writer.Key("real_value");
-  //   writer.String((*spotValue)[i].value.c_str());
-  //   writer.Key("timestamp");
-  //   writer.Int64((*spotValue)[i].timestamp);
-  //   writer.Key("status");
-  //   writer.Int((int)(*spotValue)[i].status);
-  //   writer.Key("timestamp_ms");
-  //   writer.Int64((*spotValue)[i].time_ms);
-  //   writer.Key("quality");
-  //   writer.Int((*spotValue)[i].quality);
-  //   writer.Key("labels");
-  //   writer.StartObject();
-  //   switch ((*spotValue)[i].labels) {
-  //     case 1:
-  //       writer.Key("test");
-  //       writer.String("true");
-  //       break;
-  //     case 2:
-  //       writer.Key("source");
-  //       writer.String("substituted");
-  //       break;
-  //     case 3:
-  //       writer.Key("blocked");
-  //       writer.String("true");
-  //       break;
-  //     default:
-  //       break;
-  //   }
-  //   writer.EndObject();
-  //   writer.EndObject();
-  // }
-  // writer.EndArray();
-  // writer.EndObject();
-  // return sb.GetString();
+  return jsData.dump(4);
 }
 
 std::string NorthUtil::EncodeEventToJS(std::shared_ptr<EventInfo> eventInfo) {
