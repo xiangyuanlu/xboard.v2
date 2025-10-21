@@ -278,22 +278,63 @@ int xlinksCenter::DebugConnectionNorth(std::string& params) {
 int xlinksCenter::Control(const std::string& spot_id,
                           const std::string& value) {
   Info("Control, spot_id:{}, value:{}", spot_id, value);
-  // TODO: 实现下行控制
-  return SUCCESS_X;
+  
+  // 调用平台接口执行下行控制
+  if (m_pl == nullptr) {
+    Error("Control failed: platform interface is null");
+    return NORTH_REQUEST_ERROR;
+  }
+  
+  int ret = m_pl->Control(spot_id, value);
+  if (ret != SUCCESS_X) {
+    Error("Control failed, spot_id:{}, value:{}, ret:{}, error:{}", 
+          spot_id, value, ret, getErrMsg(ret));
+  } else {
+    Info("Control success, spot_id:{}, value:{}", spot_id, value);
+  }
+  
+  return ret;
 }
 
 int xlinksCenter::AdvancedExecutor(const std::string& request,
                                     std::string& response) {
-  Info("AdvancedExecutor");
-  // TODO: 实现高级执行器
-  return SUCCESS_X;
+  Info("AdvancedExecutor, request:{}", request);
+  
+  // 调用平台接口执行高级RPC
+  if (m_pl == nullptr) {
+    Error("AdvancedExecutor failed: platform interface is null");
+    return NORTH_REQUEST_ERROR;
+  }
+  
+  int ret = m_pl->AdvanceRPCSouth(request, response);
+  if (ret != SUCCESS_X) {
+    Error("AdvancedExecutor failed, ret:{}, error:{}", ret, getErrMsg(ret));
+  } else {
+    Info("AdvancedExecutor success, response:{}", response);
+  }
+  
+  return ret;
 }
 
 int xlinksCenter::EventConfirm(const std::string& eventID,
                                 const std::string& type) {
   Info("EventConfirm, eventID:{}, type:{}", eventID, type);
-  // TODO: 实现事件确认
-  return SUCCESS_X;
+  
+  // 调用平台接口执行事件确认
+  if (m_pl == nullptr) {
+    Error("EventConfirm failed: platform interface is null");
+    return NORTH_REQUEST_ERROR;
+  }
+  
+  int ret = m_pl->EventConfir(eventID, type);
+  if (ret != SUCCESS_X) {
+    Error("EventConfirm failed, eventID:{}, type:{}, ret:{}, error:{}", 
+          eventID, type, ret, getErrMsg(ret));
+  } else {
+    Info("EventConfirm success, eventID:{}, type:{}", eventID, type);
+  }
+  
+  return ret;
 }
 
 void xlinksCenter::RecvSpotValue() {
