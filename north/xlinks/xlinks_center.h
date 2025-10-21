@@ -52,6 +52,10 @@ class xlinksCenter {
   bool m_runEvent;
   //测点信息线程控制
   bool m_runResource;
+  // 线程对象（修复线程泄漏问题）
+  std::thread m_threadSpotValue;
+  std::thread m_threadEvent;
+  std::thread m_threadResource;
   // spotvalue缓存
   std::shared_ptr<xbrother::IQueue> m_valueQueue;
   std::shared_ptr<xbrother::IQueue> m_eventQueue;

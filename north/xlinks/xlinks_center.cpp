@@ -595,25 +595,43 @@ void xlinksCenter::StartThreads() {
   m_runEvent = true;
   m_runResource = true;
 
-  // 启动接收测点值线程
-  std::thread([this]() { RecvSpotValue(); }).detach();
+  // 启动接收测点值线程（使用成员变量保存，避免资源泄漏）
+  m_threadSpotValue = std::thread([this]() { RecvSpotValue(); });
 
   // 启动接收事件线程
-  std::thread([this]() { RecvEvent(); }).detach();
+  m_threadEvent = std::thread([this]() { RecvEvent(); });
 
   // 启动接收资源线程
-  std::thread([this]() { RecvResource(); }).detach();
+  m_threadResource = std::thread([this]() { RecvResource(); });
+  
+  Info("All threads started successfully");
 }
 
 void xlinksCenter::StopThreads() {
   Info("StopThreads");
 
+  // 设置停止标志
   m_runSpotValue = false;
   m_runEvent = false;
   m_runResource = false;
 
-  // 等待线程结束
-  std::this_thread::sleep_for(std::chrono::milliseconds(500));
+  // 等待所有线程安全退出
+  if (m_threadSpotValue.joinable()) {
+    m_threadSpotValue.join();
+    Info("SpotValue thread stopped");
+  }
+  
+  if (m_threadEvent.joinable()) {
+    m_threadEvent.join();
+    Info("Event thread stopped");
+  }
+  
+  if (m_threadResource.joinable()) {
+    m_threadResource.join();
+    Info("Resource thread stopped");
+  }
+  
+  Info("All threads stopped successfully");
 }
 
 std::shared_ptr<TNorthOption> xlinksCenter::TransferOption(

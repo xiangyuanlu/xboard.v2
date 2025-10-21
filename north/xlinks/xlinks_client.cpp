@@ -1,8 +1,10 @@
 #include "xlinks_client.h"
 
+#include <dirent.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <chrono>
@@ -698,16 +700,66 @@ void xlinksClient::CleanBreakCache() {
 }
 
 void xlinksClient::LoadBreakCache() {
-  auto func = [this]() { ReadBreakCache(); };
-  std::thread th(func);
-  th.detach();
+  // 直接调用，不创建线程（修复线程泄漏问题）
+  // ReadBreakCache 目前是空实现，后续如需异步加载，应使用线程池或 std::async
+  ReadBreakCache();
+}
+
+// 安全地递归删除目录（修复命令注入风险，不使用 system()）
+static bool RemoveDirectoryRecursive(const std::string& path) {
+  DIR* dir = opendir(path.c_str());
+  if (!dir) {
+    return false;
+  }
+  
+  struct dirent* entry;
+  bool success = true;
+  
+  while ((entry = readdir(dir)) != nullptr) {
+    // 跳过 . 和 ..
+    if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0) {
+      continue;
+    }
+    
+    std::string fullPath = path + "/" + entry->d_name;
+    
+    struct stat statbuf;
+    if (lstat(fullPath.c_str(), &statbuf) != 0) {
+      success = false;
+      continue;
+    }
+    
+    if (S_ISDIR(statbuf.st_mode)) {
+      // 递归删除子目录
+      if (!RemoveDirectoryRecursive(fullPath)) {
+        success = false;
+      }
+    } else {
+      // 删除文件
+      if (unlink(fullPath.c_str()) != 0) {
+        success = false;
+      }
+    }
+  }
+  
+  closedir(dir);
+  
+  // 删除目录本身
+  if (rmdir(path.c_str()) != 0) {
+    success = false;
+  }
+  
+  return success;
 }
 
 void xlinksClient::RemoveBreakCacheDir() {
   if (FileTool::PathExists(m_breakCacheDir.c_str())) {
-    std::string cmd = "rm -rf " + m_breakCacheDir;
-    system(cmd.c_str());
-    Info("Removed break cache dir: {}", m_breakCacheDir);
+    // 使用安全的递归删除函数，替代不安全的 system() 调用（修复命令注入风险）
+    if (RemoveDirectoryRecursive(m_breakCacheDir)) {
+      Info("Removed break cache dir: {}", m_breakCacheDir);
+    } else {
+      Error("Failed to remove break cache dir: {}", m_breakCacheDir);
+    }
   }
 }
 
