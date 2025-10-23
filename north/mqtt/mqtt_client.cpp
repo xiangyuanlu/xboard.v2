@@ -71,7 +71,7 @@ bool MqttClient::Init() {
   //设置回调
   mosquitto_disconnect_callback_set(m_mosq, &MqttClient::OnDisConnect);
   mosquitto_connect_callback_set(m_mosq, &MqttClient::OnConnect);
-  // mosquitto_publish_callback_set(m_mosq, &MqttClient::OnPublish);
+  mosquitto_publish_callback_set(m_mosq, &MqttClient::OnPublish);  // 启用QoS 1 ACK回调
   // mosquitto_subscribe_callback_set(m_mosq, &MqttClient::OnSubscribe);
   mosquitto_message_callback_set(m_mosq, &MqttClient::OnMessage);
 
@@ -347,6 +347,12 @@ void MqttClient::Monitor() {
   while (m_run) {
     std::this_thread::sleep_for(500ms);
     count++;
+    
+    // 每10秒检查一次待确认消息超时（count % 20）
+    if (count % 20 == 0) {
+      CheckPendingMessages();
+    }
+    
     // 1分钟检测一次，如果注册没响应则重新发起
     if (count % 10 == 0) {
       if (IsConnect() && !IsReg()) {
@@ -899,7 +905,25 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
   }
 }
 
-void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {}
+void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {
+  MqttClient* mqtt = (MqttClient*)obj;
+  
+  std::lock_guard<std::mutex> lock(mqtt->m_muPendingMsg);
+  auto it = mqtt->m_pendingMessages.find(mid);
+  if (it != mqtt->m_pendingMessages.end()) {
+    auto now = std::chrono::steady_clock::now();
+    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(now - it->second.sendTime);
+    
+    Info("==>OnPublish ACK received, mid:{}, topic:{}, latency:{}ms, client id:{}", 
+         mid, it->second.topic, duration.count(), mqtt->m_option->sId);
+    
+    mqtt->m_pendingMessages.erase(it);
+    mqtt->m_pendingMsgCount.fetch_sub(1);
+  } else {
+    // 可能是QoS 0消息或已超时被清理的消息
+    Info("==>OnPublish ACK received for unknown mid:{}, client id:{}", mid, mqtt->m_option->sId);
+  }
+}
 
 void MqttClient::PushResource(const std::string& resource) {
   std::lock_guard<std::mutex> lock(m_muResource);
@@ -1441,8 +1465,25 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
                               const uint& retained) {
   PrintPubCount(topic);
   if (m_run && IsConnect() && IsReg()) {
-    int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, Qos, false);
+    int mid = 0;  // 消息ID，用于跟踪QoS 1/2消息
+    int rc = mosquitto_publish(m_mosq, &mid, topic.c_str(), payloadLen, payloadData, Qos, false);
     if (rc == MOSQ_ERR_SUCCESS) {
+      // 如果是QoS 1或2，记录待确认的消息
+      if (Qos > 0) {
+        std::lock_guard<std::mutex> lock(m_muPendingMsg);
+        PendingMessage pm;
+        pm.sendTime = std::chrono::steady_clock::now();
+        pm.topic = topic;
+        pm.retryCount = 0;
+        m_pendingMessages[mid] = pm;
+        m_pendingMsgCount.fetch_add(1);
+        
+        // 每100条记录一次日志，避免日志过多
+        if (m_pendingMsgCount.load() % 100 == 0) {
+          Info("PushToServer QoS:{}, mid:{}, pending count:{}, client id:{}", 
+               Qos, mid, m_pendingMsgCount.load(), m_option->sId);
+        }
+      }
       return true;
     } else {
       Error("PushToServer id:{}, mosquitto_publish error, info:{}",
@@ -1518,6 +1559,35 @@ bool MqttClient::IsNewVersionKE() {
 void MqttClient::SetConnect(bool flag) {
   std::lock_guard<std::mutex> lock(m_muOther);
   m_isConnect = flag;
+}
+
+void MqttClient::CheckPendingMessages() {
+  std::lock_guard<std::mutex> lock(m_muPendingMsg);
+  auto now = std::chrono::steady_clock::now();
+  
+  for (auto it = m_pendingMessages.begin(); it != m_pendingMessages.end();) {
+    auto duration = std::chrono::duration_cast<std::chrono::seconds>(now - it->second.sendTime);
+    
+    // 30秒未收到ACK视为超时
+    if (duration.count() > 30) {
+      Error("Message ACK timeout, mid:{}, topic:{}, elapsed:{}s, client id:{}", 
+            it->first, it->second.topic, duration.count(), m_option->sId);
+      it = m_pendingMessages.erase(it);
+      m_pendingMsgCount.fetch_sub(1);
+    } else {
+      ++it;
+    }
+  }
+  
+  // 定期输出统计信息
+  if (m_pendingMsgCount.load() > 0) {
+    Info("CheckPendingMessages: {} messages waiting for ACK, client id:{}", 
+         m_pendingMsgCount.load(), m_option->sId);
+  }
+}
+
+int MqttClient::GetPendingMessageCount() {
+  return m_pendingMsgCount.load();
 }
 
 std::string packageParam(const std::string& param, const std::string& url, const std::string& request) {

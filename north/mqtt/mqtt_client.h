@@ -129,6 +129,10 @@ class MqttClient {
   void PrintPubCount(const std::string& topic);
   //清空持久化路径
   void RemoveBreakCacheDir();
+  //检查待确认消息超时
+  void CheckPendingMessages();
+  //获取待确认消息数量
+  int GetPendingMessageCount();
 
 
  public:
@@ -183,6 +187,16 @@ class MqttClient {
   bool m_run;
   //断点续传路径
   std::string m_breakCacheDir;
+  
+  // QoS 1消息跟踪
+  struct PendingMessage {
+    std::chrono::steady_clock::time_point sendTime;
+    std::string topic;
+    int retryCount;
+  };
+  std::mutex m_muPendingMsg;
+  std::map<int, PendingMessage> m_pendingMessages;  // mid -> 消息信息
+  std::atomic<int> m_pendingMsgCount{0};  // 待确认消息数量
 
  private:
   mosquitto* m_mosq;
