@@ -67,6 +67,7 @@ int BoardItem::GetLimitInterval() { return limit_interval; }
 std::string BoardItem::GetTransfer() { return transfer; }
 std::string BoardItem::GetStatusRule() { return status_rule; }
 bool BoardItem::GetVirtual() { return false; }
+std::string BoardItem::GetDeviceID() { return device_id; }
 BoardItems::BoardItems() {}
 BoardItems::~BoardItems() {}
 void BoardItems::GetBoardItems(std::vector<std::shared_ptr<IBoardItem>> &items) {
@@ -98,6 +99,7 @@ int BoardItem4KE::GetLimitInterval() { return limit_interval; }
 std::string BoardItem4KE::GetTransfer() { return transfer; }
 std::string BoardItem4KE::GetStatusRule() { return status_rule; }
 bool BoardItem4KE::GetVirtual() { return is_virtual; }
+std::string BoardItem4KE::GetDeviceID() { return resource_id; }
 BoardItems4KE::BoardItems4KE() {}
 BoardItems4KE::~BoardItems4KE() {}
 void BoardItems4KE::GetBoardItems(std::vector<std::shared_ptr<IBoardItem>> &items) {

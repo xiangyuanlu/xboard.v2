@@ -11,7 +11,7 @@
 #include "pkg/error/error_code.h"
 #include "strings/x_split.h"
 #include "xlinks_device_mapper.h"
-
+#include "pkg/cmdbapi/resource_helper.h"
 namespace xbrother {
 namespace xboard {
 
@@ -697,7 +697,11 @@ std::shared_ptr<TNorthOption> xlinksCenter::TransferOption(
 
   // 设备GUID (deviceId)
   if (!option.guid().empty()) {
-    northOption->sGuid = option.guid();
+    std::shared_ptr<resource::IBoardItem> bi;
+    std::string device_id;
+    bi = resource::ResourceHelper::getHelper().getResource()->QueryBoardByResourceID(option.guid());
+    device_id = bi->GetDeviceID();
+    northOption->sGuid = device_id;
   }
 
   // 断点续传

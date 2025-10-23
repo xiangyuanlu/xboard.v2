@@ -22,6 +22,7 @@ class IBoardItem {
   virtual std::string GetTransfer() = 0;
   virtual std::string GetStatusRule() = 0;
   virtual bool GetVirtual() = 0;
+  virtual std::string GetDeviceID() = 0;
 };
 
 // BoardItem格式转换成BoardInfo格式
@@ -72,6 +73,7 @@ struct BoardItem : public IBoardItem {
   std::string GetTransfer() override;
   std::string GetStatusRule() override;
   bool GetVirtual() override;
+  std::string GetDeviceID() override;
   std::string resource_id;  //设备测点ID
   std::string name;         //设备名
   std::string board_type;   //设备类型
@@ -80,7 +82,8 @@ struct BoardItem : public IBoardItem {
   std::string protocol;     //协议类型
   std::string transfer;     // IO参数
   std::string status_rule;  //中断策略规则
-  XPACK(O(resource_id, name, board_type, is_collect, limit_interval, protocol, transfer, status_rule));
+  std::string device_id;  //设备ID
+  XPACK(O(resource_id, device_id, name, board_type, is_collect, limit_interval, protocol, transfer, status_rule));
 };
 
 struct BoardItems : public IBoardItems {
@@ -106,6 +109,7 @@ struct BoardItem4KE : public IBoardItem {
   std::string GetTransfer() override;
   std::string GetStatusRule() override;
   bool GetVirtual() override;
+  std::string GetDeviceID() override;
   std::string resource_id;  //设备测点ID
   std::string name;         //设备名
   std::string board_type;   //设备类型
