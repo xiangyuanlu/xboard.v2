@@ -1022,7 +1022,7 @@ void MqttClient::ProccessResource() {
       bool ret = false;
       int retry = 3;
       do {
-        ret = PushToServer(sPayload, m_topicPubResource, 1, 0);
+        ret = PushToServer(sPayload, m_topicPubResource, 0, 0);
         if (!ret) {
           Error("client id:{} ,PushToServer Failed, devices {}", m_option->sId,
                 devNum);
@@ -1099,7 +1099,7 @@ void MqttClient::ProccessSpotValue() {
       }
     }
 
-    bool bRet = PushToServer(sPayload, m_topicPubSpotValue, 1, 0);
+    bool bRet = PushToServer(sPayload, m_topicPubSpotValue, 0, 0);
     if (!bRet) {
       //发送失败，判断为离线
       if (m_option->needBreakCache) {
@@ -1143,7 +1143,7 @@ void MqttClient::ProccessEvent() {
       }
     }
 
-    bool bRet = PushToServer(sPayload, m_topicPubEvent, 1, 0);
+    bool bRet = PushToServer(sPayload, m_topicPubEvent, 0, 0);
     if (!bRet) {
       //发送失败，判断为离线
       if (m_option->needBreakCache) {
@@ -1441,7 +1441,7 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
                               const uint& retained) {
   PrintPubCount(topic);
   if (m_run && IsConnect() && IsReg()) {
-    int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, false);
+    int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, Qos, false);
     if (rc == MOSQ_ERR_SUCCESS) {
       return true;
     } else {
