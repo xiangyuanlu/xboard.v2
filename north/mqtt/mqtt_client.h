@@ -6,6 +6,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <list>
 #include <map>
 #include <memory>
@@ -197,6 +198,12 @@ class MqttClient {
   std::mutex m_muPendingMsg;
   std::map<int, PendingMessage> m_pendingMessages;  // mid -> 消息信息
   std::atomic<int> m_pendingMsgCount{0};  // 待确认消息数量
+  
+  // 断点续传ACK等待机制
+  std::mutex m_muHistoryAck;
+  std::condition_variable m_cvHistoryAck;
+  std::atomic<int> m_historyMsgMid{-1};  // 当前等待ACK的历史数据消息ID
+  std::atomic<bool> m_historyAckReceived{false};  // 是否收到ACK
 
  private:
   mosquitto* m_mosq;

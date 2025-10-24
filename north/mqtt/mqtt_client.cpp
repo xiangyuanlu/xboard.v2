@@ -304,6 +304,12 @@ void MqttClient::InitTopic(const std::string& SN) {
 }
 
 void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
+  // ⚠️ 添加指针安全检查，防止段错误
+  if (obj == nullptr) {
+    Error("OnConnect: obj is nullptr, reason_code:{}", reason_code);
+    return;
+  }
+  
   MqttClient* mqtt = (MqttClient*)obj;
   Info("==>OnConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
        mosquitto_connack_string(reason_code));
@@ -331,6 +337,12 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
 }
 
 void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code) {
+  // ⚠️ 添加指针安全检查，防止段错误
+  if (obj == nullptr) {
+    Error("OnDisConnect: obj is nullptr, reason_code:{}", reason_code);
+    return;
+  }
+  
   MqttClient* mqtt = (MqttClient*)obj;
   Error("==>OnDisConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
         mosquitto_connack_string(reason_code));
@@ -521,6 +533,16 @@ void MqttClient::OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos
 }
 
 void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg) {
+  // ⚠️ 添加指针安全检查，防止段错误
+  if (obj == nullptr) {
+    Error("OnMessage: obj is nullptr");
+    return;
+  }
+  if (msg == nullptr || msg->topic == nullptr) {
+    Error("OnMessage: msg or msg->topic is nullptr");
+    return;
+  }
+  
   MqttClient* mqtt = (MqttClient*)obj;
   Info("==>OnMessage, topic:{}, qos:{}, clientOption:{}", msg->topic, msg->qos, mqtt->GetOption()->ToString());
   //注册回调
@@ -557,6 +579,13 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     vp.ParseFromArray(msg->payload, msg->payloadlen);
     auto resource_id = vp.resource_id();
     auto value = vp.value();
+    
+    // ⚠️ 添加长度检查，防止指针算术越界
+    size_t topicLen = strlen(msg->topic);
+    if (topicLen < mqtt->m_topicSubSetSpotValue.size()) {
+      Error("OnMessage: topic length {} < expected {}", topicLen, mqtt->m_topicSubSetSpotValue.size());
+      return;
+    }
     auto msgID = std::string(msg->topic + mqtt->m_topicSubSetSpotValue.size());
 
     Info("OnMessage resource_id:{}, value:{}, client id:{}", resource_id, value, mqtt->m_option->sId);
@@ -906,7 +935,19 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
 }
 
 void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {
+  // ⚠️ 添加指针安全检查，防止段错误
+  if (obj == nullptr) {
+    Error("OnPublish: obj is nullptr, mid:{}", mid);
+    return;
+  }
+  
   MqttClient* mqtt = (MqttClient*)obj;
+  
+  // 检查是否是历史数据的ACK
+  bool isHistoryAck = false;
+  if (mqtt->m_historyMsgMid.load() == mid) {
+    isHistoryAck = true;
+  }
   
   std::lock_guard<std::mutex> lock(mqtt->m_muPendingMsg);
   auto it = mqtt->m_pendingMessages.find(mid);
@@ -914,11 +955,21 @@ void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {
     auto now = std::chrono::steady_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(now - it->second.sendTime);
     
-    Info("==>OnPublish ACK received, mid:{}, topic:{}, latency:{}ms, client id:{}", 
-         mid, it->second.topic, duration.count(), mqtt->m_option->sId);
+    // 判断是否是历史数据topic
+    bool isHistoryTopic = (it->second.topic == mqtt->m_topicPubHistory);
+    
+    Info("==>OnPublish ACK received, mid:{}, topic:{}, latency:{}ms, isHistory:{}, client id:{}", 
+         mid, it->second.topic, duration.count(), isHistoryTopic, mqtt->m_option->sId);
     
     mqtt->m_pendingMessages.erase(it);
     mqtt->m_pendingMsgCount.fetch_sub(1);
+    
+    // 如果是历史数据ACK，通知等待线程
+    if (isHistoryAck && isHistoryTopic) {
+      mqtt->m_historyAckReceived.store(true);
+      mqtt->m_cvHistoryAck.notify_one();
+      Info("==>OnPublish History data ACK notified, mid:{}, client id:{}", mid, mqtt->m_option->sId);
+    }
   } else {
     // 可能是QoS 0消息或已超时被清理的消息
     Info("==>OnPublish ACK received for unknown mid:{}, client id:{}", mid, mqtt->m_option->sId);
@@ -1424,17 +1475,79 @@ void MqttClient::ReadBreakCache() {
         }
       }
 
+      // ⚠️ 添加边界检查，防止memcpy越界
+      if (file_offset + dataSize > file_size) {
+        Error("ReadBreakCache memcpy would exceed file boundary, file_offset:{}, dataSize:{}, file_size:{}", 
+              file_offset, dataSize, file_size);
+        break;
+      }
+      
       memcpy(tempBuff, pFileBase + file_offset, dataSize);
-      if (PushToServer(tempBuff, dataSize, m_topicPubHistory, 1, 0)) {
-        //发送数据成功移动到数据后面下一个数据头位置
-        file_offset += dataSize;
-        failDelay = 100;  //发送成功后，失败延时重新变为100
-        //std::this_thread::sleep_for(std::chrono::milliseconds(succDelay));
-        succDelay = std::max(succDelay - 100, 100);
+      
+      // 重置ACK接收标志
+      m_historyAckReceived.store(false);
+      m_historyMsgMid.store(-1);
+      
+      // 推送历史数据（QoS 1，等待ACK）
+      PrintPubCount(m_topicPubHistory);
+      if (m_run && IsConnect() && IsReg()) {
+        int mid = 0;
+        int rc = mosquitto_publish(m_mosq, &mid, m_topicPubHistory.c_str(), dataSize, tempBuff, 1, false);
+        
+        if (rc == MOSQ_ERR_SUCCESS) {
+          // 记录待确认消息
+          {
+            std::lock_guard<std::mutex> lock(m_muPendingMsg);
+            PendingMessage pm;
+            pm.sendTime = std::chrono::steady_clock::now();
+            pm.topic = m_topicPubHistory;
+            pm.retryCount = 0;
+            m_pendingMessages[mid] = pm;
+            m_pendingMsgCount.fetch_add(1);
+          }
+          
+          // 设置当前等待的消息ID
+          m_historyMsgMid.store(mid);
+          
+          Info("ReadBreakCache pushed history data, mid:{}, dataSize:{}, waiting for ACK, client id:{}", 
+               mid, dataSize, m_option->sId);
+          
+          // 等待ACK确认，最多等待30秒
+          std::unique_lock<std::mutex> lock(m_muHistoryAck);
+          bool ackReceived = m_cvHistoryAck.wait_for(lock, std::chrono::seconds(30), [this]() {
+            return m_historyAckReceived.load() || !m_run || !IsConnect() || !IsReg();
+          });
+          
+          if (ackReceived && m_historyAckReceived.load()) {
+            // 收到ACK，发送成功，移动到下一个数据
+            file_offset += dataSize;
+            failDelay = 100;
+            succDelay = std::max(succDelay - 100, 100);
+            Info("ReadBreakCache ACK received, moving to next data, mid:{}, client id:{}", mid, m_option->sId);
+          } else if (!m_run || !IsConnect() || !IsReg()) {
+            // 连接断开或停止运行，回退指针
+            file_offset -= sizeof(uint32_t);
+            Error("ReadBreakCache connection lost or stopped, mid:{}, client id:{}", mid, m_option->sId);
+            if (tempBuff) delete[] tempBuff;
+            file.Close();
+            m_fileOffset[value_dir] = file_offset;
+            return;
+          } else {
+            // 超时，回退指针并重试
+            file_offset -= sizeof(uint32_t);
+            failDelay = std::min(failDelay * 2, maxDelay);
+            Error("ReadBreakCache ACK timeout (30s), will retry, mid:{}, client id:{}", mid, m_option->sId);
+          }
+        } else {
+          // 发送失败，回退指针
+          file_offset -= sizeof(uint32_t);
+          failDelay = std::min(failDelay * 2, maxDelay);
+          Error("ReadBreakCache mosquitto_publish failed, rc:{}, error:{}, client id:{}", 
+                rc, mosquitto_strerror(rc), m_option->sId);
+        }
       } else {
-        //发送失败访问指针回退到数据头前面
+        // 未连接或未注册，回退指针
         file_offset -= sizeof(uint32_t);
-        //std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
         failDelay = std::min(failDelay * 2, maxDelay);
       }
     }
