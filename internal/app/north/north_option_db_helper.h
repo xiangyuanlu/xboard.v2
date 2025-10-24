@@ -21,12 +21,10 @@ namespace xbrother {
 
 				//获取北向选项数据库
 				const std::shared_ptr<INorthOptionDB> &GetOptionDB() const { return optionDB_; }
-				const std::shared_ptr<INorthOptionDB> &GetOptionDB2() const { return optionDB2_; }
 
 			private:
 				static NorthOptionDBHelper * g_pNorthOptionDBHelper;	//helper单例
 				std::shared_ptr<INorthOptionDB> optionDB_;				//选项数据库
-				std::shared_ptr<INorthOptionDB> optionDB2_ = nullptr;
 		};
 
 	} // namespace xboard
