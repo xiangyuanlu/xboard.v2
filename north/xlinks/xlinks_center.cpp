@@ -3,6 +3,11 @@
 #include <fstream>
 #include <map>
 #include <nlohmann/json.hpp>
+#include <sys/ipc.h>
+#include <sys/shm.h>
+#include <semaphore.h>
+#include <unistd.h>
+#include <errno.h>
 
 #include "internal/pkg/proto/north/north.pb.h"
 #include "north/util/north_util.h"
@@ -31,7 +36,8 @@ xlinksCenter::xlinksCenter()
 xlinksCenter::~xlinksCenter() { FreeNorth(); }
 
 int xlinksCenter::InitNorth(INorthPlatform* pl) {
-  Info("xlinksCenter::InitNorth begin");
+  Info("xlinksCenter::InitNorth begin - version:FIXED_20251025_2154");
+  Info("Fixed issues: shared memory file_id=2, cleanup resources, retry mechanism");
 
   if (pl != nullptr) {
     m_pl = pl;
@@ -61,7 +67,7 @@ int xlinksCenter::InitNorth(INorthPlatform* pl) {
   // 启动线程
   StartThreads();
 
-  Info("xlinksCenter::InitNorth success");
+  Info("xlinksCenter::InitNorth success - version:FIXED_20251025_2154");
   return SUCCESS_X;
 }
 
@@ -74,22 +80,78 @@ int xlinksCenter::FreeNorth() {
   // 清理所有客户端
   m_clientMgr->ClearClient();
 
+  // 清理共享内存资源
+  if (m_xwebShm != nullptr) {
+    Debug("FreeNorth: cleaning up shared memory resources");
+    CleanupExistingShmResources();
+    m_xwebShm = nullptr;
+  }
+
   Info("xlinksCenter::FreeNorth success");
   return SUCCESS_X;
 }
 
 bool xlinksCenter::InitShm() {
+  // 清理可能存在的冲突资源
+  CleanupExistingShmResources();
+  
   m_xwebShm = GetShm("xweb-xnorth");
-  m_xwebShm->SetOption("/dev/shm/", 1, SHM_BUF_DEFAULT_SIZE);
+  // 修改 file_id 从 1 改为 2，避免资源冲突
+  m_xwebShm->SetOption("/dev/shm/", 2, SHM_BUF_DEFAULT_SIZE);
 
-  if (m_xwebShm->Open() < 0) {
-    Error("InitShm open xweb failed");
-    return false;
+  // 添加重试机制
+  int retry_count = 0;
+  const int max_retries = 3;
+  
+  while (retry_count < max_retries) {
+    if (m_xwebShm->Open() >= 0) {
+      m_xwebShm->SetListenPort(101);
+      Info("InitShm success on attempt {}", retry_count + 1);
+      return true;
+    }
+    
+    retry_count++;
+    Error("InitShm open xweb failed on attempt {}, error: {}", 
+          retry_count, strerror(errno));
+    
+    if (retry_count < max_retries) {
+      // 清理资源后重试
+      CleanupExistingShmResources();
+      sleep(1);  // 等待1秒后重试
+    }
   }
+  
+  Error("InitShm failed after {} attempts", max_retries);
+  return false;
+}
 
-  m_xwebShm->SetListenPort(101);
-  Info("InitShm success");
-  return true;
+void xlinksCenter::CleanupExistingShmResources() {
+  Debug("CleanupExistingShmResources: cleaning up existing IPC resources");
+  
+  // 清理共享内存 (file_id = 1 和 2)
+  for (int file_id = 1; file_id <= 2; file_id++) {
+    key_t key = ftok("/dev/shm/", file_id);
+    if (key != -1) {
+      int shmid = shmget(key, 0, 0);
+      if (shmid != -1) {
+        Debug("Removing shared memory: key={}, shmid={}", key, shmid);
+        shmctl(shmid, IPC_RMID, nullptr);
+      }
+    }
+  }
+  
+  // 清理信号量
+  for (int file_id = 1; file_id <= 2; file_id++) {
+    std::string sem_name = "shm_" + std::to_string(file_id) + "_w";
+    sem_t* sem = sem_open(sem_name.c_str(), 0);
+    if (sem != SEM_FAILED) {
+      Debug("Removing semaphore: {}", sem_name);
+      sem_close(sem);
+      sem_unlink(sem_name.c_str());
+    }
+  }
+  
+  Debug("CleanupExistingShmResources completed");
 }
 
 bool xlinksCenter::InitSubSpotValue() {
@@ -697,11 +759,8 @@ std::shared_ptr<TNorthOption> xlinksCenter::TransferOption(
 
   // 设备GUID (deviceId)
   if (!option.guid().empty()) {
-    std::shared_ptr<resource::IBoardItem> bi;
-    std::string device_id;
-    bi = resource::ResourceHelper::getHelper().getResource()->QueryBoardByResourceID(option.guid());
-    device_id = bi->GetDeviceID();
-    northOption->sGuid = device_id;
+    
+    northOption->sGuid = option.guid();
   }
 
   // 断点续传

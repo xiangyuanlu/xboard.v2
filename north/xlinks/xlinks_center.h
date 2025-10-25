@@ -102,6 +102,8 @@ class xlinksCenter {
  public:
   //初始化共享内存 主要获取测点信息
   bool InitShm();
+  //清理可能存在的共享内存资源
+  void CleanupExistingShmResources();
   //初始化订阅测点信息，从平台接收测点信息
   bool InitSubSpotValue();
   //从平台收取测点值 单独线程
