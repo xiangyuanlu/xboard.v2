@@ -194,6 +194,7 @@ class MqttClient {
     std::chrono::steady_clock::time_point sendTime;
     std::string topic;
     int retryCount;
+    std::string guid;
   };
   std::mutex m_muPendingMsg;
   std::map<int, PendingMessage> m_pendingMessages;  // mid -> 消息信息

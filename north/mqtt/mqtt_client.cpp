@@ -74,7 +74,8 @@ bool MqttClient::Init() {
   mosquitto_publish_callback_set(m_mosq, &MqttClient::OnPublish);  // 启用QoS 1 ACK回调
   // mosquitto_subscribe_callback_set(m_mosq, &MqttClient::OnSubscribe);
   mosquitto_message_callback_set(m_mosq, &MqttClient::OnMessage);
-
+  mosquitto_log_callback_set(m_mosq, &MqttClient::OnLog);  // 设置日志回调
+  mosquitto_message_retry_set(m_mosq, 0);  // 设置消息重试次数
   //启动
   int rc = mosquitto_loop_start(m_mosq);
   if (rc != MOSQ_ERR_SUCCESS) {
@@ -361,9 +362,9 @@ void MqttClient::Monitor() {
     count++;
     
     // 每10秒检查一次待确认消息超时（count % 20）
-    if (count % 20 == 0) {
-      CheckPendingMessages();
-    }
+    //if (count % 20 == 0) {
+    //  CheckPendingMessages();
+    //}
     
     // 1分钟检测一次，如果注册没响应则重新发起
     if (count % 10 == 0) {
@@ -954,11 +955,17 @@ void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {
   if (it != mqtt->m_pendingMessages.end()) {
     auto now = std::chrono::steady_clock::now();
     auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(now - it->second.sendTime);
+
+    auto guid = it->second.guid;
+    if (guid != mqtt->m_option->sId) {
+      Debug("==>OnPublish ACK received for unknown guid:{}, client id:{}", guid, mqtt->m_option->sId);
+      return;
+    }
     
     // 判断是否是历史数据topic
     bool isHistoryTopic = (it->second.topic == mqtt->m_topicPubHistory);
     
-    Info("==>OnPublish ACK received, mid:{}, topic:{}, latency:{}ms, isHistory:{}, client id:{}", 
+    Debug("==>OnPublish ACK received, mid:{}, topic:{}, latency:{}ms, isHistory:{}, client id:{}", 
          mid, it->second.topic, duration.count(), isHistoryTopic, mqtt->m_option->sId);
     
     mqtt->m_pendingMessages.erase(it);
@@ -968,11 +975,64 @@ void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {
     if (isHistoryAck && isHistoryTopic) {
       mqtt->m_historyAckReceived.store(true);
       mqtt->m_cvHistoryAck.notify_one();
-      Info("==>OnPublish History data ACK notified, mid:{}, client id:{}", mid, mqtt->m_option->sId);
+      Debug("==>OnPublish History data ACK notified, mid:{}, client id:{}", mid, mqtt->m_option->sId);
     }
   } else {
     // 可能是QoS 0消息或已超时被清理的消息
-    Info("==>OnPublish ACK received for unknown mid:{}, client id:{}", mid, mqtt->m_option->sId);
+    Debug("==>OnPublish ACK received for unknown mid:{}, client id:{}", mid, mqtt->m_option->sId);
+  }
+}
+
+void MqttClient::OnLog(struct mosquitto* mosq, void* obj, int level, const char* str) {
+  // ⚠️ 添加指针安全检查，防止段错误
+  if (obj == nullptr) {
+    // 无法获取客户端信息，直接使用通用日志
+    if (str != nullptr) {
+      switch (level) {
+        case MOSQ_LOG_ERR:
+          Error("Mosquitto: {}", str);
+          break;
+        case MOSQ_LOG_WARNING:
+          Warn("Mosquitto: {}", str);
+          break;
+        case MOSQ_LOG_NOTICE:
+        case MOSQ_LOG_INFO:
+          Info("Mosquitto: {}", str);
+          break;
+        case MOSQ_LOG_DEBUG:
+          Debug("Mosquitto: {}", str);
+          break;
+        default:
+          Info("Mosquitto [{}]: {}", level, str);
+          break;
+      }
+    }
+    return;
+  }
+  
+  MqttClient* mqtt = (MqttClient*)obj;
+  if (str == nullptr) {
+    return;
+  }
+  
+  // 根据mosquitto日志级别映射到应用日志级别
+  switch (level) {
+    case MOSQ_LOG_ERR:
+      Error("Mosquitto client_id:{}, log:{}", mqtt->m_option->sId, str);
+      break;
+    case MOSQ_LOG_WARNING:
+      Warn("Mosquitto client_id:{}, log:{}", mqtt->m_option->sId, str);
+      break;
+    case MOSQ_LOG_NOTICE:
+    case MOSQ_LOG_INFO:
+      Info("Mosquitto client_id:{}, log:{}", mqtt->m_option->sId, str);
+      break;
+    case MOSQ_LOG_DEBUG:
+      Debug("Mosquitto client_id:{}, log:{}", mqtt->m_option->sId, str);
+      break;
+    default:
+      Info("Mosquitto client_id:{}, level:{}, log:{}", mqtt->m_option->sId, level, str);
+      break;
   }
 }
 
@@ -1492,9 +1552,11 @@ void MqttClient::ReadBreakCache() {
       PrintPubCount(m_topicPubHistory);
       if (m_run && IsConnect() && IsReg()) {
         int mid = 0;
+        Debug("ReadBreakCache pushing history data, mid:{}, dataSize:{}, client id:{}", mid, dataSize, m_option->sId);
         int rc = mosquitto_publish(m_mosq, &mid, m_topicPubHistory.c_str(), dataSize, tempBuff, 1, false);
         
         if (rc == MOSQ_ERR_SUCCESS) {
+          Debug("ReadBreakCache pushed history data, dataSize:{}, client id:{}", dataSize, m_option->sId);
           // 记录待确认消息
           {
             std::lock_guard<std::mutex> lock(m_muPendingMsg);
@@ -1502,6 +1564,7 @@ void MqttClient::ReadBreakCache() {
             pm.sendTime = std::chrono::steady_clock::now();
             pm.topic = m_topicPubHistory;
             pm.retryCount = 0;
+            pm.guid = m_option->sId;
             m_pendingMessages[mid] = pm;
             m_pendingMsgCount.fetch_add(1);
           }
@@ -1509,7 +1572,7 @@ void MqttClient::ReadBreakCache() {
           // 设置当前等待的消息ID
           m_historyMsgMid.store(mid);
           
-          Info("ReadBreakCache pushed history data, mid:{}, dataSize:{}, waiting for ACK, client id:{}", 
+          Debug("ReadBreakCache pushed history data, mid:{}, dataSize:{}, waiting for ACK, client id:{}", 
                mid, dataSize, m_option->sId);
           
           // 等待ACK确认，最多等待30秒
@@ -1523,7 +1586,7 @@ void MqttClient::ReadBreakCache() {
             file_offset += dataSize;
             failDelay = 100;
             succDelay = std::max(succDelay - 100, 100);
-            Info("ReadBreakCache ACK received, moving to next data, mid:{}, client id:{}", mid, m_option->sId);
+            Debug("ReadBreakCache ACK received, moving to next data, mid:{}, client id:{}", mid, m_option->sId);
           } else if (!m_run || !IsConnect() || !IsReg()) {
             // 连接断开或停止运行，回退指针
             file_offset -= sizeof(uint32_t);
@@ -1550,6 +1613,7 @@ void MqttClient::ReadBreakCache() {
         file_offset -= sizeof(uint32_t);
         failDelay = std::min(failDelay * 2, maxDelay);
       }
+      std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
     }
     file.Close();
     FileTool::RemoveFile(value_dir.c_str());
