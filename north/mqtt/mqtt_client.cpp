@@ -1013,19 +1013,17 @@ void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {
   
   // 检查是否为历史数据的 ACK
   int expected_mid = mqtt->m_historyMsgMid.load();
+  
   if (expected_mid > 0 && mid == expected_mid) {
     // Received PUBACK for history data
     mqtt->m_lastAckMid.store(mid);
-    Info("==>OnPublish [ThreadID: {}] ACK received for history data, mid:{}, client id:{}", 
-         GetThreadIdStr(), mid, mqtt->GetOption()->sId);
+    Info("==>OnPublish ACK received for history data, mid:{}, client_id:{}", 
+         mid, mqtt->GetOption()->sId);
     
     // ========== 通知等待线程 ACK 已收到 ==========
     mqtt->m_cvHistoryAck.notify_all();
-  } else if (expected_mid > 0) {
-    // Received ACK for other messages (real-time data, etc.)
-    Info("==>OnPublish [ThreadID: {}] ACK received for other data, mid:{} (expected history mid:{}), client id:{}", 
-         GetThreadIdStr(), mid, expected_mid, mqtt->GetOption()->sId);
   }
+  // 注意: QoS 0 消息也会触发 OnPublish (mosquitto 库的本地确认)，这里不记录日志
 }
 
 // 日志回调：用于接收 mosquitto 库内部的日志
@@ -1172,7 +1170,7 @@ void MqttClient::ProccessResource() {
       bool ret = false;
       int retry = 3;
       do {
-        ret = PushToServer(sPayload, m_topicPubResource, 1, 0);
+        ret = PushToServer(sPayload, m_topicPubResource, 0, 0);
         if (!ret) {
           Error("client id:{} ,PushToServer Failed, devices {}", m_option->sId,
                 devNum);
@@ -1249,7 +1247,7 @@ void MqttClient::ProccessSpotValue() {
       }
     }
 
-    bool bRet = PushToServer(sPayload, m_topicPubSpotValue, 1, 0);
+    bool bRet = PushToServer(sPayload, m_topicPubSpotValue, 0, 0);
     if (!bRet) {
       //发送失败，判断为离线
       if (m_option->needBreakCache) {
@@ -1293,7 +1291,7 @@ void MqttClient::ProccessEvent() {
       }
     }
 
-    bool bRet = PushToServer(sPayload, m_topicPubEvent, 1, 0);
+    bool bRet = PushToServer(sPayload, m_topicPubEvent, 0, 0);
     if (!bRet) {
       //发送失败，判断为离线
       if (m_option->needBreakCache) {
@@ -1449,6 +1447,7 @@ void MqttClient::ReadBreakCache() {
   char* tempBuff = nullptr;
   vector<string> sub_dirs;
   ScanDir(m_breakCacheDir.c_str(), sub_dirs);
+  std::sort(sub_dirs.begin(), sub_dirs.end());
   for (string& value_dir : sub_dirs) {
     if (m_run == false || IsConnect() == false || IsReg() == false) {
       Error("ReadBreakCache disconnect or not run or undo register, client id:{}", m_option->sId);
