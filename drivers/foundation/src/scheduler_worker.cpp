@@ -19,7 +19,25 @@ using namespace std;
 
 SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {
   cpu_index_.store(0);
-  num_cpus_av_.store(sysconf(_SC_NPROCESSORS_ONLN));
+  try
+  {
+    if (sysconf(_SC_NPROCESSORS_ONLN) < 1) {
+      Error("number of CPUs is less than 1");
+      num_cpus_av_.store(1);
+    } else {
+      num_cpus_av_.store(sysconf(_SC_NPROCESSORS_ONLN));
+    }
+  }
+  catch(const std::exception& e)
+  {
+    Error("fail to get number of CPUs:{}", e.what());
+    num_cpus_av_.store(1);
+  }
+  catch(...)
+  {
+    Error("fail to get number of CPUs");
+    num_cpus_av_.store(1);
+  }
   num_cpus_av_.store(num_cpus_av_ > 2 ? 2 : 1);
 }
 
@@ -61,9 +79,20 @@ int SchedulerWorker::Concurrency(int num) {
       }
       std::string transParam = agent_.paramLine_;
       std::thread trd =
-          std::thread([this, id = index, transParam, cmdIdx, cmdNum]() {
-            bind_thread_to_cpu(pthread_self(), cpu_index_ % num_cpus_av_);
-            this->Work(id, transParam, cmdIdx, cmdNum);
+          std::thread([this, id = index, transParam, cmdIdx, cmdNum, cpu_index = cpu_index_ % num_cpus_av_]() {
+            try
+            {
+              bind_thread_to_cpu(pthread_self(), cpu_index);
+              this->Work(id, transParam, cmdIdx, cmdNum);
+            }
+            catch(const std::exception& e)
+            {
+              Error("fail to bind thread to cpu:{}", e.what());
+            }
+            catch(...)
+            {
+              Error("fail to bind thread to cpu");
+            }
           });
       threads_[index] = std::move(trd);
       CollectThreadParm parm(0, cmdIdx, cmdNum);
@@ -361,15 +390,26 @@ int SchedulerWorker::ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::sh
 }
 
 void SchedulerWorker::bind_thread_to_cpu(pthread_t thread, int cpu_id) {
-  cpu_set_t cpuset;
-  CPU_ZERO(&cpuset);         // 清空CPU集合
-  CPU_SET(cpu_id, &cpuset);  // 将指定CPU加入集合
+  try
+  {
+    cpu_set_t cpuset;
+    CPU_ZERO(&cpuset);         // 清空CPU集合
+    CPU_SET(cpu_id, &cpuset);  // 将指定CPU加入集合
 
-  // 设置线程亲和性
-  int ret = pthread_setaffinity_np(thread, sizeof(cpu_set_t), &cpuset);
-  if (ret != 0) {
-    Error("fail to pthread_setaffinity_np");
-  } else {
-    Info("success to set thread on cpu {}", cpu_id);
+    // 设置线程亲和性
+    int ret = pthread_setaffinity_np(thread, sizeof(cpu_set_t), &cpuset);
+    if (ret != 0) {
+      Error("fail to pthread_setaffinity_np");
+    } else {
+      Info("success to set thread on cpu {}", cpu_id);
+    }
+  }
+  catch(const std::exception& e)
+  {
+    Error("fail to bind thread to cpu:{}", e.what());
+  }
+  catch(...)
+  {
+    Error("fail to bind thread to cpu");
   }
 }

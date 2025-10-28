@@ -252,12 +252,23 @@ int CollectApp::Start() {
           //启动采集代理，加载设备准备采集
           for (auto& board : boardsNotLoad) {
             if (firstLoad) {
-              ret = initAddBoard(board);
-              if (ret == SUCCESS_X) {
-                Info("addBoard board:{} success", board->GetResourceID());
-              } else {
-                Error("addBoard board:{} failed", board->GetResourceID());
-                //              return ret;
+              try
+              {
+                ret = initAddBoard(board);
+                if (ret == SUCCESS_X) {
+                  Info("addBoard board:{} success", board->GetResourceID());
+                } else {
+                  Error("addBoard board:{} failed", board->GetResourceID());
+                  //              return ret;
+                }
+              }
+              catch(const std::exception& e)
+              {
+                Error("initAddBoard board:{} failed:{}", board->GetResourceID(), e.what());
+              } 
+              catch(...)
+              {
+                Error("initAddBoard board:{} failed", board->GetResourceID());
               }
             } else {
               addTask(board->GetResourceID(), DEVICE_UPDATE);
@@ -265,12 +276,18 @@ int CollectApp::Start() {
             }
           }
           if (firstLoad) {
-            ret = startCollectAfterInit();
-            if (ret == SUCCESS_X) {
-              Info("startCollectAfterInit success");
-            } else {
+            try {
+              ret = startCollectAfterInit();
+              if (ret == SUCCESS_X) {
+                Info("startCollectAfterInit success");
+              } else {
+                Error("startCollectAfterInit board failed");
+                //              return ret;
+              }
+            } catch (const std::exception& e) {
+              Error("startCollectAfterInit board failed:{}", e.what());
+            } catch (...) {
               Error("startCollectAfterInit board failed");
-              //              return ret;
             }
           }
           firstLoad = false;
@@ -2717,7 +2734,9 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv, bool isBoard) {
     svPtr->quality = sv_cp.quality;
     svPtr->labels = sv_cp.labels;
     svPtr->collect_ms = sv_cp.collect_ms;
-    boardPusNum_[sv.resource_id]--;
+    if (isBoard) {
+      boardPusNum_[sv.resource_id]--;
+    }
     return true;
   }
   return false;
