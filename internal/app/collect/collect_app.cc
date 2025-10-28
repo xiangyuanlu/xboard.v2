@@ -702,30 +702,24 @@ int CollectApp::GetTask(const ResourceID* request, CommonMsg* response) {
   //定位Agent
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
-  Error("GetTask Enter 6");
   if (agent == nullptr) {
     return AGENT_BOARD_ERROR;
   }
-  Error("GetTask Enter 7");
   //调用Agent接口
   std::string res;
   int ret = agent->AdvancedRPC(resID, "capture/status", "", res);
-  Error("GetTask Enter 8");
   if (ret != SUCCESS_X) {
     Error("{} agent AdvancedRPC resID:{} capture/status failed:{}",
           findNameByAgent(agent), resID, getErrMsg(ret));
     return ret;
   }
-  Error("GetTask Enter 9");
   if (res.empty()) {
     Error("{} agent AdvancedRPC resID:{} capture/status return null",
           findNameByAgent(agent), resID);
     return UNKNOW_ERROR;
   }
-  Error("GetTask Enter 10");
   //返回结果
   response->set_data(res);
-  Error("GetTask Enter 11");
   return ret;
 }
 
