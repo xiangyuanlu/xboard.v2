@@ -71,11 +71,11 @@ bool MqttClient::Init() {
   //设置回调
   mosquitto_disconnect_callback_set(m_mosq, &MqttClient::OnDisConnect);
   mosquitto_connect_callback_set(m_mosq, &MqttClient::OnConnect);
-  mosquitto_publish_callback_set(m_mosq, &MqttClient::OnPublish);  // 启用QoS 1 ACK回调
+  mosquitto_publish_callback_set(m_mosq, &MqttClient::OnPublish);
   // mosquitto_subscribe_callback_set(m_mosq, &MqttClient::OnSubscribe);
   mosquitto_message_callback_set(m_mosq, &MqttClient::OnMessage);
-  mosquitto_log_callback_set(m_mosq, &MqttClient::OnLog);  // 设置日志回调
-  mosquitto_message_retry_set(m_mosq, 0);  // 设置消息重试次数
+  // mosquitto_log_callback_set(m_mosq, &MqttClient::OnLog);  // ← 调试用，生产环境注释掉
+
   //启动
   int rc = mosquitto_loop_start(m_mosq);
   if (rc != MOSQ_ERR_SUCCESS) {
@@ -106,6 +106,10 @@ bool MqttClient::Connect() {
   } else {
     userName = m_token;
   }
+
+  // ========== Auth Debug Logs ==========
+  Info("Connect [AUTH] username:'{}', password_len:{}, IsReg:{}, m_token:'{}', client_id:{}", 
+       userName, m_option->sPassword.length(), IsReg(), m_token, m_option->sId);
 
   if (mosquitto_username_pw_set(m_mosq, userName.c_str(), m_option->sPassword.c_str()) != MOSQ_ERR_SUCCESS) {
     Error("Connect mosquitto_username_pw_set failed, client id:{}", m_option->sId);
@@ -139,6 +143,10 @@ bool MqttClient::ReConnect() {
   } else {
     userName = m_token;
   }
+
+  // ========== Auth Debug Logs ==========
+  Info("ReConnect [AUTH] username:'{}', password_len:{}, IsReg:{}, m_token:'{}', client_id:{}", 
+       userName, m_option->sPassword.length(), IsReg(), m_token, m_option->sId);
 
   if (mosquitto_username_pw_set(m_mosq, userName.c_str(), m_option->sPassword.c_str()) != MOSQ_ERR_SUCCESS) {
     Error("ReConnect mosquitto_username_pw_set failed, clientOption", m_option->ToString());
@@ -305,53 +313,101 @@ void MqttClient::InitTopic(const std::string& SN) {
 }
 
 void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
-  // ⚠️ 添加指针安全检查，防止段错误
-  if (obj == nullptr) {
-    Error("OnConnect: obj is nullptr, reason_code:{}", reason_code);
-    return;
-  }
-  
   MqttClient* mqtt = (MqttClient*)obj;
   Info("==>OnConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
        mosquitto_connack_string(reason_code));
   if (reason_code == 0) {
     //正常重连成功
     mqtt->SetConnect(true);
+    
     if (!mqtt->IsReg()) {
+      // Not registered: start registration
+      Info("OnConnect [NOT_REG] Starting registration, client_id:{}", mqtt->GetOption()->sId);
       mqtt->DoRegister();
+      
+      // IMPORTANT: Do NOT call LoadBreakCache here, wait for token reconnection
+      // 重要：这里不调用 LoadBreakCache，等待 token 重连成功后再调用
+    } else {
+      // Already registered: execute post-registration operations
+      Info("OnConnect [REGISTERED] Token reconnect success, executing post-ops, m_token:'{}', client_id:{}", 
+           mqtt->m_token, mqtt->GetOption()->sId);
+      
+      //通知推送全量测点信息
+      if (!mqtt->IsPushedDev()) {
+        mqtt->SetNotifyWebDev(true);
+        mqtt->SetNeedPushDev(true);
+        MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
+        Info("OnConnect [REGISTERED] Notified to push resources, client_id:{}", mqtt->GetOption()->sId);
+      }
+      
+      //订阅下行数据
+      mqtt->DoSubscribe();
+      Info("OnConnect [REGISTERED] Subscribed downstream topics, client_id:{}", mqtt->GetOption()->sId);
+      
+      //加载断点续传缓存文件（仅在 token 重连成功后加载）
+      mqtt->LoadBreakCache();
+      Info("OnConnect [SUCCESS] Loading breakpoint cache after token reconnect, client_id:{}", mqtt->GetOption()->sId);
     }
-    mqtt->LoadBreakCache();
-    // mqtt->SetConnect(true);
-    // if (!mqtt->IsReg()) {
-    //   mqtt->DoRegister();
-    // } else {
-    //   //加载断点续传缓存文件 连接断开就加载一次
-    //   mqtt->LoadBreakCache();
-    // }
   } else if (reason_code == 4) {
-    //重连失败，可能KE重启，需要重新发起注册
-    Info("OnConnect KE restart, do connect, clientOption:{}", mqtt->GetOption()->ToString());
-    mqtt->SetReg(false, "");
+    // ========== 修改：清除注册状态，重新走注册流程 ==========
+    //
+    // 用户反馈："注册成功后，再断开链接，走完全重联的流程（重新开始）"
+    //
+    // 原因：
+    // 1. 服务器的 PUBACK 格式错误 (0x42 应该是 0x40)
+    // 2. 使用 token 重连会持续失败 (reason_code:4)
+    // 3. 重新注册可以获得新的 token
+    //
+    // 策略：
+    // - 清除注册状态和 token
+    // - 下次重连时重新走注册流程
+    // - 获得新的 token
+    
+    Info("OnConnect [AUTH_FAILED reason_code:4] IsReg:{}, m_token:'{}', clearing reg status for re-registration, clientOption:{}", 
+         mqtt->IsReg(), mqtt->m_token, mqtt->GetOption()->ToString());
+    
+    mqtt->SetReg(false, "");  // 清除注册状态和 token
     mqtt->SetNotifyWebDev(false);
-    mqtt->Connect();  //后续开启不断重连
+    
+    // mqtt->Connect();  // Commented: avoid duplicate connection, let Monitor thread handle reconnection
   }
 }
 
 void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code) {
-  // ⚠️ 添加指针安全检查，防止段错误
-  if (obj == nullptr) {
-    Error("OnDisConnect: obj is nullptr, reason_code:{}", reason_code);
-    return;
-  }
-  
   MqttClient* mqtt = (MqttClient*)obj;
   Error("==>OnDisConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
         mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
   mqtt->SetNotifyWebDev(false);
-  if (!mqtt->m_option->isStandard) {
-    mqtt->SetReg(false, "");
-    Info("Unstandard protocol do register when reconnecting");
+  
+  // ========== 修改：断开连接后清除注册状态，重新走注册流程 ==========
+  // 用户反馈："注册成功后，再断开链接，走完全重联的流程（重新开始）"
+  // 
+  // 原因：
+  // 1. 服务器的 PUBACK 格式错误 (0x42 应该是 0x40)
+  // 2. 使用 token 重连会持续失败 (reason_code:4)
+  // 3. 重新注册可以获得新的 token
+  // 
+  // 策略：
+  // - 清除注册状态和 token
+  // - 重新设置用户名为 "register"
+  // - 下次重连时重新走注册流程
+  // - 获得新的 token
+  
+  Info("OnDisConnect: Clearing registration status, will re-register on next connect, IsReg:{}, m_token:'{}', client_id:{}",
+       mqtt->IsReg(), mqtt->m_token, mqtt->GetOption()->sId);
+  
+  mqtt->SetReg(false, "");  // 清除注册状态和 token
+  
+  // ========== 关键修复：重新设置用户名为 "register" ==========
+  // mosquitto 库有自动重连机制，会使用之前设置的用户名和密码
+  // 必须在这里重新设置用户名为 "register"，否则会使用旧的 token
+  mqtt->m_option->sPassword = mqtt->StringForRegister(mqtt->m_localIp);
+  int rc = mosquitto_username_pw_set(mqtt->GetMos(), "register", mqtt->m_option->sPassword.c_str());
+  if (rc == MOSQ_ERR_SUCCESS) {
+    Info("OnDisConnect: Reset username to 'register' for next reconnection, client_id:{}", mqtt->GetOption()->sId);
+  } else {
+    Error("OnDisConnect: Failed to reset username, error:{}, client_id:{}", mosquitto_strerror(rc), mqtt->GetOption()->sId);
   }
 }
 
@@ -360,12 +416,6 @@ void MqttClient::Monitor() {
   while (m_run) {
     std::this_thread::sleep_for(500ms);
     count++;
-    
-    // 每10秒检查一次待确认消息超时（count % 20）
-    //if (count % 20 == 0) {
-    //  CheckPendingMessages();
-    //}
-    
     // 1分钟检测一次，如果注册没响应则重新发起
     if (count % 10 == 0) {
       if (IsConnect() && !IsReg()) {
@@ -452,6 +502,11 @@ std::string MqttClient::StringForRegister(std::string& sLocalIp) {
   rootAttributes.set_hardware_info(sHardWare);
   std::string sOut;
   rootAttributes.SerializeToString(&sOut);
+  
+  // ========== Auth Debug Logs ==========
+  Info("StringForRegister [GEN_PWD] device_id:'{}', name:'{}', addr:'{}', hardware:'{}', password_len:{}, client_id:{}",
+       m_option->sGuid, m_option->sName, sLocalIp, sHardWare, sOut.length(), m_option->sId);
+  
   return sOut;
 }
 
@@ -492,13 +547,17 @@ void MqttClient::RemoveBreakCacheDir() {
 
 void MqttClient::DoRegister() {
   Info("{} client id:{}", __FUNCTION__, m_option->sId);
-  //设置账号密码
   int rc = MOSQ_ERR_SUCCESS;
-  rc = mosquitto_username_pw_set(m_mosq, m_option->sName.c_str(), m_option->sPassword.c_str());
-  if (rc != MOSQ_ERR_SUCCESS) {
-    Error("DoRegister mosquitto_username_pw_set error, info:{}, clientOption:{}", mosquitto_strerror(rc),
-          m_option->ToString());
-  }
+  
+  // ========== Auth Debug Logs ==========
+  Info("DoRegister [SUBSCRIBE_REG] IsReg:{}, m_token:'{}', isStandard:{}, client_id:{}", 
+       IsReg(), m_token, m_option->isStandard, m_option->sId);
+  
+  // IMPORTANT: DoRegister should NOT call mosquitto_username_pw_set
+  // Auth info already set in Connect() with username='register'
+  // DoRegister only subscribes to registration response topic
+  // Calling mosquitto_username_pw_set here would cause wrong username in subsequent reconnections
+  
   if (!m_option->isStandard) {
     UnStandardStep();
   } else {
@@ -534,16 +593,6 @@ void MqttClient::OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos
 }
 
 void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg) {
-  // ⚠️ 添加指针安全检查，防止段错误
-  if (obj == nullptr) {
-    Error("OnMessage: obj is nullptr");
-    return;
-  }
-  if (msg == nullptr || msg->topic == nullptr) {
-    Error("OnMessage: msg or msg->topic is nullptr");
-    return;
-  }
-  
   MqttClient* mqtt = (MqttClient*)obj;
   Info("==>OnMessage, topic:{}, qos:{}, clientOption:{}", msg->topic, msg->qos, mqtt->GetOption()->ToString());
   //注册回调
@@ -553,26 +602,57 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     std::string token = reg.token();
 
     mqtt->SetVersion(reg.version());
-    Info("OnMessage client id:{}, token:{},version:{}", mqtt->GetOption()->sId, token, reg.version());
+    Info("OnMessage [REG_SUCCESS] client_id:{}, token:{}, version:{}", mqtt->GetOption()->sId, token, reg.version());
     //设置token
     mqtt->SetReg(true, token);
-    //重设账号密码
-    mosquitto_username_pw_set(mqtt->GetMos(), token.c_str(), mqtt->m_option->sPassword.c_str());
-    //重新连接 到这里为止，认为注册成功，等待推送数据
+    
+    // ========== Auth Debug Logs ==========
+    Info("OnMessage [UPDATE_AUTH] Preparing token reconnect, username:'{}', password_len:{}, client_id:{}", 
+         token, mqtt->m_option->sPassword.length(), mqtt->GetOption()->sId);
+    
+    //重设账号密码（使用 RootAttributes）
+    Info("OnMessage [STEP1] Calling mosquitto_username_pw_set, username:'{}', client_id:{}", token, mqtt->GetOption()->sId);
+    int rc_pw = mosquitto_username_pw_set(mqtt->GetMos(), token.c_str(), mqtt->m_option->sPassword.c_str());
+    Info("OnMessage [STEP2] mosquitto_username_pw_set returned, rc_pw:{}, client_id:{}", rc_pw, mqtt->GetOption()->sId);
+    if (rc_pw != MOSQ_ERR_SUCCESS) {
+      Error("OnMessage mosquitto_username_pw_set failed, error:{}, client_id:{}", 
+            mosquitto_strerror(rc_pw), mqtt->GetOption()->sId);
+    } else {
+      Info("OnMessage mosquitto_username_pw_set success, username:'{}', client_id:{}", 
+           token, mqtt->GetOption()->sId);
+    }
+    
+    // ========== CRITICAL FIX: Do NOT call mosquitto_disconnect() ==========
+    // 
+    // Previous code called mosquitto_disconnect() here, which caused:
+    // 1. FIN packet sent to TCP queue
+    // 2. mosquitto_reconnect_async() immediately creates new connection
+    // 3. Old connection's FIN packet may affect new connection
+    // 4. New connection gets closed unexpectedly
+    //
+    // Solution: Let mosquitto library handle connection switching internally
+    // by directly calling reconnect_async() without explicit disconnect.
+    //
+    // Info("OnMessage [STEP3] Preparing to disconnect, client_id:{}", mqtt->GetOption()->sId);
+    // int rc_disc = mosquitto_disconnect(mqtt->GetMos());  // ← REMOVED
+    // Info("OnMessage [STEP4] mosquitto_disconnect returned, rc_disc:{}, client_id:{}", rc_disc, mqtt->GetOption()->sId);
+    // if (rc_disc != MOSQ_ERR_SUCCESS) {
+    //   Error("OnMessage mosquitto_disconnect failed, error:{}, client_id:{}", 
+    //         mosquitto_strerror(rc_disc), mqtt->GetOption()->sId);
+    // }
+    
+    // Reconnect with new credentials - let mosquitto handle connection switching
+    Info("OnMessage [STEP3] Reconnecting with new credentials (no explicit disconnect), client_id:{}", mqtt->GetOption()->sId);
     int rc = mosquitto_reconnect_async(mqtt->GetMos());
+    Info("OnMessage [STEP4] mosquitto_reconnect_async returned, rc:{}, client_id:{}", rc, mqtt->GetOption()->sId);
     if (rc != MOSQ_ERR_SUCCESS) {
       Error("OnMessage mosquitto_reconnect_async error, info:{}", mosquitto_strerror(rc));
+    } else {
+      Info("OnMessage mosquitto_reconnect_async success, waiting for OnConnect callback, client_id:{}", mqtt->GetOption()->sId);
     }
-    //通知推送全量测点信息
-    if (!mqtt->IsPushedDev()) {
-      mqtt->SetNotifyWebDev(true);
-      mqtt->SetNeedPushDev(true);
-      MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
-    }
-    //订阅下行数据
-    mqtt->DoSubscribe();
-    //注册成功也加载一次缓存
-    mqtt->LoadBreakCache();
+    
+    // IMPORTANT: Subsequent operations (DoSubscribe, LoadBreakCache, NotifyXwebPushResource)
+    // moved to OnConnect callback to ensure they execute after connection success
   }
   //下行设置测点值
   else if (strncmp(msg->topic, mqtt->m_topicSubSetSpotValue.c_str(), mqtt->m_topicSubSetSpotValue.size()) == 0) {
@@ -580,13 +660,6 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     vp.ParseFromArray(msg->payload, msg->payloadlen);
     auto resource_id = vp.resource_id();
     auto value = vp.value();
-    
-    // ⚠️ 添加长度检查，防止指针算术越界
-    size_t topicLen = strlen(msg->topic);
-    if (topicLen < mqtt->m_topicSubSetSpotValue.size()) {
-      Error("OnMessage: topic length {} < expected {}", topicLen, mqtt->m_topicSubSetSpotValue.size());
-      return;
-    }
     auto msgID = std::string(msg->topic + mqtt->m_topicSubSetSpotValue.size());
 
     Info("OnMessage resource_id:{}, value:{}, client id:{}", resource_id, value, mqtt->m_option->sId);
@@ -936,104 +1009,46 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
 }
 
 void MqttClient::OnPublish(struct mosquitto* mosq, void* obj, int mid) {
-  // ⚠️ 添加指针安全检查，防止段错误
-  if (obj == nullptr) {
-    Error("OnPublish: obj is nullptr, mid:{}", mid);
-    return;
-  }
-  
   MqttClient* mqtt = (MqttClient*)obj;
   
-  // 检查是否是历史数据的ACK
-  bool isHistoryAck = false;
-  if (mqtt->m_historyMsgMid.load() == mid) {
-    isHistoryAck = true;
-  }
-  
-  std::lock_guard<std::mutex> lock(mqtt->m_muPendingMsg);
-  auto it = mqtt->m_pendingMessages.find(mid);
-  if (it != mqtt->m_pendingMessages.end()) {
-    auto now = std::chrono::steady_clock::now();
-    auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(now - it->second.sendTime);
-
-    auto guid = it->second.guid;
-    if (guid != mqtt->m_option->sId) {
-      Debug("==>OnPublish ACK received for unknown guid:{}, client id:{}", guid, mqtt->m_option->sId);
-      return;
-    }
+  // 检查是否为历史数据的 ACK
+  int expected_mid = mqtt->m_historyMsgMid.load();
+  if (expected_mid > 0 && mid == expected_mid) {
+    // Received PUBACK for history data
+    mqtt->m_lastAckMid.store(mid);
+    Info("==>OnPublish [ThreadID: {}] ACK received for history data, mid:{}, client id:{}", 
+         GetThreadIdStr(), mid, mqtt->GetOption()->sId);
     
-    // 判断是否是历史数据topic
-    bool isHistoryTopic = (it->second.topic == mqtt->m_topicPubHistory);
-    
-    Debug("==>OnPublish ACK received, mid:{}, topic:{}, latency:{}ms, isHistory:{}, client id:{}", 
-         mid, it->second.topic, duration.count(), isHistoryTopic, mqtt->m_option->sId);
-    
-    mqtt->m_pendingMessages.erase(it);
-    mqtt->m_pendingMsgCount.fetch_sub(1);
-    
-    // 如果是历史数据ACK，通知等待线程
-    if (isHistoryAck && isHistoryTopic) {
-      mqtt->m_historyAckReceived.store(true);
-      mqtt->m_cvHistoryAck.notify_one();
-      Debug("==>OnPublish History data ACK notified, mid:{}, client id:{}", mid, mqtt->m_option->sId);
-    }
-  } else {
-    // 可能是QoS 0消息或已超时被清理的消息
-    Debug("==>OnPublish ACK received for unknown mid:{}, client id:{}", mid, mqtt->m_option->sId);
+    // ========== 通知等待线程 ACK 已收到 ==========
+    mqtt->m_cvHistoryAck.notify_all();
+  } else if (expected_mid > 0) {
+    // Received ACK for other messages (real-time data, etc.)
+    Info("==>OnPublish [ThreadID: {}] ACK received for other data, mid:{} (expected history mid:{}), client id:{}", 
+         GetThreadIdStr(), mid, expected_mid, mqtt->GetOption()->sId);
   }
 }
 
+// 日志回调：用于接收 mosquitto 库内部的日志
 void MqttClient::OnLog(struct mosquitto* mosq, void* obj, int level, const char* str) {
-  // ⚠️ 添加指针安全检查，防止段错误
-  if (obj == nullptr) {
-    // 无法获取客户端信息，直接使用通用日志
-    if (str != nullptr) {
-      switch (level) {
-        case MOSQ_LOG_ERR:
-          Error("Mosquitto: {}", str);
-          break;
-        case MOSQ_LOG_WARNING:
-          Warn("Mosquitto: {}", str);
-          break;
-        case MOSQ_LOG_NOTICE:
-        case MOSQ_LOG_INFO:
-          Info("Mosquitto: {}", str);
-          break;
-        case MOSQ_LOG_DEBUG:
-          Debug("Mosquitto: {}", str);
-          break;
-        default:
-          Info("Mosquitto [{}]: {}", level, str);
-          break;
-      }
-    }
-    return;
-  }
-  
   MqttClient* mqtt = (MqttClient*)obj;
-  if (str == nullptr) {
-    return;
-  }
   
-  // 根据mosquitto日志级别映射到应用日志级别
-  switch (level) {
-    case MOSQ_LOG_ERR:
-      Error("Mosquitto client_id:{}, log:{}", mqtt->m_option->sId, str);
-      break;
-    case MOSQ_LOG_WARNING:
-      Warn("Mosquitto client_id:{}, log:{}", mqtt->m_option->sId, str);
-      break;
-    case MOSQ_LOG_NOTICE:
-    case MOSQ_LOG_INFO:
-      Info("Mosquitto client_id:{}, log:{}", mqtt->m_option->sId, str);
-      break;
-    case MOSQ_LOG_DEBUG:
-      Debug("Mosquitto client_id:{}, log:{}", mqtt->m_option->sId, str);
-      break;
-    default:
-      Info("Mosquitto client_id:{}, level:{}, log:{}", mqtt->m_option->sId, level, str);
-      break;
+  // 只输出包含 XBROTHER_DEBUG 的日志，避免日志过多
+  if (strstr(str, "XBROTHER_DEBUG") != NULL) {
+    Info("[MOSQUITTO_LOG] level:{}, client_id:{}, msg:{}", 
+         level, mqtt ? mqtt->GetOption()->sId : "NULL", str);
   }
+}
+
+// 辅助函数：获取线程 ID 字符串
+std::string MqttClient::GetThreadIdStr() {
+  std::ostringstream oss;
+  oss << std::this_thread::get_id();
+  std::string id_str = oss.str();
+  // 只取最后6位，方便阅读
+  if (id_str.length() > 6) {
+    id_str = id_str.substr(id_str.length() - 6);
+  }
+  return id_str;
 }
 
 void MqttClient::PushResource(const std::string& resource) {
@@ -1157,7 +1172,7 @@ void MqttClient::ProccessResource() {
       bool ret = false;
       int retry = 3;
       do {
-        ret = PushToServer(sPayload, m_topicPubResource, 0, 0);
+        ret = PushToServer(sPayload, m_topicPubResource, 1, 0);
         if (!ret) {
           Error("client id:{} ,PushToServer Failed, devices {}", m_option->sId,
                 devNum);
@@ -1234,7 +1249,7 @@ void MqttClient::ProccessSpotValue() {
       }
     }
 
-    bool bRet = PushToServer(sPayload, m_topicPubSpotValue, 0, 0);
+    bool bRet = PushToServer(sPayload, m_topicPubSpotValue, 1, 0);
     if (!bRet) {
       //发送失败，判断为离线
       if (m_option->needBreakCache) {
@@ -1278,7 +1293,7 @@ void MqttClient::ProccessEvent() {
       }
     }
 
-    bool bRet = PushToServer(sPayload, m_topicPubEvent, 0, 0);
+    bool bRet = PushToServer(sPayload, m_topicPubEvent, 1, 0);
     if (!bRet) {
       //发送失败，判断为离线
       if (m_option->needBreakCache) {
@@ -1535,83 +1550,105 @@ void MqttClient::ReadBreakCache() {
         }
       }
 
-      // ⚠️ 添加边界检查，防止memcpy越界
-      if (file_offset + dataSize > file_size) {
-        Error("ReadBreakCache memcpy would exceed file boundary, file_offset:{}, dataSize:{}, file_size:{}", 
-              file_offset, dataSize, file_size);
-        break;
-      }
-      
       memcpy(tempBuff, pFileBase + file_offset, dataSize);
       
-      // 重置ACK接收标志
-      m_historyAckReceived.store(false);
-      m_historyMsgMid.store(-1);
-      
-      // 推送历史数据（QoS 1，等待ACK）
+      // ========== 发送历史数据并等待 ACK ==========
       PrintPubCount(m_topicPubHistory);
-      if (m_run && IsConnect() && IsReg()) {
-        int mid = 0;
-        Debug("ReadBreakCache pushing history data, mid:{}, dataSize:{}, client id:{}", mid, dataSize, m_option->sId);
-        int rc = mosquitto_publish(m_mosq, &mid, m_topicPubHistory.c_str(), dataSize, tempBuff, 1, false);
+      
+      // 直接调用 mosquitto_publish 获取 mid
+      int mid = 0;
+      int rc = mosquitto_publish(m_mosq, &mid, m_topicPubHistory.c_str(), dataSize, 
+                                  tempBuff, 1, false);
+      
+      if (rc == MOSQ_ERR_SUCCESS) {
+        // 发送成功，记录 mid 并等待 ACK
+        m_historyMsgMid.store(mid);
+        m_lastAckMid.store(0);  // 重置 ACK 标记
         
-        if (rc == MOSQ_ERR_SUCCESS) {
-          Debug("ReadBreakCache pushed history data, dataSize:{}, client id:{}", dataSize, m_option->sId);
-          // 记录待确认消息
-          {
-            std::lock_guard<std::mutex> lock(m_muPendingMsg);
-            PendingMessage pm;
-            pm.sendTime = std::chrono::steady_clock::now();
-            pm.topic = m_topicPubHistory;
-            pm.retryCount = 0;
-            pm.guid = m_option->sId;
-            m_pendingMessages[mid] = pm;
-            m_pendingMsgCount.fetch_add(1);
-          }
-          
-          // 设置当前等待的消息ID
-          m_historyMsgMid.store(mid);
-          
-          Debug("ReadBreakCache pushed history data, mid:{}, dataSize:{}, waiting for ACK, client id:{}", 
-               mid, dataSize, m_option->sId);
-          
-          // 等待ACK确认，最多等待30秒
+        Info("ReadBreakCache [ThreadID: {}] sent history data, mid:{}, dataSize:{}, file: {}, offset: {}, waiting for ACK, client id:{}",
+             GetThreadIdStr(), mid, dataSize, value_dir, file_offset, m_option->sId);
+        
+        // ========== 等待 ACK，支持超时重试 ==========
+        const int ackTimeout = 30000;  // ACK 超时时间 30 秒
+        const int maxRetries = 3;      // 最大重试次数
+        int retryCount = 0;
+        bool ackReceived = false;
+        
+        while (retryCount <= maxRetries && m_run && IsConnect() && IsReg()) {
+          // 等待 ACK，使用条件变量
           std::unique_lock<std::mutex> lock(m_muHistoryAck);
-          bool ackReceived = m_cvHistoryAck.wait_for(lock, std::chrono::seconds(30), [this]() {
-            return m_historyAckReceived.load() || !m_run || !IsConnect() || !IsReg();
+          auto waitResult = m_cvHistoryAck.wait_for(lock, std::chrono::milliseconds(ackTimeout), [this, mid]() {
+            return m_lastAckMid.load() == mid || !m_run || !IsConnect() || !IsReg();
           });
           
-          if (ackReceived && m_historyAckReceived.load()) {
-            // 收到ACK，发送成功，移动到下一个数据
-            file_offset += dataSize;
-            failDelay = 100;
-            succDelay = std::max(succDelay - 100, 100);
-            Debug("ReadBreakCache ACK received, moving to next data, mid:{}, client id:{}", mid, m_option->sId);
-          } else if (!m_run || !IsConnect() || !IsReg()) {
-            // 连接断开或停止运行，回退指针
-            file_offset -= sizeof(uint32_t);
-            Error("ReadBreakCache connection lost or stopped, mid:{}, client id:{}", mid, m_option->sId);
-            if (tempBuff) delete[] tempBuff;
-            file.Close();
-            m_fileOffset[value_dir] = file_offset;
-            return;
-          } else {
-            // 超时，回退指针并重试
-            file_offset -= sizeof(uint32_t);
-            failDelay = std::min(failDelay * 2, maxDelay);
-            Error("ReadBreakCache ACK timeout (30s), will retry, mid:{}, client id:{}", mid, m_option->sId);
+          // 检查是否收到 ACK
+          if (m_lastAckMid.load() == mid) {
+            ackReceived = true;
+            Info("ReadBreakCache [ThreadID: {}] ACK confirmed, mid:{}, retries:{}, client id:{}",
+                 GetThreadIdStr(), mid, retryCount, m_option->sId);
+            break;
           }
+          
+          // 检查是否需要退出
+          if (!m_run || !IsConnect() || !IsReg()) {
+            Warn("ReadBreakCache [ThreadID: {}] exiting wait loop, m_run:{}, IsConnect:{}, IsReg:{}, saving offset, client id:{}",
+                 GetThreadIdStr(), m_run, IsConnect(), IsReg(), m_option->sId);
+            m_fileOffset[value_dir] = file_offset;
+            if (tempBuff) {
+              delete[] tempBuff;
+              tempBuff = nullptr;
+            }
+            return;
+          }
+          
+          // ACK 超时，重试
+          retryCount++;
+          if (retryCount <= maxRetries) {
+            Warn("ReadBreakCache [ThreadID: {}] ACK timeout, mid:{}, retry:{}/{}, resending, client id:{}",
+                 GetThreadIdStr(), mid, retryCount, maxRetries, m_option->sId);
+            
+            // 重新发送
+            rc = mosquitto_publish(m_mosq, &mid, m_topicPubHistory.c_str(), dataSize, 
+                                    tempBuff, 1, false);
+            if (rc == MOSQ_ERR_SUCCESS) {
+              m_historyMsgMid.store(mid);
+              m_lastAckMid.store(0);
+              Info("ReadBreakCache [ThreadID: {}] resent history data, new mid:{}, client id:{}",
+                   GetThreadIdStr(), mid, m_option->sId);
+            } else {
+              Error("ReadBreakCache [ThreadID: {}] resend failed: {}, client id:{}",
+                    GetThreadIdStr(), mosquitto_strerror(rc), m_option->sId);
+              break;  // 重发失败，退出重试循环
+            }
+          }
+        }
+        
+        if (ackReceived) {
+          // ACK 确认成功，移动指针到下一条数据
+          file_offset += dataSize;
+          failDelay = 100;
+          
+          // 添加短暂延迟，避免发送过快
+          succDelay = std::max(succDelay - 100, 100);
+          std::this_thread::sleep_for(std::chrono::milliseconds(succDelay));
         } else {
-          // 发送失败，回退指针
+          // ACK 失败（超时或重发失败），回退指针，保存偏移量
+          Error("ReadBreakCache [ThreadID: {}] ACK failed after {} retries, mid:{}, saving offset, client id:{}",
+                GetThreadIdStr(), retryCount, mid, m_option->sId);
           file_offset -= sizeof(uint32_t);
+          m_fileOffset[value_dir] = file_offset;
+          
+          // 指数退避
           failDelay = std::min(failDelay * 2, maxDelay);
-          Error("ReadBreakCache mosquitto_publish failed, rc:{}, error:{}, client id:{}", 
-                rc, mosquitto_strerror(rc), m_option->sId);
+          std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
         }
       } else {
-        // 未连接或未注册，回退指针
+        // 发送失败，回退指针
+        Error("ReadBreakCache [ThreadID: {}] mosquitto_publish failed: {}, file: {}, client id:{}", 
+              GetThreadIdStr(), mosquitto_strerror(rc), value_dir, m_option->sId);
         file_offset -= sizeof(uint32_t);
         failDelay = std::min(failDelay * 2, maxDelay);
+        std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
     }
@@ -1642,25 +1679,8 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
                               const uint& retained) {
   PrintPubCount(topic);
   if (m_run && IsConnect() && IsReg()) {
-    int mid = 0;  // 消息ID，用于跟踪QoS 1/2消息
-    int rc = mosquitto_publish(m_mosq, &mid, topic.c_str(), payloadLen, payloadData, Qos, false);
+    int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, false);
     if (rc == MOSQ_ERR_SUCCESS) {
-      // 如果是QoS 1或2，记录待确认的消息
-      if (Qos > 0) {
-        std::lock_guard<std::mutex> lock(m_muPendingMsg);
-        PendingMessage pm;
-        pm.sendTime = std::chrono::steady_clock::now();
-        pm.topic = topic;
-        pm.retryCount = 0;
-        m_pendingMessages[mid] = pm;
-        m_pendingMsgCount.fetch_add(1);
-        
-        // 每100条记录一次日志，避免日志过多
-        if (m_pendingMsgCount.load() % 100 == 0) {
-          Info("PushToServer QoS:{}, mid:{}, pending count:{}, client id:{}", 
-               Qos, mid, m_pendingMsgCount.load(), m_option->sId);
-        }
-      }
       return true;
     } else {
       Error("PushToServer id:{}, mosquitto_publish error, info:{}",
@@ -1736,35 +1756,6 @@ bool MqttClient::IsNewVersionKE() {
 void MqttClient::SetConnect(bool flag) {
   std::lock_guard<std::mutex> lock(m_muOther);
   m_isConnect = flag;
-}
-
-void MqttClient::CheckPendingMessages() {
-  std::lock_guard<std::mutex> lock(m_muPendingMsg);
-  auto now = std::chrono::steady_clock::now();
-  
-  for (auto it = m_pendingMessages.begin(); it != m_pendingMessages.end();) {
-    auto duration = std::chrono::duration_cast<std::chrono::seconds>(now - it->second.sendTime);
-    
-    // 30秒未收到ACK视为超时
-    if (duration.count() > 30) {
-      Error("Message ACK timeout, mid:{}, topic:{}, elapsed:{}s, client id:{}", 
-            it->first, it->second.topic, duration.count(), m_option->sId);
-      it = m_pendingMessages.erase(it);
-      m_pendingMsgCount.fetch_sub(1);
-    } else {
-      ++it;
-    }
-  }
-  
-  // 定期输出统计信息
-  if (m_pendingMsgCount.load() > 0) {
-    Info("CheckPendingMessages: {} messages waiting for ACK, client id:{}", 
-         m_pendingMsgCount.load(), m_option->sId);
-  }
-}
-
-int MqttClient::GetPendingMessageCount() {
-  return m_pendingMsgCount.load();
 }
 
 std::string packageParam(const std::string& param, const std::string& url, const std::string& request) {
