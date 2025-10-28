@@ -6,7 +6,6 @@
 
 #include <atomic>
 #include <chrono>
-#include <condition_variable>
 #include <list>
 #include <map>
 #include <memory>
@@ -130,10 +129,6 @@ class MqttClient {
   void PrintPubCount(const std::string& topic);
   //清空持久化路径
   void RemoveBreakCacheDir();
-  //检查待确认消息超时
-  void CheckPendingMessages();
-  //获取待确认消息数量
-  int GetPendingMessageCount();
 
 
  public:
@@ -165,6 +160,8 @@ class MqttClient {
   static void OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos_count, const int* granted_qos);
   //订阅到数据回调
   static void OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg);
+  //日志回调（用于调试 mosquitto 内部行为）
+  static void OnLog(struct mosquitto* mosq, void* obj, int level, const char* str);
 
  private:
   //配置
@@ -188,22 +185,6 @@ class MqttClient {
   bool m_run;
   //断点续传路径
   std::string m_breakCacheDir;
-  
-  // QoS 1消息跟踪
-  struct PendingMessage {
-    std::chrono::steady_clock::time_point sendTime;
-    std::string topic;
-    int retryCount;
-  };
-  std::mutex m_muPendingMsg;
-  std::map<int, PendingMessage> m_pendingMessages;  // mid -> 消息信息
-  std::atomic<int> m_pendingMsgCount{0};  // 待确认消息数量
-  
-  // 断点续传ACK等待机制
-  std::mutex m_muHistoryAck;
-  std::condition_variable m_cvHistoryAck;
-  std::atomic<int> m_historyMsgMid{-1};  // 当前等待ACK的历史数据消息ID
-  std::atomic<bool> m_historyAckReceived{false};  // 是否收到ACK
 
  private:
   mosquitto* m_mosq;
@@ -297,6 +278,15 @@ class MqttClient {
   std::atomic<bool> m_isNotifyWebDev;
   std::atomic<bool> m_isNeedPushDev;
   std::atomic<bool> m_PushDev;
+  
+  // ========== ACK 等待机制相关 ==========
+  std::atomic<int> m_historyMsgMid{0};          // 记录发送的历史数据消息 ID
+  std::atomic<int> m_lastAckMid{0};             // 记录收到的最后一个 ACK 的 mid
+  std::mutex m_muHistoryAck;                    // 保护 ACK 等待的互斥锁
+  std::condition_variable m_cvHistoryAck;       // ACK 等待的条件变量
+  
+  // 辅助函数：获取线程 ID 字符串（用于日志）
+  static std::string GetThreadIdStr();
 };
 
   //参数打包构成通用接口的参数
