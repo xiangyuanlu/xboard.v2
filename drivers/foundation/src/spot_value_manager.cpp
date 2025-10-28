@@ -70,6 +70,7 @@ int SpotValueManager::GetValue(const std::vector<std::string>& ids, std::vector<
 int SpotValueManager::SetResourceIdToUnit(const std::string& resource_id, const std::string& unit) {
   std::unique_lock<std::shared_mutex> lock(mtxValMap);
   spotUnitMap[resource_id] = unit;
+  return 0;
 }
 
 MetricManager::MetricManager() {

@@ -1649,6 +1649,7 @@ void MqttClient::ReadBreakCache() {
         failDelay = std::min(failDelay * 2, maxDelay);
         std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
       }
+      std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
     }
     file.Close();
     FileTool::RemoveFile(value_dir.c_str());

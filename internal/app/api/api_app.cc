@@ -650,13 +650,11 @@ void ApiApp::DelDevice(const handy::HttpConnPtr &conn) {
 
 void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
   // 检查业务服务是否正常起来
-  Error("GetTask Enter 1");
   auto app = getCollectApp();
   if (app == nullptr) {
     sendERROR(conn, APP_START_ERROR, getErrMsg(APP_START_ERROR));
     return;
   }
-  Error("GetTask Enter 2");
   // 检查HTTP请求合法性
   auto req = conn.getRequest();
   auto it = req.args.find("resource_id");
@@ -665,7 +663,6 @@ void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
     return;
   }
 
-  Error("GetTask Enter 3");
   // 构造业务接口参数
   ResourceID request;
   request.set_resource_id(it->second);
@@ -673,13 +670,11 @@ void ApiApp::GetTask(const handy::HttpConnPtr &conn) {
   // 调用业务接口
   CommonMsg response;
   int ret = app->GetTask(&request, &response);
-  Error("GetTask Enter 4");
   // 失败则回复失败
   if (ret != SUCCESS_X) {
     sendERROR(conn, ret, getErrMsg(ret));
     return;
   }
-  Error("GetTask Enter 5");
   // 成功则构造返回值
   sendOK3(conn, response.data());
 }
