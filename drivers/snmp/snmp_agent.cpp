@@ -348,6 +348,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
   }
 }
 
+static const std::regex oid_regex_builder  = std::regex("^[0-9.]+$");
 void SnmpAgent::RegularUpdateTrapSpots(std::string param){
   //time out send last value
   Debug("snmp trap in regular update");
@@ -412,6 +413,52 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             valList.emplace_back(spot->standard_id, spot->id, spot->resource_id,
                                  val_str, brdSts, std::time(nullptr), reason);
           }
+
+          std::shared_ptr<SnmpCommand> cmd_regex = std::dynamic_pointer_cast<SnmpCommand>(brd->read_commands_[1]);
+          if(nullptr != cmd_regex){
+          for (auto& spot_item : cmd_regex->spotsRegex_) {
+            std::string oid_store = spot_item.first;
+            if(true == std::regex_match(oid_store,oid_regex_builder )){
+              break;
+            }
+            auto spotvec = spot_item.second;
+            if(0 == spotvec.size()){
+              continue;
+            }
+            for(auto &spot : spotvec){
+              if(nullptr == spot){
+                continue;
+              }
+            //设置默认值
+            std::string val_str = "0";
+            try {
+              switch (spot->value_type) {
+                case XbrotherValueType::VInt:
+                  val_str = std::to_string(std::get<0>(spot->lastValue_));
+                  break;
+                case XbrotherValueType::VFloat:
+                  val_str = std::to_string(std::get<1>(spot->lastValue_));
+                  break;
+                case XbrotherValueType::VString:
+                  val_str = std::get<std::string>(spot->lastValue_);
+                default:
+                  break;
+              }
+            } catch (std::bad_variant_access&) {
+                // todo error
+            }
+            uint8_t reason = 0;
+            if (brd->status_.Value() == XbrotherStatus::CommunicationError) {
+              reason = XbrotherComReason::NoResponse;
+            }
+            if (brd->status_.Value() == XbrotherStatus::ErrorData) {
+              reason = XbrotherComReason::CheckError;
+            }
+            valList.emplace_back(spot->standard_id, spot->id, spot->resource_id,
+                                 val_str, brdSts, std::time(nullptr), reason);
+            }
+          }
+        }
           if (valList.size() > 0) {
             Debug("snmp trap in regular update spots:{}", valList.size());
             SpotValue brdVal;
