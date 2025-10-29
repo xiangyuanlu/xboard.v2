@@ -177,6 +177,8 @@ class MqttClient {
   std::string m_version;
   //注册返回
   std::string m_token;
+  //KE 返回的特性标识，用于判断是否支持标准 QoS 1
+  std::string m_feature;
   //线程对象
   std::thread m_threadRun;
   //监控线程

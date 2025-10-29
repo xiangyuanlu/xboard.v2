@@ -56,6 +56,54 @@ XLink
 未来基础设施监控会越来越扁平化，即边缘侧AU直连集群化的KE云平台，复杂繁重的多层级联架构将会弱化。XLink协议的设计将会以该目标为设计方向。
 
 
+## 变更
+
+- 解决 QOS 1 消息丢失问题
+
+xsouth_xbt_mqtt 由于返回的 QOS1 ACK 报文不符合 MQTT 协议要求，导致采集器 MQTT 客户端崩溃问题。
+
+> 协议参考：https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html#_Toc398718023
+>
+> 第 2.2.2 节，If invalid flags are received, the receiver MUST close the Network
+
+
+为兼容 KE，AU02 的历史版本，需要定义标识来解决兼容性问题。
+
+本次改动 AU02 支持 QOS 1 消息，上层 KE 返回符合 MQTT 协议要求的报文，兼容性场景存在以下情况：
+
+- [ ] KE 旧版本，返回错误 QOS 1 ACK 报文
+
+  - 如果 AU02 升级到新版本，可能会导致 AU02 崩溃，所以该场景推导出，KE 应该告知 AU02 是哪个版本，使得 AU02 能够兼容 KE 旧版本。
+
+- [ ] AU02 旧版本，不支持 QOS 1 消息
+
+  - 如果 KE 升级到新版本，AU02 旧版本无法兼容，所以该场景推导出，AU02 应该告知 KE 是哪个版本，使得 KE 能够兼容 AU02 旧版本。
+
+
+当前通信协议中存在以下标识：
+
+- 注册请求，AU02 上报给 KE 的 Attributes.Version 标识
+
+  本次改动可以将 Attributes.Version = "v2.0.0-qos1"
+
+- 注册响应，KE 返回给 AU02 的 Version 标识
+
+  但由于 AU02 滥用 响应体的 Version 字段，导致无法区分用法，所以需要定义一个单独的标识来解决这个问题。
+
+  ```protobuf
+  message MqttRegisterResponse {
+    string 	token 		  = 1; // $ACCESS_TOKEN
+    string 	system_id     = 2;
+    string 	compress 	  = 3;
+    string	version 	  = 4; // 版本号
+    string	feature       = 5; // 特性标识
+  }
+  ```
+
+  feature 字段定义：
+  - "v2.0.0-qos1"：表示支持正确的 QOS 1 消息
+
+
 
 ## 总体设计
 
