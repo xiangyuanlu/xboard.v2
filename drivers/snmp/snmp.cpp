@@ -38,15 +38,15 @@ SNMP_EXPORT int FreeDrv() {
 
 /*************************************************************************/
 SNMP_EXPORT int AddBoard(const BoardInfo &boardInfo) {
-  Info("Add board:{}", boardInfo.resource_id);
   std::shared_ptr<Board> board;
   auto res = BoardManager::Instance().AddBoard<SnmpCommandBuilder>(boardInfo, board);
+  Info("Add board:{} satus:{}", boardInfo.resource_id, board->status_.Value());
   if (res < 0) return res;
   return AgentManager::Instance().AddBoard<SnmpAgent>(board);
 }
 
 SNMP_EXPORT int UpdateBoard(const BoardInfo &board_info) {
-  Info("UpdateBoard:{}", board_info.resource_id);
+  Info("UpdateBoard:{}  is_collect:{}", board_info.resource_id, board_info.is_collect);
   DeleteBoard(board_info.resource_id);
   AddBoard(board_info);
   return 0;
@@ -96,6 +96,7 @@ SNMP_EXPORT int StartBoardCollect(const std::vector<std::string> &board_ids) {
   for (auto board_id : board_ids) {
     auto board = BoardManager::Instance().GetBoard(board_id);
     if (board != nullptr) {
+      Info("Board:{}  status:{} start collect", board_id, board->status_);
       board->status_.StartCollect();
     } else {
       return 201;

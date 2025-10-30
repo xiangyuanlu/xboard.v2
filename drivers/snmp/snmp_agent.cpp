@@ -460,12 +460,12 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
           }
         }
           if (valList.size() > 0) {
-            Debug("snmp trap in regular update spots:{}", valList.size());
             SpotValue brdVal;
             brdVal.resource_id = brd->board_info_->resource_id;
             brdVal.status = brd->status_.Value();
             brdVal.value = std::to_string((int)brdVal.status);
             brdVal.timestamp = std::time(nullptr);
+            Debug("snmp trap in regular update spots:{}  brdVal.status:{}", valList.size(), brdVal.status);
             if (brd->status_.Value() == XbrotherStatus::CommunicationError) {
               brdVal.reserve1 = XbrotherComReason::NoResponse;
             }
