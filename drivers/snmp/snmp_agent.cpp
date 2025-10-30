@@ -472,6 +472,9 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             if (brd->status_.Value() == XbrotherStatus::ErrorData) {
               brdVal.reserve1 = XbrotherComReason::CheckError;
             }
+            if (brd->status_.Value() == XbrotherStatus::UnKown) {
+              brdVal.status = XbrotherStatus::Normal;
+            }
             SpotValueManager::Instance().AddValue(
                 brdVal, valList, !brd->status_.IsEnableValueRule());
           }
