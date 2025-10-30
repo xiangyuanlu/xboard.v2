@@ -2351,8 +2351,8 @@ int CollectApp::updateBoard(const std::string& resID,
     Error("{} agent UpdateBoard board:{} failed:{}", findNameByAgent(agent),
           resID, getErrMsg(ret));
   } else {
-    Info("{} agent UpdateBoard board:{} collect:{}success", findNameByAgent(agent),
-         resID, boardInfo.is_collect);
+    Info("{} agent UpdateBoard board:{} success", findNameByAgent(agent),
+         resID);
   }
   return ret;
 }
