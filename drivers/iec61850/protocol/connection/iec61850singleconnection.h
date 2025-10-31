@@ -24,9 +24,6 @@ class IEC61850Singleconnection : public iec61850::IConnection {
 
   //   std::thread TcpAliveKeeper;
   std::thread TcpRecoverer;
-  std::mutex statMu;
-  bool netstate = false;
-  int failNUm = 0;
 
   std::mutex mu_terminalflag;
   bool terminalflag = 1;
@@ -44,8 +41,7 @@ class IEC61850Singleconnection : public iec61850::IConnection {
   IedConnection GetRunningConn() override;
   std::string GetRunningIP() override;
   bool available();
-  bool netOk();
-  void testConnect();
+
   void Close() override;
 
   IedConnection GetConnection();

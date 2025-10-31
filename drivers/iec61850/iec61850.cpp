@@ -261,6 +261,7 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
                                 std::string &result) {
   auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
   auto iec61850Board = std::dynamic_pointer_cast<IEC61850Board>(board);
+
   if (board == nullptr || iec61850Board == nullptr) {
     return -1;
   }
@@ -278,6 +279,7 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
     result = board->StopTrace(params);
   } else if (url == "capture/status") {
     result = board->capture_.Status();
+    Info("IEC61850:  AdvancedRPC Enter 3");
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
   }

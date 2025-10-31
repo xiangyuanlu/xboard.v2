@@ -95,14 +95,11 @@ IedClientError IEC61850reportpool::GIALL() {
     return IED_ERROR_UNKNOWN;
   }
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-    if (!model.lock()->conn->available()) {
-      return IED_ERROR_NOT_CONNECTED;
-    }
     error = iter->second->GI();
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
       Error("IEC61850:Board {}   report {} GI err  {}", temBoard->board_info_->resource_id, iter->second->ref, error);
-      //PushCommunicationError(iter->second->refwithoutinstance, XbrotherStatus::CommunicationError);
+      PushCommunicationError(iter->second->refwithoutinstance, XbrotherStatus::CommunicationError);
       GiErrCount++;
       //总召失败超过5次将该报告使能状态置为false，由自检函数重新使能
       if (GiErrCount >= 5) {
@@ -301,10 +298,10 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
 
   for (auto& spot : iec61850_board->reportValues) {
     spot->status = status;
-    std::string result = "";
+    std::string result = "0";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = "";
+      spot->value = "0";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -316,9 +313,8 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
       if (status == XbrotherStatus::StopCollect)
         timeNow = spot->collect_ms;
     }
-    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, timeNow);
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
     temValue.collect_ms = timeNow;
-    temValue.timestamp = timeNow / 1000;
     val_vector.emplace_back(temValue);
   }
 
@@ -356,10 +352,10 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
       continue;
     auto& spot = iec61850Board->reportValues[id];
     spot->status = status;
-    std::string result = "";
+    std::string result = "0";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = "";
+      spot->value = "0";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -371,9 +367,8 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
       if (status == XbrotherStatus::StopCollect)
         timeNow = spot->collect_ms;
     }
-    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, timeNow);
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
     temValue.collect_ms = timeNow;
-    temValue.timestamp = timeNow / 1000;
     valVector.emplace_back(temValue);
   }
 
@@ -400,17 +395,12 @@ void IEC61850reportpool::PushCommunicationNormal(enum XbrotherStatus status) {
   std::vector<SpotValue> val_vector;
   XbrotherValueQuality valueQuality = XbrotherValueQuality::Invaild;
 
-  if (!this->model.lock()->conn->available()) {
-    PushCommunicationError(XbrotherStatus::CommunicationError);
-    return;
-  }
-
   for (auto& spot : iec61850_board->reportValues) {
     spot->status = status;
-    std::string result = "";
+    std::string result = "0";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = "";
+      spot->value = "0";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -424,7 +414,6 @@ void IEC61850reportpool::PushCommunicationNormal(enum XbrotherStatus status) {
     }
     SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, XbrotherStatus::Normal, spot->timestamp, valueQuality, spot->time_ms);
     temValue.collect_ms = timeNow;
-    temValue.timestamp = timeNow / 1000;
     val_vector.emplace_back(temValue);
   }
 
@@ -461,7 +450,7 @@ bool IEC61850reportpool::collect() {
   int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
   if (timeNow - lastTime < interval_ms) return false;
   lastTime = timeNow;
-  Debug("report begin collect");
+
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
     PushCommunicationError(XbrotherStatus::StopCollect);
     setEnableStatus(false);
@@ -469,11 +458,15 @@ bool IEC61850reportpool::collect() {
     return false;
   }
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
-    Debug("report begin collect, communication error");
     PushCommunicationError(XbrotherStatus::CommunicationError);
     setEnableStatus(false);
     res = false;
-    toBeRestore = true;
+    return false;
+  }
+
+  if (!isRun()) {
+    //报告业务起不来可能连接未断读取所有rcb失败
+    PushCommunicationError(XbrotherStatus::CommunicationError);
     return false;
   }
 
@@ -485,33 +478,18 @@ bool IEC61850reportpool::collect() {
   }
 
   if (!temModel->conn->available()) {
-    Debug("report begin collect, communication error, is not avilable");
     PushCommunicationError(XbrotherStatus::CommunicationError);
     res = false;
     toBeRestore = true;
     return false;
   }
-
-  if (!isRun()) {
-    //报告业务起不来可能连接未断读取所有rcb失败
-    Debug("report begin collect, communication error, is not running");
-    PushCommunicationError(XbrotherStatus::CommunicationError);
-    toBeRestore = true;
-    return false;
-  }
-
   if (toBeRestore) {
     toBeRestore = false;
-    Debug("report begin collect, communication error, restore");
     PushCommunicationNormal(XbrotherStatus::Normal);
   }
   //总召
-  int64_t giTimeNow = IEC61850reportpool::getMillisecondTimeNow();
-  if (giTimeNow - lastGiTime > gi_interval_ms) {
-    lastGiTime = giTimeNow;
-    this->GIALL();
-  }
-  Debug("report end collect");
+  this->GIALL();
+
   return true;
 }
 
@@ -563,9 +541,9 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   std::string giInterval = std::string(protocolParams["giInterval"]);
   int intGiInterval = 0;
   //若有总召间隔参数则用总召间隔，否则使用采集间隔
-  if (absl::SimpleAtoi(giInterval, &intGiInterval))
-    reportpool->gi_interval_ms = intGiInterval;
-
+  //if (absl::SimpleAtoi(giInterval, &intGiInterval))
+  //  reportpool->interval_ms = intGiInterval;
+  // else
     reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
 
   if (iec61850Board->model->conn->available() == false) {
