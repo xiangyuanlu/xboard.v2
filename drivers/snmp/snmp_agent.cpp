@@ -77,8 +77,10 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
 
   std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string b_ip = std::string(params["ip"]);
-  board_map_[b_ip] = board;
-  std::cout << "agent add bord ip:" << b_ip << std::endl;
+  std::string r_id = board->board_info_->resource_id;
+  std::string b_id = b_ip + "_" + r_id;
+  board_map_[b_id] = board;
+  Debug("snmp AddBoard board id:{}", b_id);
 
   //保存board的pre信息，以便确定是否推送
   std::shared_ptr<BoarddPreInfo> pre_info = std::make_shared<BoarddPreInfo>();
@@ -116,11 +118,12 @@ int SnmpAgent::InitAddBoard(std::shared_ptr<Board> board) {
     boards_by_id_[board->board_info_->resource_id] = board;
   }
 
-  std::map<std::string_view, std::string_view> params =
-      absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string b_ip = std::string(params["ip"]);
-  board_map_[b_ip] = board;
-  std::cout << "agent add bord ip:" << b_ip << std::endl;
+  std::string r_id = board->board_info_->resource_id;
+  std::string b_id = b_ip + "_" + r_id;
+  board_map_[b_id] = board;
+  Debug("snmp InitAddBoard id:{}", b_id);
 
   //保存board的pre信息，以便确定是否推送
   std::shared_ptr<BoarddPreInfo> pre_info = std::make_shared<BoarddPreInfo>();
@@ -421,6 +424,7 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
           for (auto& spot_item : cmd_regex->spotsRegex_) {
             std::string oid_store = spot_item.first;
             if(true == std::regex_match(oid_store,oid_regex_builder )){
+              Debug("snmp trap oid_store is not regex oid:{}", oid_store);
               break;
             }
             auto spotvec = spot_item.second;
