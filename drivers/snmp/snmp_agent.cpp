@@ -357,18 +357,20 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
       std::lock_guard<std::mutex> lock(mtx_trap_);
       std::shared_ptr<BoarddPreInfo> pre_info_ptr = nullptr;
       std::vector<SpotValue> valList;
-
+      Debug("snmp trap board size:{}", board_map_.size());
       for (auto& brd_item : board_map_) {
         auto brd = brd_item.second;
         if(nullptr == brd) {
-          Error("snmp trap RegularUpdateTrapSpots board is null");
+          Error("snmp trap RegularUpdateTrapSpots board:{} is null", brd_item.first);
           continue;
         }
         // find pre info of brd
         std::string brd_res_id = brd->board_info_->resource_id;
+        Debug("snmp trap brd_res_id{}", brd_res_id);
         if (board_pre_info_.count(brd_res_id)) {
           pre_info_ptr = board_pre_info_[brd_res_id];
         } else {
+          Debug("snmp trap brd_res_id is not count in pre_info:{}", brd_res_id);
           continue;
         }
         auto curSts = brd->status_.Value();
@@ -423,10 +425,12 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             }
             auto spotvec = spot_item.second;
             if(0 == spotvec.size()){
+              Debug("snmp trap spotvec size zero oid:{}", oid_store);
               continue;
             }
             for(auto &spot : spotvec){
               if(nullptr == spot){
+                Debug("snmp trap spot null oid:{}", oid_store);
                 continue;
               }
             //设置默认值
