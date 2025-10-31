@@ -228,21 +228,27 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
     auto pos = src_add.find("/");
     std::string ip_str = src_add.substr(0,pos);
     Debug("snmp trap recv from add:{}  ip:{}", src_add, ip_str);
+    for(auto &item:board_all)
+    {
+      std::string b_id = item.first;
+      if(std::string::npos == b_id.find(ip_str)){
+          Debug("snmp trap recv miss match board ip:{}  b_id:{}", ip_str, b_id);
+          continue;
+      }
+    // if (0 == board_all.count(ip_str)) {
+    //   return;
+    // }
 
-    if (0 == board_all.count(ip_str)) {
-      return;
+    // auto board = board_all.at(ip_str);
+    auto board = item.second;
+    if(nullptr == board){
+        Debug("snmp trap recv match board null ip:{}  b_id:{}", ip_str, b_id);
+        continue;
     }
 
-    auto board = board_all.at(ip_str);
     std::shared_ptr<SnmpCommand> cmd_trap = std::dynamic_pointer_cast<SnmpCommand>(board->read_commands_[0]);
     if (nullptr == cmd_trap) {
       Error("snmp cmd trap is nullptr");
-      return;
-    }
-
-    std::shared_ptr<SnmpCommand> cmd_regex = std::dynamic_pointer_cast<SnmpCommand>(board->read_commands_[1]);
-    if (nullptr == cmd_regex) {
-      Error("snmp cmd reges is nullptr");
       return;
     }
 
@@ -298,6 +304,8 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       }
     }
 
+    std::shared_ptr<SnmpCommand> cmd_regex = std::dynamic_pointer_cast<SnmpCommand>(board->read_commands_[1]);
+    if (nullptr != cmd_regex) {
     for (int i=0; i<pdu.get_vb_count(); i++)
     {
       pdu.get_vb(nextVb, i);
@@ -323,6 +331,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
         }
       }
     }
+    }
 
     if (valList.size() > 0) {
       auto brd = cmd_trap->board_.lock();
@@ -337,10 +346,14 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       if (brdVal.status == XbrotherStatus::ErrorData) {
         brdVal.reserve1 = XbrotherComReason::CheckError;
       }
+      if (brd->status_.Value() == XbrotherStatus::UnKown) {
+        brdVal.status = XbrotherStatus::Normal;
+      }
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }
     valList.clear();
+  }
   }
 
   if (pdu.get_type() == sNMP_PDU_INFORM) {
@@ -369,7 +382,7 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
         }
         // find pre info of brd
         std::string brd_res_id = brd->board_info_->resource_id;
-        Debug("snmp trap brd_res_id{}", brd_res_id);
+        Debug("snmp trap brd_res_id:{}", brd_res_id);
         if (board_pre_info_.count(brd_res_id)) {
           pre_info_ptr = board_pre_info_[brd_res_id];
         } else {
