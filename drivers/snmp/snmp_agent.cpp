@@ -438,7 +438,10 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
                   val_str = std::to_string(std::get<0>(spot->lastValue_));
                   break;
                 case 1:
-                  val_str = std::to_string(std::get<1>(spot->lastValue_));
+                    float rst_tmp = std::get<1>(spot->lastValue_);
+                    if(false == ::isnan(rst_tmp)){
+                      val_str = std::to_string(rst_tmp);
+                    }
                   break;
                 case 2:
                   val_str = std::get<std::string>(spot->lastValue_);
@@ -509,6 +512,8 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             } catch (std::bad_variant_access&) {
                 // todo error
             }
+            Debug("04 snmp trap spots send id:{} standard_id:{}  val_type:{}  val_idx:{} val_str:{}", 
+            spot->id,spot->standard_id,spot->value_type, spot->lastValue_.index(), val_str);
             uint8_t reason = 0;
             if (brd->status_.Value() == XbrotherStatus::CommunicationError) {
               reason = XbrotherComReason::NoResponse;
