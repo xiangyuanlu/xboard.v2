@@ -278,6 +278,8 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
         default:
           break;
       }
+      Debug("01 snmp trap spots parse id:{} standard_id:{}  val_type:{}  rst_idx:{}", 
+            spot->id,spot->standard_id,val_type, result.index());
       unsigned char dummy_buf[6];
       memcpy((void*)dummy_buf, "dummy", 5);
       auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
@@ -419,14 +421,26 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             //设置默认值
             std::string val_str = "0";
             try {
-              switch (spot->value_type) {
-                case XbrotherValueType::VInt:
+              // switch (spot->value_type) {
+              //   case XbrotherValueType::VInt:
+              //     val_str = std::to_string(std::get<0>(spot->lastValue_));
+              //     break;
+              //   case XbrotherValueType::VFloat:
+              //     val_str = std::to_string(std::get<1>(spot->lastValue_));
+              //     break;
+              //   case XbrotherValueType::VString:
+              //     val_str = std::get<std::string>(spot->lastValue_);
+              //   default:
+              //     break;
+              // }
+              switch (spot->lastValue_.index()) {
+                case 0:
                   val_str = std::to_string(std::get<0>(spot->lastValue_));
                   break;
-                case XbrotherValueType::VFloat:
+                case 1:
                   val_str = std::to_string(std::get<1>(spot->lastValue_));
                   break;
-                case XbrotherValueType::VString:
+                case 2:
                   val_str = std::get<std::string>(spot->lastValue_);
                 default:
                   break;
@@ -434,10 +448,8 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             } catch (std::bad_variant_access&) {
                 // todo error
             }
-            if(std::string::npos != spot->standard_id.find("2_1_0")){
-                Debug("03 snmp trap spots send id:{} standard_id:{}  val_type:{}  val_idx:{} val_str:{}", 
+            Debug("03 snmp trap spots send id:{} standard_id:{}  val_type:{}  val_idx:{} val_str:{}", 
             spot->id,spot->standard_id,spot->value_type, spot->lastValue_.index(), val_str);
-            }
             uint8_t reason = 0;
             if (brd->status_.Value() == XbrotherStatus::CommunicationError) {
               reason = XbrotherComReason::NoResponse;
@@ -470,14 +482,26 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             //设置默认值
             std::string val_str = "0";
             try {
-              switch (spot->value_type) {
-                case XbrotherValueType::VInt:
+              // switch (spot->value_type) {
+              //   case XbrotherValueType::VInt:
+              //     val_str = std::to_string(std::get<0>(spot->lastValue_));
+              //     break;
+              //   case XbrotherValueType::VFloat:
+              //     val_str = std::to_string(std::get<1>(spot->lastValue_));
+              //     break;
+              //   case XbrotherValueType::VString:
+              //     val_str = std::get<std::string>(spot->lastValue_);
+              //   default:
+              //     break;
+              // }
+              switch (spot->lastValue_.index()) {
+                case 0:
                   val_str = std::to_string(std::get<0>(spot->lastValue_));
                   break;
-                case XbrotherValueType::VFloat:
+                case 1:
                   val_str = std::to_string(std::get<1>(spot->lastValue_));
                   break;
-                case XbrotherValueType::VString:
+                case 2:
                   val_str = std::get<std::string>(spot->lastValue_);
                 default:
                   break;
