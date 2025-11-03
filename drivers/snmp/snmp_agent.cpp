@@ -439,7 +439,7 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
                   break;
                 case 1:
                     float rst_tmp = std::get<1>(spot->lastValue_);
-                    if(false == ::isnan(rst_tmp)){
+                    if(false == std::isnan(rst_tmp)){
                       val_str = std::to_string(rst_tmp);
                     }
                   break;
