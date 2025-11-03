@@ -221,7 +221,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
     auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
     std::string oid(oid_tripsuf);
     std::string val_str = nextVb.get_printable_value();
-    Debug("snmp trap recv  oid:{}  val:{}", oid, val_str);
+    Debug("-----snmp trap recv  oid:{}  val:{}", oid, val_str);
   }
 
   //ready match board in map
@@ -241,7 +241,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
     for(auto &item:board_all)
     {
       std::string b_id = item.first;
-      Debug("snmp trap recv miss match board  b_id:{}", b_id);
+      Debug("snmp trap recv try match board  b_id:{}", b_id);
 
       if(std::string::npos == b_id.find(ip_str)){
           Debug("snmp trap recv miss match board ip:{}  b_id:{}", ip_str, b_id);
@@ -282,7 +282,8 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       memcpy((void*)dummy_buf, "dummy", 5);
       auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
       spot->lastValue_ = result;
-      // Debug("02 snmp trap spots parse id:{0} standard_id:{1}  result_idx:{2}", spot->id,spot->standard_id,result.index());
+      Debug("02 snmp trap spots parse id:{} standard_id:{}  val_type:{}  rst_idx:{}", 
+            spot->id,spot->standard_id,val_type, result.index());
       if(1 == result.index()){
         float rst_tmp = std::get<1>(result);
         if(std::isnan(rst_tmp)){
@@ -432,6 +433,10 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
               }
             } catch (std::bad_variant_access&) {
                 // todo error
+            }
+            if(std::string::npos != spot->standard_id.find("2_1_0")){
+                Debug("03 snmp trap spots send id:{} standard_id:{}  val_type:{}  val_idx:{} val_str:{}", 
+            spot->id,spot->standard_id,spot->value_type, spot->lastValue_.index(), val_str);
             }
             uint8_t reason = 0;
             if (brd->status_.Value() == XbrotherStatus::CommunicationError) {
