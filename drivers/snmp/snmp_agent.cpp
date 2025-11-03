@@ -437,10 +437,9 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
                 case 0:
                   val_str = std::to_string(std::get<0>(spot->lastValue_));
                   break;
-                case 1:
-                    float rst_tmp = std::get<1>(spot->lastValue_);
-                    if(false == std::isnan(rst_tmp)){
-                      val_str = std::to_string(rst_tmp);
+                case 1:{
+                    if(false == std::isnan(std::get<1>(spot->lastValue_))){
+                      val_str = std::to_string(std::get<1>(spot->lastValue_));
                     }
                   break;
                 case 2:
