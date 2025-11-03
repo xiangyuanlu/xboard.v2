@@ -227,10 +227,12 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
     std::string  src_add = from.get_printable();
     auto pos = src_add.find("/");
     std::string ip_str = src_add.substr(0,pos);
-    Debug("snmp trap recv from add:{}  ip:{}", src_add, ip_str);
+    Debug("snmp trap recv from add:{}  ip:{}  board_allsize:{}  vbcnt:{}", src_add, ip_str, board_all.size(), pdu.get_vb_count());
     for(auto &item:board_all)
     {
       std::string b_id = item.first;
+      Debug("snmp trap recv miss match board  b_id:{}", b_id);
+
       if(std::string::npos == b_id.find(ip_str)){
           Debug("snmp trap recv miss match board ip:{}  b_id:{}", ip_str, b_id);
           continue;
