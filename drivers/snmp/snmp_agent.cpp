@@ -214,6 +214,16 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
   Oid id;
   pdu.get_notify_id(id);
   
+    for (int i = 0; i < pdu.get_vb_count(); i++) {
+    pdu.get_vb(nextVb, i);
+    std::string oid_str = nextVb.get_printable_oid();
+    auto oid_strippre = absl::StripPrefix(oid_str, ".");
+    auto oid_tripsuf = absl::StripSuffix(oid_strippre, ".");
+    std::string oid(oid_tripsuf);
+    std::string val_str = nextVb.get_printable_value();
+    Debug("snmp trap recv  oid:{}  val:{}", oid, val_str);
+  }
+
   //ready match board in map
   std::lock_guard<std::mutex> lock(bakagt->get_trap_mutex());
   auto board_all = bakagt->get_board_map();
