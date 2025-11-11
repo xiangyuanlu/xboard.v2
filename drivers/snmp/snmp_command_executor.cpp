@@ -147,6 +147,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         spot->last_collect_time = collect_time;
         auto val_type = spot->value_type;
         std::variant<int64_t, double, std::string> result = val_str;
+        std::string tmp_val = val_str;
+        if(false == tmp_val.empty()){
         switch (val_type) {
           case XbrotherValueType::VInt:
             result = (int64_t)std::atoll(val_str);
@@ -157,6 +159,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
           case XbrotherValueType::VString:
           default:
             break;
+        }}else{
+          result = "-";
         }
 
         unsigned char dummy_buf[6];
@@ -665,6 +669,7 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   command.Notify(cmdSts);
   command.DO(
       cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
+  Info("snmp board:{} exec cmd sts:{}", brd->board_info_->resource_id,cmdSts);
 
   if ((cmdSts & 0xff) == 0) {
     command.xSts_ = XbrotherStatus::Normal;
