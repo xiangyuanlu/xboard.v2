@@ -929,8 +929,8 @@ int CollectApp::Control(const std::string& spot_id, const std::string& value) {
   //调用Agent接口
   int ret = agent->Control(boardID, spot_id, value);
   if (ret != SUCCESS_X) {
-    Error("{} agent Control spot_id:{} failed:{}", findNameByAgent(agent),
-          spot_id, getErrMsg(ret));
+    Error("{} agent Control spot_id:{} failed:{} ret:{}", findNameByAgent(agent),
+          spot_id, getErrMsg(ret), ret);
   }
   return ret;
 }

@@ -455,8 +455,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   OpTrace("brd:{} cmdID:{} Trace Send Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtReq);
   OpTrace("brd:{} cmdID:{} Trace Recv Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtResp);
   if (command.command_type_ == CommandType::WriteCommand) {
-    Info("{} control send buff:{}", board->board_info_->resource_id, pkgTxtReq);
-    Info("{} control recv buff:{}", board->board_info_->resource_id, pkgTxtResp);
+    Info("{} control send buff:{} parseResult:{}", board->board_info_->resource_id, pkgTxtReq, parseResult);
+    Info("{} control recv buff:{} parseResult:{}", board->board_info_->resource_id, pkgTxtResp, parseResult);
   }
   orderMetric.last_collect_time_ =
       std::chrono::duration_cast<std::chrono::seconds>(
@@ -484,6 +484,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         orderMetric.bits_error_count_++;
       }
       MetricManager::Instance().AddMetric(boardMetric, orderMetric);
+      Error("brd:{} cmdID:{} ErrorResp:Response Err!", board->board_info_->resource_id, command.id_);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
     Error("brd:{} cmdID:{} ErrorResp:No Response!",
