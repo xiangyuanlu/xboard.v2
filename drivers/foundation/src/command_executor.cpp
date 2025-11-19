@@ -289,7 +289,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   //使用了RAII 特性，函数返回前统一作下延时
   // defer _{nullptr, [&](auto&&) { WaitThisCmd(*board, command); }};
 
-  if (command.retryNum_ >= board->retry_times_) {
+  if (command.retryNum_ >= board->status_.CfgNum_) {
     command.retryNum_ = 0;
   }
   if (command.retryNum_ < 0) {
@@ -506,14 +506,16 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
   int cmdSts;
-  int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
+  // int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
+  int retry_times = (brd->status_.CfgNum_ <= 0) ? 1 : brd->status_.CfgNum_;
   for (int i = 0; (i < retry_times) && (brd->write_commands_.size() == 0 || i == 0); ++i) {
     auto timeStart1 = std::chrono::system_clock::now();
     try
     {
       cmdSts = Do(cmd, transfer);
       brd->last_command_id_ = command.id_;
-      if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
+      // if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
+      if (command.retryNum_ >= retry_times && ((cmdSts & 0xf0) == 0x10)) {
         cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
       }
     } catch (const std::exception& e) {
@@ -534,13 +536,14 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         break;
       } else if ((cmdSts & 0xff00) ==
                  CommandStatus::kStatusLimitOut) {  //重试超限
-        if (brd->retry_times_ > 1) {
+        // if (brd->retry_times_ > 1) {
+        if (retry_times > 1) {
           transfer.Close();
           Error(
               "brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach "
               "retryTimes:{} transfer will close",
               brd->board_info_->resource_id, command.id_, command.retryNum_,
-              brd->retry_times_);
+              retry_times);
         }
 
         if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
