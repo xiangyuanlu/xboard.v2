@@ -17,6 +17,8 @@
 
 #include <cerrno>
 #include <cstring>
+#include <thread>
+#include <chrono>
 
 #include "log/log.h"
 #ifdef CAKE_INCLUDE_IOTRANSFER
@@ -160,6 +162,9 @@ bool TcpTransfer::isConnectd() {
 
 int TcpTransfer::Send(const char* buf, size_t len) {
   if (!isConnectd()) {
+    std::string add(addr_);
+    Error("TcpTransfer not connect in send, ip:{} port:{} timeout:{}", add, port_, timeout_);
+    std::this_thread::sleep_for(std::chrono::milliseconds(timeout_));
     return -1;
   }
   size_t transferred = 0;
@@ -176,6 +181,9 @@ int TcpTransfer::Send(const char* buf, size_t len) {
         }
       }
       Close();
+      std::string add(addr_);
+      Error("TcpTransfer send faild skt will close, ip:{} port:{} timeout:{}", add, port_, timeout_);
+      std::this_thread::sleep_for(std::chrono::milliseconds(timeout_));
       return -1;  // TODO(jzhli) add error code
     }
   }
@@ -192,6 +200,7 @@ int TcpTransfer::Flush() {
     n = read(socketfd_, buf, sizeof(buf));
   }
   if (n == 0) {
+    Error("TcpTransfer flush read n == 0 close");
     Close();
     return -1;
   }
@@ -208,7 +217,9 @@ int TcpTransfer::Recv(char* buf, size_t len) {
   int retryNum = 100;
   for (transferred = 0; transferred < len; transferred += n) {
     n = recv(socketfd_, buf + transferred, len - transferred, 0);
+    Error("TcpTransfer recv n:{} errno:{}", n, errno);
     if (0 == n) {  // 收到EOF
+      Error("TcpTransfer recv before close");
       Close();
       return -1;
     }
@@ -224,7 +235,7 @@ int TcpTransfer::Recv(char* buf, size_t len) {
       if (retryNum <= 0) {
         Error("TcpTransfer recv retryTimes limiout, errno {}", strerror(errno));
       }
-      Close();
+      // Close();
       return -1;  // TODO(jzhli) add error code
     }
   }
@@ -239,6 +250,7 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
   n = recv(socketfd_, buf, buf_len, 0);
   // socket出错，比如连接已断开
   if (0 == n) {  // 收到EOF
+    Error("TcpTransfer recv n==0 before close");
     close(socketfd_);
     socketfd_ = -1;
     return -1;
@@ -251,7 +263,8 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
       int rtn = HandleReadReady(socketfd_, tmo_effect);
       //超时
       if (-1 == rtn && ETIME == errno) {
-        Close();
+        // timeout do not close
+        // Close();
         return -2;
       }
       //有数据需要读
@@ -260,7 +273,8 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
         return n;
       }
     }
-    Close();
+    // timeout do not close
+    // Close();
     return -1;
   }
   return n;
