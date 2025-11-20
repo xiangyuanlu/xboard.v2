@@ -21,7 +21,7 @@ target_include_directories(${TARGET_NAME} PUBLIC
 target_link_libraries(${TARGET_NAME} PUBLIC  
 nlohmann_json
 xlib::utils
-util
+drivers::util
 absl::strings
 
 )

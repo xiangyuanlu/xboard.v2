@@ -6,6 +6,7 @@
 #include <absl/strings/strip.h>
 #include <stdio.h>
 
+#include <algorithm>
 #include <string_view>
 
 #include "iostream"
@@ -15,7 +16,7 @@
 #include "snmpv3_command_executor.h"
 #include "spot_value_manager.h"
 #include "util/util.h"
-
+#include <cmath>
 
 // transfer=UdpServerTransfer;port=162;timeout=4000
 SnmpAgent::SnmpAgent(const BoardInfo& info) : AbstractAgent(info) {
@@ -95,7 +96,12 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
       threadNum = 1;
     }
   }
-  if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
+  if (threadNum <= 1000) thread_num_.push_back(threadNum);
+  auto max_it = std::max_element(thread_num_.begin(), thread_num_.end());
+  if (max_it != thread_num_.end()) {
+    threadNum_ = *max_it;
+  }
+  Info("thread num is {}", threadNum_);
 
   Reset();
   return 0;
@@ -133,7 +139,12 @@ int SnmpAgent::InitAddBoard(std::shared_ptr<Board> board) {
       threadNum = 1;
     }
   }
-  if (threadNum > threadNum_ && threadNum <= 1000) threadNum_ = threadNum;
+  if (threadNum <= 1000) thread_num_.push_back(threadNum);
+  auto max_it = std::max_element(thread_num_.begin(), thread_num_.end());
+  if (max_it != thread_num_.end()) {
+    threadNum_ = *max_it;
+  }
+  Info("thread num is {}", threadNum_);
 
   return 0;
 }
@@ -152,6 +163,7 @@ int SnmpAgent::DelBoard(std::string resource_id) {
     std::lock_guard<std::mutex> lock(mtx_boards_);
 
     if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
+      RemoveConcurrency(brd->second);
       brd->second->Deleted = true;
       brd->second->agent_.reset();
       boards_.remove(brd->second);
@@ -221,9 +233,15 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
     auto board = board_all.at(ip_str);
     std::shared_ptr<SnmpCommand> cmd_trap = std::dynamic_pointer_cast<SnmpCommand>(board->read_commands_[0]);
     if (nullptr == cmd_trap) {
+      Error("snmp cmd trap is nullptr");
       return;
     }
 
+    std::shared_ptr<SnmpCommand> cmd_regex = std::dynamic_pointer_cast<SnmpCommand>(board->read_commands_[1]);
+    if (nullptr == cmd_regex) {
+      Error("snmp cmd reges is nullptr");
+      return;
+    }
     for (int i=0; i<pdu.get_vb_count(); i++)
     {
       pdu.get_vb(nextVb, i);
@@ -234,7 +252,7 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       std::string val_str = nextVb.get_printable_value();
       Debug("snmp trap recv oid:{}  val:{}",oid,val_str);
 
-      auto spot = cmd_trap->spotMap_.at(oid);
+    auto fillingSpot = [&](std::shared_ptr<Spot> spot) {
       auto val_type = spot->value_type;
       std::variant<int64_t, double, std::string> result = val_str;
       switch (val_type) {
@@ -252,7 +270,38 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       memcpy((void*)dummy_buf, "dummy", 5);
       auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
       spot->lastValue_ = result;
+      // Debug("02 snmp trap spots parse id:{0} standard_id:{1}  result_idx:{2}", spot->id,spot->standard_id,result.index());
+      if(1 == result.index()){
+        float rst_tmp = std::get<1>(result);
+        if(std::isnan(rst_tmp)){
+          return;
+        }else{
+          Debug("snmp trap trigger spots id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
+        }
+      }
       valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
+    };
+  
+      //match regex
+      if(!cmd_regex->spotsRegex_.empty()){
+        for(auto &kv:cmd_regex->spotsRegex_){
+          Debug("snmp regexspots key:{}",kv.first);
+          std::regex oid_pattern (kv.first);
+          if(std::regex_match(oid,oid_pattern )){
+            for(auto &spot:kv.second){
+              if(nullptr != spot){
+                fillingSpot(spot);
+              }
+            }
+          }
+        }
+      }
+      try {
+        auto spot = cmd_trap->spotMap_.at(oid);
+        fillingSpot(spot);
+      }catch(std::out_of_range){
+          Error("snmp trap recv oid can not match in cmd_trap:{0}", oid);
+      }
     }
     if (valList.size() > 0) {
       auto brd = cmd_trap->board_.lock();
@@ -261,7 +310,14 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      SpotValueManager::Instance().AddValue(brdVal, valList);
+      if (brdVal.status == XbrotherStatus::CommunicationError) {
+        brdVal.reason = XbrotherComReason::NoResponse;
+      }
+      if (brdVal.status == XbrotherStatus::ErrorData) {
+        brdVal.reason = XbrotherComReason::CheckError;
+      }
+      SpotValueManager::Instance().AddValue(brdVal, valList,
+                                            !brd->status_.IsEnableValueRule());
     }
     valList.clear();
   }
@@ -328,7 +384,15 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             } catch (std::bad_variant_access&) {
                 // todo error
             }
-            valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, brdSts, std::time(nullptr));
+            uint8_t reason = 0;
+            if (brd->status_.Value() == XbrotherStatus::CommunicationError) {
+              reason = XbrotherComReason::NoResponse;
+            }
+            if (brd->status_.Value() == XbrotherStatus::ErrorData) {
+              reason = XbrotherComReason::CheckError;
+            }
+            valList.emplace_back(spot->standard_id, spot->id, spot->resource_id,
+                                 val_str, brdSts, std::time(nullptr), reason);
           }
           if (valList.size() > 0) {
             Debug("snmp trap in regular update spots:{}", valList.size());
@@ -337,7 +401,14 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             brdVal.status = brd->status_.Value();
             brdVal.value = std::to_string((int)brdVal.status);
             brdVal.timestamp = std::time(nullptr);
-            SpotValueManager::Instance().AddValue(brdVal, valList);
+            if (brd->status_.Value() == XbrotherStatus::CommunicationError) {
+              brdVal.reason = XbrotherComReason::NoResponse;
+            }
+            if (brd->status_.Value() == XbrotherStatus::ErrorData) {
+              brdVal.reason = XbrotherComReason::CheckError;
+            }
+            SpotValueManager::Instance().AddValue(
+                brdVal, valList, !brd->status_.IsEnableValueRule());
           }
           valList.clear();
         }
@@ -348,6 +419,12 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
 }
 
 void SnmpAgent::StartSnmpTrap(std::string params) {
+  size_t pos = 0;
+  while ((pos = params.find(";;",pos)) != std::string::npos) {
+      params.replace(pos, 2, ";");
+      pos +=1;
+  }
+  Debug("snmp trap params before :{}", params);
   std::map<std::string_view, std::string_view> paramKV = absl::StrSplit(params, absl::ByAnyChar(";="));
   Debug("snmp trap params:{}", params);
 

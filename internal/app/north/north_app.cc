@@ -416,7 +416,8 @@ int NorthApp::Open(BlobInfo& info) {
   string param = "Key=" + info.Key + "&Mime=" + info.Mime + "&pParam=" + info.prvParam;
 
   string result = "";
-
+  bool hasFail = false;
+  int failRet = 0;
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
@@ -432,9 +433,13 @@ int NorthApp::Open(BlobInfo& info) {
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
         Error("Open north option id:{} of northor:{} result{} error code:{}", it.id(), conf->name, result.c_str(), rc);
-        return rc;
+        hasFail = true;
+        failRet = rc;
       }
     }
+  }
+  if (hasFail) {
+    return failRet;
   }
   if (listOptions.size() == 0) {
     Info("NorthApp Open failed,no northOptions  key:{} mime:{}", info.Key, info.Mime);
@@ -457,6 +462,8 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
 
   string param = string((char*)buf, len);
 
+  bool hasFail = false;
+  int failRet = 0;
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
@@ -472,9 +479,13 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
         Info("Close north option id:{} of northor:{} result{} error code:{}", it.id(), conf->name, result.c_str(), rc);
-        return rc;
+        hasFail = true;
+        failRet = rc;
       }
     }
+  }
+  if (hasFail) {
+    return failRet;
   }
   Info("NorthApp Write success, key:{} mime:{}", info.Key, info.Mime);
   return SUCCESS_X;
@@ -614,11 +625,20 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
   Info("update north option id:{} of northor:{} success", response->id(), conf->name);
 
   //存储代理选项
-  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), response->payload());
-  {
-    std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
-    idToNorthOption_[response->id()] = response->payload();
+  if (response->payload().protocol() == "mqtt") {
+    ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->UpdateOption(response->id(), response->payload());
+    {
+      std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+      idToNorthOption_[response->id()] = response->payload();
+    }
+  } else {
+    ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->UpdateOption(response->id(), response->payload());
+    {
+      std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
+      idToNorthOption_[response->id()] = response->payload();
+    }
   }
+  
   if (ret != SUCCESS_X) {
     Error("update north option id:{} to optionDB failed:{}", response->id(), getErrMsg(ret));
     return ret;
@@ -848,6 +868,11 @@ int NorthApp::createNorths() {
   std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
   idToNorthOption_.clear();
   int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->GetAllOption(idToNorthOption_);
+  if (ret != SUCCESS_X) {
+    Error("GetAllOption failed:{}", getErrMsg(ret));
+    return ret;
+  }
+  ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->GetAllOption(idToNorthOption_);
   if (ret != SUCCESS_X) {
     Error("GetAllOption failed:{}", getErrMsg(ret));
     return ret;

@@ -38,17 +38,17 @@ spec:
   ## 存活探针
   livenessProbe:
     httpGet:
-      path: /metrics
+      path: /keep_alive
       port: {{ .Values.exports.services.debug.port }}
 
   ## 就绪探针
   readinessProbe:
     httpGet:
-      path: /metrics
+      path: /keep_alive
       port: {{ .Values.exports.services.debug.port }}
 
   ## 启动探针
   startupProbe:
     httpGet:
-      path: /metrics
+      path: /keep_alive
       port: {{ .Values.exports.services.debug.port }}

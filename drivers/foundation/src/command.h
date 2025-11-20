@@ -109,8 +109,10 @@ class Command : public ICommand {
   virtual int DO(int sts);
   XbrotherStatus xSts_ = XbrotherStatus::UnKown;
   XbrotherStatus xStsPrev_ = XbrotherStatus::UnKown;
+  uint8_t reason_ = XbrotherComReason::OK;
+  std::map<std::string, std::string> spotidToUnit_;
 
-  private:
+ private:
   int cmdSts_ = -1;  //命令执行状态
   std::mutex mtxWait_;
   std::condition_variable condWait_;

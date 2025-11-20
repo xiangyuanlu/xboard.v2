@@ -29,6 +29,7 @@ using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
 
 using internal::pkg::proto::collect::BoardList;
+using internal::pkg::proto::collect::GetBoardCommunicationResp;
 using internal::pkg::proto::collect::GetConfigUiReq;
 using internal::pkg::proto::collect::GetConfigUiResp;
 using internal::pkg::proto::collect::GetDebugResp;
@@ -133,6 +134,8 @@ class CollectApp : public IApp, public ISouthPlatform {
   int GetDebug(const ResourceDebugID* request, CommonMsg* response);
   int GetSpot(const ResourceID* request, GetSpotResp* response);
   int GetStatus(const ResourceIDs* request, GetStatusResp* response);
+  int GetCommunication(const ResourceIDs* request,
+                       GetBoardCommunicationResp* response);
   int DelDevice(const ResourceIDs* request, Empty* response);
   int GetTask(const ResourceID* request, CommonMsg* response);
   int GetTaskCommand(const ResourceID* request, CommonMsg* response);
@@ -216,7 +219,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int addTask(std::string resId, DeviceChangeTaskType taskType);
   int addUpdateFailToTask(std::string resId);
 
-  bool checkSpotValueIsSend(const SpotValue& sv);
+  bool checkSpotValueIsSend(const SpotValue& sv, bool isBoard = false);
 
   int delBoardSpotValues(std::string resourceID);
 
@@ -253,6 +256,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::unordered_map<std::string, std::shared_ptr<SubstituteConfig>> spotToSubstitute_;  //测点与取代配置映射
   std::unordered_map<std::string, std::string> standIdToResourceId_;  //测点stand_id,resource_id配置映射
   std::unordered_map<std::string, std::shared_ptr<CapCmdConfig>> capCmdConfig_;  //抓取命令配置
+  std::unordered_map<std::string, int16_t> boardPusNum_;  //board----pushnum
 
  private:
 #ifdef LIBGO

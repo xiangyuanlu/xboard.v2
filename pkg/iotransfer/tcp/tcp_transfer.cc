@@ -99,11 +99,7 @@ int TcpTransfer::ConnectNonb() {
       struct pollfd pfd;
       pfd.fd = socketfd_;
       pfd.events = POLLOUT | POLLERR | POLLHUP | POLLNVAL;
-      int toMs = 3000;  //连接超时至少为3000ms
-      if (timeout_ > toMs) {
-        toMs = timeout_;
-      }
-      rc = poll(&pfd, 1, toMs);
+      rc = poll(&pfd, 1, 100);
       if (rc <= 0 || pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
         close(socketfd_);
         socketfd_ = -1;
@@ -169,21 +165,15 @@ int TcpTransfer::Send(const char* buf, size_t len) {
   size_t transferred = 0;
   int n = 0;
   // 循环发送所有数据
-  int retryNum = 100;
   for (transferred = 0; transferred < len; transferred += n) {
     n = send(socketfd_, buf + transferred, len - transferred, MSG_NOSIGNAL);
     if (0 == n || -1 == n) {  // 出错或收到EOF
-      if ((n == -1) && (errno == EWOULDBLOCK || errno == ENOBUFS) &&
-          (retryNum > 0)) {
+      if ((n == -1) && (errno == EWOULDBLOCK || errno == ENOBUFS)) {
         int rtn = HandleWriteReady(socketfd_, timeout_);
         if (rtn != -1) {
           n = 0;
-          --retryNum;
           continue;
         }
-      }
-      if (retryNum <= 0) {
-        Error("TcpTransfer send retryTimes limiout, errno {}", strerror(errno));
       }
       Close();
       return -1;  // TODO(jzhli) add error code
@@ -234,6 +224,7 @@ int TcpTransfer::Recv(char* buf, size_t len) {
       if (retryNum <= 0) {
         Error("TcpTransfer recv retryTimes limiout, errno {}", strerror(errno));
       }
+      Close();
       return -1;  // TODO(jzhli) add error code
     }
   }
@@ -260,6 +251,7 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
       int rtn = HandleReadReady(socketfd_, tmo_effect);
       //超时
       if (-1 == rtn && ETIME == errno) {
+        Close();
         return -2;
       }
       //有数据需要读
@@ -268,6 +260,7 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
         return n;
       }
     }
+    Close();
     return -1;
   }
   return n;

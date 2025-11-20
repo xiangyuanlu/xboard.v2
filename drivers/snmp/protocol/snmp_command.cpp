@@ -22,12 +22,21 @@ SnmpCommand::SnmpCommand(CommandType mode, std::string version, std::string comm
   req->val_type_ = v_t;
 }
 
-bool SnmpCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string oid) {
-  if (false == is_trap_ && spots_.size() >= maxOid_) return false;
+bool SnmpCommand::TryPushSpot(std::shared_ptr<Spot> spot, std::string oid, bool is_regex) {
+  if (false == is_regex && false == is_trap_ && spots_.size() >= maxOid_) return false;
   auto req = std::dynamic_pointer_cast<SnmpRequestPacket>(request_);
   req->oidList_.push_back(oid);
   spots_.push_back(spot);
   spotMap_[oid] = spot;
+  if(true == is_regex){
+    if(0 == spotsRegex_.count(oid)){
+      std::vector<std::shared_ptr<Spot>> vecs;
+      vecs.push_back(spot);
+      spotsRegex_[oid] = vecs;
+    }else{
+      spotsRegex_[oid].push_back(spot);
+    }
+  }
   return true;
 }
 

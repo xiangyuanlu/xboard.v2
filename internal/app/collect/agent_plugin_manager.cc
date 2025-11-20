@@ -98,22 +98,28 @@ int AgentPluginManager::GetAgentName(const std::string &protocolName, std::strin
     auto cfg = std::make_shared<xbrother::ProtocolConf>();
     try {
       xpack::json::decode_file(protocolFile, *cfg);
-      if (cfg->agent.empty()) return FORMAT_ERROR;
+      if (cfg->agent.empty()) {
+        Error("decode protocol file  error, {}", protocolFile);
+        return FORMAT_ERROR;
+      }
       agentName = cfg->agent;
     } catch (const std::exception &e) {
-      Error("protocol:{} json file does not exist or  json format is wrong:{}", protocolName, e.what());
+      Error("protocol:{} json file does not exist or  json format is wrong:{}",
+            protocolFile, e.what());
       return FORMAT_ERROR;
     }
   } else {
     //新协议文件路径
     std::string alpProtocolFile = alpProtocol_path_ + "/" + protocolName + "/alp-driver.json";
     auto cfg_alp = std::make_shared<xbrother::AlpProtocolConf>();
+
     try {
       xpack::json::decode_file(alpProtocolFile, *cfg_alp);
       if (cfg_alp->tlp_driver_name.empty()) return FORMAT_ERROR;
       agentName = cfg_alp->tlp_driver_name;
     } catch (const std::exception &e) {
-      Error("protocol:{} json file does not exist or  json format is wrong:{}", protocolName, e.what());
+      Error("protocol:{} json file does not exist or  json format is wrong:{}",
+            alpProtocolFile, e.what());
       return FORMAT_ERROR;
     }
   }

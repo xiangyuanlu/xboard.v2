@@ -52,6 +52,10 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
             double rV = std::get<1>(result) * coefficient_;
             result = rV;
           } break;
+          case 2: {
+            double rV = std::stod(std::get<2>(result)) * coefficient_;
+            result = rV;
+          } break;
         }
       }
       return true;

@@ -5,8 +5,8 @@
         "plugin_path": "@RUNPATH@/libs"
     },
     "optionDB": {
-        "name": "sqlite",
-        "conf": "@RUNPATH@/config/sqlite.json"
+        "name": "file",
+        "conf": "@RUNPATH@/config/file.json"
     },
     "datatransit": {
         "local": {

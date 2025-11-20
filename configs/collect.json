@@ -23,7 +23,7 @@
         "virtual_path": "/xbrother/data/limit",
         "lua_extra_library": "",
         "break_off_value": "-",
-        "collect_rule": "",
+        "collect_rule": "new",
         "failQueue": {
             "capacity": 500,
             "sleepInterval": 50
@@ -68,5 +68,13 @@
     "capCmd": {
         "path": "/xbrother/data/capCmd/capCmd.json",
         "persist": true
+    },
+    "north_nats": {
+        "target": "nats://127.0.0.1:6882",
+        "guid": "127.0.0.1:8095",
+        "id": "nats-id-conf",
+        "name": "nats-name-conf",
+        "protocol": "nats",
+        "format": "pb"
     }
 }

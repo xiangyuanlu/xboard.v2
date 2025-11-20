@@ -1,11 +1,10 @@
 #! /bin/sh
 ### BEGIN INIT INFO
-# Provides:		legion
+# Provides:		syswatchService
 # Required-Start:	$remote_fs $syslog
 # Required-Stop:	$remote_fs $syslog
 # Default-Start:	2 3 4 5
 # Default-Stop:		2 3 4 5
-# Short-Description:	Legion
 ### END INIT INFO
 
 #

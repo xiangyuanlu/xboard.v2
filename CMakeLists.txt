@@ -12,6 +12,7 @@ add_subdirectory(drivers)
 add_subdirectory(north)
 add_subdirectory(syswatch)
 add_subdirectory(xwatchdog)
+add_subdirectory(xmonit)
 # add_subdirectory(test)
 
 

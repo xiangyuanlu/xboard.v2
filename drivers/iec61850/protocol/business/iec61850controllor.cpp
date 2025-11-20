@@ -24,9 +24,14 @@ IEC61850Controller::~IEC61850Controller() {
   controlPool.clear();
 }
 
-bool IEC61850Controller::select(std::string &ref, bool inVal) {
+bool IEC61850Controller::select(std::string &ref, bool inVal,
+                                const std::string &id = "") {
   ControlObjectClient control = getControlObject(ref);
-  ControlObjectClient_setOrigin(control, NULL, 3);
+  if (id.empty()) {
+    ControlObjectClient_setOrigin(control, NULL, 3);
+  } else {
+    ControlObjectClient_setOrigin(control, id.c_str(), 3);
+  }
   // 设置值
   MmsValue *ctlVal = MmsValue_newBoolean(inVal);
   bool out = ControlObjectClient_selectWithValue(control, ctlVal);
@@ -34,9 +39,14 @@ bool IEC61850Controller::select(std::string &ref, bool inVal) {
   return out;
 }
 
-bool IEC61850Controller::select(std::string &ref, sMmsValue *inVal) {
+bool IEC61850Controller::select(std::string &ref, sMmsValue *inVal,
+                                const std::string &id = "") {
   ControlObjectClient control = getControlObject(ref);
-  ControlObjectClient_setOrigin(control, NULL, 3);
+  if (id.empty()) {
+    ControlObjectClient_setOrigin(control, NULL, 3);
+  } else {
+    ControlObjectClient_setOrigin(control, id.c_str(), 3);
+  }
   // 设置值
   if (control == nullptr) {
     return false;
@@ -44,9 +54,13 @@ bool IEC61850Controller::select(std::string &ref, sMmsValue *inVal) {
   return ControlObjectClient_selectWithValue(control, inVal);
 }
 
-bool IEC61850Controller::select(std::string &ref) {
+bool IEC61850Controller::select(std::string &ref, const std::string &id = "") {
   ControlObjectClient control = getControlObject(ref);
-  ControlObjectClient_setOrigin(control, NULL, 3);
+  if (id.empty()) {
+    ControlObjectClient_setOrigin(control, NULL, 3);
+  } else {
+    ControlObjectClient_setOrigin(control, id.c_str(), 3);
+  }
   // 设置值
   if (control == nullptr) {
     return false;
@@ -54,11 +68,16 @@ bool IEC61850Controller::select(std::string &ref) {
   return ControlObjectClient_select(control);
 }
 
-bool IEC61850Controller::operate(std::string &ref, bool inVal) {
+bool IEC61850Controller::operate(std::string &ref, bool inVal,
+                                 const std::string &id = "") {
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
     ControlObjectClient control = getControlObject(ref);
-    ControlObjectClient_setOrigin(control, NULL, 3);
+    if (id.empty()) {
+      ControlObjectClient_setOrigin(control, NULL, 3);
+    } else {
+      ControlObjectClient_setOrigin(control, id.c_str(), 3);
+    }
     // 设置值
     if (control == nullptr) {
       return false;
@@ -76,11 +95,16 @@ bool IEC61850Controller::operate(std::string &ref, bool inVal) {
   }
 }
 
-bool IEC61850Controller::operate(std::string &ref, sMmsValue *inVal) {
+bool IEC61850Controller::operate(std::string &ref, sMmsValue *inVal,
+                                 const std::string &id = "") {
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
     ControlObjectClient control = getControlObject(ref);
-    ControlObjectClient_setOrigin(control, NULL, 3);
+    if (id.empty()) {
+      ControlObjectClient_setOrigin(control, NULL, 3);
+    } else {
+      ControlObjectClient_setOrigin(control, id.c_str(), 3);
+    }
     // 设置值
     if (control == nullptr) {
       return false;
@@ -95,12 +119,16 @@ bool IEC61850Controller::operate(std::string &ref, sMmsValue *inVal) {
   }
 }
 
-bool IEC61850Controller::cancel(std::string &ref) {
+bool IEC61850Controller::cancel(std::string &ref, const std::string &id = "") {
   auto temModel = model.lock();
   if (temModel != nullptr) {
     ControlObjectClient control =
         ControlObjectClient_create(ref.c_str(), temModel->GetConnection());
-    ControlObjectClient_setOrigin(control, NULL, 3);
+    if (id.empty()) {
+      ControlObjectClient_setOrigin(control, NULL, 3);
+    } else {
+      ControlObjectClient_setOrigin(control, id.c_str(), 3);
+    }
     if (control == nullptr) {
       return false;
     }

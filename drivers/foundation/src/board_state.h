@@ -7,6 +7,7 @@
 #include <spot_value.h>
 
 #include <atomic>
+#include <set>
 
 class BoardState {
   public:
@@ -21,7 +22,9 @@ class BoardState {
 
   void virDevNormal();  // 虚拟设备模拟中断恢复
 
-  private:
+  bool IsEnableValueRule();
+
+ private:
   std::atomic<int> errNum_{0};  //连续错误次数
   int CfgNum_{5};               //用户配置的连续出错次数
   bool enableValueRule_;        //是否开启异常值判断
@@ -30,4 +33,5 @@ class BoardState {
   InterruptRule rule_{InterruptRule::IRTCommandError};
   XbrotherStatus xStsPrev_{XbrotherStatus::UnKown};
   XbrotherStatus xSts_{XbrotherStatus::UnKown};
+  std::set<uint32_t> errorcmd_;
 };

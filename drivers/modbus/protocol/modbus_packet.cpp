@@ -33,7 +33,7 @@ int ModbusRequestPacket::pack() {
         buf[2] = code_ & 0xff;
         buf[3] = (regBegin_ >> 8) & 0xff;
         buf[4] = (regBegin_ >> 0) & 0xff;
-        if (regNum_ > 1) {
+        if (regNum_ > 1 || buf[2] == 0x10) {
           buf[5] = (regNum_ >> 8) & 0xff;
           buf[6] = (regNum_ >> 0) & 0xff;
           buf[7] = args.size();
@@ -96,12 +96,12 @@ int ModbusRequestPacket::pack() {
         buf[7] = code_ & 0xff;
         buf[8] = (regBegin_ >> 8) & 0xff;
         buf[9] = (regBegin_ >> 0) & 0xff;
-        if (regNum_ > 1) {
+        if (regNum_ > 1 || buf[7] == 0x10) {
           buf[10] = (regNum_ >> 8) & 0xff;
           buf[11] = (regNum_ >> 0) & 0xff;
           buf[12] = args.size();
         }
-        int argsOffset = (regNum_ > 1) ? 13 : 10;
+        int argsOffset = (regNum_ > 1 || buf[7] == 0x10) ? 13 : 10;
         for (int i = 0; i < args.size(); i++) {
           buf[argsOffset + i] = args[i];
         }
@@ -149,12 +149,12 @@ int ModbusRequestPacket::pack() {
         buf[1] = code_ & 0xff;
         buf[2] = (regBegin_ >> 8) & 0xff;
         buf[3] = (regBegin_ >> 0) & 0xff;
-        if (regNum_ > 1) {
+        if (regNum_ > 1 || buf[1] == 0x10) {
           buf[4] = (regNum_ >> 8) & 0xff;
           buf[5] = (regNum_ >> 0) & 0xff;
           buf[6] = args.size();
         }
-        int argsOffset = (regNum_ > 1) ? 7 : 4;
+        int argsOffset = (regNum_ > 1 || buf[1] == 0x10) ? 7 : 4;
         for (int i = 0; i < args.size(); i++) {
           buf[argsOffset + i] = args[i];
         }

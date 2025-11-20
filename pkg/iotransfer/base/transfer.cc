@@ -64,7 +64,7 @@ ITransfer* CreateTransfer(const char* params) {
   try {
     Debug("create transfer params:{}", params);
     if (maps["timeout"].empty()) {
-      maps["timeout"] = 1000;  // ms
+      maps["timeout"] = "1000";  // ms
     }
     if (pos_transfer->second == "TcpTransfer") {
       Debug("create  tcp transfer");
@@ -91,8 +91,14 @@ ITransfer* CreateTransfer(const char* params) {
       Debug("create com transfer");
       //
       if (maps["com"].empty() || maps["timeout"].empty()) {
-        Error("create transfer failed , transfer params are wrong :{}", params);
-        return nullptr;
+        if (maps["com"].empty()) {
+          maps["com"] = "dummyCom";
+          Error("create transfer error , com is empty:{}", params);
+        } else {
+          Error("create transfer failed , transfer params are wrong :{}",
+                params);
+          return nullptr;
+        }
       }
       if (maps.find("baudrate") != maps.end()) {
         std::string dataBit = maps["databits"];
