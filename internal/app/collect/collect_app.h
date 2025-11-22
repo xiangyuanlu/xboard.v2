@@ -121,7 +121,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   int GetCollectConfig(std::unordered_map<std::string, std::string>& config) override;
   int AdvanceRPCSouth(const std::string& requestJsonStr, std::string& response) override;
   int AdvanceRPCNorth(const std::string& requestJsonStr, std::string& response) override;
-
+  void DeleteAllDebugBoards();
   int SetSpotStatus(const std::string& spotId, const XbrotherStatus& status);
   int GetSpotStatus(const std::string& spotId, XbrotherStatus& status);
   int RemoveStatus(const std::string& spotId);
