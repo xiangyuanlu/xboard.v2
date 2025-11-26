@@ -988,9 +988,7 @@ int CollectApp::SynPostDevice(const BoardList* request, CommonMsg2* response) {
     bi->status_rule = brd.status_rule();
     bi->board_type = brd.device_type();
     bi->is_virtual = brd.is_virtual();
-    Error("---b--- syn_post_dev start res_id:{}", bi->resource_id);
     ret = synUpdateBoard(bi);
-    Error("syn_post_dev stop");
 
     if (ret != SUCCESS_X) {
       response->set_error_code(std::to_string(ret));
@@ -1661,7 +1659,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
         Trace("substitute spot:{} val from {} to {} , qual from {} to {}",
               sv.resource_id, sv_cp.value, sv.value, sv_cp.quality, sv.quality);
       }
-      // Debug("push board {} status {}, spot {} status {} value {}", bv.resource_id, bv.status, sv.resource_id, sv.status, sv.value);
+      Debug("push board {} status {}, spot {} status {} value {}", bv.resource_id, bv.status, sv.resource_id, sv.status, sv.value);
       svsNew.push_back(sv_cp);
       //SpotShot("spot {}, value {}, collect time {}", sv.resource_id, sv.value, millisecondsToDateTime(sv.collect_ms));
     }
@@ -2111,7 +2109,6 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   Info("Transfer:{}", board->GetTransfer());
   Info("IsVirtual:{}", board->GetVirtual());
 
-  Error("syn_post_dev  CollectApp before addBoard ");
   int ret = constructBoardInfo(board, boardInfo, conf);
   if (ret != SUCCESS_X) {
     Error("constructBoardInfo failed");
@@ -2140,11 +2137,9 @@ int CollectApp::addBoard(const std::shared_ptr<resource::IBoardItem>& board) {
   nameToAgent_[conf->name] = agent;
   agentToName_[agent] = conf->name;
   nameToAgentLock_.unlock();
-  Error("syn_post_dev  CollectApp before find agent ");
 
   //采集代理添加设备并自动启动采集
   ret = agent->AddBoard(boardInfo);
-  Error("syn_post_dev  CollectApp after agent add ");
 
   if (ret != SUCCESS_X) {
     Error("AddBoard agentName:{} board:{} failed:{}", conf->name,
@@ -2419,15 +2414,12 @@ int CollectApp::synUpdateBoard(
   }
   if (findNameByAgent(agent) != NewAgentName) {
     //先删除
-    Error("syn_post_dev before deleteBoard agent:{}  agent_new:{}", findNameByAgent(agent),NewAgentName);
     ret = deleteBoard(resID);
     if (ret != SUCCESS_X) {
       Error("deleteBoard board:{} failed:{}", resID, getErrMsg(ret));
     }
-    Error("syn_post_dev after deleteBoard agent:{}", findNameByAgent(agent));
     //再添加
     ret = addBoard(bi);
-    Error("syn_post_dev after addBoard agent_new:{}", NewAgentName);
 
     if (ret != SUCCESS_X) {
       Error("addBoard board:{} failed:{}", resID, getErrMsg(ret));
