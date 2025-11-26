@@ -149,6 +149,10 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
        cmdIdx, cmdNum);
   collect_thread_parm_[id].execnum_ = 0;
   for (;;) {
+    if(0 == concurrency_.load()){
+        Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
+        return 0;
+    }
     //整个SchedulerWorker要销毁
     if (disposed_.load()) {
       Error("thread {} exit, because SchedulerWorker will be destroyed",
@@ -165,10 +169,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
     int deletedNum = 0;
-    if(0 == concurrency_.load()){
-        Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
-        return 0;      
-    }
+
     for (int i = 0; i < commnds.size();) {
       if(0 == concurrency_.load()){
           Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);

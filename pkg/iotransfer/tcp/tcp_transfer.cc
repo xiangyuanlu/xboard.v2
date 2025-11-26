@@ -174,7 +174,6 @@ bool TcpTransfer::isConnectd() {
 }
 
 int TcpTransfer::Send(const char* buf, size_t len) {
-  Info("TcpTransfer Send len:{} ", len);
   // len=0 作为中断事件通知
   if (0 == len) {
     // 写入 eventfd 来立即中断正在进行的 poll
@@ -188,7 +187,6 @@ int TcpTransfer::Send(const char* buf, size_t len) {
     }
     return 0;  // 返回 0 表示中断通知已发送
   }
-  Info("TcpTransfer before isconnect:");
 
   if (!isConnectd()) {
     std::string add(addr_);

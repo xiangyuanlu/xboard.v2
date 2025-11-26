@@ -64,6 +64,9 @@ int UdpTransfer::Close() {
 }
 
 int UdpTransfer::Send(const char *buf, size_t len) {
+  if(0 == len){
+    return 0;
+  }
   struct sockaddr_in server_addr;
   socklen_t socklen;
 
@@ -127,6 +130,9 @@ int UdpTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
 }
 
 void UdpTransfer::Reset(const std::string &param) {
+  if("cancel" == param || "active" == param){
+    return;
+  }
   std::unordered_map<std::string, std::string> maps;
   util::SplitStringToMap(param, ";", "=", maps);
 
