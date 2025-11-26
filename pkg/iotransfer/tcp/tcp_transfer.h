@@ -65,6 +65,10 @@ class TcpTransfer : public ITransfer {
 
   // socket文件句柄
   int socketfd_;
+  
+  // eventfd 用于中断 poll
+  int eventfd_;
+  std::atomic<bool> t_cancel_ = false;
 };
 
 END_TRANSFER_NAMESPACE

@@ -13,6 +13,7 @@
 #include <poll.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
+#include <sys/eventfd.h>
 #include <unistd.h>
 
 #include <cerrno>
@@ -38,11 +39,23 @@ TcpTransfer::TcpTransfer(const char* addr, uint16_t port, int timeout) {
   port_ = port;
   timeout_ = timeout;
   socketfd_ = -1;
+  
+  // 创建 eventfd 用于中断 poll (非阻塞 + 执行时关闭)
+  eventfd_ = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+  if (eventfd_ == -1) {
+    Error("Failed to create eventfd: {}", strerror(errno));
+  }
 }
 
 TcpTransfer::~TcpTransfer() {
-  close(socketfd_);
-  socketfd_ = -1;
+  if (socketfd_ != -1) {
+    close(socketfd_);
+    socketfd_ = -1;
+  }
+  if (eventfd_ != -1) {
+    close(eventfd_);
+    eventfd_ = -1;
+  }
 }
 
 int TcpTransfer::Connect() {
@@ -161,12 +174,38 @@ bool TcpTransfer::isConnectd() {
 }
 
 int TcpTransfer::Send(const char* buf, size_t len) {
+  Info("TcpTransfer Send len:{} ", len);
+  // len=0 作为中断事件通知
+  if (0 == len) {
+    // 写入 eventfd 来立即中断正在进行的 poll
+    if (eventfd_ != -1) {
+      uint64_t value = 1;
+      Info("TcpTransfer write event fd");
+      ssize_t ret = write(eventfd_, &value, sizeof(value));
+      if (ret != sizeof(value)) {
+        Error("Failed to write eventfd: {}", strerror(errno));
+      }
+    }
+    return 0;  // 返回 0 表示中断通知已发送
+  }
+  Info("TcpTransfer before isconnect:");
+
   if (!isConnectd()) {
     std::string add(addr_);
-    Error("TcpTransfer not connect in send, ip:{} port:{} timeout:{}", add, port_, timeout_);
-    std::this_thread::sleep_for(std::chrono::milliseconds(timeout_));
+    Error("TcpTransfer not connect in send, ip:{} port:{} timeout:{} t_cancel_:{}", add, port_, timeout_, t_cancel_);
+    int tm_step = 20;
+    int tm_escap = 0;
+    while(tm_escap < timeout_){
+      tm_escap += tm_step;
+      std::this_thread::sleep_for(std::chrono::milliseconds(tm_step));
+      if(true == t_cancel_){
+        break;
+      }
+    }
     return -1;
   }
+  Info("TcpTransfer after isconnect:");
+
   size_t transferred = 0;
   int n = 0;
   // 循环发送所有数据
@@ -281,26 +320,61 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
 }
 
 int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_ready, int exception_ready) {
-  struct pollfd pfd;
-  pfd.fd = fd;
-  pfd.events = read_ready ? POLLIN : 0;
+  // 使用 pollfd 数组同时监听 socket fd 和 eventfd
+  struct pollfd pfds[2];
+  int nfds = 1;
+  
+  // 监听 socket fd
+  pfds[0].fd = fd;
+  pfds[0].events = read_ready ? POLLIN : 0;
   if (write_ready) {
-    pfd.events |= POLLOUT;
+    pfds[0].events |= POLLOUT;
   }
   if (exception_ready) {
-    pfd.events = pfd.events | POLLERR | POLLHUP | POLLNVAL;
+    pfds[0].events |= POLLERR | POLLHUP | POLLNVAL;
   }
-  pfd.revents = 0;
-  int rc = poll(&pfd, 1, timeout);
-  switch (rc) {
-    case 0:  //  超时TODO(jzhli)
-      errno = ETIME;
-    case -1:  // 出错
+  pfds[0].revents = 0;
+  
+  // 监听 eventfd (用于中断)
+  if (eventfd_ != -1) {
+    pfds[1].fd = eventfd_;
+    pfds[1].events = POLLIN;
+    pfds[1].revents = 0;
+    nfds = 2;
+  }
+  Info("TcpTransfer HandleReady before poll timeout:{}", timeout);
+
+  int rc = poll(pfds, nfds, timeout);
+  Info("TcpTransfer HandleReady after poll timeout:{} rc:{}", timeout, rc);
+
+  if (rc == 0) {
+    // 超时
+    errno = ETIME;
+    return -1;
+  } else if (rc > 0) {
+    // 检查是否是 eventfd 被触发（中断信号）
+    if (nfds == 2 && (pfds[1].revents & POLLIN)) {
+      // 读取并清除 eventfd
+      Info("TcpTransfer recv exit signl from eventfd");
+      uint64_t value;
+      read(eventfd_, &value, sizeof(value));
+      errno = EINTR;
       return -1;
-    case 1:  // 有数据
-    default:
+    }
+    
+    // socket fd 有事件
+    if (pfds[0].revents & (POLLIN | POLLOUT)) {
       return rc;
+    }
+    
+    // 错误事件
+    if (pfds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) {
+      return -1;
+    }
   }
+  
+  // poll 出错
+  return -1;
 }
 
 int TcpTransfer::HandleReadReady(int fd, int timeout) { return HandleReady(fd, timeout, 1, 0, 0); }
@@ -310,6 +384,16 @@ int TcpTransfer::HandleWriteReady(int fd, int timeout) { return HandleReady(fd, 
 void TcpTransfer::Destroy() { return; }
 
 void TcpTransfer::Reset(const std::string& param) {
+  if("cancel" == param){
+    Info("set t_cancel true");
+    t_cancel_ = true;
+    return;
+  }
+  if("active" == param){
+    Info("set t_cancel false");
+    t_cancel_ = false;
+    return;
+  }
   std::unordered_map<std::string, std::string> maps;
   util::SplitStringToMap(param, ";", "=", maps);
 

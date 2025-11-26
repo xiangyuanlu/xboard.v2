@@ -281,7 +281,7 @@ int ModbusResponsePacket::unpack() {
           return -1;
         } else if (buf[7] != (code_ & 0xff)) {
           errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[7]);
-          return -1;
+          return -2;
         }
         if (mode_ == CommandType::ReadCommand) {
           //读指令校验len
@@ -293,7 +293,7 @@ int ModbusResponsePacket::unpack() {
           if ((buf[8] != expectByteNums)) {
             errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[8]);
             // 校验失败要返回错误，否则可能会一直重复读
-            return -1;
+            return -3;
           }
         }
         if ((payloadLen + mdbsHeaderSize_) <= size) {
@@ -366,7 +366,6 @@ int ModbusResponsePacket::unpack() {
       }
     } break;
   }
-
   return 0;
 };
 

@@ -1184,11 +1184,11 @@ void ApiApp::SynPostDevice(const handy::HttpConnPtr &conn) {
     sendERROR(conn, PARAMS_ERROR, "");
     return;
   }
-
+  Error(" +++a+++ start syn_post_dev");
   // 调用业务接口
   CommonMsg2 response;
   int ret = app->SynPostDevice(&request, &response);
-
+  Error("stop syn_post_dev");
   // 失败则回复失败
   if (std::stoi(response.error_code()) != SUCCESS_X) {
     response.set_error_msg(getErrMsg(ret));

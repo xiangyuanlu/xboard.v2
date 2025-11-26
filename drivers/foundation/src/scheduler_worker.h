@@ -73,4 +73,5 @@ class SchedulerWorker {
   };
   std::array<CollectThreadParm, 150> collect_thread_parm_;
   std::atomic<bool> stopMonit_ = false;  //退出采集线程
+  std::shared_ptr<xbrother::transfer::ITransfer> transfer_ = nullptr;
 };

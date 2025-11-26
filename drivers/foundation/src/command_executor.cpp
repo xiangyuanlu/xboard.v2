@@ -484,7 +484,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         orderMetric.bits_error_count_++;
       }
       MetricManager::Instance().AddMetric(boardMetric, orderMetric);
-      Error("brd:{} cmdID:{} ErrorResp:Response Err!", board->board_info_->resource_id, command.id_);
+      Error("brd:{} cmdID:{} parseResult:{} ErrorResp:Response Err!", board->board_info_->resource_id, command.id_,parseResult);
+      Error("brd:{} cmdID:{}  Send: {}  brd:{} cmdID:{}  Recv:{}",
+               board->board_info_->resource_id, command.id_, pkgTxtReq,
+               board->board_info_->resource_id, command.id_, pkgTxtResp);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
     Error("brd:{} cmdID:{} ErrorResp:No Response!",

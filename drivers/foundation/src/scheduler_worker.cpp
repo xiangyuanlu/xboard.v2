@@ -59,6 +59,16 @@ int SchedulerWorker::Concurrency(int num) {
   std::lock_guard<std::mutex> lock(mtx_thread_);
   if (num == concurrency_.load()) return 0;
   int index = concurrency_.load();
+  if(nullptr != transfer_){
+    if(0 == num){
+      Info("Concurrency(0)");
+      transfer_->Reset("cancel");
+      transfer_->Send(nullptr, 0);
+    }else{
+      Info("Concurrency:{}", num);
+      transfer_->Reset("active");
+    }
+  }
   if (num > index) {  //扩大线程数量
     int processes = num;
     if (agent_.commnds_.size() < num) {
@@ -127,6 +137,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   // if (transfer != nullptr) {
   //   transfer->Connect();
   // }
+  transfer_ = transfer;
   pthread_setname_np(pthread_self(), "collect");
 
   std::vector<std::shared_ptr<ICommand>> commnds;
@@ -154,7 +165,16 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
     int deletedNum = 0;
+    if(0 == concurrency_.load()){
+        Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
+        return 0;      
+    }
     for (int i = 0; i < commnds.size();) {
+      if(0 == concurrency_.load()){
+          Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
+          return 0;      
+      }
+
       if (disposed_.load()) {
         Error("thread {} exit, because SchedulerWorker will be destroyed",
               tranferParam);
