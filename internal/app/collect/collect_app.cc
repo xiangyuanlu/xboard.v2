@@ -1659,7 +1659,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
         Trace("substitute spot:{} val from {} to {} , qual from {} to {}",
               sv.resource_id, sv_cp.value, sv.value, sv_cp.quality, sv.quality);
       }
-      Debug("push board {} status {}, spot {} status {} value {}", bv.resource_id, bv.status, sv.resource_id, sv.status, sv.value);
+      // Trace("push board {} status {}, spot {} status {} value {}", bv.resource_id, bv.status, sv.resource_id, sv.status, sv.value);
       svsNew.push_back(sv_cp);
       //SpotShot("spot {}, value {}, collect time {}", sv.resource_id, sv.value, millisecondsToDateTime(sv.collect_ms));
     }

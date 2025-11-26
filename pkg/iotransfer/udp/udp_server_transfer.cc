@@ -201,7 +201,7 @@ int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
     nfds = 2;
   }
 
-  int rc = poll(pfds, nfds, tmo_ms);
+  int rc = poll(pfds, nfds, tmo_effect);
 
   if (rc == 0) {
     // 超时
