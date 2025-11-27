@@ -384,6 +384,9 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
     int tmo = (true == firstRcv) ? -1 : 250;
     int sz = transfer.Recv(buffer, 2048, tmo);
+    if(-2 == sz){
+      return CommandStatus::kStatusCancel;
+    }
     if (sz <= 0) {
       break;
     }
@@ -516,6 +519,11 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     try
     {
       cmdSts = Do(cmd, transfer);
+      if(CommandStatus::kStatusCancel == cmdSts){
+        Info("board {}, cmd {} recv signal to exit", brd->board_info_->resource_id, command.id_);
+        cmdSts = CommandStatus::kStatusNoResponse;
+        break;
+      }
       brd->last_command_id_ = command.id_;
       // if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
       if (command.retryNum_ >= retry_times && ((cmdSts & 0xf0) == 0x10)) {

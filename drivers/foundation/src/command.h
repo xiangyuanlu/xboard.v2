@@ -26,6 +26,7 @@ enum CommandStatus
   kStatusResponseErr = 0x12,  //回包错误
 
   kStatusLimitOut = 0x0100,  //执行超限
+  kStatusCancel = 0x120,        //cancel
 };
 
 /**

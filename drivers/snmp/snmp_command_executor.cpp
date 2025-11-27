@@ -375,7 +375,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
 
   // skip,should return ok, so can exec next cmd, sleep 100ms
   if (true == command.is_trap_) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
     return CommandStatus::kStatusSkiped;
   }
   if (command.skiped) return CommandStatus::kStatusSkiped;
@@ -513,6 +513,9 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
     int sz = transfer.Recv(buffer, 2048, -1);
+    if(-2 == sz){
+      return CommandStatus::kStatusCancel;
+    }
     firstRcv = false;
     if (sz <= 0) {
       break;
@@ -627,6 +630,11 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
   for (int i = 0; i < retry_times; ++i) {
     cmdSts = Do(cmd, transfer);
+    if(CommandStatus::kStatusCancel == cmdSts){
+      Info("board {}, cmd {} recv signal to exit", brd->board_info_->resource_id, command.id_);
+      cmdSts = CommandStatus::kStatusNoResponse;
+      break;
+    }
     brd->last_command_id_ = command.id_;
     if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
       cmdSts = cmdSts | CommandStatus::kStatusLimitOut;

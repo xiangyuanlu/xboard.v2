@@ -299,10 +299,15 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
       int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
       int rtn = HandleReadReady(socketfd_, tmo_effect);
       //超时
-      if (-1 == rtn && ETIME == errno) {
+      if (-1 == rtn && EINTR == errno) {
         // timeout do not close
         // Close();
         return -2;
+      }
+      if (-1 == rtn && ETIME == errno) {
+        // timeout do not close
+        // Close();
+        return -3;
       }
       //有数据需要读
       if (rtn != -1) {
