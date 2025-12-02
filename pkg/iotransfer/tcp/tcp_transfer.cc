@@ -118,7 +118,7 @@ int TcpTransfer::ConnectNonb() {
       if (rc <= 0 || pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
         close(socketfd_);
         socketfd_ = -1;
-        Error("poll failed, errno:{}", errno);
+        // Error("poll failed, errno:{}", errno);
         continue;  // TODO(error numb) timeout or failed
       }
       int optval;
@@ -202,7 +202,6 @@ int TcpTransfer::Send(const char* buf, size_t len) {
     }
     return -1;
   }
-  Info("TcpTransfer after isconnect:");
 
   size_t transferred = 0;
   int n = 0;
@@ -345,10 +344,8 @@ int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_read
     pfds[1].revents = 0;
     nfds = 2;
   }
-  Info("TcpTransfer HandleReady before poll timeout:{}", timeout);
 
   int rc = poll(pfds, nfds, timeout);
-  Info("TcpTransfer HandleReady after poll timeout:{} rc:{}", timeout, rc);
 
   if (rc == 0) {
     // 超时

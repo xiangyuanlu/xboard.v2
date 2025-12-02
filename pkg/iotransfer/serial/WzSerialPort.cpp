@@ -568,7 +568,7 @@ int WzSerialPort::send(const void *buf, int len) {
   ssize_t writeN = write(pHandle, buffer, length);
   if (writeN > 0) {
     if (writeN == len) {
-      Debug("write send size:{}", writeN);
+      // Debug("write send size:{}", writeN);
       return writeN;
     }
     buffer += writeN;
@@ -659,7 +659,7 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
 
   ssize_t readN = read(pHandle, buf, buf_len);
   if (readN > 0) {
-    Debug("read data com:{}  readlen:{}", commName_, readN);
+    // Debug("read data com:{}  readlen:{}", commName_, readN);
     return readN;
   }
 
