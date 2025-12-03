@@ -677,7 +677,7 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   command.Notify(cmdSts);
   command.DO(
       cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
-  Info("snmp board:{} exec cmd sts:{}", brd->board_info_->resource_id,cmdSts);
+  // Info("snmp board:{} exec cmd sts:{}", brd->board_info_->resource_id,cmdSts);
 
   if ((cmdSts & 0xff) == 0) {
     command.xSts_ = XbrotherStatus::Normal;

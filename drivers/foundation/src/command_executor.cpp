@@ -26,7 +26,7 @@ void PeriodCommandHandler::RegisterCmdFunc(CommandCallBackFunc func) {
 }
 
 void PeriodCommandHandler::AddPeriodCommand(Command& command) {
-  Debug (" AddPeriodCommand internal cmd:{},interval:{}",command.id_,repeatPushInterval_);
+  // Debug (" AddPeriodCommand internal cmd:{},interval:{}",command.id_,repeatPushInterval_);
   if (repeatPushInterval_ > 0) {
     std::lock_guard<std::mutex> lock(mtxOper_);
     cmdTimestamp_[&command] = GetTimestamp();

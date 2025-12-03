@@ -195,7 +195,7 @@ int MqttCenter::StopOption(const XnorthOption& option) {
 int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
   // Info("GetOptionStatus option:{}", option.DebugString());
   auto mqttOpt = TransterOption(option);
-  Info("GetOptionStatus mqttOpt:{}", mqttOpt->ToString());
+  // Info("GetOptionStatus mqttOpt:{}", mqttOpt->ToString());
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
