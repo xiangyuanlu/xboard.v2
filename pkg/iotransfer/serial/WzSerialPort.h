@@ -119,6 +119,7 @@ class WzSerialPort {
   struct serial_rs485 rs485conf;
   bool rtscts_;
   int rts_base_;
+  int eventfd_ = -1;
 };
 }  // namespace transfer
 }  // namespace xbrother

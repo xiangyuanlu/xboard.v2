@@ -382,7 +382,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   begin_timestamp = std::chrono::system_clock::now();
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
-    int tmo = (true == firstRcv) ? -1 : 250;
+    int tmo = (true == firstRcv) ? -1 : 500;
     int sz = transfer.Recv(buffer, 2048, tmo);
     if(-2 == sz){
       return CommandStatus::kStatusCancel;
@@ -477,6 +477,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                board->board_info_->resource_id, command.id_, pkgTxtReq,
                board->board_info_->resource_id, command.id_, pkgTxtResp);
     }
+    int sz = transfer.Recv(nullptr, 2048, send_interval);
+
     if (command.response_->buf.size() > 0) {
       //打印错误的报文
       if (parseResult == 0) {

@@ -20,9 +20,11 @@
 
 #include <poll.h>
 #include <sys/ioctl.h>
+#include <sys/eventfd.h>
 
 #include <string>
-
+#include <thread>
+#include <chrono>
 using namespace xbrother;
 using namespace std;
 namespace xbrother {
@@ -62,6 +64,10 @@ int WzSerialPort::openOnly() {
     Error("{} open failed , may be you need 'sudo' permission.", portName);
     return pHandle;
   }
+  eventfd_ = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+  if (eventfd_ == -1) {
+    Error("Failed to create eventfd: {}", strerror(errno));
+  }
   return pHandle;
 }
 int WzSerialPort::open(char synchronizeflag) {
@@ -83,6 +89,12 @@ int WzSerialPort::open(char synchronizeflag) {
     close();
     return -1;
   }
+
+  eventfd_ = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+  if (eventfd_ == -1) {
+    Error("Failed to create eventfd: {}", strerror(errno));
+  }
+
   // set up raw mode / no echo / binary
   cfmakeraw(&options); /*see man page */
   // TODO
@@ -486,6 +498,10 @@ void WzSerialPort::close() {
     ::close(pHandle);
     pHandle = -1;
   }
+  if (eventfd_ != -1) {
+    ::close(eventfd_);
+    eventfd_ = -1;
+  }
 }
 bool WzSerialPort::poll(int timeout, int mode) {
   pollfd pollBuf;
@@ -553,6 +569,9 @@ bool WzSerialPort::setRts(unsigned int dataSize) {
 //超时读
 int WzSerialPort::send(const void *buf, int len) {
   int sendCount = 0;
+  if(0 == len){
+    return sendCount;
+  }
   //重新连接
   if (!reconnection()) {
     return -1;
@@ -646,6 +665,23 @@ int WzSerialPort::receive(void *buf, int maxlen) {
 }
 // <=0 break
 int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
+  if(nullptr == buf){
+    struct pollfd pfds[1];
+    int nfds = 1;
+    int rc = 0;
+
+    // 监听 eventfd (用于中断)
+    if (timeout_ > tmo_ms && eventfd_ != -1) {
+      pfds[0].fd = eventfd_;
+      pfds[0].events = POLLIN;
+      pfds[0].revents = 0;
+      nfds = 1;
+      rc = ::poll(pfds, nfds, timeout_- tmo_ms);
+      Error("WzSerialPort recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
+    }
+    return rc;
+  }
+
   if (!reconnection()) {
     return -1;
   }
@@ -653,7 +689,7 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
   int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
   int pret = pollv1(tmo_effect, WzSerialPort::SELECT_READ);
   if(pret <= 0){
-    Debug("read data com:{}  poll ret:{}", commName_, pret);
+    Error("read data com:{}  poll ret:{} tmo_effect:{} timeout_:{}", commName_, pret, tmo_effect, timeout_);
     return pret;
   }
 
