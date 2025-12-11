@@ -1635,9 +1635,17 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     return ret;
   }
 
+  // Get previous status before checkSpotValueIsSend updates the snapshot
+  XbrotherStatus prevStatus = XbrotherStatus::UnKown;
+  {
+    auto it = snapshotSpotValues_.find(bv.resource_id);
+    if (it != snapshotSpotValues_.end()) {
+      prevStatus = it->second->status;
+    }
+  }
   bool boardIsSend = checkSpotValueIsSend(bv, true);
-  if (boardIsSend) {
-    Debug("push board {} status {}", bv.resource_id, bv.status);
+  if (prevStatus != XbrotherStatus::UnKown && bv.status != prevStatus) {
+    Info("e {} status {}", bv.resource_id, bv.status);
   }
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;
