@@ -21,6 +21,7 @@ IEC61850FileControllor::IEC61850FileControllor(std::shared_ptr<IEC61850Model> mo
   this->model = model;
   run = false;
   maxTimestamp = GetLastBlobTime(model->board.lock()->board_info_->resource_id);
+  maxTimestamp = -1;
 }
 
 IEC61850FileControllor::~IEC61850FileControllor() {}
@@ -145,7 +146,7 @@ bool IEC61850FileControllor::collect() {
     // timestamp = timestamp.erase(timestamp.find("_"), 1);
     // timestamp = timestamp.erase(timestamp.find("_"), 1);
     auto thisRoundTimestamp = timestamp;
-
+    Debug("blob maxTimestamp {}, thisRoundTimestamp {}, rallfilename {}, path {}", this->maxTimestamp, thisRoundTimestamp, rallfilename, filename);
     if (this->maxTimestamp < thisRoundTimestamp) {
       if (roundMaxtimestamp < thisRoundTimestamp) {  //本轮采集的最大值
         roundMaxtimestamp = thisRoundTimestamp;

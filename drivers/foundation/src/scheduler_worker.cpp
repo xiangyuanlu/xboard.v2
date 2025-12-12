@@ -1,6 +1,12 @@
 #include "scheduler_worker.h"
 
+#include <sched.h>
+#include <stdio.h>
+
 #include <iostream>
+
+#include <sched.h>
+#include <stdio.h>
 
 #include "abstract_agent.h"
 #include "config/collect_config.h"
@@ -11,7 +17,29 @@
 #include "soemodbus/soe_command.h"
 using namespace std;
 
-SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {}
+SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {
+  cpu_index_.store(0);
+  try
+  {
+    if (sysconf(_SC_NPROCESSORS_ONLN) < 1) {
+      Error("number of CPUs is less than 1");
+      num_cpus_av_.store(1);
+    } else {
+      num_cpus_av_.store(sysconf(_SC_NPROCESSORS_ONLN));
+    }
+  }
+  catch(const std::exception& e)
+  {
+    Error("fail to get number of CPUs:{}", e.what());
+    num_cpus_av_.store(1);
+  }
+  catch(...)
+  {
+    Error("fail to get number of CPUs");
+    num_cpus_av_.store(1);
+  }
+  num_cpus_av_.store(num_cpus_av_ > 2 ? 2 : 1);
+}
 
 SchedulerWorker::~SchedulerWorker() {
   disposed_ = true;
@@ -23,10 +51,6 @@ SchedulerWorker::~SchedulerWorker() {
       }
     }
   }
-
-  if (monitor_.joinable()) {
-    monitor_.join();
-  }
 }
 
 int SchedulerWorker::Concurrency(int num) {
@@ -35,101 +59,58 @@ int SchedulerWorker::Concurrency(int num) {
   std::lock_guard<std::mutex> lock(mtx_thread_);
   if (num == concurrency_.load()) return 0;
   int index = concurrency_.load();
+  if(nullptr != transfer_){
+    if(0 == num){
+      Info("Concurrency(0)");
+      transfer_->Reset("cancel");
+      transfer_->Send(nullptr, 0);
+    }else{
+      Info("Concurrency:{}", num);
+      transfer_->Reset("active");
+    }
+  }
   if (num > index) {  //扩大线程数量
-    concurrency_.store(num);
+    int processes = num;
+    if (agent_.commnds_.size() < num) {
+      processes = agent_.commnds_.size();
+    }
+    concurrency_.store(processes);
 
     int cmdTrdNum = agent_.commnds_.size() / concurrency_.load();
-
-    for (; index < num; ++index) {
+    for (; index < processes; ++index, ++cpu_index_) {
       if (threads_[index].joinable()) {
         threads_[index].join();
       }
 
       int cmdIdx = index * cmdTrdNum;
       int cmdNum = cmdTrdNum;
-      if (index == num - 1) {
+      if (index == processes - 1) {
         cmdNum = agent_.commnds_.size() - cmdIdx;
       }
       std::string transParam = agent_.paramLine_;
-      std::thread trd = std::thread([this, id = index, transParam, cmdIdx, cmdNum]() { this->Work(id, transParam, cmdIdx, cmdNum); });
-      threads_[index] = std::move(trd);
-    }
-    stopMonit_.store(false);
-    // 启动一个监控线程，监控不是正常的线程退出时应当拉起
-    std::thread th = std::thread([this]() {
-      std::string transParam = agent_.paramLine_;
-      int waitMillis = 1000 * 60;
-      while (!disposed_.load() && !stopMonit_.load()) {
-        do {
-          if (stopMonit_.load()) {
-            return;
-          }
-          std::this_thread::sleep_for(std::chrono::milliseconds(500));
-          waitMillis -= 500;
-        } while (waitMillis > 0);
-        uint begin = execnum_.load();
-
-        waitMillis = 1000 * 60;
-        do {
-          if (stopMonit_.load()) {
-            return;
-          }
-          std::this_thread::sleep_for(std::chrono::milliseconds(500));
-          waitMillis -= 500;
-        } while (waitMillis > 0);
-        uint end = execnum_.load();
-
-        //两次获取的值一样，说明采集线程没有运行，需要重新拉起
-        if (begin == end) {
-          bool isAllDeleted = true;
-          for (int i = 0; i < agent_.commnds_.size(); ++i) {
-            std::shared_ptr<Board> board = agent_.commnds_[i]->board_.lock();
-            if (board != nullptr) {
-              if (!board->Deleted) {
-                isAllDeleted = false;
-                break;
-              }
+      std::thread trd =
+          std::thread([this, id = index, transParam, cmdIdx, cmdNum, cpu_index = cpu_index_ % num_cpus_av_]() {
+            try
+            {
+              bind_thread_to_cpu(pthread_self(), cpu_index);
+              this->Work(id, transParam, cmdIdx, cmdNum);
             }
-          }
-          if (stopMonit_.load()) {
-            return;
-          }
-
-          if (disposed_.load()) {
-            return;
-          }
-
-          // 设备全部被删除，不再拉起采集线程
-          if (isAllDeleted) {
-            continue;
-          }
-
-          Error("collect thread {} stopped, restart....", transParam);
-          {
-            std::lock_guard<std::mutex> lock(mtx_thread_);
-            int index = concurrency_.load();
-            concurrency_.store(0);
-            for (int i = 0; i < index; ++i) {
-              if (threads_[i].joinable()) {
-                threads_[i].join();
-              }
+            catch(const std::exception& e)
+            {
+              Error("fail to bind thread to cpu:{}", e.what());
             }
-            concurrency_.store(1);
-          }
-          int cmdNum = agent_.commnds_.size();
-          std::thread trd = std::thread([this, id = 0, transParam, cmdNum]() {
-            this->Work(id, transParam, 0, cmdNum);
+            catch(...)
+            {
+              Error("fail to bind thread to cpu");
+            }
           });
-          threads_[0] = std::move(trd);
-          Error("collect thread {} stopped, retarted collect thread",
-                transParam);
-        }
-      }
-    });
-    monitor_ = std::move(th);
+      threads_[index] = std::move(trd);
+      CollectThreadParm parm(0, cmdIdx, cmdNum);
+      collect_thread_parm_[index] = parm;
+    }
+    Info("start {} threads", processes);
   } else {  //缩小线程数量
     Info("start join collect thread....");
-    stopMonit_.store(true);
     concurrency_.store(num);
     for (; num < index; ++num) {
       if (threads_[num].joinable()) {
@@ -137,16 +118,15 @@ int SchedulerWorker::Concurrency(int num) {
       }
     }
     Info("join collect thread success, index {}, num {}", index, num);
-    if (monitor_.joinable()) {
-      monitor_.join();
-    }
-    Info("join monit thread success");
   }
   return 0;
 }
 
 int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum) {
-  if (cmdIdx < 0 || cmdNum < 1) return -1;  //分配的命令数量还不够1 直接退出
+  if (cmdIdx < 0 || cmdNum < 1) {
+    Error("order number is less than threads");
+    return -1;
+  }  //分配的命令数量还不够1 直接退出
   //创建 Tranfer
   auto transPtr = xbrother::transfer::CreateTransfer(tranferParam.c_str());
   if (transPtr == nullptr) {
@@ -157,15 +137,22 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   // if (transfer != nullptr) {
   //   transfer->Connect();
   // }
+  transfer_ = transfer;
+  pthread_setname_np(pthread_self(), "collect");
 
   std::vector<std::shared_ptr<ICommand>> commnds;
   //处理优先级配置
   Debug("transParams of this scheduler:{}", tranferParam);
   ProcessPriority(cmdIdx, cmdNum, commnds);
   int collect_index = 0;  //首轮所有优先级的命令都要采集一次
-
-  execnum_ = 0;
+  Info("{} thread has been started!, order begin {}, num {}", tranferParam,
+       cmdIdx, cmdNum);
+  collect_thread_parm_[id].execnum_ = 0;
   for (;;) {
+    if(0 == concurrency_.load()){
+        Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
+        return 0;
+    }
     //整个SchedulerWorker要销毁
     if (disposed_.load()) {
       Error("thread {} exit, because SchedulerWorker will be destroyed",
@@ -182,7 +169,13 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
     int deletedNum = 0;
+
     for (int i = 0; i < commnds.size();) {
+      if(0 == concurrency_.load()){
+          Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
+          return 0;      
+      }
+
       if (disposed_.load()) {
         Error("thread {} exit, because SchedulerWorker will be destroyed",
               tranferParam);
@@ -196,7 +189,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       }
 
       // 用于标记程序还在运行
-      ++execnum_;
+      ++collect_thread_parm_[id].execnum_;
 
       auto cmd = commnds[i];
       {
@@ -217,14 +210,23 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         }
         //监察是否存在写命令，优先处理写指令,要从整个Agent去看
         std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
-        if (cmdWr != nullptr) {
-          agent_.executor_->Exec(*cmdWr, *transfer);
-          continue;
-        }
-
-        int rc = agent_.executor_->Exec(*cmd, *transfer);
-        if (CommandFinished(rc)) {
-          i++;
+        try {
+          if (cmdWr != nullptr) {
+            agent_.executor_->Exec(*cmdWr, *transfer);
+            continue;
+          }
+          int rc = agent_.executor_->Exec(*cmd, *transfer);
+          if (CommandFinished(rc)) {
+            i++;
+          }
+        } catch (const std::exception& e) {
+          Error("exec cath exception {}", e.what());
+          // 执行出异常了，也要跳过该指令，以免阻塞
+          ++i;
+        } catch (...) {
+          Error("exec cath exception!!!");
+          // 执行出异常了，也要跳过该指令，以免阻塞
+          ++i;
         }
 
       } else {
@@ -242,7 +244,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
     }
 
     // 用于标记程序还在运行
-    ++execnum_;
+    ++collect_thread_parm_[id].execnum_;
 
     //监察是否存在写命令，优先处理写指令,要从整个Agent去看
     std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
@@ -280,8 +282,14 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
 
       for (auto& cmd : agent_.soe_commnds_) {
         // 用于标记程序还在运行
-        ++execnum_;
-        if (nullptr != cmd) ins.ProcessSoe(cmd);
+        ++collect_thread_parm_[id].execnum_;
+        try {
+          if (nullptr != cmd) ins.ProcessSoe(cmd);
+        } catch (const std::exception& e) {
+          Error("exec cath exception {}", e.what());
+        } catch (...) {
+          Error("exec cath exception!!!");
+        }
       }
     }
   }
@@ -400,4 +408,29 @@ int SchedulerWorker::ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::sh
     }
   }
   return 0;
+}
+
+void SchedulerWorker::bind_thread_to_cpu(pthread_t thread, int cpu_id) {
+  try
+  {
+    cpu_set_t cpuset;
+    CPU_ZERO(&cpuset);         // 清空CPU集合
+    CPU_SET(cpu_id, &cpuset);  // 将指定CPU加入集合
+
+    // 设置线程亲和性
+    int ret = pthread_setaffinity_np(thread, sizeof(cpu_set_t), &cpuset);
+    if (ret != 0) {
+      Error("fail to pthread_setaffinity_np");
+    } else {
+      Info("success to set thread on cpu {}", cpu_id);
+    }
+  }
+  catch(const std::exception& e)
+  {
+    Error("fail to bind thread to cpu:{}", e.what());
+  }
+  catch(...)
+  {
+    Error("fail to bind thread to cpu");
+  }
 }

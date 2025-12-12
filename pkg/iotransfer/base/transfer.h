@@ -16,6 +16,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <atomic>
 
 BEGIN_TRANSFER_NAMESPACE
 

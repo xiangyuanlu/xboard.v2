@@ -1,6 +1,7 @@
 
-set(TARGET_NAME util)
-add_library(${TARGET_NAME})
+set(TARGET_NAME drivers_util)
+add_library(drivers_util)
+add_library(drivers::util ALIAS drivers_util)
 
 
 target_compile_features(${TARGET_NAME} PRIVATE cxx_std_17)

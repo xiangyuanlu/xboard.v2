@@ -10,10 +10,13 @@
 #include <iostream>
 #include <string_view>
 
+#include "pkg/util/strings/x_split.h"
 #include "protocol/snmp_command.h"
 #include "protocol/snmp_packet.h"
 #include "spot_build.h"
 #include "util/util.h"
+#include <regex>
+#include "log/log.h"
 
 using namespace xbrother;
 
@@ -22,11 +25,37 @@ bool SnmpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templ
   board->is_capture_packet_ = false;
   // 读取基本信息，根据 协议名称使用不同的构建方式，构建测点和命令
 
+  // 解析参数到MAP
+  std::unordered_map<std::string, std::string> maps;
+  util::SplitStringToMap(board->board_info_->transfer_param, ";", "=", maps);
+  int retryCntParm = 1;
+  if (maps.find("retry_times") == maps.end()) {
+    retryCntParm = 0;
+  } else {
+    if (!absl::SimpleAtoi(maps["retry_times"], &retryCntParm)) {
+      retryCntParm = 0;
+    }
+  }
+
   //重试次数最大127
   if (auto kv = templateinfo->baseInfo_.find("retry_times"); kv != templateinfo->baseInfo_.end()) {
     int retryCnt = 1;
     if (absl::SimpleAtoi(kv->second, &retryCnt)) {
-      board->retry_times_ = retryCnt & Board::MaxTryNum;
+      if (retryCnt > retryCntParm) {
+        board->retry_times_ = retryCnt & Board::MaxTryNum;
+      } else {
+        board->retry_times_ = retryCntParm & Board::MaxTryNum;
+      }
+    } else {
+      if (retryCntParm != 0) {
+        board->retry_times_ = retryCntParm;
+      } else {
+        board->retry_times_ = 3;
+      }
+    }
+  } else {
+    if (retryCntParm != 0) {
+      board->retry_times_ = retryCntParm;
     } else {
       board->retry_times_ = 3;
     }
@@ -42,6 +71,7 @@ bool SnmpCommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templ
   return true;
 }
 
+static const std::regex oid_regex_builder  = std::regex("^[0-9.]+$");
 int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   buildBoardBaseInfo(templateinfo, board);
   int cmdID = 0;
@@ -83,6 +113,10 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
   cmdTrap->board_ = board;
   board->read_commands_.push_back(cmdTrap);
 
+  auto cmdRegex = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port, true);
+  cmdRegex->board_ = board;
+  board->read_commands_.push_back(cmdRegex);
+
   std::shared_ptr<SnmpCommand> cmdSnmp = nullptr;
   for (int i = 0; i < templateinfo->readSpot_.size(); i++) {
     auto spot = std::make_shared<Spot>();
@@ -92,6 +126,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     std::string parseFunc = "Dummy";                                                             // 解析函数
     std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, label::Label_Transform);     // 变比
     std::string priorityStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Priority);  // 优先级
+    std::string unitStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Units);
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
       rate = 1;
@@ -129,9 +164,15 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     // std::cout << "cmd builder oid:" << oid << std::endl;
     std::string flag = templateinfo->GetReadSpotPropertyValue(i, label::Label_Flag);
     if (!flag.empty() && 0 == strcmp(flag.c_str(), "trap")) {
+      Debug("snmp spot build trap oid:{0}", oid);
       cmdTrap->TryPushSpot(spot, oid);
-
-    } else {
+      cmdTrap->spotidToUnit_[spot->resource_id] = unitStr;
+    } else if(false == std::regex_match(oid,oid_regex_builder )){
+      Debug("snmp spot build regex oid:{0} transformFunc:{1}", oid, transformFunc);
+      cmdRegex->TryPushSpot(spot, oid, true);
+      cmdRegex->spotidToUnit_[spot->resource_id] = unitStr;
+    }  else {
+      // Debug("snmp spot build read oid:{0}", oid);
       if (nullptr == cmdSnmp) {
         cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
         cmdSnmp->board_ = board;
@@ -144,8 +185,10 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
         cmdSnmp->id_ = ++cmdID;
         cmdSnmp->TryPushSpot(spot, oid);
         cmdSnmp->SetPriority(priority);
+        cmdSnmp->spotidToUnit_[spot->resource_id] = unitStr;
       } else {
         cmdSnmp->SetPriority(priority);
+        cmdSnmp->spotidToUnit_[spot->resource_id] = unitStr;
       }
     }
 

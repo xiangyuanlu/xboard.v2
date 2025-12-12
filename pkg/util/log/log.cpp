@@ -46,17 +46,23 @@ void log::setLogLevel(const std::string &level) {
     m_logger4Run->set_level(spdlog::level::trace);
     m_logger4Debug->set_level(spdlog::level::trace);
   }
+  m_logger4Spot->set_level(spdlog::level::info);
+  m_logger4Error->set_level(spdlog::level::err);
 }
 
-void log::installLog(const std::string &dir, const std::string &run, const std::string &debug, int count, int size, const std::string &unit,
+void log::installLog(const std::string &dir, const std::string &run, const std::string &debug, const std::string &info, const std::string &error, int count, int size, const std::string &unit,
                      const std::string &level, int flushInterval, const std::string &moduleName) {
   //设置日志滚动
   m_logger4Run = spdlog::rotating_logger_mt(moduleName + "Run", dir + "/" + run, size * getUnit(unit), count);
   m_logger4Debug = spdlog::rotating_logger_mt(moduleName + "Debug", dir + "/" + debug, size * getUnit(unit), count);
+  m_logger4Spot = spdlog::rotating_logger_mt(moduleName + "Info", dir + "/" + info, size * getUnit(unit), count);
+  m_logger4Error = spdlog::rotating_logger_mt(moduleName + "Error", dir + "/" + error, size * getUnit(unit), count);
 
   //设置日志样式：时间、日志级别、线程ID、文件名和行号
   m_logger4Run->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%s:%#] %v");
   m_logger4Debug->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%s:%#] %v");
+  m_logger4Spot->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%s:%#] %v");
+  m_logger4Error->set_pattern("[%Y%m%d %H:%M:%S.%f] [%L] [%t] [%s:%#] %v");
 
   //设置日志级别
   setLogLevel(level);

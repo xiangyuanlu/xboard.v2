@@ -32,6 +32,7 @@ class IEC104Board : public Board {
   std::shared_ptr<ConnectionManager> manager;
   std::mutex debugMutex;
   std::list<std::shared_ptr<IEC104CommandLog>> debugLogs;
+  std::map<uint32_t, std::string> spotidToUnit_;
 
  private:
   std::mutex spotsMapMutex;

@@ -20,6 +20,7 @@ include(TargetArch)
 target_architecture(output_var)
 if(output_var MATCHES "armv5")
 #armv5不编译libiec61850_driver
+add_subdirectory(iec61850)
 else()
 add_subdirectory(iec61850)
 add_subdirectory(iec104new)

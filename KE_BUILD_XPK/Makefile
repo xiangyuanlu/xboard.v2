@@ -152,16 +152,28 @@ build:
 
 
 	##编译arm64
+	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
+		sudo rm -rf /usr/local/lib/libz.*; \
+	fi
+	sudo cp -P /opt/aarch64--glibc--stable-2020.08-1/aarch64-buildroot-linux-gnu/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm64)
 	cd $(code_path)/build;make clean;
 
 	##编译arm32
+	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
+		sudo rm -rf /usr/local/lib/libz.*; \
+	fi
+	sudo cp -P /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm32)
 	cd $(code_path)/build;make clean;
 
 	##编译x86
+	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
+		sudo rm -rf /usr/local/lib/libz.*; \
+	fi
+	sudo cp -P /usr/lib/x86_64-linux-gnu/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,amd64)
 
@@ -219,29 +231,26 @@ install: deploy_env
 	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/conf.d/xboard.toml)
 
 	##同步驱动插件
-	-mkdir -p $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
-	cp -rf ./lib/plugins/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
-	cp -rf ./config/agents.json $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins
-	sed -i "s/@TIMESTAMP@/${TIME}/g" $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/plugins/agents.json
-
-	##程序依赖的系统库目录
-	-mkdir -p $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
-	cp -rf ./libsystem_$(PLATFORM)/* $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)
-
-	## rootless and user install rootfs ,using patchelf cmd, and would modify bin file
-	if [ $(RUNTIME_ROOTLESS) ]; then \
-		if [[ "$(RUNTIME_ROOTLESS)" = "true" ]]; then \
-			patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM)/ld-linux-x86-64.so.2  ./bin/xboard.v2; \
-			patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard/libsystem_$(PLATFORM) ./bin/xboard.v2; \
-		fi; \
-	fi;
+	-mkdir -p $(RUNTIME_ROOTFS)/opt/xbrother/xboard/plugins
+	cp -rf ./lib/plugins/* $(RUNTIME_ROOTFS)/opt/xbrother/xboard/plugins
+	cp -rf ./config/agents.json $(RUNTIME_ROOTFS)/opt/xbrother/xboard/plugins
+	sed -i "s/@TIMESTAMP@/${TIME}/g" $(RUNTIME_ROOTFS)/opt/xbrother/xboard/plugins/agents.json
 
 	##安装服务monit配置
 	if ([[ "$(PLATFORM)" == "arm32" ]]) || ([[ "$(PLATFORM)" == "embedded" ]]); then \
+		cp -rf ./libsystem_embedded/* $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm32/libsystem_embedded; \
+		patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm32/libsystem_embedded/ld-linux-armhf.so.3  ./bin/xboard.v2; \
+		patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm32/libsystem_embedded ./bin/xboard.v2; \
 		cp -rf $(SERVICE).xbrother.arm32 $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	elif ([[ "$(PLATFORM)" == "arm64" ]]); then \
+		cp -rf ./libsystem_arm64/* $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm64/libsystem_arm64; \
+		patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm64/libsystem_arm64/ld-linux-aarch64.so.1  ./bin/xboard.v2; \
+		patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm64/libsystem_arm64 ./bin/xboard.v2; \
 		cp -rf $(SERVICE).xbrother.arm64 $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	else \
+		cp -rf ./libsystem_centos/* $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm32/libsystem_centos; \
+		patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm32/libsystem_centos/ld-linux-x86-64.so.2 ./bin/xboard.v2; \
+		patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm32/libsystem_centos ./bin/xboard.v2; \
 		cp -rf $(SERVICE).xbrother $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	fi;
 
@@ -288,6 +297,7 @@ uninstall: deploy_env
 	##卸载服务相关配置
 	-rm -rf $(INSTALL_PATH)/$(SERVICE)
 	rm -rf $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard
+	rm -rf $(RUNTIME_ROOTFS)/opt/xbrother/xboard
 	rm -f $(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl
 
 tests:
@@ -302,6 +312,16 @@ backup:
 
 restore:
 	##模块数据还原
+
+arm32:
+	$(call compile_by_platform,arm32)
+	cd $(code_path)/build;make clean;
+
+x86:
+	cd $(code_path)
+	$(call compile_by_platform,amd64)
+	$(call create_ect)
+
 
 upgrade:
 	##获取etc/upgrade升级版本列表

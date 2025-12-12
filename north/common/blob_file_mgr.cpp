@@ -38,6 +38,7 @@ int BlobFlieMgr::open(const std::string& ip, int port, const std::string& guid, 
   bInfo.ip = ip;
 
   if (!bInfo.client->Open(url)) {
+    Info("fail to push blob, url {}", url);
     return -1;
   }
   bInfo.resource_id = resource_id;

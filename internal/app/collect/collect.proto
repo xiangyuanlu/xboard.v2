@@ -122,6 +122,7 @@ message BoardInfo {
 	string name = 2;
 	bool is_collect = 3;
 	int32 status = 4;
+	uint8_t reason = 4;
 	int32 err_code = 5;
 }
 

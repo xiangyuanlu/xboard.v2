@@ -189,14 +189,14 @@ void NatsCenter::ProcessSpotVaule(std::shared_ptr<SpotValue> header, std::shared
     m_threadSpotCount[index] = 0;
   }
   auto curSpotCount = body->size();
-  if (now_ms - timestamp_ms > m_timeInterval) {
+  //if (now_ms - timestamp_ms > m_timeInterval) {
     timestamp_ms = now_ms;
     // auto data = Encode2PB();
     auto data = m_vecVal[index].SerializeAsString();
     m_vecVal[index].Clear();
     m_vecNatsClient[index]->PushValueNew(data);
     buffSize_ += data.size();
-  }
+  //}
 }
 
 std::shared_ptr<TNorthOption> NatsCenter::TransterOption(const XnorthOption& option) {
@@ -237,34 +237,36 @@ int NatsCenter::UpdateOption(const XnorthOption& option) {
   Info("{} option:{}", __FUNCTION__, option.DebugString());
   auto mqttOpt = TransterOption(option);
   if (mqttOpt == nullptr) return 1;
-  auto client = m_clientMgr->GetClient(mqttOpt);
-  if (client == nullptr) {
-    if (m_isNewVersion) {
-      for (int i = 0; i < m_topicCount; i++) {
-        auto option_cp = option;
-        auto id_new = option_cp.id();
-        id_new.append(std::to_string(i));
-        // option_cp.set_id(std::to_string(std::stoi(id_new) + i));
-        option_cp.set_id(id_new);
-        AddOption(option_cp);
-        auto mqttOpt_cp = TransterOption(option_cp);
-        m_vecNatsClient.emplace_back(m_clientMgr->GetClient(mqttOpt_cp));
-        m_vecNatsClient.back()->SetSubject("xboard.slots." + std::to_string(i));
-        m_vecVal.emplace_back(ValpkgBundle4Nats());
-        m_vecValLock.emplace_back(std::make_unique<std::mutex>());
-        m_threadSpotCount.emplace_back(0);
+  std::thread upThread([mqttOpt, option, this]{
+    auto client = m_clientMgr->GetClient(mqttOpt);
+    if (client == nullptr) {
+      if (m_isNewVersion) {
+        for (int i = 0; i < m_topicCount; i++) {
+          auto option_cp = option;
+          auto id_new = option_cp.id();
+          id_new.append(std::to_string(i));
+          // option_cp.set_id(std::to_string(std::stoi(id_new) + i));
+          option_cp.set_id(id_new);
+          AddOption(option_cp);
+          auto mqttOpt_cp = TransterOption(option_cp);
+          m_vecNatsClient.emplace_back(m_clientMgr->GetClient(mqttOpt_cp));
+          m_vecNatsClient.back()->SetSubject("xboard.slots." + std::to_string(i));
+          m_vecVal.emplace_back(ValpkgBundle4Nats());
+          m_vecValLock.emplace_back(std::make_unique<std::mutex>());
+          m_threadSpotCount.emplace_back(0);
+        }
+        if (m_pool == nullptr) {
+          m_pool = std::make_shared<ThreadPool>(m_maxThread);
+          Info("nats create {} thread for push value", m_maxThread);
+        }
+        return;
       }
-      if (m_pool == nullptr) {
-        m_pool = std::make_shared<ThreadPool>(m_maxThread);
-        Info("nats create {} thread for push value", m_maxThread);
-      }
-      return 0;
-    }
-    return AddOption(option);
-  } else {
-    Error("UpdateOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
-  }
-  return 1;
+      AddOption(option);
+    } else {
+      Error("UpdateOption error, this client is not exist, clientOption:{}", mqttOpt->ToString());
+  }});
+  upThread.detach();
+  return 0;
 }
 
 int NatsCenter::DeleteOption(const XnorthOption& option) {
@@ -302,7 +304,7 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
   std::string ip = "127.0.0.1";
 
   std::vector<std::string> sp;
-  int port = 6950;
+  int port = 8095;
   util::SplitString(mqttOpt->sGuid, ":", sp);
   try {
     ip = sp.front();
@@ -404,21 +406,43 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
     // auto sp = valbd.add_spots();
     auto sp = m_vecVal[index].add_spots();
     sp->set_resource_id(spot.resource_id);
-    sp->set_timestamp(timestamp_ms / 1000);
-    sp->set_timestamp_ms(timestamp_ms);
 
     if (spot.status == XbrotherStatus::Normal) {
       sp->set_val_is_nan(false);
+      sp->set_timestamp(timestamp_ms / 1000);
+      sp->set_timestamp_ms(timestamp_ms);
       try {
         sp->set_val(std::stod(spot.value));
         sp->set_is_str(false);
       } catch (const std::exception& e) {
+        Debug("normal spot {} val {} catch {}", spot.resource_id, spot.value, e.what());
         sp->set_is_str(true);
         sp->set_str(spot.value);
       }
 
     } else {
-      sp->set_val_is_nan(true);
+      if (spot.value.empty() || spot.value == "-") {
+        sp->set_val_is_nan(true);
+        sp->set_timestamp(timestamp_ms / 1000);
+        sp->set_timestamp_ms(timestamp_ms);
+      } else {
+        Debug("nan spot {} val {}, timestamp_ms {}", spot.resource_id, spot.value, spot.time_ms);
+        sp->set_val_is_nan(false);
+        sp->set_timestamp(spot.time_ms / 1000);
+        sp->set_timestamp_ms(spot.time_ms);
+        try {
+          sp->set_val(std::stod(spot.value));
+          sp->set_is_str(false);
+        } catch (const std::exception& e) {
+          Debug("nan spot {} val {} catch {}", spot.resource_id, spot.value, e.what());
+          sp->set_is_str(true);
+          sp->set_str(spot.value);
+        } catch (...) {
+          Debug("nan spot {} val {} catch exp", spot.resource_id, spot.value);
+          sp->set_is_str(true);
+          sp->set_str(spot.value);
+        }
+      }
     }
     sp->set_status(static_cast<ResourceStatus>(spot.status));
     sp->set_quality(spot.quality);

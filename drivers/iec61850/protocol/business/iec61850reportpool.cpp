@@ -260,6 +260,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
         //设置品质和标签
         setSpotQuality(temSpot, valueQuality);
 
+        SpotValueManager::Instance().SetResourceIdToUnit(spotinfo->resource_id, spotinfo->unit);
         valList.emplace_back(temSpot);
         uint id = spotinfo->id - 1;
         if (id < iec61850_board->reportValues.size()) {
@@ -367,6 +368,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
       if (status == XbrotherStatus::StopCollect)
         timeNow = spot->collect_ms;
     }
+    SpotValueManager::Instance().SetResourceIdToUnit(spot->resource_id, spotinfo->unit);
     SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
     temValue.collect_ms = timeNow;
     valVector.emplace_back(temValue);
@@ -378,6 +380,51 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
   brdVal.timestamp = std::time(nullptr);
 
   SpotValueManager::Instance().AddValue(brdVal, valVector);
+}
+
+void IEC61850reportpool::PushCommunicationNormal(enum XbrotherStatus status) {
+  SpotValue brdVal;
+  auto temBoard = this->model.lock()->board.lock();
+  if (temBoard == nullptr) return;
+  auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
+  if (iec61850_board == nullptr) return;
+
+  //创建一个当前时间当作采集时间
+  int64_t timeNow = IEC61850reportpool::getMillisecondTimeNow();
+  std::string collectRule;
+  CollectConfig::Instance().ConfigGet("collect_rule", collectRule);
+
+  std::vector<SpotValue> val_vector;
+  XbrotherValueQuality valueQuality = XbrotherValueQuality::Invaild;
+
+  for (auto& spot : iec61850_board->reportValues) {
+    spot->status = status;
+    std::string result = "0";
+    //第一次采集就失败
+    if (spot->time_ms == 0) {
+      spot->value = "0";
+      if (collectRule == "new") {
+        result = spot->value;
+      }
+    } else {
+      if (collectRule == "new") {
+        result = spot->value;
+        valueQuality = XbrotherValueQuality::OldData;
+      }
+      if (status == XbrotherStatus::StopCollect)
+        timeNow = spot->collect_ms;
+    }
+    SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, XbrotherStatus::Normal, spot->timestamp, valueQuality, spot->time_ms);
+    temValue.collect_ms = timeNow;
+    val_vector.emplace_back(temValue);
+  }
+
+  brdVal.resource_id = temBoard->board_info_->resource_id;
+  brdVal.status = XbrotherStatus::Normal;
+  brdVal.value = std::to_string((int)brdVal.status);
+  brdVal.timestamp = std::time(nullptr);
+
+  SpotValueManager::Instance().AddValue(brdVal, val_vector);
 }
 
 int64_t IEC61850reportpool::getMillisecondTimeNow() {
@@ -433,8 +480,14 @@ bool IEC61850reportpool::collect() {
   }
 
   if (!temModel->conn->available()) {
+    PushCommunicationError(XbrotherStatus::CommunicationError);
     res = false;
+    toBeRestore = true;
     return false;
+  }
+  if (toBeRestore) {
+    toBeRestore = false;
+    PushCommunicationNormal(XbrotherStatus::Normal);
   }
   //总召
   this->GIALL();
@@ -490,9 +543,9 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   std::string giInterval = std::string(protocolParams["giInterval"]);
   int intGiInterval = 0;
   //若有总召间隔参数则用总召间隔，否则使用采集间隔
-  if (absl::SimpleAtoi(giInterval, &intGiInterval))
-    reportpool->interval_ms = intGiInterval;
-  else
+  //if (absl::SimpleAtoi(giInterval, &intGiInterval))
+  //  reportpool->interval_ms = intGiInterval;
+  // else
     reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
 
   if (iec61850Board->model->conn->available() == false) {

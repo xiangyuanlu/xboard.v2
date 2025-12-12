@@ -21,7 +21,8 @@ namespace xbrother {
               DebugConnection_Handle_(nullptr),
               AdvancedRPC_Handle_(nullptr),
               InitAddBoard_Handle_(nullptr),
-              StartCollectAfterInit_Handle_(nullptr) {}
+              StartCollectAfterInit_Handle_(nullptr),
+              GetMetrics_Handle_(nullptr) {}
 
         Agent::~Agent() {}
 
@@ -110,74 +111,89 @@ namespace xbrother {
           return StartBoardCollect_Handle_(board_ids);
         }
 
-                int Agent::StopBoardCollect(const std::vector<std::string> &board_ids) {
-			if (!StopBoardCollect_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::GetMetrics(const std::string &id, BoardMetric &boardMetric,
+                              std::vector<OrderMetric> &ordeMetric) {
+          if (!GetMetrics_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return StopBoardCollect_Handle_(board_ids);
-		}
+          return GetMetrics_Handle_(id, boardMetric, ordeMetric);
+        }
 
-		int Agent::TestConnection(const std::string &board_id, std::vector<int> &error_codes) {
-			if (!TestConnection_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::StopBoardCollect(const std::vector<std::string> &board_ids) {
+          if (!StopBoardCollect_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return TestConnection_Handle_(board_id, error_codes);
-		}
+          return StopBoardCollect_Handle_(board_ids);
+        }
 
-		int Agent::DebugConnection(const std::string &board_id, const std::string &debug_id, std::string &logs) {
-			if (!DebugConnection_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::TestConnection(const std::string &board_id,
+                                  std::vector<int> &error_codes) {
+          if (!TestConnection_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return DebugConnection_Handle_(board_id, debug_id, logs);
-		}
+          return TestConnection_Handle_(board_id, error_codes);
+        }
 
-		int Agent::AdvancedRPC(const std::string &board_id, const std::string &url, const std::string &params, std::string &result) {
-			if (!AdvancedRPC_Handle_) {
-				return NOT_EXIST_ERROR;
-			}
+        int Agent::DebugConnection(const std::string &board_id,
+                                   const std::string &debug_id,
+                                   std::string &logs) {
+          if (!DebugConnection_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
 
-			return AdvancedRPC_Handle_(board_id, url, params, result);
-		}
+          return DebugConnection_Handle_(board_id, debug_id, logs);
+        }
 
-		void Agent::SetFunc(const std::string &func, void * handle) {
-			if (func == "InitDrv") {
-				InitDrv_Handle_ = (INITDRV_FUNC)handle;
-			} else if (func == "FreeDrv") {
-				FreeDrv_Handle_ = (FREEDRV_FUNC)handle;
-			} else if (func == "AddBoard") {
-				AddBoard_Handle_ = (ADDBOARD_FUNC)handle;
-			} else if (func == "UpdateBoard") {
-				UpdateBoard_Handle_ = (UPDATEBOARD_FUNC)handle;
-			} else if (func == "DeleteBoard") {
-				DeleteBoard_Handle_ = (DELETEBOARD_FUNC)handle;
-			} else if (func == "UpdateTemplate") {
-				UpdateTemplate_Handle_ = (UPDATETEMPLATE_FUNC)handle;
-			} else if (func == "GetConfigUI") {
-				GetConfigUI_Handle_ = (GETCONFIGUI_FUNC)handle;
-			} else if (func == "GetValue") {
-				GetValue_Handle_ = (GETVALUE_FUNC)handle;
-			} else if (func == "Control") {
-				Control_Handle_ = (CONTROL_FUNC)handle;
-			} else if (func == "StartBoardCollect") {
-				StartBoardCollect_Handle_ = (STARTBOARDCOLLECT_FUNC)handle;
-			} else if (func == "StopBoardCollect") {
-				StopBoardCollect_Handle_ = (STOPBOARDCOLLECT_FUNC)handle;
-			} else if (func == "TestConnection") {
-				TestConnection_Handle_ = (TESTCONNECTION_FUNC)handle;
-			} else if (func == "DebugConnection") {
-				DebugConnection_Handle_ = (DEBUGCONNECTION_FUNC)handle;
-			} else if (func == "AdvancedRPC") {
-				AdvancedRPC_Handle_ = (ADVANCEDRPC_FUNC)handle;
-                        } else if (func == "InitAddBoard") {
-                          InitAddBoard_Handle_ = (INITADDBOARD_FUNC)handle;
-                        } else if (func == "StartCollectAfterInit") {
-                          StartCollectAfterInit_Handle_ =
-                              (STARTCOLLECTBOARD_FUNC)handle;
-                        }
-                }
+        int Agent::AdvancedRPC(const std::string &board_id,
+                               const std::string &url,
+                               const std::string &params, std::string &result) {
+          if (!AdvancedRPC_Handle_) {
+            return NOT_EXIST_ERROR;
+          }
+
+          return AdvancedRPC_Handle_(board_id, url, params, result);
+        }
+
+        void Agent::SetFunc(const std::string &func, void *handle) {
+          if (func == "InitDrv") {
+            InitDrv_Handle_ = (INITDRV_FUNC)handle;
+          } else if (func == "FreeDrv") {
+            FreeDrv_Handle_ = (FREEDRV_FUNC)handle;
+          } else if (func == "AddBoard") {
+            AddBoard_Handle_ = (ADDBOARD_FUNC)handle;
+          } else if (func == "UpdateBoard") {
+            UpdateBoard_Handle_ = (UPDATEBOARD_FUNC)handle;
+          } else if (func == "DeleteBoard") {
+            DeleteBoard_Handle_ = (DELETEBOARD_FUNC)handle;
+          } else if (func == "UpdateTemplate") {
+            UpdateTemplate_Handle_ = (UPDATETEMPLATE_FUNC)handle;
+          } else if (func == "GetConfigUI") {
+            GetConfigUI_Handle_ = (GETCONFIGUI_FUNC)handle;
+          } else if (func == "GetValue") {
+            GetValue_Handle_ = (GETVALUE_FUNC)handle;
+          } else if (func == "Control") {
+            Control_Handle_ = (CONTROL_FUNC)handle;
+          } else if (func == "StartBoardCollect") {
+            StartBoardCollect_Handle_ = (STARTBOARDCOLLECT_FUNC)handle;
+          } else if (func == "StopBoardCollect") {
+            StopBoardCollect_Handle_ = (STOPBOARDCOLLECT_FUNC)handle;
+          } else if (func == "TestConnection") {
+            TestConnection_Handle_ = (TESTCONNECTION_FUNC)handle;
+          } else if (func == "DebugConnection") {
+            DebugConnection_Handle_ = (DEBUGCONNECTION_FUNC)handle;
+          } else if (func == "AdvancedRPC") {
+            AdvancedRPC_Handle_ = (ADVANCEDRPC_FUNC)handle;
+          } else if (func == "InitAddBoard") {
+            InitAddBoard_Handle_ = (INITADDBOARD_FUNC)handle;
+          } else if (func == "StartCollectAfterInit") {
+            StartCollectAfterInit_Handle_ = (STARTCOLLECTBOARD_FUNC)handle;
+          } else if (func == "GetMetrics") {
+            GetMetrics_Handle_ = (GETMETRICS_FUNC)handle;
+          }
+        }
 
                 int Agent::InitAddBoard(const BoardInfo &boardInfo) {
                   if (!InitAddBoard_Handle_) {

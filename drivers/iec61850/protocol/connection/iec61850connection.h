@@ -29,6 +29,8 @@ class IEC61850connection : public iec61850::IConnection {
   NetworkIndex RunningNetwork;  // network A: 0 ; network B: 1
 
   std::thread TcpAliveKeeper;
+  std::mutex statMu;
+  bool netstate = false;
 
   std::mutex mu_terminalflag;
   bool terminalflag = 1;
@@ -45,6 +47,7 @@ class IEC61850connection : public iec61850::IConnection {
   std::string GetRunningIP() override;
   NetworkIndex GetNetworkIndex();
   bool available();
+  bool netOk();
   void Close() override;
 
   IedConnection GetConnection();

@@ -28,6 +28,9 @@ message SpotValue {
 	int64 collect_ms = 8 [json_name="collect_ms"];
     string substitute = 9 [json_name="substitute"];
 	string simulation = 10 [json_name="simulation"];
+	oneof reason_present {
+		int32 reason = 11 [json_name="reason"];
+	}
 }
 
 
@@ -44,6 +47,9 @@ message SpotValueToWeb {
 	int32 labels = 7 [json_name="labels"];
 	double substitute_time = 8 [json_name="substitute_time"];
 	string substitute_value = 9 [json_name="substitute_value"];
+	oneof reason_present {
+		int32 reason = 10 [json_name="reason"];
+	}
 }
 
 //SpotValueKE 测点值、时间、状态
@@ -60,6 +66,9 @@ message SpotValueKE {
 	int64 collect_ms = 8 [json_name="collect_ms"];
     string substitute = 9 [json_name="substitute"];
 	string simulation = 10 [json_name="simulation"];
+	oneof reason_present {
+		int32 reason = 11 [json_name="reason"];
+	}
 }
 
 //PostControlReq 控制测点的请求

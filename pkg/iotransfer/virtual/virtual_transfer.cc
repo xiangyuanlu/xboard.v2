@@ -11,6 +11,9 @@ int VirtualTransfer::Connect() { return 0; }
 int VirtualTransfer::Close() { return 0; }
 
 int VirtualTransfer::Send(const char* buf, size_t len) {
+  if(0 == len){
+    return 0;
+  }
   last_addr_ = buf[0];
   last_cmd_ = buf[1];
   base_addr_ = (uint16_t(buf[2]) << 8) | uint16_t(buf[3]);
