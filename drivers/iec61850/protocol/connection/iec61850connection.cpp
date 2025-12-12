@@ -105,20 +105,21 @@ void IEC61850connection::ConnectionListen() {
     }
     // 1. 隔1秒检查一次state
     while (available() == true &&
-           IedConnection_getState(this->GetConnection()) ==
-               IED_STATE_CONNECTED) {
+           ((IedConnection_getState(this->GetConnection()) ==
+            IED_STATE_CONNECTED))) {
       // 测试
       {
         IedClientError err1;
         IedConnection conna;
         conna = IedConnection_create();
-        IedConnection_setConnectTimeout(conna, 500);
+        IedConnection_setConnectTimeout(conna, 2000);
 
         IedConnection_connect(conna, &err1, netParam->IPA.c_str(), netParam->port);
 
         IedConnection_close(conna);
         IedConnection_destroy(conna);
         conna = nullptr;
+        // 添加延迟确认机制
         if (err1 != IedClientError::IED_ERROR_OK) {
           Debug("test failed host {}", netParam->IPA);
           std::unique_lock<std::mutex> lock(this->statMu);
@@ -141,7 +142,7 @@ void IEC61850connection::ConnectionListen() {
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
 
-      std::this_thread::sleep_for(std::chrono::milliseconds(300));
+      std::this_thread::sleep_for(std::chrono::milliseconds(500));
 
       int64_t timeNow = getMillisecondTimeNow();
       MmsError mmsError;
@@ -160,7 +161,6 @@ void IEC61850connection::ConnectionListen() {
         }
         lastTime = timeNow;
       }
-
       // 这种做法是在退出时及时响应
       if (this->getTerminalFlag() == false) {
         Info("board connection exit");
@@ -195,7 +195,6 @@ void IEC61850connection::ConnectionListen() {
     }
 
     // 2.查看哪个网络是可用的
-
     {
       std::unique_lock<std::mutex> lock(this->mu);
       while (1) {
@@ -223,7 +222,7 @@ void IEC61850connection::ConnectionListen() {
           break;
         }
       }
-      
+
       {
         std::unique_lock<std::mutex> lock(this->statMu);
         netstate = true;

@@ -95,7 +95,21 @@ IedClientError IEC61850reportpool::GIALL() {
     return IED_ERROR_UNKNOWN;
   }
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-    error = iter->second->GI();
+    // 重试3次
+    int retryCount = 0;
+    do {
+      error = iter->second->GI();
+      if (error == IED_ERROR_OK) {
+        break; // 成功，退出重试循环
+      }
+      
+      retryCount++;
+      if (retryCount < 3) {
+        // 等待一小段时间后重试
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      }
+    } while (retryCount < 3);
+
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
       Error("IEC61850:Board {}   report {} GI err  {}", temBoard->board_info_->resource_id, iter->second->ref, error);
@@ -458,6 +472,7 @@ bool IEC61850reportpool::collect() {
     return false;
   }
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
+    Error("IEC61850 status CommunicationError");
     PushCommunicationError(XbrotherStatus::CommunicationError);
     setEnableStatus(false);
     res = false;
@@ -467,6 +482,7 @@ bool IEC61850reportpool::collect() {
   if (!isRun()) {
     //报告业务起不来可能连接未断读取所有rcb失败
     PushCommunicationError(XbrotherStatus::CommunicationError);
+    Error("IEC61850 Run abnormal");
     return false;
   }
 
@@ -479,6 +495,7 @@ bool IEC61850reportpool::collect() {
 
   if (!temModel->conn->available()) {
     PushCommunicationError(XbrotherStatus::CommunicationError);
+    Error("available failure abnormal");
     res = false;
     toBeRestore = true;
     return false;
@@ -488,7 +505,12 @@ bool IEC61850reportpool::collect() {
     PushCommunicationNormal(XbrotherStatus::Normal);
   }
   //总召
-  this->GIALL();
+  int64_t giTimeNow = IEC61850reportpool::getMillisecondTimeNow();
+  if (giTimeNow - lastGiTime > gi_interval_ms) {
+    lastGiTime = giTimeNow;
+   this->GIALL();
+  }
+  Debug("report end collect");
 
   return true;
 }
@@ -541,10 +563,10 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   std::string giInterval = std::string(protocolParams["giInterval"]);
   int intGiInterval = 0;
   //若有总召间隔参数则用总召间隔，否则使用采集间隔
-  //if (absl::SimpleAtoi(giInterval, &intGiInterval))
-  //  reportpool->interval_ms = intGiInterval;
-  // else
-    reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
+  if (absl::SimpleAtoi(giInterval, &intGiInterval))
+    reportpool->gi_interval_ms = intGiInterval;
+
+  reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
 
   if (iec61850Board->model->conn->available() == false) {
     return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(

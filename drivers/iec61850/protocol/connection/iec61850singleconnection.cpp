@@ -42,6 +42,7 @@ bool IEC61850Singleconnection::exit() {
 // TODO: 负责重新连接
 void IEC61850Singleconnection::ConnectionRecoverer() {
   IedClientError err;
+  int tryNum;
   bool reconnected;
   auto temModel = model_.lock();
   if (temModel == nullptr) return;
@@ -76,6 +77,50 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
 
     //连接断开切换状态
     if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+      tryNum = 0;
+      while (tryNum < 2) {
+        IedClientError err1;
+        IedConnection conna;
+        conna = IedConnection_create();
+        IedConnection_setConnectTimeout(conna, 2000);
+
+        IedConnection_connect(conna, &err1, netParam->IPA.c_str(), netParam->port);
+
+        IedConnection_close(conna);
+        IedConnection_destroy(conna);
+        conna = nullptr;
+        if (err1 != IedClientError::IED_ERROR_OK) {
+          tryNum++;
+          Info("ip1: {} ,port:{} connect failCnt {}", netParam->IPA, netParam->port, tryNum);
+        } else {
+          tryNum = 0;
+          Info("ip1: {} ,port:{} connect Success {}", netParam->IPA, netParam->port, tryNum);
+        }
+        if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+          //连接断开，尝试重连
+          IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(), netParam->port);
+        }
+        // 这种做法是在退出时及时响应
+        if (this->getTerminalFlag() == false) {
+          Info("board connection exit");
+          return;
+        }
+
+        //判断连接是否被关闭
+        if (this->is_close == 1) return;
+
+        {
+          auto iter = temModel->businessPool.find("reportPool");
+          if (iter != temModel->businessPool.end()) {
+            auto reportpool = std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+            //报告业务没起来则拉起，部分报告使能失败由业务线程自己拉起
+            if (!reportpool->isRun()) reportpool->restart();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+          }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(500));
+      }
+      Info("happen interrupt tryNum {}", tryNum);
       temBoard->status_.virDevInterrupt();
       //切换报告控制块使能状态
       auto iter = temModel->businessPool.find("reportPool");

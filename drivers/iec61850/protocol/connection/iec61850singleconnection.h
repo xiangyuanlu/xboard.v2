@@ -21,15 +21,19 @@ class IEC61850Singleconnection : public iec61850::IConnection {
   IedConnection RunningConn = nullptr;  // 这个其实是指针
   std::string RunningIP;
   IedConnection ConnA = nullptr;
+  std::mutex statMu;
 
   //   std::thread TcpAliveKeeper;
   std::thread TcpRecoverer;
 
   std::mutex mu_terminalflag;
   bool terminalflag = 1;
+  bool netstate = false;
 
   void setTerminalFlag(bool i);
   bool getTerminalFlag() override;
+
+  bool netOk();
 
   IEC61850Singleconnection(std::shared_ptr<NetParam> net);
   ~IEC61850Singleconnection();
