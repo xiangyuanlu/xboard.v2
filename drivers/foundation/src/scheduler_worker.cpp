@@ -110,7 +110,7 @@ int SchedulerWorker::Concurrency(int num) {
     }
     Info("start {} threads", processes);
   } else {  //缩小线程数量
-    Info("start join collect thread....");
+    Info("start join collect thread index:{} num:{}....", index,num);
     concurrency_.store(num);
     for (; num < index; ++num) {
       if (threads_[num].joinable()) {
