@@ -26,7 +26,7 @@ void PeriodCommandHandler::RegisterCmdFunc(CommandCallBackFunc func) {
 }
 
 void PeriodCommandHandler::AddPeriodCommand(Command& command) {
-  Debug (" AddPeriodCommand internal cmd:{},interval:{}",command.id_,repeatPushInterval_);
+  // Debug (" AddPeriodCommand internal cmd:{},interval:{}",command.id_,repeatPushInterval_);
   if (repeatPushInterval_ > 0) {
     std::lock_guard<std::mutex> lock(mtxOper_);
     cmdTimestamp_[&command] = GetTimestamp();
@@ -159,7 +159,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         break;
     }
     //if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
-    //  valTxt += " " + command.spotidToUnit_[spot->resource_id];
+    //  SpotValueManager::Instance().SetResourceIdToUnit(spot->resource_id, command.spotidToUnit_[spot->resource_id]);
     //}
     auto timestamp = static_cast<uint64_t>(now_ms);
     valList.emplace_back(valueQuality, spot->spot_type, valueLable, timestamp / 1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id,
@@ -173,7 +173,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      brdVal.reason = reason;
+      brdVal.reserve1 = reason;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }
@@ -289,7 +289,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   //使用了RAII 特性，函数返回前统一作下延时
   // defer _{nullptr, [&](auto&&) { WaitThisCmd(*board, command); }};
 
-  if (command.retryNum_ >= board->retry_times_) {
+  if (command.retryNum_ >= board->status_.CfgNum_) {
     command.retryNum_ = 0;
   }
   if (command.retryNum_ < 0) {
@@ -382,12 +382,19 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   begin_timestamp = std::chrono::system_clock::now();
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
-    int sz = transfer.Recv(buffer, 2048, firstRcv ? -1 : 250);
-    firstRcv = false;
+    int tmo = (true == firstRcv) ? -1 : 500;
+    int sz = transfer.Recv(buffer, 2048, tmo);
+    if(-2 == sz){
+      return CommandStatus::kStatusCancel;
+    }
     if (sz <= 0) {
       break;
     }
-    command.response_->timestamp = std::chrono::system_clock::now();
+
+    if(true == firstRcv){
+      command.response_->timestamp = std::chrono::system_clock::now();
+    }
+    firstRcv = false;
 
     int length = command.response_->buf.size();
     command.response_->buf.resize(sz + length);
@@ -451,8 +458,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   OpTrace("brd:{} cmdID:{} Trace Send Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtReq);
   OpTrace("brd:{} cmdID:{} Trace Recv Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtResp);
   if (command.command_type_ == CommandType::WriteCommand) {
-    Info("{} control send buff:{}", board->board_info_->resource_id, pkgTxtReq);
-    Info("{} control recv buff:{}", board->board_info_->resource_id, pkgTxtResp);
+    Info("{} control send buff:{} parseResult:{}", board->board_info_->resource_id, pkgTxtReq, parseResult);
+    Info("{} control recv buff:{} parseResult:{}", board->board_info_->resource_id, pkgTxtResp, parseResult);
   }
   orderMetric.last_collect_time_ =
       std::chrono::duration_cast<std::chrono::seconds>(
@@ -470,6 +477,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                board->board_info_->resource_id, command.id_, pkgTxtReq,
                board->board_info_->resource_id, command.id_, pkgTxtResp);
     }
+    int sz = transfer.Recv(nullptr, 2048, send_interval);
+
     if (command.response_->buf.size() > 0) {
       //打印错误的报文
       if (parseResult == 0) {
@@ -480,6 +489,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         orderMetric.bits_error_count_++;
       }
       MetricManager::Instance().AddMetric(boardMetric, orderMetric);
+      Error("brd:{} cmdID:{} parseResult:{} ErrorResp:Response Err!", board->board_info_->resource_id, command.id_,parseResult);
+      Error("brd:{} cmdID:{}  Send: {}  brd:{} cmdID:{}  Recv:{}",
+               board->board_info_->resource_id, command.id_, pkgTxtReq,
+               board->board_info_->resource_id, command.id_, pkgTxtResp);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
     Error("brd:{} cmdID:{} ErrorResp:No Response!",
@@ -501,13 +514,31 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
   int cmdSts;
-  int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
-  for (int i = 0; i < retry_times; ++i) {
+  // int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
+  int retry_times = (brd->status_.CfgNum_ <= 0) ? 1 : brd->status_.CfgNum_;
+  for (int i = 0; (i < retry_times) && (brd->write_commands_.size() == 0 || i == 0); ++i) {
     auto timeStart1 = std::chrono::system_clock::now();
-    cmdSts = Do(cmd, transfer);
-    brd->last_command_id_ = command.id_;
-    if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
-      cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+    try
+    {
+      cmdSts = Do(cmd, transfer);
+      if(CommandStatus::kStatusCancel == cmdSts){
+        Info("board {}, cmd {} recv signal to exit", brd->board_info_->resource_id, command.id_);
+        cmdSts = CommandStatus::kStatusNoResponse;
+        break;
+      }
+      brd->last_command_id_ = command.id_;
+      // if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
+      if (command.retryNum_ >= retry_times && ((cmdSts & 0xf0) == 0x10)) {
+        cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+      }
+    } catch (const std::exception& e) {
+      Error("exec cath exception {}, board {}, cmd {}", e.what(), brd->board_info_->resource_id, command.id_);
+      cmdSts = cmdSts | CommandStatus::kStatusSendFail;
+      i = retry_times - 1;
+    } catch(...) {
+      Error("exec cath exception, board {}, cmd {}", brd->board_info_->resource_id, command.id_);
+      cmdSts = cmdSts | CommandStatus::kStatusSendFail;
+      i = retry_times - 1;
     }
     command.Notify(cmdSts);
     if (brd->status_.Value() != XbrotherStatus::StopCollect) {
@@ -518,12 +549,14 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         break;
       } else if ((cmdSts & 0xff00) ==
                  CommandStatus::kStatusLimitOut) {  //重试超限
-        if (brd->retry_times_ > 1) {
+        // if (brd->retry_times_ > 1) {
+        if (retry_times > 1) {
+          transfer.Close();
           Error(
               "brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach "
-              "retryTimes:{}",
+              "retryTimes:{} cmdSts:{} transfer will close",
               brd->board_info_->resource_id, command.id_, command.retryNum_,
-              brd->retry_times_);
+              retry_times, cmdSts);
         }
 
         if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {

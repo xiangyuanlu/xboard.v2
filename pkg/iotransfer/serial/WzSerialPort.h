@@ -55,6 +55,7 @@ class WzSerialPort {
 
   private:
   bool poll(int timeout, int mode);
+  int pollv1(int timeout, int mode);
   //设置
   bool setRts(unsigned int dataSize);
   enum SelectMode
@@ -118,6 +119,7 @@ class WzSerialPort {
   struct serial_rs485 rs485conf;
   bool rtscts_;
   int rts_base_;
+  int eventfd_ = -1;
 };
 }  // namespace transfer
 }  // namespace xbrother

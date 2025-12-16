@@ -53,8 +53,16 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
             result = rV;
           } break;
           case 2: {
-            double rV = std::stod(std::get<2>(result)) * coefficient_;
-            result = rV;
+            try
+            {
+              double rV = std::stod(std::get<2>(result)) * coefficient_;
+              result = rV;
+            }
+            catch(const std::exception& e)
+            {
+              result = -99998.0;
+              Error("BinarySpotParser Parse stod catch result_srt:{}  e:{}", std::get<2>(result), e.what());
+            }
           } break;
         }
       }

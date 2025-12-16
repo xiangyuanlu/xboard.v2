@@ -159,6 +159,9 @@ int TcpServerTransfer::Close() {
 }
 
 int TcpServerTransfer::Send(const char* buf, size_t len) {
+  if(0 == len){
+    return 0;
+  }
   if (!isStarted_) {
     return -1;
   }
@@ -246,6 +249,9 @@ int TcpServerTransfer::RecvWithParam(std::vector<uint8_t>& buf, const std::map<s
 }
 
 void TcpServerTransfer::Reset(const std::string& param) {
+  if("cancel" == param || "active" == param){
+    return;
+  }
   std::unordered_map<std::string, std::string> maps;
   util::SplitStringToMap(param, ";", "=", maps);
   // TODO absl转换

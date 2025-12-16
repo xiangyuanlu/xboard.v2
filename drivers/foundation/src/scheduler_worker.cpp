@@ -19,7 +19,25 @@ using namespace std;
 
 SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {
   cpu_index_.store(0);
-  num_cpus_av_.store(sysconf(_SC_NPROCESSORS_ONLN));
+  try
+  {
+    if (sysconf(_SC_NPROCESSORS_ONLN) < 1) {
+      Error("number of CPUs is less than 1");
+      num_cpus_av_.store(1);
+    } else {
+      num_cpus_av_.store(sysconf(_SC_NPROCESSORS_ONLN));
+    }
+  }
+  catch(const std::exception& e)
+  {
+    Error("fail to get number of CPUs:{}", e.what());
+    num_cpus_av_.store(1);
+  }
+  catch(...)
+  {
+    Error("fail to get number of CPUs");
+    num_cpus_av_.store(1);
+  }
   num_cpus_av_.store(num_cpus_av_ > 2 ? 2 : 1);
 }
 
@@ -41,6 +59,16 @@ int SchedulerWorker::Concurrency(int num) {
   std::lock_guard<std::mutex> lock(mtx_thread_);
   if (num == concurrency_.load()) return 0;
   int index = concurrency_.load();
+  if(nullptr != transfer_){
+    if(0 == num){
+      Info("Concurrency(0)");
+      transfer_->Reset("cancel");
+      transfer_->Send(nullptr, 0);
+    }else{
+      Info("Concurrency:{}", num);
+      transfer_->Reset("active");
+    }
+  }
   if (num > index) {  //扩大线程数量
     int processes = num;
     if (agent_.commnds_.size() < num) {
@@ -61,9 +89,20 @@ int SchedulerWorker::Concurrency(int num) {
       }
       std::string transParam = agent_.paramLine_;
       std::thread trd =
-          std::thread([this, id = index, transParam, cmdIdx, cmdNum]() {
-            bind_thread_to_cpu(pthread_self(), cpu_index_ % num_cpus_av_);
-            this->Work(id, transParam, cmdIdx, cmdNum);
+          std::thread([this, id = index, transParam, cmdIdx, cmdNum, cpu_index = cpu_index_ % num_cpus_av_]() {
+            try
+            {
+              bind_thread_to_cpu(pthread_self(), cpu_index);
+              this->Work(id, transParam, cmdIdx, cmdNum);
+            }
+            catch(const std::exception& e)
+            {
+              Error("fail to bind thread to cpu:{}", e.what());
+            }
+            catch(...)
+            {
+              Error("fail to bind thread to cpu");
+            }
           });
       threads_[index] = std::move(trd);
       CollectThreadParm parm(0, cmdIdx, cmdNum);
@@ -98,6 +137,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   // if (transfer != nullptr) {
   //   transfer->Connect();
   // }
+  transfer_ = transfer;
   pthread_setname_np(pthread_self(), "collect");
 
   std::vector<std::shared_ptr<ICommand>> commnds;
@@ -109,6 +149,10 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
        cmdIdx, cmdNum);
   collect_thread_parm_[id].execnum_ = 0;
   for (;;) {
+    if(0 == concurrency_.load()){
+        Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
+        return 0;
+    }
     //整个SchedulerWorker要销毁
     if (disposed_.load()) {
       Error("thread {} exit, because SchedulerWorker will be destroyed",
@@ -125,7 +169,13 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
     }
     int deletedNum = 0;
+
     for (int i = 0; i < commnds.size();) {
+      if(0 == concurrency_.load()){
+          Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
+          return 0;      
+      }
+
       if (disposed_.load()) {
         Error("thread {} exit, because SchedulerWorker will be destroyed",
               tranferParam);
@@ -160,14 +210,23 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         }
         //监察是否存在写命令，优先处理写指令,要从整个Agent去看
         std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
-        if (cmdWr != nullptr) {
-          agent_.executor_->Exec(*cmdWr, *transfer);
-          continue;
-        }
-
-        int rc = agent_.executor_->Exec(*cmd, *transfer);
-        if (CommandFinished(rc)) {
-          i++;
+        try {
+          if (cmdWr != nullptr) {
+            agent_.executor_->Exec(*cmdWr, *transfer);
+            continue;
+          }
+          int rc = agent_.executor_->Exec(*cmd, *transfer);
+          if (CommandFinished(rc)) {
+            i++;
+          }
+        } catch (const std::exception& e) {
+          Error("exec cath exception {}", e.what());
+          // 执行出异常了，也要跳过该指令，以免阻塞
+          ++i;
+        } catch (...) {
+          Error("exec cath exception!!!");
+          // 执行出异常了，也要跳过该指令，以免阻塞
+          ++i;
         }
 
       } else {
@@ -352,15 +411,26 @@ int SchedulerWorker::ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::sh
 }
 
 void SchedulerWorker::bind_thread_to_cpu(pthread_t thread, int cpu_id) {
-  cpu_set_t cpuset;
-  CPU_ZERO(&cpuset);         // 清空CPU集合
-  CPU_SET(cpu_id, &cpuset);  // 将指定CPU加入集合
+  try
+  {
+    cpu_set_t cpuset;
+    CPU_ZERO(&cpuset);         // 清空CPU集合
+    CPU_SET(cpu_id, &cpuset);  // 将指定CPU加入集合
 
-  // 设置线程亲和性
-  int ret = pthread_setaffinity_np(thread, sizeof(cpu_set_t), &cpuset);
-  if (ret != 0) {
-    Error("fail to pthread_setaffinity_np");
-  } else {
-    Info("success to set thread on cpu {}", cpu_id);
+    // 设置线程亲和性
+    int ret = pthread_setaffinity_np(thread, sizeof(cpu_set_t), &cpuset);
+    if (ret != 0) {
+      Error("fail to pthread_setaffinity_np");
+    } else {
+      Info("success to set thread on cpu {}", cpu_id);
+    }
+  }
+  catch(const std::exception& e)
+  {
+    Error("fail to bind thread to cpu:{}", e.what());
+  }
+  catch(...)
+  {
+    Error("fail to bind thread to cpu");
   }
 }

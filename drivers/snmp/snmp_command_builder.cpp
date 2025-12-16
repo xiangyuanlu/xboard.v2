@@ -166,11 +166,13 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
     if (!flag.empty() && 0 == strcmp(flag.c_str(), "trap")) {
       Debug("snmp spot build trap oid:{0}", oid);
       cmdTrap->TryPushSpot(spot, oid);
+      cmdTrap->spotidToUnit_[spot->resource_id] = unitStr;
     } else if(false == std::regex_match(oid,oid_regex_builder )){
       Debug("snmp spot build regex oid:{0} transformFunc:{1}", oid, transformFunc);
       cmdRegex->TryPushSpot(spot, oid, true);
+      cmdRegex->spotidToUnit_[spot->resource_id] = unitStr;
     }  else {
-      Debug("snmp spot build read oid:{0}", oid);
+      // Debug("snmp spot build read oid:{0}", oid);
       if (nullptr == cmdSnmp) {
         cmdSnmp = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
         cmdSnmp->board_ = board;
@@ -186,6 +188,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
         cmdSnmp->spotidToUnit_[spot->resource_id] = unitStr;
       } else {
         cmdSnmp->SetPriority(priority);
+        cmdSnmp->spotidToUnit_[spot->resource_id] = unitStr;
       }
     }
 

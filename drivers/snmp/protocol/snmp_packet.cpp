@@ -29,11 +29,14 @@ int SnmpRequestPacket::pack() {
   Pdu pdu;  // construct a Pdu object
   Vb vb;
   int ver_enum = 1;
-  try {
-    ver_enum = std::stoi(ver_);
-  } catch (const std::exception& e) {
-    Error("version format is wrong ver:{},use defalut v2c", ver_);
+  if(std::string::npos != ver_.find("0") || std::string::npos != ver_.find("v1") || std::string::npos != ver_.find("V1")){
+    ver_enum = 0;
   }
+  // try {
+  //   ver_enum = std::stoi(ver_);
+  // } catch (const std::exception& e) {
+  //   Error("version format is wrong ver:{},use defalut v2c", ver_);
+  // }
 
   snmp_version version = snmp_version(ver_enum);
   //comminuty=public|ver=3|level=2

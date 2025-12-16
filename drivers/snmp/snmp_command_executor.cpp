@@ -120,9 +120,6 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
           valTxt = std::get<2>(result);
           break;
       }
-      //if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
-      //  valTxt += " " + command.spotidToUnit_[spot->resource_id];
-      //}
       auto timestamp = static_cast<uint64_t>(now_ms);
       valList.emplace_back(
           valueQuality, spot->spot_type, valueLable, timestamp / 1000,
@@ -147,6 +144,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         spot->last_collect_time = collect_time;
         auto val_type = spot->value_type;
         std::variant<int64_t, double, std::string> result = val_str;
+        std::string tmp_val = val_str;
+        if(false == tmp_val.empty()){
         switch (val_type) {
           case XbrotherValueType::VInt:
             result = (int64_t)std::atoll(val_str);
@@ -157,6 +156,8 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
           case XbrotherValueType::VString:
           default:
             break;
+        }}else{
+          result = "-";
         }
 
         unsigned char dummy_buf[6];
@@ -194,9 +195,6 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         }
         // std::cout << "---> spot id:" << spot->resource_id << "    val:" <<
         // val_str << std::endl;
-        // if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
-        //    valTxt += " " + command.spotidToUnit_[spot->resource_id];
-        //}
         valList.emplace_back(
             valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
             spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
@@ -300,7 +298,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      brdVal.reason = reason;
+      brdVal.reserve1 = reason;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }
@@ -371,7 +369,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
 
   // skip,should return ok, so can exec next cmd, sleep 100ms
   if (true == command.is_trap_) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
     return CommandStatus::kStatusSkiped;
   }
   if (command.skiped) return CommandStatus::kStatusSkiped;
@@ -509,6 +507,9 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按20ms
     int sz = transfer.Recv(buffer, 2048, -1);
+    if(-2 == sz){
+      return CommandStatus::kStatusCancel;
+    }
     firstRcv = false;
     if (sz <= 0) {
       break;
@@ -611,7 +612,7 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
     MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
-  SpotValueManager::Instance().AddMetric(boardMetric, orderMetric);
+  MetricManager::Instance().AddMetric(boardMetric, orderMetric);
   isFisrt_ = true;
   return CommandStatus::kStatusOK;
 }
@@ -623,6 +624,11 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
   for (int i = 0; i < retry_times; ++i) {
     cmdSts = Do(cmd, transfer);
+    if(CommandStatus::kStatusCancel == cmdSts){
+      Info("board {}, cmd {} recv signal to exit", brd->board_info_->resource_id, command.id_);
+      cmdSts = CommandStatus::kStatusNoResponse;
+      break;
+    }
     brd->last_command_id_ = command.id_;
     if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
       cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
@@ -656,10 +662,16 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       // 测试连接是在 XbrotherStatus::StopCollect 状态下，不需要推送数据
       break;
     }
+    if (i < retry_times - 1) {
+      brd->status_.SetCommandState(brd->board_info_->resource_id, command);
+      // 执行返回处休眠采集间隔
+      WaitThisCmd(*brd, command);
+    }
   }
   command.Notify(cmdSts);
   command.DO(
       cmdSts);  //这个是关键步骤，用于Command自定义执行流程。参考assets驱动实现
+  // Info("snmp board:{} exec cmd sts:{}", brd->board_info_->resource_id,cmdSts);
 
   if ((cmdSts & 0xff) == 0) {
     command.xSts_ = XbrotherStatus::Normal;
@@ -698,5 +710,7 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     brd->capture_.Capture(command);
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
+  //执行返回处休眠采集间隔
+  WaitThisCmd(*brd, command);
   return cmdSts;
 }

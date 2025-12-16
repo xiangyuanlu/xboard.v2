@@ -252,12 +252,23 @@ int CollectApp::Start() {
           //启动采集代理，加载设备准备采集
           for (auto& board : boardsNotLoad) {
             if (firstLoad) {
-              ret = initAddBoard(board);
-              if (ret == SUCCESS_X) {
-                Info("addBoard board:{} success", board->GetResourceID());
-              } else {
-                Error("addBoard board:{} failed", board->GetResourceID());
-                //              return ret;
+              try
+              {
+                ret = initAddBoard(board);
+                if (ret == SUCCESS_X) {
+                  Info("addBoard board:{} success", board->GetResourceID());
+                } else {
+                  Error("addBoard board:{} failed", board->GetResourceID());
+                  //              return ret;
+                }
+              }
+              catch(const std::exception& e)
+              {
+                Error("initAddBoard board:{} failed:{}", board->GetResourceID(), e.what());
+              } 
+              catch(...)
+              {
+                Error("initAddBoard board:{} failed", board->GetResourceID());
               }
             } else {
               addTask(board->GetResourceID(), DEVICE_UPDATE);
@@ -265,12 +276,18 @@ int CollectApp::Start() {
             }
           }
           if (firstLoad) {
-            ret = startCollectAfterInit();
-            if (ret == SUCCESS_X) {
-              Info("startCollectAfterInit success");
-            } else {
+            try {
+              ret = startCollectAfterInit();
+              if (ret == SUCCESS_X) {
+                Info("startCollectAfterInit success");
+              } else {
+                Error("startCollectAfterInit board failed");
+                //              return ret;
+              }
+            } catch (const std::exception& e) {
+              Error("startCollectAfterInit board failed:{}", e.what());
+            } catch (...) {
               Error("startCollectAfterInit board failed");
-              //              return ret;
             }
           }
           firstLoad = false;
@@ -663,7 +680,7 @@ int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
       info->set_name("");
       info->set_is_collect(board.status != StopCollect);
       info->set_status(board.status);
-      info->set_reason(board.reason);
+      info->set_reason(board.reserve1);
       info->set_error_code(0);
     }
   }
@@ -688,7 +705,6 @@ int CollectApp::GetTask(const ResourceID* request, CommonMsg* response) {
   if (agent == nullptr) {
     return AGENT_BOARD_ERROR;
   }
-
   //调用Agent接口
   std::string res;
   int ret = agent->AdvancedRPC(resID, "capture/status", "", res);
@@ -702,7 +718,6 @@ int CollectApp::GetTask(const ResourceID* request, CommonMsg* response) {
           findNameByAgent(agent), resID);
     return UNKNOW_ERROR;
   }
-
   //返回结果
   response->set_data(res);
   return ret;
@@ -825,6 +840,7 @@ int CollectApp::PostValueKE(const PostValueReq* request,
 
 int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
   //构造测点数组
+  Error("PostStatus Enter8");
   int size = request->resource_id_size();
   std::vector<std::string> ids(size);
   for (int i = 0; i < size; ++i) {
@@ -839,6 +855,7 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
     Error("groupResourceIDsByAgent failed:{}", getErrMsg(ret));
     return ret;
   }
+  Error("PostStatus Enter9");
   if (agentToResIDs.empty()) {
     Error(" maybe device:{} did not load or device do not exit! ",
           ids.empty() ? 0 : ids[0]);
@@ -876,7 +893,7 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
       }
       --retry;
     } while (ret == AGENT_BOARD_ERROR && retry > 0);
-
+    Error("PostStatus Enter10");
     if (ret != SUCCESS_X) {
       Error("{} agent Start/Stop BoardCollect failed:{}",
             findNameByAgent(pair.first), getErrMsg(ret));
@@ -912,8 +929,8 @@ int CollectApp::Control(const std::string& spot_id, const std::string& value) {
   //调用Agent接口
   int ret = agent->Control(boardID, spot_id, value);
   if (ret != SUCCESS_X) {
-    Error("{} agent Control spot_id:{} failed:{}", findNameByAgent(agent),
-          spot_id, getErrMsg(ret));
+    Error("{} agent Control spot_id:{} failed:{} ret:{}", findNameByAgent(agent),
+          spot_id, getErrMsg(ret), ret);
   }
   return ret;
 }
@@ -926,7 +943,7 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
     Error("post device resource size is error");
     return PARAMS_ERROR;
   }
-
+  Info("PostDevice Enter 8");
   for (int i = 0; i < size; ++i) {
     resID = request->resource_id(i);
 
@@ -947,7 +964,7 @@ int CollectApp::PostDevice(const ResourceIDs* request, Empty* response) {
     }
 #else
     addTask(resID, DEVICE_UPDATE);
-
+    Info("PostDevice Enter 9");
     ret = SUCCESS_X;
 #endif
   }
@@ -1618,9 +1635,17 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     return ret;
   }
 
+  // Get previous status before checkSpotValueIsSend updates the snapshot
+  XbrotherStatus prevStatus = XbrotherStatus::UnKown;
+  {
+    auto it = snapshotSpotValues_.find(bv.resource_id);
+    if (it != snapshotSpotValues_.end()) {
+      prevStatus = it->second->status;
+    }
+  }
   bool boardIsSend = checkSpotValueIsSend(bv, true);
-  if (boardIsSend) {
-    Debug("push board {} status {}", bv.resource_id, bv.status);
+  if (prevStatus != XbrotherStatus::UnKown && bv.status != prevStatus) {
+    Info("e {} status {}", bv.resource_id, bv.status);
   }
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;
@@ -1642,7 +1667,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
         Trace("substitute spot:{} val from {} to {} , qual from {} to {}",
               sv.resource_id, sv_cp.value, sv.value, sv_cp.quality, sv.quality);
       }
-      Debug("push board {} status {}, spot {} status {} value {}", bv.resource_id, bv.status, sv.resource_id, sv.status, sv.value);
+      // Trace("push board {} status {}, spot {} status {} value {}", bv.resource_id, bv.status, sv.resource_id, sv.status, sv.value);
       svsNew.push_back(sv_cp);
       //SpotShot("spot {}, value {}, collect time {}", sv.resource_id, sv.value, millisecondsToDateTime(sv.collect_ms));
     }
@@ -2403,6 +2428,7 @@ int CollectApp::synUpdateBoard(
     }
     //再添加
     ret = addBoard(bi);
+
     if (ret != SUCCESS_X) {
       Error("addBoard board:{} failed:{}", resID, getErrMsg(ret));
     }
@@ -2711,7 +2737,9 @@ bool CollectApp::checkSpotValueIsSend(const SpotValue& sv, bool isBoard) {
     svPtr->quality = sv_cp.quality;
     svPtr->labels = sv_cp.labels;
     svPtr->collect_ms = sv_cp.collect_ms;
-    boardPusNum_[sv.resource_id]--;
+    if (isBoard) {
+      boardPusNum_[sv.resource_id]--;
+    }
     return true;
   }
   return false;

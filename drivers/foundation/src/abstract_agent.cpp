@@ -100,8 +100,10 @@ int AbstractAgent::DelBoard(string resource_id) {
     boards_.remove(brd->second);
     boards_by_id_.erase(brd);
   }
-
+  Info("syn_post_dev AbstractAgent before DelBoard res_id {}", resource_id);
   Reset();
+  Info("syn_post_dev AbstractAgent after DelBoard res_id {}", resource_id);
+
   return 0;
 }
 
@@ -210,7 +212,10 @@ int AbstractAgent::Reset() {
   for (auto& brd : boards_) {
     brd->Deleted = true;
   }
+  Info("syn_post_dev AbstractAgent before Concurrency 0");
   worker_->Concurrency(0);  //停止所有采集线程
+  Info("syn_post_dev AbstractAgent after Concurrency 0");
+
   //重新排列Command
   commnds_.clear();
   for (auto& brd : boards_) {
@@ -227,7 +232,10 @@ int AbstractAgent::Reset() {
     }
   }
   if (boards_.size() <= 0) return 0;
+  Info("syn_post_dev AbstractAgent before Concurrency threadNum_");
 
   worker_->Concurrency(threadNum_);
+  Info("syn_post_dev AbstractAgent after Concurrency threadNum_");
+
   return 0;
 }
