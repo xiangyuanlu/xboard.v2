@@ -26,11 +26,11 @@ class IEC61850Board : public Board {
 
   std::unordered_map<std::string, std::shared_ptr<iec61850WriteSpot>>
       refWriteSpotMap;
-
+  std::unordered_map<uint32_t, uint32_t> refReadLocSpotMap;
   int testIedConnect();
 
   bool installReportMap(std::string report,
-                        std::shared_ptr<iec61850ReadSpot> spotinfo);
+                        std::shared_ptr<iec61850ReadSpot> spotinfo, uint reportIndex);
   bool installReadSpotMap(std::shared_ptr<iec61850ReadSpot> spotinfo);
   bool installWriteSpotMap(std::string ref,
                            std::shared_ptr<iec61850WriteSpot> spotinfo);

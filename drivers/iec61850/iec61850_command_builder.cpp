@@ -84,7 +84,7 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
   buildBoardBaseInfo(templateinfo, board);
 
   auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
-
+  uint32_t reportIndex = 0;
   //读测点
   for (uint i = 0; i < templateinfo->readSpot_.size(); i++) {
     const char* Label_da = "DA";
@@ -162,7 +162,8 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
       spotinfo->rate = rate;
       spotinfo->unit = unitStr;
 
-      iec61850_board->installReportMap(ref, spotinfo);
+      iec61850_board->installReportMap(ref, spotinfo, reportIndex);
+      reportIndex++;
       // iec61850_board->installSpotInfoMap(spot->resource_id, spotinfo);
 
       board->spotByIdx_[spot->id] = spot;
