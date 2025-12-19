@@ -232,10 +232,10 @@ int AbstractAgent::Reset() {
     }
   }
   if (boards_.size() <= 0) return 0;
-  Info("syn_post_dev AbstractAgent before Concurrency threadNum_");
+  Info("syn_post_dev AbstractAgent before Concurrency threadNum_:{}", threadNum_);
 
   worker_->Concurrency(threadNum_);
-  Info("syn_post_dev AbstractAgent after Concurrency threadNum_");
+  Info("syn_post_dev AbstractAgent after Concurrency threadNum_:{}, threadNum_");
 
   return 0;
 }

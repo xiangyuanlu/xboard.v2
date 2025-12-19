@@ -379,7 +379,7 @@ int TcpTransfer::Send(const char* buf, size_t len) {
     // 写入 eventfd 来立即中断正在进行的 poll
     if (eventfd_ != -1) {
       uint64_t value = 1;
-      Info("TcpTransfer write event fd");
+      Info("TcpTransfer write event fd  addr:{} port:{} eventfd:{}", addr_, port_, eventfd_);
       ssize_t ret = write(eventfd_, &value, sizeof(value));
       if (ret != sizeof(value)) {
         Error("Failed to write eventfd: {}", strerror(errno));
@@ -582,7 +582,7 @@ int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_read
     // 检查是否是 eventfd 被触发（中断信号）
     if (nfds == 2 && (pfds[1].revents & POLLIN)) {
       // 读取并清除 eventfd
-      Info("TcpTransfer recv exit signl from eventfd");
+      Info("TcpTransfer addr:{} port:{} recv exit signl from eventfd", addr_, port_);
       uint64_t value;
       read(eventfd_, &value, sizeof(value));
       errno = EINTR;
