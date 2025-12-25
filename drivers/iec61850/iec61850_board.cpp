@@ -5,7 +5,7 @@
 #include <nlohmann/json.hpp>
 
 bool IEC61850Board::installReportMap(
-    std::string report, std::shared_ptr<iec61850ReadSpot> spotinfo) {
+    std::string report, std::shared_ptr<iec61850ReadSpot> spotinfo, uint reportIndex) {
   reportMap_mu.lock();
   reportMap[report].push_back(spotinfo);
   reportMap_mu.unlock();
@@ -13,6 +13,7 @@ bool IEC61850Board::installReportMap(
                                                      spotinfo->resource_id, "-", CommunicationError,
                                                      0, 0, 0));
   reportValues.push_back(spotValue);
+  refReadLocSpotMap[spotinfo->id] = reportIndex;
   return true;
 }
 
@@ -154,7 +155,7 @@ int IEC61850Board::getDebugInfo(const std::string& debugId,
       jsSpot["time"] = spot->time_ms / 1000;
       if (spot->status == XbrotherStatus::CommunicationError || spot->status == XbrotherStatus::StopCollect)
         jsSpot["value"] = "-";
-      else
+      else 
         jsSpot["value"] = spot->value;
       jsSpot["id"] = std::to_string(id);
       jsSpotList.push_back(jsSpot);

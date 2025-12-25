@@ -70,9 +70,10 @@ IEC61850_EXPORT int AddBoard(const BoardInfo &boardInfo) {
 
 IEC61850_EXPORT int UpdateBoard(const BoardInfo &board_info) {
   Info("Add board:{}", board_info.resource_id);
-  DeleteBoard(board_info.resource_id);
-  AddBoard(board_info);
-  return 0;
+  IEC61850BoardManager::Instance().UpdateBoard(board_info);
+  BoardInfo info = board_info;
+  std::shared_ptr<Board> board = IEC61850BoardBuilder::Instance().Build(info);
+  return AgentManager::Instance().AddBoard<IEC61850Agent>(board);
 }
 
 IEC61850_EXPORT int DeleteBoard(const std::string &board_id) {
@@ -285,8 +286,9 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
   }
 
   auto iter = iec61850Board->model->businessPool.find("settingGroupManager");
-  if (iter == iec61850Board->model->businessPool.end())
+  if (iter == iec61850Board->model->businessPool.end()) {
     return -1;
+  }
   auto SGBusiness = std::dynamic_pointer_cast<SettingGroupManager>(iter->second);
   if (url == "ListSettingGroups") {
     return SGBusiness->ListSettingGroups(params, result);

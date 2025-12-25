@@ -159,6 +159,7 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   int64_t unixTime;  // ms
   int64_t unixTime_report = 0;
   Quality valueQuality = 0;
+  uint reportIndex = 0;
 
   if (ClientReport_hasTimestamp(report)) {
     unixTime_report = ClientReport_getTimestamp(report);
@@ -262,13 +263,14 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
         SpotValueManager::Instance().SetResourceIdToUnit(spotinfo->resource_id, spotinfo->unit);
         valList.emplace_back(temSpot);
-        uint id = spotinfo->id - 1;
-        if (id < iec61850_board->reportValues.size()) {
-          iec61850_board->reportValues[id]->value = val_str;
-          iec61850_board->reportValues[id]->status = XbrotherStatus::Normal;
-          iec61850_board->reportValues[id]->timestamp = timeNow / 1000;
-          iec61850_board->reportValues[id]->time_ms = unixTime;
-          iec61850_board->reportValues[id]->collect_ms = timeNow;
+        uint id = spotinfo->id;
+        reportIndex = iec61850_board->refReadLocSpotMap[spotinfo->id];
+        if (reportIndex < iec61850_board->reportValues.size()) {
+          iec61850_board->reportValues[reportIndex]->value = val_str;
+          iec61850_board->reportValues[reportIndex]->status = XbrotherStatus::Normal;
+          iec61850_board->reportValues[reportIndex]->timestamp = timeNow / 1000;
+          iec61850_board->reportValues[reportIndex]->time_ms = unixTime;
+          iec61850_board->reportValues[reportIndex]->collect_ms = timeNow;
         }
       }
     }
@@ -348,10 +350,10 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
   if (!iec61850Board->reportMap.count(report))
     return;
   for (auto spotinfo : iec61850Board->reportMap[report]) {
-    uint id = spotinfo->id - 1;
-    if (id >= iec61850Board->reportValues.size())
+    uint32_t reportIndex = iec61850Board->refReadLocSpotMap[spotinfo->id];
+    if (reportIndex >= iec61850Board->reportValues.size())
       continue;
-    auto& spot = iec61850Board->reportValues[id];
+    auto& spot = iec61850Board->reportValues[reportIndex];
     spot->status = status;
     std::string result = "0";
     //第一次采集就失败
