@@ -23,6 +23,39 @@
 #ifdef SNMP_PP_NAMESPACE
 using namespace Snmp_pp;
 #endif
+#include <regex>
+#include <string>
+#include <iostream>
+#include <sstream>
+#include <iomanip>
+#include <cmath>
+
+static bool is_valid_time(const std::string &s)
+{
+  // HH can be 0-9 or 00-23
+  // Optional milliseconds: .00 to .999
+  static const std::regex pattern(
+      R"(^([0-9]|0[0-9]|1[0-9]|2[0-3]):([0-5][0-9]):([0-5][0-9])(\.[0-9]{1,3})?$)");
+  return std::regex_match(s, pattern);
+}
+
+static double time_to_hours(const std::string &time_str)
+{
+  int hours, minutes, seconds;
+  char colon1, colon2;
+
+  std::istringstream iss(time_str);
+  if (!(iss >> hours >> colon1 >> minutes >> colon2 >> seconds) ||
+      colon1 != ':' || colon2 != ':')
+  {
+    throw std::invalid_argument("Invalid time format, expected HH:MM:SS");
+  }
+
+  double total_hours = hours + minutes / 60.0 + seconds / 3600.0;
+  return std::round(total_hours * 100.0) / 100.0; // round to 2 decimal places
+}
+
+
 
 using defer = std::shared_ptr<void>;
 
@@ -154,13 +187,18 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
             result = (int64_t)std::atoll(val_str);
             break;
           case XbrotherValueType::VFloat:
-            result = std::atof(val_str);
+            if(is_valid_time(tmp_val)){
+              double hours = time_to_hours(tmp_val);
+              tmp_val = std::to_string(hours);
+            }
+            result = std::atof(tmp_val.c_str());
             break;
           case XbrotherValueType::VString:
           default:
             break;
         }}else{
           result = "-";
+          sts = XbrotherStatus::CommunicationError;
         }
 
         unsigned char dummy_buf[6];
@@ -191,9 +229,9 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
             return;
           }else{
             	valTxt = std::to_string(rst_tmp);
-		if (true == reg_spot) {
-			Debug("snmp read command trigger spot id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
-		}
+              if (true == reg_spot) {
+                Debug("snmp read command trigger spot id:{0} standard_id:{1}  val:{2}", spot->id,spot->standard_id,val_str);
+              }
           }
         }
         // std::cout << "---> spot id:" << spot->resource_id << "    val:" <<
