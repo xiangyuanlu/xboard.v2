@@ -864,6 +864,32 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
 
   //调用Agent接口
   const bool& is_collect = request->is_collect() != 0;
+  // 开启采集时，检查IO透传是否已启用（互斥关系：采集和透传不能同时开启）
+  if (is_collect) {
+    try {
+      // IO透传配置文件路径
+      std::string io_passthrough_config_path = "/xbrother/app/xtemplate/config_io_passthrough.json";
+      std::ifstream config_file(io_passthrough_config_path);
+      if (config_file.is_open()) {
+        nlohmann::json config_json;
+        config_file >> config_json;
+        config_file.close();
+        
+        // 检查enabled字段，如果已启用则阻止开启采集
+        if (config_json.contains("enabled")) {
+          int enabled = config_json.value("enabled", 0);
+          if (enabled == 1) {
+            Error("IO透传已启用，无法开启采集设备。采集与透传是互斥关系，请先关闭IO透传");
+            return PARAMS_ERROR;
+          }
+        }
+      }
+    } catch (const std::exception& e) {
+      // 解析配置文件失败，记录警告但不阻止采集（向后兼容）
+      Info("检查IO透传状态失败: {}, 跳过IO透传状态检查", e.what());
+    }
+  }
+
   for (auto& pair : agentToResIDs) {
     int retry = 3;
     do {
