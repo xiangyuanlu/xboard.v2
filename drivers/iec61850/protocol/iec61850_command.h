@@ -34,6 +34,7 @@ class iec61850ReadSpot : public Spot {
   std::vector<std::string> qualityIndex;  //值的品质属性在报告中的解析层次
   eFunctionalConstraint fc;
   std::string rptID = "";
+  std::string unit;
 };
 
 class iec61850WriteSpot : public Spot {
@@ -44,6 +45,9 @@ class iec61850WriteSpot : public Spot {
   std::string controlType;    // 选控、直控,遥调
   std::string controlSpotMode;
   eFunctionalConstraint fc;
+  std::string id;
+  std::string transformFunc;  //转换函数
+  int mode;
 };
 
 class IEC61850Command : public Command {
@@ -58,8 +62,10 @@ class IEC61850Command : public Command {
   // 控制的参数
   std::variant<int64_t, double, std::string> val;
   std::function<bool(std::shared_ptr<IEC61850Model>& model, std::string& ref,
-                     MmsValue* invalue)>
+                     MmsValue* invalue, const std::string& id)>
       streamFunc;
 };
 
 bool Transfunc(std::shared_ptr<Board> board, iec61850ReadSpot& spotinfo, std::variant<int64_t, double, std::string>& result);
+
+bool TransfuncWr(std::shared_ptr<Board> board, std::shared_ptr<iec61850WriteSpot> spotinfo, std::variant<int64_t, double, std::string>& result);

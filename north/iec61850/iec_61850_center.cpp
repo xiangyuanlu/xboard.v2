@@ -180,6 +180,10 @@ int IecCenter::UpdateOption(const XnorthOption& option) {
     optionJson = nlohmann::json::parse(option.option());
     port = optionJson["port"];
     fileServicePath = optionJson["filePath"];
+    if (optionJson.contains("monitDevices")) {
+      std::string monitboards = optionJson["monitDevices"];
+      IecServer::GetInstance().SetMonitDevices(monitboards);
+    }
   } catch (const std::exception& e) {
     Error("parse IEC61850 option error : {}", e.what());
     return PARAMS_ERROR;

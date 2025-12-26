@@ -19,7 +19,6 @@ int NorthOptionDBHelper::Init(const OptionDBConf *dbConf) {
   } else {
     return PARAMS_ERROR;
   }
-
   return optionDB_->Init(dbConf->conf);
 }
 

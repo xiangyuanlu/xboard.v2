@@ -68,6 +68,7 @@ class SHRCenter {
   std::vector<std::weak_ptr<IResourceSubscriber>> m_subscribers;  //订阅者列表
   util::CBlockQueue<SHREvent> m_shrEventQueue;  //事件队列，原子性 阻塞消费
   nlohmann::json m_resource;                    //设备测点资源缓存
+  std::string cmdb_resource_url;
 };
 
 class SharedResourceConfig {

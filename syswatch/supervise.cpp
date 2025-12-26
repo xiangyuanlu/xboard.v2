@@ -18,7 +18,6 @@
 #include <unistd.h>
 
 #include <chrono>
-#include <cinatra.hpp>
 #include <fstream>
 #include <iostream>
 #include <mutex>
@@ -90,25 +89,32 @@ void supervise::run(int argc, char **args) {
   if (argc == 3 && (strcmp(args[1], "-p") == 0)) {
     msgPtr = &msg;
     //先结束配置的进程
-    for (auto &cnf : processes::getConfigs()) {
-      SPDLOG_INFO("kill process name:{0}", cnf.second.programName_.c_str());
-      process::processKillName(cnf.second.programName_);
+    int retry_num = 3;
+    while (retry_num > 0) {
+      try {
+        auto cnfigList = processes::getConfigs();
+        for (auto &cnf : cnfigList) {
+          SPDLOG_ERROR("kill process name:{0}",
+                       cnf.second.programName_.c_str());
+          process::processKillName(cnf.second.programName_);
+        }
+        break;
+      } catch (...) {
+        SPDLOG_ERROR("kill process catch exp, retry {}", retry_num);
+      }
+      --retry_num;
     }
     //获取各个小软件的版本信息
     //注册安健功能
     thread run([this] { recovery(); });
     run.detach();
 
-    thread detectTh([this] { detectLoad(); });
-    detectTh.detach();
+    //thread detectTh([this] { detectLoad(); });
+    //detectTh.detach();
 
     //定期监控进程5分钟作一次
     msg.addTask(
         1000 * 60 * 6, [this] { loopWaitAll(); }, 1000 * 60 * 5);
-
-    // 30s检测一次进程服务端口是否正常,防止服务异常，比如出现close_wait
-    msg.addTask(
-        60 * 1000, [this] { keepAlive(); }, 60000);
 
     //注册wait处理
     msg.getBase().safeCall([this] { wait(); });
@@ -191,20 +197,34 @@ void supervise::wait() {
 }
 
 void supervise::keepAlive() {
-  auto conf = processes::getConfigs();
-  for (const auto &cf : conf) {
-    if (cf.second.keep_alive_url != "") {
-      auto cli = cinatra::client_factory::instance().new_client();
-      auto resp = cli->get(cf.second.keep_alive_url, 10);
-      if ((resp.status != 200) &&
-          (processes::getProcessState(cf.second.programName_) == "RUNING")) {
-        processes::restart(cf.second.programName_);
-        SPDLOG_ERROR(
-            "program:{0} keep-alive detect falied ,rc:{1} ,restart this "
-            "program",
-            cf.second.programName_, resp.status);
+  std::this_thread::sleep_for(std::chrono::milliseconds(5 * 60000));
+  while (true) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(10 * 60000));
+    try {
+      auto conf = processes::getConfigs();
+      for (const auto &cf : conf) {
+        if (cf.second.keep_alive_url != "") {
+          if (cli_[cf.second.keep_alive_url] == nullptr) {
+            cli_[cf.second.keep_alive_url] =
+                cinatra::client_factory::instance().new_client();
+          }
+          auto resp =
+              cli_[cf.second.keep_alive_url]->get(cf.second.keep_alive_url, 10);
+          if ((resp.status != 200) &&
+              (processes::getProcessState(cf.second.programName_) ==
+               "RUNING")) {
+            processes::restart(cf.second.programName_);
+            SPDLOG_ERROR(
+                "program:{0} keep-alive {1} detect falied ,rc:{2} ,restart "
+                "this "
+                "program",
+                cf.second.programName_, cf.second.keep_alive_url, resp.status);
+          }
+          cli_[cf.second.keep_alive_url]->close();
+        }
       }
-      cli->close();
+    } catch (...) {
+      SPDLOG_ERROR("keepalive catch exception");
     }
   }
 }
@@ -215,7 +235,7 @@ void supervise::stateLed() {
   call_once(onceDo, [this] {
     ledFD = open("/sys/class/xbrother/gpio/state-led/value", O_RDWR);
     if (eventFD == -1) {
-      SPDLOG_ERROR("open state led fd fail message:%s", strerror(errno));
+      SPDLOG_ERROR("open state led fd fail message:{0}", strerror(errno));
     }
   });
   if (processes::isRun("xboard")) {
@@ -243,34 +263,38 @@ void supervise::recovery() {
   struct input_event ev;
   int isReboot = false;
   while (true) {
-    memset(&ev, 0, sizeof(struct input_event));
-    int ret = read(eventFD, &ev, sizeof(struct input_event));
-    if (ret != sizeof(struct input_event)) {
-      SPDLOG_ERROR("read error, ret: {0}\n", ret);
-      break;
-    }
-
-    if (ev.type == EV_KEY && ev.code == 57) {
-      if (ev.value) {
-        isReboot = true;
-        auto rebootHandle = [&]() {
-          int count = 0;
-          while (isReboot) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(10));
-            count += 10;
-            if (count > 3000) {
-              SPDLOG_ERROR("reboot system by recovery {0}", strerror(errno));
-              spdlog::default_logger()->flush();
-              std::this_thread::sleep_for(std::chrono::milliseconds(5000));
-              system("reboot");
-            }
-          }
-        };
-        std::thread rbThread(rebootHandle);
-        rbThread.detach();
-      } else {
-        isReboot = false;
+    try {
+      memset(&ev, 0, sizeof(struct input_event));
+      int ret = read(eventFD, &ev, sizeof(struct input_event));
+      if (ret != sizeof(struct input_event)) {
+        SPDLOG_ERROR("read error, ret: {0}", ret);
+        break;
       }
+
+      if (ev.type == EV_KEY && ev.code == 57) {
+        if (ev.value) {
+          isReboot = true;
+          auto rebootHandle = [&]() {
+            int count = 0;
+            while (isReboot) {
+              std::this_thread::sleep_for(std::chrono::milliseconds(10));
+              count += 10;
+              if (count > 3000) {
+                SPDLOG_ERROR("reboot system by recovery {0}", strerror(errno));
+                spdlog::default_logger()->flush();
+                std::this_thread::sleep_for(std::chrono::milliseconds(5000));
+                system("reboot");
+              }
+            }
+          };
+          std::thread rbThread(rebootHandle);
+          rbThread.detach();
+        } else {
+          isReboot = false;
+        }
+      }
+    } catch (...) {
+      SPDLOG_ERROR("recovery catch exception");
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(1000));
   }
@@ -291,74 +315,83 @@ void supervise::loopWaitAll() {
 void supervise::detectLoad() {
   std::this_thread::sleep_for(std::chrono::milliseconds(5 * 60000));
   while (true) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(30000));
+    std::this_thread::sleep_for(std::chrono::milliseconds(60000));
     static std::once_flag onceGetCore;
-    call_once(onceGetCore, [this] {
-      int retry = 3;
-      do {
-        coreNums = sysconf(_SC_NPROCESSORS_ONLN);
+    try {
+      call_once(onceGetCore, [this] {
+        int retry = 3;
+        do {
+          coreNums = sysconf(_SC_NPROCESSORS_ONLN);
+          if (coreNums < 0) {
+            SPDLOG_ERROR("get process online error, errno {0}",
+                         strerror(errno));
+          }
+          --retry;
+          std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        } while (coreNums < 0 && retry > 0);
         if (coreNums < 0) {
-          SPDLOG_ERROR("get process online error, errno {0}", strerror(errno));
+          loadThreshold = 0.9;
+        } else {
+          loadThreshold = 0.9 * coreNums;
         }
-        --retry;
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-      } while (coreNums < 0 && retry > 0);
-      if (coreNums < 0) {
-        loadThreshold = 0.9;
+      });
+      // 获取平均负载
+      double loadavg[3];
+      int ret = getloadavg(loadavg, 3);
+      if (ret < 0) {
+        SPDLOG_ERROR("get loadavg error, errno {0}", strerror(errno));
       } else {
-        loadThreshold = 0.9 * coreNums;
-      }
-    });
-    // 获取平均负载
-    double loadavg[3];
-    int ret = getloadavg(loadavg, 3);
-    if (ret < 0) {
-      SPDLOG_ERROR("get loadavg error, errno {0}", strerror(errno));
-    } else {
-      if ((loadavg[1] >= (2.5 * loadThreshold)) ||
-          (loadavg[2] >= (1.5 * loadThreshold))) {
-        SPDLOG_ERROR(
-            "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 minute "
-            "{3}",
-            loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
-        auto conf = processes::getConfigs();
-        for (const auto &cf : conf) {
-          if (processes::getProcessState(cf.second.programName_) != "RUNING") {
-            SPDLOG_ERROR("{} does not running, use syswatch to start it",
-                         cf.second.programName_);
-            continue;
+        if ((loadavg[1] >= (6 * loadThreshold)) &&
+            (loadavg[2] >= (6 * loadThreshold))) {
+          SPDLOG_ERROR(
+              "one of loadavg exceed {0}, 1 minute {1}, 5 minute {2}, 15 "
+              "minute "
+              "{3}",
+              loadThreshold, loadavg[0], loadavg[1], loadavg[2]);
+          auto conf = processes::getConfigs();
+          for (const auto &cf : conf) {
+            if (processes::getProcessState(cf.second.programName_) !=
+                "RUNING") {
+              SPDLOG_ERROR("{0} does not running, use syswatch to start it",
+                           cf.second.programName_);
+              continue;
+            }
+            // 重启xboard.v2  xweb
+            processes::restart(cf.second.programName_);
+            SPDLOG_ERROR("load to high, restart {0}", cf.second.programName_);
           }
-          // 重启xboard.v2  xweb
-          processes::restart(cf.second.programName_);
-          SPDLOG_ERROR("load to high, restart {}", cf.second.programName_);
-        }
-        continue;
-      }
-    }
-    // 获取剩余内存
-    struct sysinfo info;
-    ret = sysinfo(&info);
-    if (ret < 0) {
-      SPDLOG_ERROR("get sysinfo error, errno {0}", strerror(errno));
-    } else {
-      long long totalMemory = info.totalram * info.mem_unit;
-      long long freeMemory = info.freeram * info.mem_unit;
-      double used = (totalMemory - freeMemory) / totalMemory;
-      if (used >= 0.8) {
-        SPDLOG_ERROR("memory used {0}", used);
-        // 重启xboard.v2  xweb
-        auto conf = processes::getConfigs();
-        for (const auto &cf : conf) {
-          if (processes::getProcessState(cf.second.programName_) != "RUNING") {
-            SPDLOG_ERROR("{} does not running, use syswatch to start it",
-                         cf.second.programName_);
-            continue;
-          }
-          // 重启xboard.v2  xweb
-          processes::restart(cf.second.programName_);
-          SPDLOG_ERROR("memory too high, restart {}", cf.second.programName_);
+          continue;
         }
       }
+      // 获取剩余内存
+      struct sysinfo info;
+      ret = sysinfo(&info);
+      if (ret < 0) {
+        SPDLOG_ERROR("get sysinfo error, errno {0}", strerror(errno));
+      } else {
+        long long totalMemory = info.totalram * info.mem_unit;
+        long long freeMemory = info.freeram * info.mem_unit;
+        double used = (totalMemory - freeMemory) / totalMemory;
+        if (used >= 0.8) {
+          SPDLOG_ERROR("memory used {0}", used);
+          // 重启xboard.v2  xweb
+          auto conf = processes::getConfigs();
+          for (const auto &cf : conf) {
+            if (processes::getProcessState(cf.second.programName_) !=
+                "RUNING") {
+              SPDLOG_ERROR("{0} does not running, use syswatch to start it",
+                           cf.second.programName_);
+              continue;
+            }
+            // 重启xboard.v2  xweb
+            processes::restart(cf.second.programName_);
+            SPDLOG_ERROR("memory too high, restart {0}",
+                         cf.second.programName_);
+          }
+        }
+      }
+    } catch (...) {
+      SPDLOG_ERROR("detectLoad catch exception");
     }
   }
 }
@@ -374,6 +407,11 @@ void initLog() {
 }
 
 int main(int argc, char **argv) {
+  //注册信号，通过kill -TERM结束程序，不允许杀死看门狗
+  signal(SIGTERM, [](int sig) {
+    SPDLOG_ERROR("!!!!!!! receive signal [SIGTERM] !!!!!!!");
+  });
+
   supervise sup;
 
   if (argc == 3 && (strcmp(argv[1], "-p") == 0)) {

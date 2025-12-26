@@ -160,6 +160,8 @@ class MqttClient {
   static void OnSubscribe(struct mosquitto* mosq, void* obj, int mid, int qos_count, const int* granted_qos);
   //订阅到数据回调
   static void OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg);
+  //日志回调（用于调试 mosquitto 内部行为）
+  static void OnLog(struct mosquitto* mosq, void* obj, int level, const char* str);
 
  private:
   //配置
@@ -175,6 +177,8 @@ class MqttClient {
   std::string m_version;
   //注册返回
   std::string m_token;
+  //KE 返回的特性标识，用于判断是否支持标准 QoS 1
+  std::string m_feature;
   //线程对象
   std::thread m_threadRun;
   //监控线程
@@ -276,6 +280,15 @@ class MqttClient {
   std::atomic<bool> m_isNotifyWebDev;
   std::atomic<bool> m_isNeedPushDev;
   std::atomic<bool> m_PushDev;
+  
+  // ========== ACK 等待机制相关 ==========
+  std::atomic<int> m_historyMsgMid{0};          // 记录发送的历史数据消息 ID
+  std::atomic<int> m_lastAckMid{0};             // 记录收到的最后一个 ACK 的 mid
+  std::mutex m_muHistoryAck;                    // 保护 ACK 等待的互斥锁
+  std::condition_variable m_cvHistoryAck;       // ACK 等待的条件变量
+  
+  // 辅助函数：获取线程 ID 字符串（用于日志）
+  static std::string GetThreadIdStr();
 };
 
   //参数打包构成通用接口的参数

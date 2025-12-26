@@ -56,6 +56,16 @@ class TcpTransfer : public ITransfer {
   private:
   // TCP服务器的IP地址，暂不支持域名
   char addr_[MAX_NAME];
+  
+  // 双IP模式：主地址和从地址
+  char master_addr_[MAX_NAME];
+  char slave_addr_[MAX_NAME];
+  
+  // 是否启用双socket模式
+  bool dual_mode_;
+  
+  // 当前使用主socket还是从socket
+  bool use_master_;
 
   // 服务端端口
   int16_t port_;
@@ -63,8 +73,25 @@ class TcpTransfer : public ITransfer {
   // 读写数据超时时间
   int timeout_;
 
-  // socket文件句柄
+  // socket文件句柄（单模式）
   int socketfd_;
+  
+  // 双socket模式的文件句柄
+  int socketfd_master_;
+  int socketfd_slave_;
+  
+  // eventfd 用于中断 poll
+  int eventfd_;
+  std::atomic<bool> t_cancel_ = false;
+  
+  // 辅助函数：连接到指定地址
+  int ConnectToAddr(const char* addr, int& sockfd);
+  
+  // 获取当前活跃的socket
+  int GetActiveSocket() const;
+  
+  // 设置socket选项的辅助函数
+  int SetSockOptionsForFd(int sockfd);
 };
 
 END_TRANSFER_NAMESPACE

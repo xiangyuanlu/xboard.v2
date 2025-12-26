@@ -155,6 +155,9 @@ int UdpCommonServerTransfer::Recv(char *buf, size_t len) {
   return 0;
 }
 int UdpCommonServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
+  if(nullptr == buf){
+    return 0;
+  }
   std::lock_guard<std::mutex> lock(mutex_);
 
   if (queue_.size() > 0) {

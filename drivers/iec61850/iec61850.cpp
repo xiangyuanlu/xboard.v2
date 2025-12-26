@@ -70,9 +70,10 @@ IEC61850_EXPORT int AddBoard(const BoardInfo &boardInfo) {
 
 IEC61850_EXPORT int UpdateBoard(const BoardInfo &board_info) {
   Info("Add board:{}", board_info.resource_id);
-  DeleteBoard(board_info.resource_id);
-  AddBoard(board_info);
-  return 0;
+  IEC61850BoardManager::Instance().UpdateBoard(board_info);
+  BoardInfo info = board_info;
+  std::shared_ptr<Board> board = IEC61850BoardBuilder::Instance().Build(info);
+  return AgentManager::Instance().AddBoard<IEC61850Agent>(board);
 }
 
 IEC61850_EXPORT int DeleteBoard(const std::string &board_id) {
@@ -95,6 +96,12 @@ IEC61850_EXPORT int GetConfigUI(const std::string &protocol,
 IEC61850_EXPORT int GetValue(const std::vector<std::string> &ids,
                              std::vector<SpotValue> &values) {
   SpotValueManager::Instance().GetValue(ids, values);
+  return 0;
+}
+
+IEC61850_EXPORT int GetMetrics(const std::string &id, BoardMetric &boardMetric,
+                               std::vector<OrderMetric> &ordeMetric) {
+  MetricManager::Instance().GetMetric(id, boardMetric, ordeMetric);
   return 0;
 }
 
@@ -255,6 +262,7 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
                                 std::string &result) {
   auto board = IEC61850BoardManager::Instance().GetBoard(board_id);
   auto iec61850Board = std::dynamic_pointer_cast<IEC61850Board>(board);
+
   if (board == nullptr || iec61850Board == nullptr) {
     return -1;
   }
@@ -272,13 +280,15 @@ IEC61850_EXPORT int AdvancedRPC(const std::string &board_id,
     result = board->StopTrace(params);
   } else if (url == "capture/status") {
     result = board->capture_.Status();
+    Info("IEC61850:  AdvancedRPC Enter 3");
   } else if (url == "board/commands") {  //获取板卡的命令参数
     board->GetCommands(result);
   }
 
   auto iter = iec61850Board->model->businessPool.find("settingGroupManager");
-  if (iter == iec61850Board->model->businessPool.end())
+  if (iter == iec61850Board->model->businessPool.end()) {
     return -1;
+  }
   auto SGBusiness = std::dynamic_pointer_cast<SettingGroupManager>(iter->second);
   if (url == "ListSettingGroups") {
     return SGBusiness->ListSettingGroups(params, result);

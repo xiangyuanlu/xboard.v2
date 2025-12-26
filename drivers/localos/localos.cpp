@@ -98,6 +98,12 @@ LOCALOS_EXPORT int GetValue(const std::vector<std::string> &ids,
   return 0;
 }
 
+LOCALOS_EXPORT int GetMetrics(const std::string &id, BoardMetric &boardMetric,
+                              std::vector<OrderMetric> &ordeMetric) {
+  MetricManager::Instance().GetMetric(id, boardMetric, ordeMetric);
+  return 0;
+}
+
 // 设置测点值,
 // IEC104不支持设置操作，该接口直接返回
 LOCALOS_EXPORT int Control(

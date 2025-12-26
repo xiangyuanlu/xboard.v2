@@ -1,6 +1,6 @@
 #!/bin/sh
 
-rm -rf /xbrother/app/xboard.v2 /xbrother/app/xweb /xbrother/app/syswatch /xbrother/app/xtemplate /xbrother/app/xwatchdog
+rm -rf /xbrother/app/xweb /xbrother/app/syswatch /xbrother/app/xwatchdog
 
 tar -xzf /xbrother/app/upgrade.tgz -C /xbrother/app
 

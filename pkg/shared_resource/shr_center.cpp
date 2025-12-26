@@ -10,6 +10,37 @@ namespace resource {
 SHRCenter::SHRCenter() : m_close(false), m_upToDate(false) {
   std::thread _progress(&SHRCenter::ProcessSHREvent, this);
   m_processThread.swap(_progress);
+
+  const char* fileName = "/xbrother/app/xweb/config/global/config.json";
+  std::string webPort;
+  if (access(fileName, F_OK) == 0) {
+    std::ifstream file(fileName);
+    if (file.is_open()) {
+      nlohmann::json data;
+      try {
+        file >> data;
+        auto& server_json = data.at("server");
+        uint32_t webPortInt = server_json.at("port").get<uint32_t>();
+        if (webPortInt < 0 || webPortInt > 65535) {
+          Error("read xweb global config port is illegeal {}, set port 80",
+                webPortInt);
+          webPortInt = 80;
+        }
+        webPort = std::to_string(webPortInt);
+        Info("read xweb server port {}", webPort);
+      } catch (...) {
+        Error("read xweb global config catchs exp, set port 80");
+        webPort = "80";
+      }
+    } else {
+      Error("open xweb global config error, set port 80");
+      webPort = "80";
+    }
+  } else {
+    Error("there is no xweb global config, set port 80");
+    webPort = "80";
+  }
+  cmdb_resource_url = "http://127.0.0.1:" + webPort + "/xcmdb.Cmdb/resources/all";
 }
 
 SHRCenter::~SHRCenter() {
@@ -33,7 +64,7 @@ bool SHRCenter::UpdateResource(bool violently) {
   Info("SHRCenter send UpdateResource request with time out: 50s");
   auto cli = cinatra::client_factory::instance().new_client();
   std::shared_ptr<void> _{nullptr, [&](auto&&) { cli->close(); }};
-  cinatra::response_data resp = cli->get(SharedResourceConfig::cmdb_resource_url, SharedResourceConfig::time_out);
+  cinatra::response_data resp = cli->get(cmdb_resource_url, SharedResourceConfig::time_out);
 
   if (resp.status == 200) {
     Info("SHRCenter UpdateResource success");

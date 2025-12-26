@@ -15,7 +15,7 @@ class UniverseCommandExecutor : public CommandExecutor {
   int Exec(ICommand& cmd, ITransfer& transfer) override;
 
   private:
-  RuntimeLua runtime;
+  RuntimeLua* runtime;
  
   CommandStatus WaitPrevCmd(Board& board);      //把上次采集命令未完成的延时做完，这个等待也是可能被控制指令打断
   int WaitThisCmd(Board& board, Command& cmd);  //把本次的采集命令延时做完，这个等待可能被控制指令打断
@@ -25,4 +25,5 @@ class UniverseCommandExecutor : public CommandExecutor {
   std::mutex mtxWaits_;
   std::queue<int> waitQ_;
   std::unique_ptr<PeriodCommandHandler> periodCommandHandler_;
+  std::string luafile_;
 };

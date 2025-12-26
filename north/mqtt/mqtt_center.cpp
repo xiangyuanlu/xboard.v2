@@ -1,5 +1,8 @@
 #include "mqtt_center.h"
 
+#include <fstream>
+#include <iostream>
+
 #include "nlohmann/json.hpp"
 #include "north/common/blob_file_mgr.h"
 #include "north/util/shell_util.h"
@@ -102,13 +105,13 @@ int MqttCenter::UpdateOption(const XnorthOption& option) {
   if (option.breakpoint() == 1) {
     if (!NorthUtil::CheckTF()) {
       if (System::GetMachineType() == "RBC02-PRO") {
-        std::string cmd = " df  |grep home |awk  '{print $4}'";
+        std::string cmd = " df  |grep /opt/data |awk  '{print $4}'";
         std::string usage = "";
         writeSystemCmdWithResultNoEndl(cmd, usage);
         try {
           int usageLeft = std::stoi(usage);
-          if (usageLeft < 10485760) {
-            Info("avaliable space less than 10 G ,avaliable space:{}", usageLeft);
+          if (usageLeft < (10485760 / 2)) {
+            Info("avaliable space less than 5 G ,avaliable space:{}", usageLeft);
             return NORTH_SPACE_NOT_ENOUGH;
           }  // left more than 10G,then use local space to save file
 
@@ -192,7 +195,7 @@ int MqttCenter::StopOption(const XnorthOption& option) {
 int MqttCenter::GetOptionStatus(const XnorthOption& option, std::string& status) {
   // Info("GetOptionStatus option:{}", option.DebugString());
   auto mqttOpt = TransterOption(option);
-  Info("GetOptionStatus mqttOpt:{}", mqttOpt->ToString());
+  // Info("GetOptionStatus mqttOpt:{}", mqttOpt->ToString());
   if (mqttOpt == nullptr) return 1;
   auto client = m_clientMgr->GetClient(mqttOpt);
   if (client == nullptr) {
@@ -611,7 +614,38 @@ void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) 
     Info("DoGetResource req={}", objReq.dump());
     // auto& resp = client.POST("/xcmdb.Cmdb/ListGetLocalResources", req);
     auto cli = cinatra::client_factory::instance().new_client();
-    std::string url = "http://127.0.0.1:80/xcmdb.Cmdb/ListGetLocalResources";
+    // 读xweb配置获取监听端口
+    const char* fileName = "/xbrother/app/xweb/config/global/config.json";
+    std::string webPort;
+    if (access(fileName, F_OK) == 0) {
+      std::ifstream file(fileName);
+      if (file.is_open()) {
+        nlohmann::json data;
+        try {
+          file >> data;
+          auto& server_json = data.at("server");
+          uint32_t webPortInt = server_json.at("port").get<uint32_t>();
+          if (webPortInt < 0 || webPortInt > 65535) {
+            Error("read xweb global config port is illegeal {}, set port 80",
+                  webPortInt);
+            webPortInt = 80;
+          }
+          webPort = std::to_string(webPortInt);
+          Info("read xweb server port {}", webPort);
+        } catch (...) {
+          Error("read xweb global config catchs exp, set port 80");
+          webPort = "80";
+        }
+      } else {
+        Error("open xweb global config error, set port 80");
+        webPort = "80";
+      }
+    } else {
+      Error("there is no xweb global config, set port 80");
+      webPort = "80";
+    }
+    std::string url =
+        "http://127.0.0.1:" + webPort + "/xcmdb.Cmdb/ListGetLocalResources";
     cinatra::response_data resp = cli->post(url, objReq.dump());
 
     if (resp.status != 200) {

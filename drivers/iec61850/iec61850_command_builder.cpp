@@ -9,6 +9,7 @@
 #include <memory>
 #include <string_view>
 
+#include "pkg/util/strings/x_split.h"
 #include "spot_build.h"
 #include "util/util.h"
 
@@ -45,6 +46,19 @@ IEC61850CommandBuilder::~IEC61850CommandBuilder() {
 bool IEC61850CommandBuilder::buildBoardBaseInfo(
     std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   board->retry_times_ = 3;
+  std::unordered_map<std::string, std::string> maps;
+  util::SplitStringToMap(board->board_info_->transfer_param, ";", "=", maps);
+  int retryCntParm = 1;
+  if (maps.find("retry_times") == maps.end()) {
+    retryCntParm = 0;
+  } else {
+    if (!absl::SimpleAtoi(maps["retry_times"], &retryCntParm)) {
+      retryCntParm = 0;
+    }
+  }
+  if (retryCntParm != 0) {
+    board->retry_times_ = retryCntParm;
+  }
   board->is_capture_packet_ = false;
 
   return true;
@@ -70,7 +84,7 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
   buildBoardBaseInfo(templateinfo, board);
 
   auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(board);
-
+  uint32_t reportIndex = 0;
   //读测点
   for (uint i = 0; i < templateinfo->readSpot_.size(); i++) {
     const char* Label_da = "DA";
@@ -117,6 +131,8 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
             absl::StrSplit(value_index_quality_str, '_');  //按_分割
       }
 
+      std::string unitStr = templateinfo->GetReadSpotPropertyValue(i, label::Label_Units);
+
       // 7:取出rptID
       std::string rptID = templateinfo->GetReadSpotPropertyValue(i, "rptID");
 
@@ -144,8 +160,10 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
       spotinfo->name = spotName;
       spotinfo->rptID = rptID;
       spotinfo->rate = rate;
+      spotinfo->unit = unitStr;
 
-      iec61850_board->installReportMap(ref, spotinfo);
+      iec61850_board->installReportMap(ref, spotinfo, reportIndex);
+      reportIndex++;
       // iec61850_board->installSpotInfoMap(spot->resource_id, spotinfo);
 
       board->spotByIdx_[spot->id] = spot;
@@ -170,37 +188,49 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
     // 2:取出ref
     std::string ref = templateinfo->GetWriteSpotPropertyValue(i, "reference");
 
+    // 3:取出身份ID
+    std::string identity =
+        templateinfo->GetWriteSpotPropertyValue(i, "identity");
+
+    std::string transformFunc = templateinfo->GetWriteSpotPropertyValue(i, label::Label_TransformFunc);
+      auto [mode, funcTransTxt] = board->AddTransFunc(transformFunc, spot->id);
+    Info("61850 transformFunc {}, mode {}", transformFunc, mode);
+
     // 3:取出控制类型
     if (controlSpotType == "select") {
       writeCmd->streamFunc = [](std::shared_ptr<IEC61850Model>& model,
-                                std::string& ref, MmsValue* invalue) -> bool {
+                                std::string& ref, MmsValue* invalue,
+                                const std::string& id) -> bool {
         std::cout << "这是select" << std::endl;
         auto business = model->businessPool.at("controller");
         auto controller =
             std::dynamic_pointer_cast<IEC61850Controller>(business);
-        return controller->select(ref, invalue);
+        return controller->select(ref, invalue, id);
       };
     } else if (controlSpotType == "operater") {
       writeCmd->streamFunc = [](std::shared_ptr<IEC61850Model>& model,
-                                std::string& ref, MmsValue* invalue) -> bool {
+                                std::string& ref, MmsValue* invalue,
+                                const std::string& id) -> bool {
         std::cout << "这是operater" << std::endl;
         auto business = model->businessPool.at("controller");
         auto controller =
             std::dynamic_pointer_cast<IEC61850Controller>(business);
-        return controller->operate(ref, invalue);
+        return controller->operate(ref, invalue, id);
       };
     } else if (controlSpotType == "cancel") {
       writeCmd->streamFunc = [](std::shared_ptr<IEC61850Model>& model,
-                                std::string& ref, MmsValue* invalue) -> bool {
+                                std::string& ref, MmsValue* invalue,
+                                const std::string& id) -> bool {
         std::cout << "这是cancel" << std::endl;
         auto business = model->businessPool.at("controller");
         auto controller =
             std::dynamic_pointer_cast<IEC61850Controller>(business);
-        return controller->cancel(ref);
+        return controller->cancel(ref, id);
       };
     } else if (controlSpotType == "writer") {
       writeCmd->streamFunc = [](std::shared_ptr<IEC61850Model>& model,
-                                std::string& ref, MmsValue* invalue) -> bool {
+                                std::string& ref, MmsValue* invalue,
+                                const std::string& id) -> bool {
         std::cout << "这是writer" << std::endl;
         auto business = model->businessPool.at("writecontroller");
         auto writecontroller =
@@ -216,6 +246,9 @@ int IEC61850CommandBuilder::BuildSpotsCommands(
     spotinfo->valueType = getValueTypeFromStr(valueType);
     spotinfo->ControlStream = controlSpotType;
     spotinfo->fc = getReadSpotFC(fcType);
+    spotinfo->id = identity;
+    spotinfo->mode = mode;
+    spotinfo->transformFunc = funcTransTxt;
     iec61850_board->installWriteSpotMap(ref, spotinfo);
 
     spot->command_id = writeCmd->id_;
