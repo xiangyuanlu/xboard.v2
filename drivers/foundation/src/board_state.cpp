@@ -63,16 +63,24 @@ XbrotherStatus BoardState::Value() { return xSts_; }
 void BoardState::StopCollet() {
   xStsPrev_ = xSts_;
   xSts_ = XbrotherStatus::StopCollect;
+  Info("board StopCollet xStsPrev_:{} xSts_:{}", xStsPrev_, xSts_);
 }
 void BoardState::StartCollect() {
+  Info("board StartCollect xStsPrev_:{} xSts_:{}", xStsPrev_, xSts_);
   xSts_ = xStsPrev_;
   if (xStsPrev_ == XbrotherStatus::StopCollect) {
     xSts_ = XbrotherStatus::UnKown;
   }
 }
-void BoardState::virDevInterrupt() { xSts_ = XbrotherStatus::CommunicationError; }
+void BoardState::virDevInterrupt() {
+  xSts_ = XbrotherStatus::CommunicationError;
+  Info("board virDevInterrupt xSts_:{}", xSts_);
+}
 
-void BoardState::virDevNormal() { xSts_ = XbrotherStatus::UnKown; }
+void BoardState::virDevNormal() {
+  xSts_ = XbrotherStatus::UnKown;
+  Info("board virDevNormal xSts_:{}", xSts_);
+}
 
 bool BoardState::IsEnableValueRule() { return enableValueRule_; }
 
@@ -181,14 +189,22 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             it->status = XbrotherStatus::CommunicationError;
           }
         }
+        auto prevSts = xSts_;
         xSts_ = tempStatus;  //板卡要恢复通讯正常
+        if (prevSts != xSts_) {
+          Info("board:{} xStsPrev_:{} xSts_:{}", resId, xStsPrev_, xSts_);
+        }
       } else {
         // 所有测点设置为异常
         for (auto& val : allSpotVal) {
           val.reserve1 = cmd.reason_;
           val.status = XbrotherStatus::CommunicationError;
         }
+        auto prevSts = xSts_;
         xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
+        if (prevSts != xSts_) {
+          Info("board:{} xStsPrev_:{} xSts_:{}", resId, xStsPrev_, xSts_);
+        }
       }
       // 每次的测点都有可能变化，需要实时更新
       SpotValue brdVal;
@@ -225,6 +241,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         SpotValueManager::Instance().GetValue(allSpot, spotVal, false);
         brdVal.reserve1 = XbrotherComReason::OK;
         SpotValueManager::Instance().AddValue(brdVal, spotVal);
+        Info("board:{} xStsPrev_:{} xSts_:{}", resId, xStsPrev_, xSts_);
       }
     }
   } else {
@@ -251,7 +268,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               std::vector<SpotValue> spotVal;
               brdVal.reserve1 = cmd.reason_;
               SpotValueManager::Instance().AddValue(brdVal, spotVal);
-              Info("board {} interupt", resId);
+              Info("board {} interupt prevSts:{}  xSts_:{}", resId, prevSts, xSts_);
             }
           }
         }
@@ -277,7 +294,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               std::vector<SpotValue> spotVal;
               brdVal.reserve1 = cmd.reason_;
               SpotValueManager::Instance().AddValue(brdVal, spotVal);
-              Info("board {} interupt", resId);
+              Info("board {} interupt prevSts:{} xsts_:{}", resId, prevSts, xSts_);
             }
           }
         }
@@ -308,7 +325,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             std::vector<SpotValue> spotVal;
             brdVal.reserve1 = cmd.reason_;
             SpotValueManager::Instance().AddValue(brdVal, spotVal);
-            Info("board {} interupt", resId);
+            Info("board:{} xStsPrev_:{} xSts_:{}", resId, prevSts, xSts_);
           }
         }
       } break;
