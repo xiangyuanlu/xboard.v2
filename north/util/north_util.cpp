@@ -1,6 +1,8 @@
 #include "north_util.h"
 
 #include <nlohmann/json.hpp>
+#include "pkg/util/log/log.h"
+
 using namespace internal::pkg::proto::north;
 using namespace internal::pkg::proto::event;
 
@@ -28,6 +30,16 @@ std::string NorthUtil::EncodeByProtobuf(std::shared_ptr<SpotValue> boardInfo,
     body->set_timestamp(m.collect_ms/1000);
     body->set_status(m.status);
     body->set_value(m.value.c_str());
+    if(3 == (0x03 & m.reserve2)){
+      body->set_str(m.value.c_str());
+    }else{
+      try{
+        double vd = std::stod(m.value);
+        body->set_val(vd);
+        }catch (const std::exception &e){
+          ;
+        }
+    }
     body->set_quality(m.quality);
     body->set_timestamp_ms(m.collect_ms);
     body->set_labels(m.labels);

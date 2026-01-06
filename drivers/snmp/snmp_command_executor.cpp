@@ -160,7 +160,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
       valList.emplace_back(
           valueQuality, spot->spot_type, valueLable, timestamp / 1000,
           spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
-          spot->resource_id, spot->standard_id, valTxt, reason);
+          spot->resource_id, spot->standard_id, valTxt, reason, spot->value_type);
     }
   } else {
     for (int i = 0; i < pdu.get_vb_count(); i++) {
@@ -242,7 +242,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         valList.emplace_back(
             valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
             spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
-            spot->resource_id, spot->standard_id, valTxt, reason);
+            spot->resource_id, spot->standard_id, valTxt, reason, val_type);
         };
 
       //match regex frist

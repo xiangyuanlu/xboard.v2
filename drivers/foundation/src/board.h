@@ -11,11 +11,14 @@
 #include "board_info.h"
 #include "board_state.h"
 #include "calc/calc_engine.h"
+#include "calc/lua/lua_engine.h"
 #include "command.h"
 #include "command_log.h"
 #include "error_code.h"
 #include "package_capture.h"
 using drivers::foundation::cal::CalcEngine;
+using drivers::foundation::cal::LuaEngine;
+
 class AbstractAgent;
 class Board {
  public:

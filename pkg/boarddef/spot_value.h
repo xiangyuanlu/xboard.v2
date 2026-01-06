@@ -147,6 +147,28 @@ struct SpotValue {
     reserve4 = "";
   }
 
+  //value_type 1 int 2 double 3 string  2 bit
+  SpotValue(uint16_t qual, uint16_t s_type, uint32_t lab, uint64_t t_s,
+            uint64_t t_ms, uint64_t c_ms, uint32_t index, XbrotherStatus sts,
+            const std::string &res_id, const std::string &std_id,
+            const std::string &val, uint8_t reason_cm,uint8_t value_type)
+      : quality(qual),
+        spot_type(s_type),
+        labels(lab),
+        timestamp(t_s),
+        time_ms(t_ms),
+        collect_ms(c_ms),
+        id(index),
+        status(sts),
+        resource_id(res_id),
+        standard_id(std_id),
+        value(val),
+        reserve1(reason_cm),
+        reserve2(value_type) {
+    reserve3 = "";
+    reserve4 = "";
+  }
+
   SpotValue(const std::string &sid, uint32_t i, const std::string &r, const std::string &v, XbrotherStatus s, uint64_t t, uint16_t q, uint64_t tm)
       : standard_id(sid), id(i), resource_id(r), value(v), status(s), timestamp(t), quality(q), time_ms(tm) {
     spot_type = 0;
