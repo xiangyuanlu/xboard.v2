@@ -119,8 +119,8 @@ bool MqttClient::Connect() {
   }
 
   // ========== Auth Debug Logs ==========
-  Info("Connect [AUTH] username:'{}', password_len:{}, IsReg:{}, m_token:'{}', client_id:{}", 
-       userName, m_option->sPassword.length(), IsReg(), m_token, m_option->sId);
+  Info("Connect [AUTH] username:'{}',passwd:{} password_len:{}, IsReg:{}, m_token:'{}', client_id:{}",
+       userName, m_option->sPassword,m_option->sPassword.length(), IsReg(), m_token, m_option->sId);
 
   if (mosquitto_username_pw_set(m_mosq, userName.c_str(), m_option->sPassword.c_str()) != MOSQ_ERR_SUCCESS) {
     Error("Connect mosquitto_username_pw_set failed, client id:{}", m_option->sId);
