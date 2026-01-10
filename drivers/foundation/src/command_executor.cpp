@@ -494,7 +494,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         orderMetric.bits_error_count_++;
       }
       MetricManager::Instance().AddMetric(boardMetric, orderMetric);
-      Error("brd:{} cmdID:{} parseResult:{} ErrorResp:Response Err!", board->board_info_->resource_id, command.id_,parseResult);
+      Error("brd:{} cmdID:{} parseResult:{} msg:{} ErrorResp:Response Err!", board->board_info_->resource_id, command.id_,parseResult, command.response_->errMsg_);
       Error("brd:{} cmdID:{}  Send: {} time:{}  brd:{} cmdID:{}  Recv:{}",
                board->board_info_->resource_id, command.id_, pkgTxtReq, timestamp_str,
                board->board_info_->resource_id, command.id_, pkgTxtResp);
@@ -630,6 +630,9 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd - timeStart);
   collectTimeCost = diff.count();
   //执行返回处休眠采集间隔
+  if(CommandStatus::kStatusLimitOut == (cmdSts & 0xff00)){
+    collectTimeCost = 0;
+  }
   WaitThisCmd(*brd, command, collectTimeCost);
   return cmdSts;
 }
