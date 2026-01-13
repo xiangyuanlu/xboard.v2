@@ -343,10 +343,10 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       if (brdVal.status == XbrotherStatus::CommunicationError) {
-        brdVal.reserve1 = XbrotherComReason::NoResponse;
+        brdVal.reason = XbrotherComReason::NoResponse;
       }
       if (brdVal.status == XbrotherStatus::ErrorData) {
-        brdVal.reserve1 = XbrotherComReason::CheckError;
+        brdVal.reason = XbrotherComReason::CheckError;
       }
       if (brd->status_.Value() == XbrotherStatus::UnKown) {
         brdVal.status = XbrotherStatus::Normal;
@@ -524,10 +524,10 @@ void SnmpAgent::RegularUpdateTrapSpots(std::string param){
             brdVal.value = std::to_string((int)brdVal.status);
             brdVal.timestamp = std::time(nullptr);
             if (brd->status_.Value() == XbrotherStatus::CommunicationError) {
-              brdVal.reserve1 = XbrotherComReason::NoResponse;
+              brdVal.reason = XbrotherComReason::NoResponse;
             }
             if (brd->status_.Value() == XbrotherStatus::ErrorData) {
-              brdVal.reserve1 = XbrotherComReason::CheckError;
+              brdVal.reason = XbrotherComReason::CheckError;
             }
             if (brd->status_.Value() == XbrotherStatus::UnKown) {
               brdVal.status = XbrotherStatus::Normal;

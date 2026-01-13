@@ -164,6 +164,8 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
     auto timestamp = static_cast<uint64_t>(now_ms);
     valList.emplace_back(valueQuality, spot->spot_type, valueLable, timestamp / 1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id,
                          sts_publish, spot->resource_id, spot->standard_id, valTxt, reason);
+     Trace("PingPongCommand resource_id {}, spot data time {} timestamp {} valTxt {}, reason {}", spot->resource_id, spot->data_ms, timestamp / 1000, valTxt, reason);
+    
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -173,7 +175,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      brdVal.reserve1 = reason;
+      brdVal.reason = reason;
       SpotValueManager::Instance().AddValue(brdVal, valList,
                                             !brd->status_.IsEnableValueRule());
     }

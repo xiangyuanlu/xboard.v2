@@ -95,7 +95,7 @@ IedClientError IEC61850reportpool::GIALL() {
     return IED_ERROR_UNKNOWN;
   }
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-    // 重试2次
+    // 重试3次
     int retryCount = 0;
     do {
       error = iter->second->GI();
@@ -104,11 +104,11 @@ IedClientError IEC61850reportpool::GIALL() {
       }
       
       retryCount++;
-      if (retryCount < 2) {
+      if (retryCount < 3) {
         // 等待一小段时间后重试
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
-    } while (retryCount < 2);
+    } while (retryCount < 3);
 
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
