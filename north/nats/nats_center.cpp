@@ -411,14 +411,19 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
       sp->set_val_is_nan(false);
       sp->set_timestamp(timestamp_ms / 1000);
       sp->set_timestamp_ms(timestamp_ms);
-      try {
-        sp->set_val(std::stod(spot.value));
-        sp->set_is_str(false);
-      } catch (const std::exception& e) {
-        Debug("normal spot {} val {} catch {}", spot.resource_id, spot.value, e.what());
-        sp->set_is_str(true);
-        sp->set_str(spot.value);
-      }
+        if(3 == (0x03 & spot.reserve2)){
+          sp->set_is_str(true);
+          sp->set_str(spot.value);
+      }else{
+        try {
+          sp->set_val(std::stod(spot.value));
+          sp->set_is_str(false);
+        } catch (const std::exception& e) {
+          Debug("normal spot {} val {} catch {}", spot.resource_id, spot.value, e.what());
+          sp->set_is_str(true);
+          sp->set_str(spot.value);
+        }
+        }
 
     } else {
       if (spot.value.empty() || spot.value == "-") {
@@ -430,17 +435,22 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
         sp->set_val_is_nan(false);
         sp->set_timestamp(spot.time_ms / 1000);
         sp->set_timestamp_ms(spot.time_ms);
-        try {
-          sp->set_val(std::stod(spot.value));
-          sp->set_is_str(false);
-        } catch (const std::exception& e) {
-          Debug("nan spot {} val {} catch {}", spot.resource_id, spot.value, e.what());
+        if(3 == (0x03 & spot.reserve2)){
           sp->set_is_str(true);
           sp->set_str(spot.value);
-        } catch (...) {
-          Debug("nan spot {} val {} catch exp", spot.resource_id, spot.value);
-          sp->set_is_str(true);
-          sp->set_str(spot.value);
+        }else{
+          try {
+            sp->set_val(std::stod(spot.value));
+            sp->set_is_str(false);
+          } catch (const std::exception& e) {
+            Debug("nan spot {} val {} catch {}", spot.resource_id, spot.value, e.what());
+            sp->set_is_str(true);
+            sp->set_str(spot.value);
+          } catch (...) {
+            Debug("nan spot {} val {} catch exp", spot.resource_id, spot.value);
+            sp->set_is_str(true);
+            sp->set_str(spot.value);
+          }
         }
       }
     }

@@ -904,10 +904,40 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     }
   //}
 
+  // 检查是否有path参数，决定文件最终位置
+  std::string finalFilePath = captureDir + ".tgz";
+  auto it_path = req.args.find("path");
+  if (it_path != req.args.end() && !it_path->second.empty()) {
+    // 使用参数中的path作为下载路径
+    std::string down_path = it_path->second;
+
+    // 创建目标目录（如果不存在）
+    if (access(down_path.c_str(), F_OK) != 0) {
+      if (createDir(down_path.c_str(), 0755) != 0) {
+        Error("createDir {} failed", down_path);
+        sendERROR(conn, UNKNOW_ERROR, "fail to create down_path");
+        return;
+      }
+    }
+
+    // 移动文件到目标路径
+    finalFilePath = down_path + "/capture.tgz";
+    if (rename(resFileTGZ.c_str(), finalFilePath.c_str()) != 0) {
+      Error("rename {} to {} failed: {}", resFileTGZ, finalFilePath, strerror(errno));
+      sendERROR(conn, UNKNOW_ERROR, "fail to move file");
+      return;
+    }
+  }
+  // 如果没有path参数，文件保持在captureDir位置，finalFilePath已经是captureDir + ".tgz"
+
   // 成功则构造返回值
   std::string json;
   GetTaskExportResp response;
-  response.set_filename(captureDir+ ".tgz");
+  if(it_path != req.args.end() && !it_path->second.empty()) {
+    response.set_filename("capture.tgz");
+  } else {
+    response.set_filename(captureDir + ".tgz");
+  }
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
 }
@@ -2782,7 +2812,7 @@ void ApiApp::FileExportProgress(const handy::HttpConnPtr &conn) {
 }
 
 void ApiApp::GetKeepAlive(const handy::HttpConnPtr &conn) {
-  OpDebug("api keep alive");
+  // OpDebug("api keep alive");
   Empty response;
 
   // 成功则构造返回值

@@ -2,6 +2,7 @@
 #include <command_executor.h>
 #include <config/collect_config.h>
 #include <spdlog/fmt/fmt.h>
+#include <spdlog/fmt/chrono.h>
 #include <absl/strings/numbers.h>
 
 #include <cstring>
@@ -163,7 +164,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
     }
     auto timestamp = static_cast<uint64_t>(now_ms);
     valList.emplace_back(valueQuality, spot->spot_type, valueLable, timestamp / 1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id,
-                         sts_publish, spot->resource_id, spot->standard_id, valTxt, reason);
+                         sts_publish, spot->resource_id, spot->standard_id, valTxt, reason, spot->value_type);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -301,6 +302,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   transfer.Flush();
   auto begin_timestamp = std::chrono::system_clock::now();
+  auto send_timestamp = begin_timestamp;  // 保存发送时间戳
   if (board->send_collect_num_ == 0){
     auto board_begin_timestamp = std::chrono::system_clock::now();
     boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
@@ -478,6 +480,9 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                board->board_info_->resource_id, command.id_, pkgTxtResp);
     }
     int sz = transfer.Recv(nullptr, 2048, send_interval);
+    auto time = std::chrono::round<std::chrono::milliseconds>(send_timestamp);
+    auto milli = (time.time_since_epoch() % std::chrono::seconds(1)).count();
+    std::string timestamp_str = fmt::format("{:%H:%M:%S}.{:03}", time, milli);
 
     if (command.response_->buf.size() > 0) {
       //打印错误的报文
@@ -489,14 +494,14 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         orderMetric.bits_error_count_++;
       }
       MetricManager::Instance().AddMetric(boardMetric, orderMetric);
-      Error("brd:{} cmdID:{} parseResult:{} ErrorResp:Response Err!", board->board_info_->resource_id, command.id_,parseResult);
-      Error("brd:{} cmdID:{}  Send: {}  brd:{} cmdID:{}  Recv:{}",
-               board->board_info_->resource_id, command.id_, pkgTxtReq,
+      Error("brd:{} cmdID:{} parseResult:{} msg:{} ErrorResp:Response Err!", board->board_info_->resource_id, command.id_,parseResult, command.response_->errMsg_);
+      Error("brd:{} cmdID:{}  Send: {} time:{}  brd:{} cmdID:{}  Recv:{}",
+               board->board_info_->resource_id, command.id_, pkgTxtReq, timestamp_str,
                board->board_info_->resource_id, command.id_, pkgTxtResp);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
-    Error("brd:{} cmdID:{} ErrorResp:No Response!",
-          board->board_info_->resource_id, command.id_);
+    Error("brd:{} cmdID:{} ErrorResp:No Response! Send:{} time:{}",
+          board->board_info_->resource_id, command.id_, pkgTxtReq, timestamp_str);
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
     MetricManager::Instance().AddMetric(boardMetric, orderMetric);
@@ -625,6 +630,9 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd - timeStart);
   collectTimeCost = diff.count();
   //执行返回处休眠采集间隔
+  if(CommandStatus::kStatusLimitOut == (cmdSts & 0xff00)){
+    collectTimeCost = 0;
+  }
   WaitThisCmd(*brd, command, collectTimeCost);
   return cmdSts;
 }

@@ -69,6 +69,7 @@ bool BinarySpotParser::Parse(const unsigned char *data, size_t t, std::variant<i
       return true;
     }
   } else if (encode_ != nullptr) {
+
     if (Transfunc(result) == false) return false;
     if (coefficient_ != 1) {
       switch (result.index()) {
@@ -126,19 +127,31 @@ bool BinarySpotParser::Transfunc(std::variant<int64_t, double, std::string> &res
   } else if (convert_mode_ == 1) {
     auto brdP = brd_.lock();
     if (brdP != nullptr) {
-      auto [val, rc] = brdP->calcLua->Compute(
+      auto lua_engine = reinterpret_cast<LuaEngine*>(brdP->calcLua.get());
+      if (lua_engine != nullptr) {
+        auto [val, rc] = lua_engine->ComputeLUA(converter_param_, [&](int idx) -> std::variant<int64_t, double, std::string> {
+          if (idx == 0) {
+            return result;
+          }
+          return brdP->GetSpotValue(idx);
+        });
+      if (rc == 0) {
+        result = val;
+        return true;
+      }
+      }else{
+        auto [val, rc] = brdP->calcLua->Compute(
           converter_param_, [&](int idx) -> std::variant<int64_t, double, std::string> {
             if (idx == 0) {
               return result;
             }
             return brdP->GetSpotValue(idx);
           });
-
       if (rc == 0) {
         result = val;
         return true;
       }
-
+      }
       return false;
     }
   }
