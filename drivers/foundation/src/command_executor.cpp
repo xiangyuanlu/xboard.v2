@@ -567,6 +567,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
               "retryTimes:{} cmdSts:{} transfer will close",
               brd->board_info_->resource_id, command.id_, command.retryNum_,
               retry_times, cmdSts);
+              command.retryNum_ = 0;
         }
 
         if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
