@@ -494,7 +494,7 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
       pfds[0].revents = 0;
       nfds = 1;
       rc = poll(pfds, nfds, timeout_- tmo_ms);
-      Error("TcpTransfer recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
+      // Error("TcpTransfer recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
     }
     return rc;
   }
