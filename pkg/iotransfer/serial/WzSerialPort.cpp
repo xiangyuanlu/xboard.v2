@@ -81,7 +81,7 @@ int WzSerialPort::open(char synchronizeflag) {
   //已无阻塞方式打開
   pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
   if (pHandle == -1) {
-    Error("{} open failed , may be you need 'sudo' permission.", portName);
+    // Error("{} open failed , may be you need 'sudo' permission.", portName);
     return pHandle;
   }
   struct termios options;  // The options for the file descriptor
@@ -689,7 +689,7 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
   int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
   int pret = pollv1(tmo_effect, WzSerialPort::SELECT_READ);
   if(pret <= 0){
-    Error("read data com:{}  poll ret:{} tmo_effect:{} timeout_:{}", commName_, pret, tmo_effect, timeout_);
+    // Error("read data com:{}  poll ret:{} tmo_effect:{} timeout_:{}", commName_, pret, tmo_effect, timeout_);
     return pret;
   }
 
