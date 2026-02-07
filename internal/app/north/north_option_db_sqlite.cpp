@@ -159,8 +159,8 @@ int NorthOptionDBSqlite::UpdateOption(const std::string &id,
 int NorthOptionDBSqlite::DeleteOption(const std::string &id) {
   //构造代理选项删除语句
   int rc = 0;
+  std::string sql = "DELETE FROM north WHERE id=?";
   if (stmt_del_ == NULL) {
-    std::string sql = "DELETE FROM north WHERE id=?";
     rc = sqlite3_prepare_v2(db_, sql.c_str(), sql.size(), &stmt_del_, NULL);
     if (rc != SQLITE_OK) {
       Error("sqlite3_prepare_v2 sql:{} failed", sql.c_str());
@@ -171,7 +171,6 @@ int NorthOptionDBSqlite::DeleteOption(const std::string &id) {
       return SQLITE_EXEC_ERROR;
     }
   }
-
   sqlite3_reset(stmt_del_);
   if (sqlite3_bind_text(stmt_del_, 1, id.c_str(), id.size(), NULL) !=
       SQLITE_OK) {
@@ -183,10 +182,9 @@ int NorthOptionDBSqlite::DeleteOption(const std::string &id) {
     return SQLITE_EXEC_ERROR;
   }
   //删除代理选项
-
   rc = sqlite3_step(stmt_del_);
   if (rc != SQLITE_DONE) {
-    Error("sqlite3_step optionID:{} failed", id.c_str());
+    Error("sqlite3_step optionID:{} failed, rc:{}", id.c_str(), rc);
     if (stmt_del_ != NULL) {
       sqlite3_finalize(stmt_del_);
     }
@@ -194,7 +192,14 @@ int NorthOptionDBSqlite::DeleteOption(const std::string &id) {
     return SQLITE_EXEC_ERROR;
   }
 
-  Info("Delete optionID:{} success", id);
+  //检查实际删除的行数，确保真的删除了数据
+  int changes = sqlite3_changes(db_);
+  if (changes == 0) {
+    Error("Delete optionID:{} failed, no rows deleted (id may not exist)", id.c_str());
+    return SQLITE_EXEC_ERROR;
+  }
+
+  Info("Delete optionID:{} success, deleted {} row(s)", id.c_str(), changes);
   return SUCCESS_X;
 }
 

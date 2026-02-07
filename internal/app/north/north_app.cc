@@ -663,7 +663,7 @@ int NorthApp::DelXnorth(const XnorthConfig* request, Empty* response) {
   }
 
   //清理代理选项
-  int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB()->DeleteOption(request->id());
+  int ret = NorthOptionDBHelper::GetInstance()->GetOptionDB2()->DeleteOption(request->id());
   {
     std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
     idToNorthOption_.erase(request->id());
