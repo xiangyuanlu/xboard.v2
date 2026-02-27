@@ -563,9 +563,8 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         if (retry_times > 1) {
           transfer.Close();
           Error(
-              "brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach "
-              "retryTimes:{} cmdSts:{} transfer will close",
-              brd->board_info_->resource_id, command.id_, command.retryNum_,
+              "brd:{} cmd:{} try:{} out limit cmdSts:{} close <->",
+              brd->board_info_->resource_id, command.id_,
               retry_times, cmdSts);
               command.retryNum_ = 0;
         }
