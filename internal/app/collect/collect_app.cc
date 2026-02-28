@@ -1670,9 +1670,9 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     }
   }
   bool boardIsSend = checkSpotValueIsSend(bv, true);
-  if (prevStatus != XbrotherStatus::UnKown && bv.status != prevStatus) {
-    Info("board status changed: {} status {} boardIsSend:{}", bv.resource_id, bv.status, boardIsSend);
-  }
+  // if (prevStatus != XbrotherStatus::UnKown && bv.status != prevStatus) {
+  //   Info("board status changed: {} status {} boardIsSend:{}", bv.resource_id, bv.status, boardIsSend);
+  // }
   //循环svs对比，过滤无变化的测点值
   std::vector<SpotValue> svsNew;
   for (auto& sv : svs) {

@@ -371,14 +371,14 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
       mqtt->LoadBreakCache();
       Info("OnConnect [SUCCESS] Loading breakpoint cache after token reconnect, client_id:{}", mqtt->GetOption()->sId);
     }
-  } else if (reason_code == 4) {
+  } else if (reason_code == 4 || reason_code == 5) {
     // ========== 修改：清除注册状态，重新走注册流程 ==========
     //
     // 用户反馈："注册成功后，再断开链接，走完全重联的流程（重新开始）"
     //
     // 原因：
     // 1. 服务器的 PUBACK 格式错误 (0x42 应该是 0x40)
-    // 2. 使用 token 重连会持续失败 (reason_code:4)
+    // 2. 使用 token 重连会持续失败 (reason_code:4 / 5)
     // 3. 重新注册可以获得新的 token
     //
     // 策略：
@@ -386,8 +386,8 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
     // - 下次重连时重新走注册流程
     // - 获得新的 token
     
-    Info("OnConnect [AUTH_FAILED reason_code:4] IsReg:{}, m_token:'{}', clearing reg status for re-registration, clientOption:{}", 
-         mqtt->IsReg(), mqtt->m_token, mqtt->m_option->sId);
+    Info("OnConnect [AUTH_FAILED reason_code:{}] IsReg:{}, m_token:'{}', clearing reg status for re-registration, clientOption:{}",
+         reason_code, mqtt->IsReg(), mqtt->m_token, mqtt->m_option->sId);
     
     mqtt->SetReg(false, "");  // 清除注册状态和 token
     mqtt->SetNotifyWebDev(false);

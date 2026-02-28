@@ -303,7 +303,7 @@ int TcpTransfer::SetSockOptionsForFd(int sockfd) {
   }
   
   // 设置 keep-alive 空闲时间为 1 秒
-  option = 1;
+  option = 30;
   rc = setsockopt(sockfd, IPPROTO_TCP, TCP_KEEPIDLE, (const void*)&option, sizeof(int));
   if (rc == -1) {
     Error("Failed to set TCP_KEEPIDLE: {}", strerror(errno));
@@ -311,7 +311,7 @@ int TcpTransfer::SetSockOptionsForFd(int sockfd) {
   }
   
   // 设置 keep-alive 探测包发送间隔为 1 秒
-  option = 1;
+  option = 5;
   rc = setsockopt(sockfd, IPPROTO_TCP, TCP_KEEPINTVL, (const void*)&option, sizeof(int));
   if (rc == -1) {
     Error("Failed to set TCP_KEEPINTVL: {}", strerror(errno));
@@ -494,7 +494,7 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
       pfds[0].revents = 0;
       nfds = 1;
       rc = poll(pfds, nfds, timeout_- tmo_ms);
-      Error("TcpTransfer recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
+      // Error("TcpTransfer recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
     }
     return rc;
   }

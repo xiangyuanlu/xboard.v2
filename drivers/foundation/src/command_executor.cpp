@@ -225,12 +225,12 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_
   }
 
   //采集间隔定义为采集周期，包含传输时间,优化串口设备的采集周期
-  if (collectTimeCost > cmdInterval) {
-    return 0;
-  }
-  if (collectTimeCost > 0 && collectTimeCost < cmdInterval) {
-    cmdInterval -= collectTimeCost;
-  }
+  // if (collectTimeCost > cmdInterval) {
+  //   return 0;
+  // }
+  // if (collectTimeCost > 0 && collectTimeCost < cmdInterval) {
+  //   cmdInterval -= collectTimeCost;
+  // }
 
   //只有读命令才按命令间隔进行延时
   if (command.command_type_ == CommandType::ReadCommand) {
@@ -308,6 +308,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
   } 
   int rc = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
+
+  std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
+  OpTrace("brd:{} cmdID:{} Trace Send Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtReq);
+  if (command.command_type_ == CommandType::WriteCommand) {
+    Info("{} control send buff:{} parseResult:{}", board->board_info_->resource_id, pkgTxtReq);
+  }
+
   command.request_->timestamp = std::chrono::system_clock::now();
   if (rc <= 0) {
     auto current_time = std::chrono::steady_clock::now();
@@ -455,14 +462,12 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   orderMetric.average_send_interval_ =
       (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
 
-  std::string pkgTxtReq = fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
   std::string pkgTxtResp = fmt::format("{:02X}", fmt::join(command.response_->buf, " "));
-  OpTrace("brd:{} cmdID:{} Trace Send Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtReq);
   OpTrace("brd:{} cmdID:{} Trace Recv Buff:{}", board->board_info_->resource_id, command.id_, pkgTxtResp);
   if (command.command_type_ == CommandType::WriteCommand) {
-    Info("{} control send buff:{} parseResult:{}", board->board_info_->resource_id, pkgTxtReq, parseResult);
     Info("{} control recv buff:{} parseResult:{}", board->board_info_->resource_id, pkgTxtResp, parseResult);
   }
+
   orderMetric.last_collect_time_ =
       std::chrono::duration_cast<std::chrono::seconds>(
           command.request_->timestamp.time_since_epoch())
@@ -494,13 +499,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         orderMetric.bits_error_count_++;
       }
       MetricManager::Instance().AddMetric(boardMetric, orderMetric);
-      Error("brd:{} cmdID:{} parseResult:{} msg:{} ErrorResp:Response Err!", board->board_info_->resource_id, command.id_,parseResult, command.response_->errMsg_);
-      Error("brd:{} cmdID:{}  Send: {} time:{}  brd:{} cmdID:{}  Recv:{}",
+      Error("brd:{} id:{} parseRst:{} msg:{}", board->board_info_->resource_id, command.id_,parseResult, command.response_->errMsg_);
+      Error("brd:{} id:{}  Send: {} time:{}  brd:{} id:{}  Recv:{}",
                board->board_info_->resource_id, command.id_, pkgTxtReq, timestamp_str,
                board->board_info_->resource_id, command.id_, pkgTxtResp);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
-    Error("brd:{} cmdID:{} ErrorResp:No Response! Send:{} time:{}",
+    Error("brd:{} id:{} norsp Semd:{} tm:{}",
           board->board_info_->resource_id, command.id_, pkgTxtReq, timestamp_str);
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
@@ -558,10 +563,10 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         if (retry_times > 1) {
           transfer.Close();
           Error(
-              "brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach "
-              "retryTimes:{} cmdSts:{} transfer will close",
-              brd->board_info_->resource_id, command.id_, command.retryNum_,
+              "brd:{} cmd:{} try:{} out limit cmdSts:{} close <->",
+              brd->board_info_->resource_id, command.id_,
               retry_times, cmdSts);
+              command.retryNum_ = 0;
         }
 
         if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
@@ -579,10 +584,10 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     }
     if (i < retry_times - 1) {
       brd->status_.SetCommandState(brd->board_info_->resource_id, command);
-      auto timeEnd1 = std::chrono::system_clock::now();
-      auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(
-          timeEnd1 - timeStart1);
-      collectTimeCost = diff.count();
+      // auto timeEnd1 = std::chrono::system_clock::now();
+      // auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(
+      //     timeEnd1 - timeStart1);
+      // collectTimeCost = diff.count();
       // 执行返回处休眠采集间隔
       WaitThisCmd(*brd, command, collectTimeCost);
     }
@@ -626,13 +631,13 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     brd->capture_.Capture(command);
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
-  auto timeEnd = std::chrono::system_clock::now();
-  auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd - timeStart);
-  collectTimeCost = diff.count();
+  // auto timeEnd = std::chrono::system_clock::now();
+  // auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(timeEnd - timeStart);
+  // collectTimeCost = diff.count();
   //执行返回处休眠采集间隔
-  if(CommandStatus::kStatusLimitOut == (cmdSts & 0xff00)){
-    collectTimeCost = 0;
-  }
+  // if(CommandStatus::kStatusLimitOut == (cmdSts & 0xff00)){
+  //   collectTimeCost = 0;
+  // }
   WaitThisCmd(*brd, command, collectTimeCost);
   return cmdSts;
 }

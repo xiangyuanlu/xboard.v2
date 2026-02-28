@@ -8,6 +8,7 @@
 #include <iostream>
 #include <map>
 #include <vector>
+#include <chrono>
 
 #include "spot_value_manager.h"
 
@@ -86,6 +87,7 @@ bool BoardState::IsEnableValueRule() { return enableValueRule_; }
 
 void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
   if (xSts_ == XbrotherStatus::StopCollect) return;  //停止采集的状态下不对板卡状态做更新
+  const int tm_wait_up_sts = 500;
   if ((cmd.cmdSts_ & 0xff) == 0) {
     auto prevSts = xSts_;  //采集数据正常
     auto tempStatus = xSts_;
@@ -192,7 +194,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         auto prevSts = xSts_;
         xSts_ = tempStatus;  //板卡要恢复通讯正常
         if (prevSts != xSts_) {
-          Info("board:{} xStsPrev_:{} xSts_:{}", resId, xStsPrev_, xSts_);
+          Info("board sts changed:{} xStsPrev_:{} xSts_:{}", resId, prevSts, xSts_);
         }
       } else {
         // 所有测点设置为异常
@@ -203,10 +205,13 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         auto prevSts = xSts_;
         xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
         if (prevSts != xSts_) {
-          Info("board:{} xStsPrev_:{} xSts_:{}", resId, xStsPrev_, xSts_);
+          Info("board sts changed:{} xStsPrev_:{} xSts_:{}", resId, prevSts, xSts_);
         }
       }
       // 每次的测点都有可能变化，需要实时更新
+      if (prevSts != xSts_) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
+      }
       SpotValue brdVal;
       brdVal.resource_id = resId;
       brdVal.timestamp = std::time(nullptr);
@@ -227,6 +232,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         xSts_ = tempStatus;
       }
       if (prevSts != xSts_) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
         SpotValue brdVal;
         brdVal.resource_id = resId;
         brdVal.timestamp = std::time(nullptr);
@@ -241,7 +247,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         SpotValueManager::Instance().GetValue(allSpot, spotVal, false);
         brdVal.reserve1 = XbrotherComReason::OK;
         SpotValueManager::Instance().AddValue(brdVal, spotVal);
-        Info("board:{} xStsPrev_:{} xSts_:{}", resId, xStsPrev_, xSts_);
+        Info("board sts changed:{} xStsPrev_:{} xSts_:{}", resId, prevSts, xSts_);
       }
     }
   } else {
@@ -251,15 +257,17 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse) || (sts == CommandStatus::kStatusResponseErr)) {
           errorcmd_.insert(cmd.id_);
           errNum_++;
-          if (errNum_ > CfgNum_) {
-            if (errNum_ % 100 == 0) Error("brd:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
-          } else {
-            Error("brd:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
-          }
+          // if (errNum_ > CfgNum_) {
+          //   if (errNum_ % 100 == 0)
+          //   Error("brd:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+          // } else {
+          //   Error("brd:{} -> cmd:{} collect failed,failed count:{} ? maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+          // }
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
             if (prevSts != xSts_) {
+              std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
               SpotValue brdVal;
               brdVal.resource_id = resId;
               brdVal.timestamp = std::time(nullptr);
@@ -268,7 +276,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
               std::vector<SpotValue> spotVal;
               brdVal.reserve1 = cmd.reason_;
               SpotValueManager::Instance().AddValue(brdVal, spotVal);
-              Info("board {} interupt prevSts:{}  xSts_:{}", resId, prevSts, xSts_);
+              Info("board {} interupt prevSts:{}  xSts_:{}  count:{}  maxCount:{}", resId, prevSts, xSts_, errNum_, CfgNum_);
             }
           }
         }
@@ -277,15 +285,16 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         if ((sts == CommandStatus::kStatusSendFail) || (sts == CommandStatus::kStatusNoResponse)) {
           errorcmd_.insert(cmd.id_);
           errNum_++;
-          if (errNum_ > CfgNum_) {
-            if (errNum_ % 100 == 0) Error("brd:{} cmd:{} collect failed,failed count:{} , maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
-          } else {
-            Error("brd:{} cmd:{} collect failed,failed count:{} , maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
-          }
+          // if (errNum_ > CfgNum_) {
+          //   if (errNum_ % 100 == 0) Error("brd:{} cmd:{} collect failed,failed count:{} , maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+          // } else {
+          //   Error("brd:{} cmd:{} collect failed,failed count:{} , maxCount:{}", resId, cmd.id_, errNum_, CfgNum_);
+          // }
           if (errNum_ >= CfgNum_) {
             auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
             if (prevSts != xSts_) {
+              std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
               SpotValue brdVal;
               brdVal.resource_id = resId;
               brdVal.timestamp = std::time(nullptr);
@@ -313,10 +322,11 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
 
         if (errNum_ >= precentage) {
           errorcmd_.insert(cmd.id_);
-          Error("board:{}  collect failed,failed spots count:{} > maxCount:{}", resId, errNum_, precentage);
+          // Error("board:{}  collect failed,failed spots count:{} > maxCount:{}", resId, errNum_, precentage);
           auto prevSts = xSts_;
           xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
           if (prevSts != xSts_) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
             SpotValue brdVal;
             brdVal.resource_id = resId;
             brdVal.timestamp = std::time(nullptr);
@@ -325,7 +335,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             std::vector<SpotValue> spotVal;
             brdVal.reserve1 = cmd.reason_;
             SpotValueManager::Instance().AddValue(brdVal, spotVal);
-            Info("board:{} xStsPrev_:{} xSts_:{}", resId, prevSts, xSts_);
+            Info("board interupt:{} xStsPrev_:{} xSts_:{}", resId, prevSts, xSts_);
           }
         }
       } break;
