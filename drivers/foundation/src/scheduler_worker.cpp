@@ -114,12 +114,9 @@ int SchedulerWorker::Concurrency(int num) {
     int target_concurrency = num;  // 保存目标并发数
     concurrency_.store(num);
     for (; num < index; ++num) {
-      Info("join collect thread step num {}, concurrency {}", num, concurrency_.load());
       if (threads_[num].joinable()) {
-        Info("join collect thread step in num {}, concurrency {}", num, concurrency_.load());
         threads_[num].join();
       }
-      Info("join collect thread step out num {}", num);
     }
     Info("join collect thread success, index {}, num {}", index, num);
     // 如果所有线程都停止了（target_concurrency == 0），显式关闭 transfer 并清理，确保串口/TCP连接被释放
@@ -291,22 +288,6 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       }
 
       for (auto& cmd : agent_.soe_commnds_) {
-        if(0 == concurrency_.load()){
-            Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
-            return 0;      
-        }
-        if (disposed_.load()) {
-          Error("thread {} exit, because SchedulerWorker will be destroyed",
-                tranferParam);
-          return 0;
-        }
-
-        if ((id >= concurrency_.load()) || (concurrency_.load() == 0)) {
-          Error("thread {} exit, because id|{} > concurrency_|{}", tranferParam,
-                id, concurrency_.load());
-          return 0;
-        }
-
         // 用于标记程序还在运行
         ++collect_thread_parm_[id].execnum_;
         try {

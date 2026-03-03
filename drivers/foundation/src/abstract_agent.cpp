@@ -104,7 +104,7 @@ int AbstractAgent::DelBoard(string resource_id) {
   
   // 如果删除设备后没有其他设备了，停止所有采集线程以关闭TCP连接
   {
-    std::lock_guard<std::mutex> lock(mtx_boards_);
+    //std::lock_guard<std::mutex> lock(mtx_boards_);
     if (boards_.empty()) {
       Info("No more boards in agent, stopping all threads to close TCP connections");
       worker_->Concurrency(0);  // 停止所有采集线程，transfer会被销毁，TCP连接会被关闭
