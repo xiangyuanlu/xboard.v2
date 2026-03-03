@@ -101,7 +101,18 @@ int AbstractAgent::DelBoard(string resource_id) {
     boards_by_id_.erase(brd);
   }
   Info("syn_post_dev AbstractAgent before DelBoard res_id {}", resource_id);
-  Reset();
+  // 如果删除设备后没有其他设备了，停止所有采集线程以关闭TCP连接
+  {
+    if (boards_.empty()) {
+      Info("No more boards in agent, stopping all threads to close TCP connections");
+      worker_->Concurrency(0);  // 停止所有采集线程，transfer会被销毁，TCP连接会被关闭
+      commnds_.clear();
+      soe_commnds_.clear();
+    } else {
+      Info("exist boards in agent, reset all threads to re-organize TCP connections");
+      Reset();  // 如果还有其他设备，重新组织采集线程
+    }
+  }
   Info("syn_post_dev AbstractAgent after DelBoard res_id {}", resource_id);
 
   return 0;
