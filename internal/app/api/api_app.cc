@@ -38,6 +38,22 @@
 
 using google::protobuf::Empty;
 using google::protobuf::stringpiece_internal::StringPiece;
+
+static std::string getRelativePrefix() {
+  char buf[PATH_MAX] = {0};
+  ssize_t len = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+  if (len <= 0) {
+    return "";
+  }
+  std::string exePath(buf, len);
+  // binary path: <prefix>/opt/xbrother/xboard/bin/xboard.v2
+  // extract <prefix> (everything before the first "/opt")
+  auto pos = exePath.find("/opt");
+  if (pos == std::string::npos || pos == 0) {
+    return "";
+  }
+  return exePath.substr(0, pos);
+}
 using google::protobuf::util::JsonStringToMessage;
 using google::protobuf::util::MessageToJsonString;
 using internal::pkg::proto::collect::BoardList;
@@ -875,7 +891,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   std::string captureDir;
   if (tfMountPath_.empty()) {
     // 存储在本地磁盘
-    captureDir = std::string("/opt/data/PacketCapture") + "/capture" ;
+    captureDir = getRelativePrefix() + "/opt/data/PacketCapture/capture";
   } else {
     // 存储在 tf 卡
     captureDir = std::string(tfMountPath_ + "/PacketCapture") + "/capture";
@@ -910,7 +926,7 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
   if (it_path != req.args.end() && !it_path->second.empty()) {
     // 使用参数中的path作为下载路径
     std::string down_path = it_path->second;
-
+    Info("down_path {} is not empty", down_path);
     // 创建目标目录（如果不存在）
     if (access(down_path.c_str(), F_OK) != 0) {
       if (createDir(down_path.c_str(), 0755) != 0) {
@@ -1259,7 +1275,7 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
   std::string capPath;
   if (tfMountPath_.empty()) {
     // 存储在本地磁盘
-    capPath = std::string("/opt/data/PacketCapture");
+    capPath = getRelativePrefix() + "/opt/data/PacketCapture";
   } else {
     // 存储在 tf 卡
     capPath = tfMountPath_ + "/" + "PacketCapture";
@@ -1268,7 +1284,7 @@ void ApiApp::PostTask(const handy::HttpConnPtr &conn) {
   // 如果抓包目录不存在则创建
   if (access(capPath.c_str(), F_OK) != 0) {
     if (createDir(capPath.c_str(), 0755) != 0) {
-      Error("createDir {} failed", capPath.c_str());
+      Error("createDir {} failed, errno:{} ({})", capPath.c_str(), errno, strerror(errno));
       sendERROR(conn, UNKNOW_ERROR, "");
       return;
     }
