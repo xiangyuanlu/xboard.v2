@@ -5,6 +5,7 @@
 #include <prometheus/counter.h>
 #include <prometheus/text_serializer.h>
 #include <stdlib.h>
+#include <sys/sendfile.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <time.h>
@@ -939,9 +940,34 @@ void ApiApp::GetTaskExport(const handy::HttpConnPtr &conn) {
     // 移动文件到目标路径
     finalFilePath = down_path + "/capture.tgz";
     if (rename(resFileTGZ.c_str(), finalFilePath.c_str()) != 0) {
-      Error("rename {} to {} failed: {}", resFileTGZ, finalFilePath, strerror(errno));
-      sendERROR(conn, UNKNOW_ERROR, "fail to move file");
-      return;
+      if (errno != EXDEV) {
+        Error("rename {} to {} failed: {}", resFileTGZ, finalFilePath, strerror(errno));
+        sendERROR(conn, UNKNOW_ERROR, "fail to move file");
+        return;
+      }
+      // 跨文件系统：使用 sendfile 零拷贝
+      int srcFd = open(resFileTGZ.c_str(), O_RDONLY);
+      int dstFd = open(finalFilePath.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+      if (srcFd < 0 || dstFd < 0) {
+        if (srcFd >= 0) close(srcFd);
+        if (dstFd >= 0) close(dstFd);
+        Error("open failed for cross-device move: {} -> {}: {}", resFileTGZ, finalFilePath, strerror(errno));
+        sendERROR(conn, UNKNOW_ERROR, "fail to move file");
+        return;
+      }
+      struct stat st;
+      fstat(srcFd, &st);
+      off_t offset = 0;
+      ssize_t sent = sendfile(dstFd, srcFd, &offset, st.st_size);
+      close(srcFd);
+      close(dstFd);
+      if (sent != st.st_size) {
+        Error("sendfile {} to {} failed: {}", resFileTGZ, finalFilePath, strerror(errno));
+        unlink(finalFilePath.c_str());
+        sendERROR(conn, UNKNOW_ERROR, "fail to move file");
+        return;
+      }
+      unlink(resFileTGZ.c_str());
     }
   }
   // 如果没有path参数，文件保持在captureDir位置，finalFilePath已经是captureDir + ".tgz"
