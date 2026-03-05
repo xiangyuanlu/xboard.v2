@@ -34,6 +34,7 @@ int main(int argc, char *argv[]) {
     std::cout << "GitDate       :" << xbrother::xboard::Version::kGitDate << std::endl;
     std::cout << "GitBranch     :" << xbrother::xboard::Version::kGitBranch << std::endl;
     std::cout << "CommitSubject :" << xbrother::xboard::Version::KGitCommitSubject << std::endl;
+    return 0;
   }
 
   //初始化环境配置
