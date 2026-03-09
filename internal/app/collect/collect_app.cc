@@ -1631,7 +1631,7 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
   int ret = 0;
 
   if (bv.status == XbrotherStatus::UnKown) {
-    Error("PublishValue failed:{} status is 255", bv.resource_id);
+    // Error("PublishValue failed:{} status is 255", bv.resource_id);
     return ret;
   }
 
