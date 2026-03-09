@@ -83,6 +83,7 @@ class TcpTransfer : public ITransfer {
   // eventfd 用于中断 poll
   int eventfd_;
   std::atomic<bool> t_cancel_ = false;
+  bool lastSendOk_ = true;
   
   // 辅助函数：连接到指定地址
   int ConnectToAddr(const char* addr, int& sockfd);

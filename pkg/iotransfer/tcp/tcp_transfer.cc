@@ -389,8 +389,10 @@ int TcpTransfer::Send(const char* buf, size_t len) {
   }
 
   if (!isConnectd()) {
-    std::string add(addr_);
-    Error("TcpTransfer not connect in send, ip:{} port:{} timeout:{} t_cancel_:{}", add, port_, timeout_, t_cancel_);
+    if (lastSendOk_) {
+      Error("TcpTransfer not connect in send, ip:{} port:{} timeout:{} t_cancel_:{}", addr_, port_, timeout_, t_cancel_);
+      lastSendOk_ = false;
+    }
     int tm_step = 20;
     int tm_escap = 0;
     while(tm_escap < timeout_){
@@ -418,12 +420,15 @@ int TcpTransfer::Send(const char* buf, size_t len) {
         }
       }
       Close();
-      std::string add(addr_);
-      Error("TcpTransfer send faild skt will close, ip:{} port:{} timeout:{}", add, port_, timeout_);
+      if (lastSendOk_) {
+        Error("TcpTransfer send failed, closing socket, ip:{} port:{} timeout:{}", addr_, port_, timeout_);
+        lastSendOk_ = false;
+      }
       std::this_thread::sleep_for(std::chrono::milliseconds(timeout_));
-      return -1;  // TODO(jzhli) add error code
+      return -1;
     }
   }
+  lastSendOk_ = true;
   return transferred;
 }
 
@@ -456,7 +461,7 @@ int TcpTransfer::Recv(char* buf, size_t len) {
   int retryNum = 100;
   for (transferred = 0; transferred < len; transferred += n) {
     n = recv(active_sock, buf + transferred, len - transferred, 0);
-    Error("TcpTransfer recv n:{} errno:{}", n, errno);
+    Debug("TcpTransfer recv n:{} errno:{}", n, errno);
     if (0 == n) {  // 收到EOF
       Error("TcpTransfer recv before close");
       Close();
