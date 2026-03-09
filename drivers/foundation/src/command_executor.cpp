@@ -566,11 +566,13 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         // if (brd->retry_times_ > 1) {
         if (retry_times > 1) {
           transfer.Close();
-          Error(
-              "brd:{} cmd:{} try:{} out limit cmdSts:{} close <->",
-              brd->board_info_->resource_id, command.id_,
-              retry_times, cmdSts);
-              command.retryNum_ = 0;
+          if (command.xStsPrev_ == XbrotherStatus::Normal || command.xStsPrev_ == XbrotherStatus::UnKown) {
+            Error(
+                "brd:{} cmd:{} try:{} out limit cmdSts:{} close <->",
+                brd->board_info_->resource_id, command.id_,
+                retry_times, cmdSts);
+          }
+          command.retryNum_ = 0;
         }
 
         if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
