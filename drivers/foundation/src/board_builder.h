@@ -4,6 +4,7 @@
 #include "config/collect_config.h"
 #include "spots_commands_builder.h"
 #include "template_manager.h"
+#include "log/log.h"
 class BoardBuilder {
  private:
   BoardBuilder();
@@ -29,11 +30,18 @@ class BoardBuilder {
       board->break_off_value_ = break_off_value;
       /* code */
     }
-    //判断是否模板设备，如果是模板设备
+    Info("Build board:{} loading template:{}", info.resource_id, info.board_type);
     std::shared_ptr<BoardTemplate> t = TemplateManager::Instance().GetTemplate(info.board_type);
-    if (t == nullptr) return nullptr;
+    if (t == nullptr) {
+      Error("Build board:{} template:{} not found", info.resource_id, info.board_type);
+      return nullptr;
+    }
+    Info("Build board:{} template:{} loaded, building commands", info.resource_id, info.board_type);
     auto builder_ = std::make_shared<cmdBuilder>();
-    if (builder_->BuildSpotsCommands(t, board) < 0) return nullptr;
+    if (builder_->BuildSpotsCommands(t, board) < 0) {
+      Error("Build board:{} BuildSpotsCommands failed", info.resource_id);
+      return nullptr;
+    }
 
     return board;
   }
