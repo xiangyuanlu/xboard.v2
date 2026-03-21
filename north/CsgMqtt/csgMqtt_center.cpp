@@ -77,6 +77,7 @@ int CsgMqttCenter::UpdateOption(const XnorthOption& option) {
   if (option.enable() == false) {
     flag = 2;
   }
+  Info("UpdateOption flag:{} m_runSpotValue {}", flag, m_runSpotValue);
   switch (flag) {
     case 0: {
       //检查收取数据线程是否运行
@@ -115,39 +116,49 @@ int CsgMqttCenter::UpdateOption(const XnorthOption& option) {
 }
 
 std::string CsgMqttCenter::CheckOption(const XnorthOption& option) {
-  nlohmann::json optionJson = nlohmann::json::parse(option.option());
-  std::string clientid = optionJson["clientid"];
-  bool flag = false;
-  //传入空的client则自动生成一个
-  if (clientid.empty() || clientid == "undefined") {
-    sole::uuid uid = sole::uuid4();
-    clientid = uid.str();
-    clientid.erase(std::remove(clientid.begin(), clientid.end(), '-'), clientid.end());
-    optionJson["clientid"] = clientid;
-    flag = true;
-  }
+  try {
+    Error("CheckOption option: {}", option.option());
+    nlohmann::json optionJson = nlohmann::json::parse(option.option());
+    std::string clientid = optionJson["clientid"];
+    bool flag = false;
+    //传入空的client则自动生成一个
+    if (clientid.empty() || clientid == "undefined") {
+      sole::uuid uid = sole::uuid4();
+      clientid = uid.str();
+      clientid.erase(std::remove(clientid.begin(), clientid.end(), '-'), clientid.end());
+      optionJson["clientid"] = clientid;
+      flag = true;
+    }
 
-  std::string name = optionJson["usrname"];
-  if (name == "undefined") {
-    optionJson["usrname"] = "";
-    flag = true;
-  }
+    std::string name = optionJson["usrname"];
+    if (name == "undefined") {
+      optionJson["usrname"] = "";
+      flag = true;
+    }
 
-  std::string password = optionJson["password"];
-  if (password == "undefined") {
-    optionJson["password"] = "";
-    flag = true;
-  }
+    std::string password = optionJson["password"];
+    if (password == "undefined") {
+      optionJson["password"] = "";
+      flag = true;
+    }
 
-  if (flag) {
-    XnorthOption northOption;
-    northOption.CopyFrom(option);
-    northOption.set_option(optionJson.dump());
-    std::string result = northOption.SerializeAsString();
-    return result;
-  } else {
+    if (flag) {
+      XnorthOption northOption;
+      northOption.CopyFrom(option);
+      northOption.set_option(optionJson.dump());
+      std::string result = northOption.SerializeAsString();
+      return result;
+    } else {
+      return "";
+    }
+  } catch (const nlohmann::json::exception& e) {
+    Error("CsgMqttCenter::CheckOption JSON error: {} (type_error.305 means trying to use string key on array)", e.what());
+    return "";
+  } catch(...) {
+    Error("CsgMqttCenter::CheckOption unkown error");
     return "";
   }
+
 }
 int CsgMqttCenter::DeleteOption(const XnorthOption& option) {
   Info("DeleteOption option:{}", option.DebugString());
@@ -206,7 +217,7 @@ void CsgMqttCenter::StartThreads() {
   std::lock_guard<std::mutex> lock(m_mutex);
   m_runResource = true;
   m_runSpotValue = true;
-
+  Info("StartThreads RecvSpotValue");
   thread_recv_spotvalue = std::thread(&CsgMqttCenter::RecvSpotValue, this);
 }
 
@@ -243,10 +254,17 @@ std::shared_ptr<CsgMqttOption> CsgMqttCenter::TransterOption(const XnorthOption&
     mqttOption->sName = optionJson["usrname"];
     mqttOption->sPassword = optionJson["password"];
     return mqttOption;
+  } catch (const nlohmann::json::exception& e) {
+    Error("CsgShou north parse option JSON error: {} (type_error.305 means trying to use string key on array)", e.what());
+    return nullptr;
   } catch (const std::exception& e) {
     Error("CsgShou north parse option error : {}", std::string(e.what()));
     return nullptr;
-  }
+  } catch(...) {
+    Error("CsgShou north parse option unkown error");
+    return nullptr;
+  } 
+  
 }
 
 void CsgMqttCenter::RecvSpotValue() {
@@ -272,7 +290,7 @@ void CsgMqttCenter::RecvSpotValue() {
 #else
     hasValue = m_valueQueue->Pop(data);
 #endif
-
+    Error("RecvSpotValue hasValue status {}", hasValue);
     if (hasValue) {
 #ifndef PUSHDIRECT
       //解包队列数据，如果失败丢弃数据
@@ -349,25 +367,33 @@ int CsgMqttCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string
 
   } else if (url == "loadFile") {
     bool loadFlag = false;
-    nlohmann::json optionJson;
-    optionJson = nlohmann::json::parse(option.option());
-    //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
-    if (optionJson["resourceFile"] != "config.xlsx" && optionJson["resourceFile"] != "资源配置表") {
-      optionJson["modelFile"] = "config.xlsx";
-      mqttClient->MoveTemResourceFile();
-      loadFlag = true;
-    }
-    if (loadFlag) {
-      XnorthOption northOption;
-      northOption.CopyFrom(option);
-      northOption.set_option(optionJson.dump());
-      result = northOption.SerializeAsString();
-    }
-    mqttClient->CleanTemFile();
+    try {
+      nlohmann::json optionJson;
+      optionJson = nlohmann::json::parse(option.option());
+      //若上传过新的文件，前端在提交文件名的值的时候会添加一个隐藏符号来标识更新过文件
+      if (optionJson["resourceFile"] != "config.xlsx" && optionJson["resourceFile"] != "资源配置表") {
+        optionJson["modelFile"] = "config.xlsx";
+        mqttClient->MoveTemResourceFile();
+        loadFlag = true;
+      }
+      if (loadFlag) {
+        XnorthOption northOption;
+        northOption.CopyFrom(option);
+        northOption.set_option(optionJson.dump());
+        result = northOption.SerializeAsString();
+      }
+      //mqttClient->CleanTemFile();
 
-    //检查更新option
-    result = CheckOption(option);
-    return SUCCESS_X;
+      //检查更新option
+      result = CheckOption(option);
+      return SUCCESS_X;
+    } catch (const nlohmann::json::exception& e) {
+      Error("CsgMqttCenter::AdvanceRPCNorth loadfile JSON error: {} (type_error.305 means trying to use string key on array)", e.what());
+      return PARAMS_ERROR;
+    } catch(...) {
+      Error("CsgMqttCenter::AdvanceRPCNorth loadfile unkown error");
+      return PARAMS_ERROR;
+    }
   } else if (url == "resource/post") {
     //添加和更新资源
     // OnPostResource(params);

@@ -43,17 +43,19 @@ CsgMqttClient::CsgMqttClient(std::shared_ptr<CsgMqttOption> option) : m_option(o
 CsgMqttClient::~CsgMqttClient() { Stop(); }
 
 bool CsgMqttClient::Init() {
+  Error("csgshou mqtt init step 1");
   if (m_mosq != NULL || m_option == nullptr) return false;
-
+  Error("csgshou mqtt init step 2");
   if (!resourceMgr->Init(m_option)) {
     Error("csgshou mqtt init faild: parse file :{} faild", GetResourceFilePath());
     return false;
   }
+  Error("csgshou mqtt init step 3");
   if (!resourceMgr->isReg) {
     resource::SHRCenter::GetInstance().Attach(resourceMgr);
     resourceMgr->isReg = true;
   }
-
+  Error("csgshou mqtt init step 4");
   au02InfoTimestamp = 0;
 
   //创建
@@ -62,7 +64,7 @@ bool CsgMqttClient::Init() {
     Error("{} mosquitto_new failed, clientOption:{}", __FUNCTION__, m_option->ToString());
     return false;
   }
-
+  Error("csgshou mqtt init step 5");
   //设置回调
   mosquitto_disconnect_callback_set(m_mosq, &CsgMqttClient::OnDisConnect);
   mosquitto_connect_callback_set(m_mosq, &CsgMqttClient::OnConnect);
@@ -77,7 +79,7 @@ bool CsgMqttClient::Init() {
   }
 
   Info("Init success, clientOption:{}", m_option->ToString());
-
+  mosquitto_int_option(m_mosq, MOSQ_OPT_PROTOCOL_VERSION, MQTT_PROTOCOL_V5);
   return true;
 }
 
@@ -165,6 +167,7 @@ bool CsgMqttClient::DisConnect() {
 bool CsgMqttClient::Start() {
   Info("Start client id:{}", m_option->sId);
   if (!m_run) {
+    Info("CsgMqttClient::Start() one run {}", m_run);
     bool res = Init();
     if (!res) {
       Error("CsgShou mqtt start init failed!");
@@ -184,6 +187,7 @@ bool CsgMqttClient::Start() {
     //推送
     m_threadPush = thread(&CsgMqttClient::PushDataInterval, this);
   } else {
+    Info("CsgMqttClient::Start() reload {}", m_run);
     if (!ReloadResource()) {
       Error("CsgShou mqtt reload resource failed!");
       return false;
@@ -278,14 +282,16 @@ void CsgMqttClient::PushDataInterval() {
     if (timeNow - lastPushTime >= interval) {
       lastPushTime = timeNow;
       auto boards = resourceMgr->GetBoards();
+      Error("PushDataInterval board num {}", boards.size());
       //遍历快照推送设备数据到队列
       for (auto& boardID : boards) {
         Debug("PushDataInterval boardID {}", boardID);
         auto deviceValue = resourceMgr->GetDeviceData(boardID);
         if (deviceValue.first.empty() || deviceValue.second.empty()) {
-          Debug("PushDataInterval boardID {} is empty", boardID);
+          Error("PushDataInterval boardID {} is empty", boardID);
           continue;
         } else {
+          Error("PushDataInterval boardID {} success", boardID);
           std::lock_guard<std::mutex> lock1(m_muSpotValue);
           m_queueDeviceValue.emplace(deviceValue);
         }
@@ -346,11 +352,15 @@ bool CsgMqttClient::getImportFlag() {
                                    const std::shared_ptr<std::vector<SpotValue>>& spotValues) {
       //周期变化推送,将实时值和事件压入队列
       std::vector<std::string> alarms;
+      Error("csgshou CsgMqttClient::PushValue step 1");
       auto deviceValue = resourceMgr->UpdateSpotValue(boardInfo, spotValues, alarms);
+      Error("csgshou CsgMqttClient::PushValue step 2");
       if (deviceValue.first.empty() || deviceValue.second.empty()) {
+        Error("csgshou CsgMqttClient::PushValue first {}, second {}", deviceValue.first.empty(), deviceValue.second.empty());
         return;
       } else {
         {
+          Error("csgshou CsgMqttClient::PushValue success {}", deviceValue.first);
           std::lock_guard<std::mutex> lock1(m_muSpotValue);
           m_queueDeviceValue.emplace(deviceValue);
         }        
@@ -366,11 +376,12 @@ bool CsgMqttClient::getImportFlag() {
     }
 
     void CsgMqttClient::ProccessSpotValue() {
+      Error("ProccessSpotValue mqueue status {}, m_run: {}", m_queueDeviceValue.empty(), m_run);
       std::lock_guard<std::mutex> guard(m_muSpotValue);
       while (!m_queueDeviceValue.empty() && m_run) {
         auto pairVal = m_queueDeviceValue.front();
         std::string topic = resourceMgr->GetDeviceDataTopicByRid(pairVal.first);
-        Debug("ProccessSpotValue topic {}, data {}", topic, pairVal.second);
+        Error("ProccessSpotValue topic {}, data {}", topic, pairVal.second);
         PushToServer(pairVal.second, topic, 1, true);
         m_queueDeviceValue.pop();
       }
@@ -474,17 +485,26 @@ bool CsgMqttClient::getImportFlag() {
 
     void CsgMqttClient::CheckResource() {
       std::string file = GetResourceFilePath();
+      Error("CheckResource file path:{}", file);
       if (access(file.c_str(), F_OK) != 0) {
         resourceMgr->CreatResource();
       }
     }
 
     std::string packageParam(const std::string& param, const std::string& url, const std::string& request) {
-      nlohmann::json requestJson;
-      requestJson["param"] = param;
-      requestJson["url"] = url;
-      requestJson["requestBody"] = request;
-      return requestJson.dump();
+      try {
+        nlohmann::json requestJson;
+        requestJson["param"] = param;
+        requestJson["url"] = url;
+        requestJson["requestBody"] = request;
+        return requestJson.dump();
+      } catch (const nlohmann::json::exception& e) {
+        Error("packageParam JSON error: {} (type_error.305 means trying to use string key on array)", e.what());
+        return "";
+      } catch(...) {
+        Error("packageParam unkown error");
+        return "";
+      }
     }
 
     }  // namespace xboard
