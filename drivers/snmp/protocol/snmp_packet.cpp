@@ -5,8 +5,33 @@
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 
+#include <set>
 #include <string_view>
-#include "log/log.h"
+#include "pkg/util/log/log.h"
+
+// Convert regex OID to normal OID.
+// e.g. "1\.3\.6\.1\.4\.1\.59326\.2\.1\.15\.6" -> "1.3.6.1.4.1.59326.2.1.15.6"
+// If the OID contains real regex chars (not just escaped dots), extract the
+// numeric prefix up to the first unrecognized pattern.
+
+static std::string regexOidToOid(const std::string &oid_regex) {
+  std::string result;
+  for (size_t i = 0; i < oid_regex.size(); i++) {
+    char c = oid_regex[i];
+    if (c == '\\' && i + 1 < oid_regex.size() && oid_regex[i + 1] == '.') {
+      result += '.';
+      i++;
+    } else if (std::isdigit(c) || c == '.') {
+      result += c;
+    } else {
+      break;
+    }
+  }
+  while (!result.empty() && result.back() == '.') {
+    result.pop_back();
+  }
+  return result;
+}
 
 const long MIN_RID = 1000;
 const long MAX_RID = 32767;
@@ -54,14 +79,26 @@ int SnmpRequestPacket::pack() {
   }
   OctetStr community(true_com.c_str());
   //读命令
+  std::set<std::string> addedOids;
   if (CommandType::ReadCommand == mode_) {
     for (auto&& oid_str : oidList_) {
-      Oid oid(oid_str.c_str());  // default is sysDescr
+      Oid oid(oid_str.c_str());
       if (oid.valid()) {
-        vb.set_oid(oid);  // set the Oid portion of the Vb
+        vb.set_oid(oid);
         pdu += vb;
       } else {
-        continue;
+        std::string converted = regexOidToOid(oid_str);
+        Debug("pack regex oid: {} -> {}", oid_str, converted);
+        if (!converted.empty() && addedOids.find(converted) == addedOids.end()) {
+          Oid cvtOid(converted.c_str());
+          if (cvtOid.valid()) {
+            vb.set_oid(cvtOid);
+            pdu += vb;
+            addedOids.insert(converted);
+          } else {
+            Error("pack regex oid converted invalid: {}", converted);
+          }
+        }
       }
     }
     pdu.set_type(sNMP_PDU_GET);
