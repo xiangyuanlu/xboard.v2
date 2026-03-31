@@ -16,6 +16,7 @@
 #include "internal/app/collect/south_datatransit_impl.h"
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/platform/platform.h"
+#include "internal/pkg/role/role_manager.h"
 #include "internal/pkg/util/valuetrans.h"
 #include "metrics.h"
 #include "pkg/cmdbapi/resource_helper.h"
@@ -195,6 +196,45 @@ int CollectApp::Init(IAppContext* context) {
 
   // snapshotSpotValues_.max_load_factor(0.7);
   // snapshotSpotValues_.reserve(5000000);
+
+  // 启动主备角色检测
+  const auto& haConf = appmgr_->GetHAConf();
+  if (haConf.enable) {
+    if (!haConf.run_file.empty()) {
+      xbrother::RoleManager::Instance().SetRunFilePath(haConf.run_file);
+    }
+    xbrother::RoleManager::Instance().StartMonitor();
+    Info("RoleManager monitor started, runFile={}, isMaster={}", haConf.run_file,
+         xbrother::RoleManager::Instance().IsMaster());
+
+    // 初始化主备同步客户端（始终创建，不立即 Start）
+    if (!haConf.backup_ip.empty()) {
+      syncClient_ = std::make_shared<xbrother::SyncClient>();
+      syncClient_->Init(haConf.backup_ip, haConf.backup_port, haConf.sync_interval_ms);
+
+      // 注册角色切换回调：主机启动同步，备机停止同步
+      xbrother::RoleManager::Instance().SetRoleChangeCallback(
+        [this](bool isMaster) {
+          if (isMaster) {
+            if (syncClient_) syncClient_->Start();
+            Info("Role changed to MASTER, SyncClient started");
+          } else {
+            if (syncClient_) syncClient_->Stop();
+            Info("Role changed to STANDBY, SyncClient stopped");
+          }
+        });
+
+      // 启动时若已是主机，立即启动同步
+      if (xbrother::RoleManager::Instance().IsMaster()) {
+        syncClient_->Start();
+        Info("SyncClient started (initial master), backup={}:{}", haConf.backup_ip, haConf.backup_port);
+      }
+    }
+  } else {
+    // HA未启用时，默认为主机，正常采集
+    Info("HA not enabled, running as master by default");
+  }
+
   Info("updateFailQueue init success");
   return SUCCESS_X;
 }
@@ -424,6 +464,14 @@ int CollectApp::Stop() {
     //释放采集线程
     collect_main_thread_status_ = false;
     collect_main_thread_.join();
+
+    // 停止HA主备同步
+    if (syncClient_) {
+      syncClient_->Stop();
+      syncClient_.reset();
+    }
+    xbrother::RoleManager::Instance().StopMonitor();
+
     Info("collect app stopped success");
     isStarted = false;
   }
@@ -1701,6 +1749,12 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     Error("PushValue failed:{}", getErrMsg(ret));
   }
 #endif
+
+  // HA主备同步：主机将变化测点推送到备机
+  if (xbrother::RoleManager::Instance().IsMaster() && syncClient_ && !svsNew.empty()) {
+    syncClient_->PushChangedSpots(svsNew);
+  }
+
   return ret;
 }
 

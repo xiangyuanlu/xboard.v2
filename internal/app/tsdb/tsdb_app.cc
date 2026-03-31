@@ -1,5 +1,7 @@
 #include "internal/app/tsdb/tsdb_app.h"
 
+#include <algorithm>
+#include <map>
 #include <sys/vfs.h>
 
 #include "configs/config_json.h"
@@ -227,6 +229,44 @@ int TsdbApp::GetHistoryData(const GetHistoryDataReq *request,
   int ret = GetHistoryData(resource_list, request->begin(), request->end(),
                            res2values);
   if (ret != SUCCESS_X) return ret;
+
+  // 同一分钟内同一测点数据求平均值
+  for (auto &[rid, values] : res2values) {
+    // 按分钟分组：timestamp / 60 -> 同一分钟的 SpotValue 列表
+    std::map<uint64_t, std::vector<SpotValue*>> minuteGroups;
+    for (auto &sv : values) {
+      uint64_t minuteKey = sv.timestamp / 60;
+      minuteGroups[minuteKey].push_back(&sv);
+    }
+
+    // 对每个分钟组求平均
+    std::vector<SpotValue> averaged;
+    averaged.reserve(minuteGroups.size());
+    for (auto &[minuteKey, group] : minuteGroups) {
+      SpotValue avg = *group[0];  // 复制第一个点的元信息
+      avg.timestamp = minuteKey * 60;  // 使用分钟整点时间戳
+
+      // 尝试将 value 转为 double 求平均
+      double sum = 0;
+      int count = 0;
+      for (auto *sv : group) {
+        try {
+          sum += std::stod(sv->value);
+          count++;
+        } catch (...) {
+          // 非数值类型，跳过
+        }
+      }
+      if (count > 0) {
+        avg.value = std::to_string(sum / count);
+      }
+      // 如果全部都是非数值，保留第一个值（已从 group[0] 复制）
+
+      averaged.push_back(std::move(avg));
+    }
+
+    values = std::move(averaged);
+  }
 
   //返回结果
   for (auto &it : res2values) {
@@ -530,6 +570,56 @@ bool TsdbApp::isStoragePolicySatisfy(const SpotValue &sv,
 
   res2Time_[sv.resource_id] = uint32_t(sv.timestamp - startTimeStamp_);
   return true;
+}
+
+void TsdbApp::interpolateToMinuteInterval(
+    std::unordered_map<std::string, std::vector<SpotValue>>& res2values,
+    uint64_t begin, uint64_t end) {
+  for (auto& [rid, values] : res2values) {
+    // 按时间排序
+    std::sort(values.begin(), values.end(),
+              [](const SpotValue& a, const SpotValue& b) {
+                return a.timestamp < b.timestamp;
+              });
+
+    std::vector<SpotValue> filled;
+    size_t idx = 0;
+    std::string lastVal = "-";
+    uint16_t lastQuality = 0;
+    XbrotherStatus lastStatus = XbrotherStatus::Normal;
+
+    for (uint64_t t = begin; t <= end; t += 60) {
+      // 找到 <= t 的最后一个原始点，取其值
+      while (idx < values.size() && values[idx].timestamp <= t) {
+        lastVal = values[idx].value;
+        lastQuality = values[idx].quality;
+        lastStatus = values[idx].status;
+        idx++;
+      }
+      SpotValue sp;
+      sp.resource_id = rid;
+      sp.timestamp = t;
+      sp.value = lastVal;
+      sp.quality = lastQuality;
+      sp.status = lastStatus;
+      filled.push_back(std::move(sp));
+    }
+    values = std::move(filled);
+  }
+}
+
+bool TsdbApp::isValueChanged(const SpotValue& sv) {
+  std::lock_guard<std::mutex> lock(lastStoredValueLock_);
+  auto it = lastStoredValue_.find(sv.resource_id);
+  if (it == lastStoredValue_.end()) {
+    lastStoredValue_[sv.resource_id] = sv.value;
+    return true;  // 首次记录
+  }
+  if (it->second != sv.value) {
+    it->second = sv.value;
+    return true;  // 值变化
+  }
+  return false;  // 值未变化
 }
 
 IApp *CreateApp() { return TsdbApp::GetInstance(); }

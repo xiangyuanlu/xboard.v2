@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "internal/pkg/config/haconf.h"
 #include "third_party/xpack/json.h"
 
 namespace xbrother {
@@ -34,8 +35,9 @@ namespace xbrother {
 	struct XBoardConf {
 		LoggerConf logger;				//日志配置
 		AppMgrConf app_manager;			//APP管理器配置
+		HAConf ha;						//主备配置
 
-		XPACK(O(logger,app_manager));
+		XPACK(O(logger,app_manager,ha));
 	};
         struct XWebConf {
           LoggerConf logger;       //日志配置

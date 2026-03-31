@@ -13,6 +13,7 @@
 #include "internal/app/collect/agent_impl.h"
 #include "internal/app/collect/agent_plugin_manager.h"
 #include "internal/appmgr/app_manager.h"
+#include "internal/pkg/sync/sync_client.h"
 #include "internal/pkg/broker/broker.h"
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
@@ -280,6 +281,7 @@ class CollectApp : public IApp, public ISouthPlatform {
   std::atomic<int> debugMetricCount;
   std::atomic<bool> getAllBoards_;
   std::atomic<bool> getBoardsUpdateTemplate_;
+  std::shared_ptr<xbrother::SyncClient> syncClient_;  //HA主备同步客户端
 };
 
 #ifdef __cplusplus
