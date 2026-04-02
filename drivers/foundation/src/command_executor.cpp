@@ -499,17 +499,17 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         orderMetric.bits_error_count_++;
       }
       MetricManager::Instance().AddMetric(boardMetric, orderMetric);
-      if (command.xSts_ == XbrotherStatus::Normal || command.xSts_ == XbrotherStatus::UnKown) {
-        Error("brd:{} id:{} parseRst:{} msg:{}", board->board_info_->resource_id, command.id_, parseResult, command.response_->errMsg_);
+      if (command.xStsPrev_ == XbrotherStatus::Normal || command.xStsPrev_ == XbrotherStatus::UnKown) {
+        Error("brd:{} id:{} parseRst:{} msg:{} cmd_sts:{}", board->board_info_->resource_id, command.id_, parseResult, command.response_->errMsg_, command.xSts_);
         Error("brd:{} id:{}  Send: {} time:{}  brd:{} id:{}  Recv:{}",
                  board->board_info_->resource_id, command.id_, pkgTxtReq, timestamp_str,
                  board->board_info_->resource_id, command.id_, pkgTxtResp);
       }
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
-    if (command.xSts_ == XbrotherStatus::Normal || command.xSts_ == XbrotherStatus::UnKown) {
-      Error("brd:{} id:{} norsp Send:{} tm:{}",
-            board->board_info_->resource_id, command.id_, pkgTxtReq, timestamp_str);
+    if (command.xStsPrev_ == XbrotherStatus::Normal || command.xStsPrev_ == XbrotherStatus::UnKown) {
+      Error("brd:{} id:{} norsp Send:{} tm:{} cmd_sts:{}",
+            board->board_info_->resource_id, command.id_, pkgTxtReq, timestamp_str, command.xSts_);
     }
     boardMetric.no_response_count_++;
     orderMetric.no_response_count_++;
