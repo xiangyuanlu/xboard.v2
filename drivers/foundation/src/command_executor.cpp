@@ -384,7 +384,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   }
   bool firstRcv = true;
 
-  char buffer[2048];
+  char buffer[4096];
   command.response_->buf.clear();
   int parseResult = 0;
   //收包不全时的重试次数,防止死循环
@@ -392,7 +392,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
     int tmo = (true == firstRcv) ? -1 : 500;
-    int sz = transfer.Recv(buffer, 2048, tmo);
+    int sz = transfer.Recv(buffer, 4096, tmo);
     if(-2 == sz){
       return CommandStatus::kStatusCancel;
     }
