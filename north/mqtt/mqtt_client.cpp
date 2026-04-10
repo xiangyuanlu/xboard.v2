@@ -26,28 +26,6 @@ using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 namespace xbrother {
 namespace xboard {
 
-static std::string BrkSpotSummary(const char* data, int len) {
-  ValpkgBundle vb;
-  if (!vb.ParseFromArray(data, len)) return "parse_fail";
-  int n = vb.valpkgs_size();
-  if (n == 0) return "empty";
-  auto& hdr = vb.valpkgs(0);
-  std::string s = "brd:" + hdr.resource_id() + " ts:" + std::to_string(hdr.timestamp())
-                  + " sts:" + std::to_string(hdr.status()) + " spots:" + std::to_string(n - 1);
-  // if (n > 1) {
-  //   s += " [";
-  //   int show = std::min(n - 1, 3);
-  //   for (int i = 1; i <= show; i++) {
-  //     auto& sp = vb.valpkgs(i);
-  //     if (i > 1) s += ", ";
-  //     s += sp.resource_id() + "=" + sp.value();
-  //   }
-  //   if (n - 1 > 3) s += ", ...";
-  //   s += "]";
-  // }
-  return s;
-}
-
 MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) {
   m_pubCount = 0;
   m_isRegister = false;
@@ -208,7 +186,6 @@ bool MqttClient::DisConnect() {
 }
 
 void MqttClient::LoadBreakCache() {
-  Info("BrkTrace loadCache: id:{} connected:{} registered:{} dir:{}", m_option->sId, IsConnect(), IsReg(), m_breakCacheDir);
   auto func = [&]() { ReadBreakCache(); };
   thread th(func);
   th.detach();
@@ -391,8 +368,8 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
       Info("OnConnect [REGISTERED] Subscribed downstream topics, client_id:{}", mqtt->GetOption()->sId);
       
       //加载断点续传缓存文件（仅在 token 重连成功后加载）
-      Info("BrkTrace reconnect trigger: id:{} needBreakCache:{}", mqtt->GetOption()->sId, mqtt->m_option->needBreakCache);
       mqtt->LoadBreakCache();
+      Info("OnConnect [SUCCESS] Loading breakpoint cache after token reconnect, client_id:{}", mqtt->GetOption()->sId);
     }
   } else if (reason_code == 4 || reason_code == 5) {
     // ========== 修改：清除注册状态，重新走注册流程 ==========
@@ -435,9 +412,6 @@ void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code
   
   Error("==>OnDisConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
         mosquitto_connack_string(reason_code));
-  Info("BrkTrace disconnect: id:{} reason:{} needBreakCache:{} queueSize:{} totalBytes:{}",
-       mqtt->m_option->sId, reason_code, mqtt->m_option->needBreakCache,
-       mqtt->m_queueSpotValue.size(), mqtt->m_spotValueSize);
   mqtt->SetConnect(false);
   mqtt->SetNotifyWebDev(false);
   
@@ -1151,13 +1125,11 @@ void MqttClient::PushResource(const std::string& resource) {
 }
 
 void MqttClient::PushValue(const std::string& spotvalue) {
+  //如果周期变化推送
+
   std::lock_guard<std::mutex> lock(m_muSpotValue);
   m_queueSpotValue.emplace(spotvalue);
   m_spotValueSize += spotvalue.size();
-  if(true == IsConnect()) return;
-  Info("BrkTrace enqueue connected:{} queueSize:{} totalBytes:{} dataLen:{} {}",
-      IsConnect(), m_queueSpotValue.size(), m_spotValueSize, spotvalue.size(),
-       BrkSpotSummary(spotvalue.c_str(), spotvalue.size()));
 }
 
 void MqttClient::PushEvent(const std::string& event) {
@@ -1327,17 +1299,15 @@ void MqttClient::ProccessSpotValue() {
         iCount = 0;
       }
       if (dataDuration.count() < iCount) {
-        // Info("BrkTrace processWait: id:{} elapsed:{}s gate:{}s queueSize:{} totalBytes:{}",
-        //      m_option->sId, dataDuration.count(), iCount, m_queueSpotValue.size(), m_spotValueSize);
         break;
       }
     }
 
     m_lastSpotValueProcTime = curTime;
     string sPayload = "";
-    int i_sendcount = 0;
     {
       std::lock_guard<std::mutex> guard(m_muSpotValue);
+      int i_sendcount = 0;
       while (!m_queueSpotValue.empty() && i_sendcount < 100 && m_run) {
         sPayload += m_queueSpotValue.front();
         m_spotValueSize -= m_queueSpotValue.front().size();
@@ -1345,16 +1315,10 @@ void MqttClient::ProccessSpotValue() {
         ++i_sendcount;
       }
     }
-    // Info("BrkTrace dequeue: id:{} connected:{} count:{} payloadLen:{} queueRemain:{} {}",
-    //      m_option->sId, IsConnect(), i_sendcount, sPayload.size(), m_queueSpotValue.size(),
-    //      BrkSpotSummary(sPayload.c_str(), sPayload.size()));
 
     bool bRet = PushToServer(sPayload, m_topicPubSpotValue, 0, 0);
     if (!bRet) {
       //发送失败，判断为离线
-      Info("BrkTrace sendFail->cache: id:{} needBreakCache:{} payloadLen:{} {}",
-           m_option->sId, m_option->needBreakCache, sPayload.size(),
-           BrkSpotSummary(sPayload.c_str(), sPayload.size()));
       if (m_option->needBreakCache) {
         WriteBreakCache(sPayload.c_str(), sPayload.size());
       }
@@ -1439,18 +1403,13 @@ void MqttClient::AdjustCacheSize() {
   //测点值缓存
   if (m_spotValueSize > MQTT_MAX_VALUE_LIST_SIZE && m_queueSpotValue.size() > 100) {
     std::lock_guard<std::mutex> guard(m_muSpotValue);
-    auto qBefore = m_queueSpotValue.size();
-    auto bBefore = m_spotValueSize;
-    Error("BrkTrace DROP overflow: id:{} queueSize:{} totalBytes:{} limit:{}",
-          m_option->sId, qBefore, bBefore, MQTT_MAX_VALUE_LIST_SIZE);
+    Error("AdjustCacheSize spotvalue queue is full!, client id:{}, size:{}", m_option->sId, m_spotValueSize);
     while (m_spotValueSize > MQTT_MAX_VALUE_LIST_SIZE * 0.8) {
       m_spotValueSize -= m_queueSpotValue.front().size();
       if (!m_queueSpotValue.empty()) {
         m_queueSpotValue.pop();
       }
     }
-    Info("BrkTrace DROP done: id:{} dropped:{} queueRemain:{} bytesRemain:{}",
-         m_option->sId, qBefore - m_queueSpotValue.size(), m_queueSpotValue.size(), m_spotValueSize);
   }
 
   //测点信息缓存
@@ -1487,9 +1446,8 @@ void MqttClient::AdjustCacheSize() {
 }
 
 void MqttClient::WriteBreakCache(const char* data, int len) {
-  Info("BrkTrace writeCache enter: id:{} dataLen:{} dir:{}", m_option->sId, len, m_breakCacheDir);
   if (!NorthUtil::CheckTF() && !localBreakCache) {
-    Info("BrkTrace writeCache skip: id:{} no TF card", m_option->sId);
+    Info("WriteBreakCache CheckTF, None TF Card ");
     return;
   }
   if (localBreakCache) {
@@ -1502,7 +1460,7 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
     try {
       int unusedSpace = std::stoi(unusage);
       if (unusedSpace < (10485760 / 4)) {
-        Error("BrkTrace writeCache diskFull: id:{} unusedKB:{} removing all", m_option->sId, unusedSpace);
+        Error("unused space less than 2.5 G ,remove all saved file, usage:{}", unusedSpace);
         std::string cmd = "rm -rf " + m_breakCacheDir + "/*";
         ExecCmdWithoutResult(cmd);
 
@@ -1510,13 +1468,13 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
       }
 
     } catch (const std::exception& e) {
-      Error("BrkTrace writeCache diskCheck err: id:{} err:{}", m_option->sId, e.what());
+      Error("error : {}", e.what());
       return;
     }
   }
 
   if (!CanAccess(m_breakCacheDir)) {
-    Info("BrkTrace writeCache mkdir: id:{} dir:{}", m_option->sId, m_breakCacheDir);
+    Info("WriteBreakCache mkdir: {}, client id:{}", m_breakCacheDir, m_option->sId);
     mkdir(m_breakCacheDir);
   }
 
@@ -1528,8 +1486,7 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
   memset(tempBuff, 0, dataLen + 1);
   memcpy(tempBuff, &len, sizeof(uint32_t));
   memcpy(tempBuff + sizeof(uint32_t), data, len);
-  bool isNew = !CanAccess(filename);
-  if (isNew) {
+  if (!CanAccess(filename)) {
     file.OpenNew(filename.c_str());
   } else {
     file.OpenAdd(filename.c_str());
@@ -1538,8 +1495,7 @@ void MqttClient::WriteBreakCache(const char* data, int len) {
   file.Sync();
   file.Close();
   delete []tempBuff;
-  Info("BrkTrace writeCache done: id:{} file:{} newFile:{} writeLen:{} {}", m_option->sId, filename, isNew, dataLen,
-       BrkSpotSummary(data, len));
+  Info("{} end, client id:{}", __FUNCTION__, m_option->sId);
 }
 
 void MqttClient::ReadBreakCache() {
@@ -1553,7 +1509,7 @@ void MqttClient::ReadBreakCache() {
     // m_option->sId);
     return;
   }
-  Info("BrkTrace readCache begin: id:{} dir:{}", m_option->sId, m_breakCacheDir);
+  Info("{} begin, client id:{}", __FUNCTION__, m_option->sId);
 
   std::lock_guard<mutex> mu(m_muReadCache);
 
@@ -1561,10 +1517,9 @@ void MqttClient::ReadBreakCache() {
   vector<string> sub_dirs;
   ScanDir(m_breakCacheDir.c_str(), sub_dirs);
   std::sort(sub_dirs.begin(), sub_dirs.end());
-  Info("BrkTrace readCache scan: id:{} fileCount:{}", m_option->sId, sub_dirs.size());
   for (string& value_dir : sub_dirs) {
     if (m_run == false || IsConnect() == false || IsReg() == false) {
-      Info("BrkTrace readCache abort: id:{} run:{} connect:{} reg:{}", m_option->sId, m_run, IsConnect(), IsReg());
+      Error("ReadBreakCache disconnect or not run or undo register, client id:{}", m_option->sId);
       break;
     }
     if (value_dir.find("value_") == string::npos) {
@@ -1592,10 +1547,8 @@ void MqttClient::ReadBreakCache() {
     auto offsetIter = m_fileOffset.find(value_dir);
     if (offsetIter != m_fileOffset.end()) {
       file_offset = offsetIter->second;
-      Info("BrkTrace readCache resume: id:{} file:{} resumeOffset:{}", m_option->sId, value_dir, file_offset);
+      Debug("ReadBreakCache file: {}, offset: {}", value_dir, file_offset);
     }
-    Info("BrkTrace readCache openFile: id:{} file:{} fileSize:{} startOffset:{}",
-         m_option->sId, value_dir, file_size, file_offset);
     int buffLen = 0;
     int ErrorCount = 0;
     int failDelay = 100;
@@ -1603,28 +1556,31 @@ void MqttClient::ReadBreakCache() {
     int succDelay = 1000;  // 1s
     int predataSize = -1;
     int ratio = 0;
-    int recordIdx = 0;
     while (true) {
       if (m_run == false || IsConnect() == false || IsReg() == false) {
-        Info("BrkTrace retrans interrupted: id:{} file:{} offset:{} records:{} run:{} connect:{} reg:{}",
-             m_option->sId, value_dir, file_offset, recordIdx, m_run, IsConnect(), IsReg());
+        Error(
+            "ReadBreakCache disconnect or not run  or undo register, client "
+            "id:{}",
+            m_option->sId);
         if (tempBuff) delete[] tempBuff;
         file.Close();
         //异常导致读取文件到一半退出，记录读取位置
         m_fileOffset[value_dir] = file_offset;
-        Info("BrkTrace retrans saveOffset: id:{} file:{} offset:{}", m_option->sId, value_dir, file_offset);
+        Debug("restore file_offset: {}", file_offset);
         return;
       }
       if (file_offset >= file_size) {
-        Info("BrkTrace retrans fileEnd: id:{} file:{} offset:{} fileSize:{} records:{}",
-             m_option->sId, value_dir, file_offset, file_size, recordIdx);
+        Debug(
+            "ReadBreakCache value_dir:{} read end, file_offset:{}, "
+            "file_size:{}, client id:{}",
+            value_dir, file_offset, file_size, m_option->sId);
         break;
       }
       int dataSize;
       // Info("{} size int：{} datesize: {}, file_offset: {}, client id:{}",
       // __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sId);
       memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(uint32_t));
-      Info(" {} file: {} datesize: {},offset: {}, client id:{}", __FUNCTION__, value_dir, dataSize, file_offset, m_option->sId);
+      Debug(" {} file: {} datesize: {},offset: {}, client id:{}", __FUNCTION__, value_dir, dataSize, file_offset, m_option->sId);
       file_offset += sizeof(uint32_t);
       if (dataSize <= 0 || dataSize > 1048576) {
         Error(
@@ -1665,22 +1621,22 @@ void MqttClient::ReadBreakCache() {
       memcpy(tempBuff, pFileBase + file_offset, dataSize);
       
       // ========== 发送历史数据并等待 ACK ==========
-      recordIdx++;
       PrintPubCount(m_topicPubHistory);
       
+      // 根据 KE 的 feature 标识决定 QoS
+      // 如果 feature == "v2.0.0-qos1"，使用 QoS 1（KE 支持标准 PUBACK）
+      // 否则使用 QoS 0（KE 是旧版本，避免协议不兼容导致崩溃）
       int qos = (m_feature == "v2.0.0-qos1") ? 1 : 0;
       
-      Info("BrkTrace retrans send:file:{} rec:{} offset:{} dataSize:{} qos:{}  {}",
-          value_dir, recordIdx, file_offset, dataSize, qos,
-           BrkSpotSummary(tempBuff, dataSize));
-      
+      // 直接调用 mosquitto_publish 获取 mid
       int mid = 0;
       int rc = mosquitto_publish(m_mosq, &mid, m_topicPubHistory.c_str(), dataSize, 
                                   tempBuff, qos, false);
       
       if (rc == MOSQ_ERR_SUCCESS) {
-        Info("BrkTrace retrans pubOk: id:{} mid:{} qos:{} rec:{} dataSize:{}",
-             m_option->sId, mid, qos, recordIdx, dataSize);
+        // 发送成功
+        Debug("ReadBreakCache [ThreadID: {}] sent history data, mid:{}, qos:{}, dataSize:{}, file: {}, offset: {}, client id:{}",
+              GetThreadIdStr(), mid, qos, dataSize, value_dir, file_offset, m_option->sId);
         
         // 只有 QoS 1 才需要等待 ACK
         if (qos == 1) {
@@ -1744,31 +1700,37 @@ void MqttClient::ReadBreakCache() {
           }
         
           if (ackReceived) {
+            // ACK 确认成功，移动指针到下一条数据
             file_offset += dataSize;
             failDelay = 100;
+            
+            // 添加短暂延迟，避免发送过快
             succDelay = std::max(succDelay - 100, 100);
-            Info("BrkTrace retrans ackOk: id:{} mid:{} rec:{} newOffset:{}", m_option->sId, mid, recordIdx, file_offset);
             std::this_thread::sleep_for(std::chrono::milliseconds(succDelay));
           } else {
+            // ACK 失败（超时或重发失败），回退指针，保存偏移量
+            Error("ReadBreakCache [ThreadID: {}] ACK failed after {} retries, mid:{}, saving offset, client id:{}",
+                  GetThreadIdStr(), retryCount, mid, m_option->sId);
             file_offset -= sizeof(uint32_t);
             m_fileOffset[value_dir] = file_offset;
+            
+            // 指数退避
             failDelay = std::min(failDelay * 2, maxDelay);
-            Error("BrkTrace retrans ackFail: id:{} mid:{} retries:{} rec:{} saveOffset:{}",
-                  m_option->sId, mid, retryCount, recordIdx, file_offset);
             std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
           }
         } else {
+          // QoS 0：不需要等待 ACK，直接移动指针
           file_offset += dataSize;
           failDelay = 100;
           succDelay = std::max(succDelay - 100, 100);
-          Info("BrkTrace retrans qos0ok: id:{} rec:{} newOffset:{}", m_option->sId, recordIdx, file_offset);
           std::this_thread::sleep_for(std::chrono::milliseconds(succDelay));
         }
       } else {
+        // 发送失败，回退指针
+        Error("ReadBreakCache [ThreadID: {}] mosquitto_publish failed: {}, file: {}, client id:{}", 
+              GetThreadIdStr(), mosquitto_strerror(rc), value_dir, m_option->sId);
         file_offset -= sizeof(uint32_t);
         failDelay = std::min(failDelay * 2, maxDelay);
-        Error("BrkTrace retrans pubFail: id:{} err:{} rec:{} file:{} offset:{}",
-              m_option->sId, mosquitto_strerror(rc), recordIdx, value_dir, file_offset);
         std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
       }
       std::this_thread::sleep_for(std::chrono::milliseconds(failDelay));
@@ -1779,13 +1741,13 @@ void MqttClient::ReadBreakCache() {
     if (m_fileOffset.find(value_dir) != m_fileOffset.end()) {
       m_fileOffset.erase(value_dir);
     }
-    Info("BrkTrace retrans fileComplete: id:{} file:{} totalRecords:{}", m_option->sId, value_dir, recordIdx);
+    Info("ReadBreakCache file completed and removed: {}, client id:{}", value_dir, m_option->sId);
   }
 
   if (tempBuff) {
     delete[] tempBuff;
   }
-  Info("BrkTrace readCache end: id:{} filesProcessed:{}", m_option->sId, sub_dirs.size());
+  Info("{} end, client id:{}", __FUNCTION__, m_option->sId);
 }
 
 void MqttClient::CleanBreakCache() {
@@ -1793,7 +1755,7 @@ void MqttClient::CleanBreakCache() {
     string sCmd = "find " + m_breakCacheDir + " -mmin +" + to_string(int(m_option->dMaxCache * 60 * 24)) +
                   R"( -name "value_*" -exec rm -rf {} \;)";
     int rtn = system(sCmd.c_str());
-    Info("BrkTrace cleanCache: id:{} maxDays:{} rtn:{} cmd:{}", m_option->sId, m_option->dMaxCache, rtn, sCmd);
+    Info("{} client id:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->sId, rtn, sCmd);
   }
 }
 
@@ -1805,10 +1767,10 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
     if (rc == MOSQ_ERR_SUCCESS) {
       return true;
     } else {
-      Error("BrkTrace publish fail: id:{} topic:{} len:{} err:{}",
-            m_option->sId, topic, payloadLen, mosquitto_strerror(rc));
+      Error("PushToServer id:{}, mosquitto_publish error, info:{}",
+            m_option->sId, mosquitto_strerror(rc));
     }
-  } 
+  }
   return false;
 }
 
