@@ -14,6 +14,7 @@
 #include "internal/pkg/env/env.h"
 #include "label.h"
 #include "log/log.h"
+#include "xlsx_decode.h"
 using namespace std;
 using namespace xbrother;
 
@@ -34,11 +35,6 @@ bool ResolveTemplateFile(const std::string &template_dir, const std::string &boa
   return false;
 }
 
-bool LoadEncryptedTemplateToMemory(const std::string &file_path, std::vector<std::uint8_t> &decrypted_data) {
-  Info("encrypted template support is not implemented yet: {}", file_path);
-  decrypted_data.clear();
-  return false;
-}
 }  // namespace
 
 string LoadManager::templateDir_ = "";
