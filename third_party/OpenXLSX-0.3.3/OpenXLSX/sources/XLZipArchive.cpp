@@ -89,6 +89,24 @@ void OpenXLSX::XLZipArchive::open(const std::string& fileName)
 /**
  * @details
  */
+void OpenXLSX::XLZipArchive::open(std::istream& stream)
+{
+    m_archive = std::make_shared<Zippy::ZipArchive>();
+    m_archive->Open(stream);
+}
+
+/**
+ * @details
+ */
+void OpenXLSX::XLZipArchive::open(const std::vector<std::uint8_t>& data)
+{
+    m_archive = std::make_shared<Zippy::ZipArchive>();
+    m_archive->Open(data);
+}
+
+/**
+ * @details
+ */
 void OpenXLSX::XLZipArchive::close()
 {
     m_archive->Close();
