@@ -113,7 +113,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
   cmdTrap->board_ = board;
   board->read_commands_.push_back(cmdTrap);
 
-  auto cmdRegex = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port, true);
+  auto cmdRegex = std::make_shared<SnmpCommand>(CommandType::ReadCommand, version, community, maxCount, b_ip, b_port);
   cmdRegex->board_ = board;
   board->read_commands_.push_back(cmdRegex);
 
