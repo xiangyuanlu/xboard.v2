@@ -392,8 +392,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
     int tmo = (true == firstRcv) ? -1 : 250;
     int sz = transfer.Recv(buffer, 2048, tmo);
-    std::string bufferHex = fmt::format("{:02X}", fmt::join(std::vector<uint8_t>(buffer, buffer + sz), " "));
-    Debug("Do after Recv resource_id:{} cmd:{} sz:{},buffer: {}", board->board_info_->resource_id, command.id_, sz, bufferHex);
+
     if(-2 == sz){
       return CommandStatus::kStatusCancel;
     }
@@ -419,7 +418,6 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       break;
     }
   }
-  Debug("Do after Recv resource_id:{} cmd:{} recv finished", board->board_info_->resource_id, command.id_);
   if (board->last_command_id_ != command.id_ || board->read_commands_.size() == 1) {
     if (board->send_collect_num_ == 0) {
         board->begin_command_id_ = command.id_;
@@ -559,7 +557,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       } else if ((cmdSts & 0xff00) ==
                  CommandStatus::kStatusLimitOut) {  //重试超限
         // if (brd->retry_times_ > 1) {
-        if (retry_times > 1) {
+        if (retry_times >= 1) {
           transfer.Close();
           Error(
               "brd:{} cmd:{} ExecTimes LimitOut,command.retryNum_ :{}>=reach "
@@ -569,7 +567,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
           command.retryNum_ = 0;
         }
 
-        if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        if ((cmdSts & 0xff) == CommandStatus::kStatusResponseErr) {
           command.reason_ = XbrotherComReason::CheckError;
           PushValue(command, XbrotherStatus::ErrorData);  //回包错误
         } else {

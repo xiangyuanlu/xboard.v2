@@ -78,6 +78,7 @@ bool BoardState::IsEnableValueRule() { return enableValueRule_; }
 
 void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
   if (xSts_ == XbrotherStatus::StopCollect) return;  //停止采集的状态下不对板卡状态做更新
+  const int tm_wait_up_sts = 500;
   if ((cmd.cmdSts_ & 0xff) == 0) {
     auto prevSts = xSts_;  //采集数据正常
     auto tempStatus = xSts_;
@@ -191,6 +192,11 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
       }
       // 每次的测点都有可能变化，需要实时更新
+      if (prevSts != xSts_) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
+      }
+
+      // 每次的测点都有可能变化，需要实时更新
       SpotValue brdVal;
       brdVal.resource_id = resId;
       brdVal.timestamp = std::time(nullptr);
@@ -211,6 +217,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         xSts_ = tempStatus;
       }
       if (prevSts != xSts_) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
         SpotValue brdVal;
         brdVal.resource_id = resId;
         brdVal.timestamp = std::time(nullptr);
@@ -243,6 +250,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
             if (prevSts != xSts_) {
+              std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
               SpotValue brdVal;
               brdVal.resource_id = resId;
               brdVal.timestamp = std::time(nullptr);
@@ -269,6 +277,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
             auto prevSts = xSts_;
             xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
             if (prevSts != xSts_) {
+              std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
               SpotValue brdVal;
               brdVal.resource_id = resId;
               brdVal.timestamp = std::time(nullptr);
@@ -300,6 +309,7 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
           auto prevSts = xSts_;
           xSts_ = XbrotherStatus::CommunicationError;  //板卡通信异常
           if (prevSts != xSts_) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
             SpotValue brdVal;
             brdVal.resource_id = resId;
             brdVal.timestamp = std::time(nullptr);

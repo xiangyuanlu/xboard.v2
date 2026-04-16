@@ -1,8 +1,8 @@
 #! /bin/sh
 ### BEGIN INIT INFO
 # Provides:		syswatchService
-# Required-Start:	$remote_fs $syslog
-# Required-Stop:	$remote_fs $syslog
+# Required-Start:	$remote_fs $syslog $network $home
+# Required-Stop:	$remote_fs $syslog $network $home
 # Default-Start:	2 3 4 5
 # Default-Stop:		2 3 4 5
 ### END INIT INFO
