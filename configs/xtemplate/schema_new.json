@@ -600,6 +600,39 @@
                     "err:options": {
                         "required": "不能为空"
                     }
+                },
+                "connectTimeout": {
+                    "pattern": "^[1-9][0-9]{2,4}$",
+                    "type": "string",
+                    "title": "连接超时(ms)",
+                    "description": "TCP连接等待超时时间，单位毫秒",
+                    "default": "2000",
+                    "err:pattern": "超时时间可设置范围为100-99999",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
+                },
+                "reconnectRetries": {
+                    "pattern": "^([0-9]|[1-9][0-9]|100)$",
+                    "type": "string",
+                    "title": "重连尝试次数",
+                    "description": "连接断开后判定为通信中断前的重连尝试次数",
+                    "default": "2",
+                    "err:pattern": "必须为0到100之间的整数",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
+                },
+                "reconnectInterval": {
+                    "pattern": "^[1-9][0-9]{2,4}$",
+                    "type": "string",
+                    "title": "重连间隔(ms)",
+                    "description": "每次重连尝试之间的等待间隔，单位毫秒",
+                    "default": "1000",
+                    "err:pattern": "重连间隔可设置范围为100-99999",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
                 }
             },
             "title": "双网TCP客户端",

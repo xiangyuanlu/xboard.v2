@@ -92,22 +92,17 @@ int Threadscheduler::Work(int id, int cmdIdx, int cmdNum, std::string flag) {
 
     for (int i = 0; i < cmdNum; i++) {
       if (disposed_) return 0;
-      //向下转型，判断连接是否断开，调用读取函数
+      if (cmdIdx + i >= (int)businessPool->size()) return 0;
       auto business = businessPool->at(cmdIdx + i);
       auto basebuniss =
           std::dynamic_pointer_cast<IEC61850baseBusiness>(business);
-      auto temBoard = basebuniss->model.lock()->board.lock();
-
-      if (temBoard != nullptr) {
-        if (temBoard->Deleted) return 0;
-        //采集
-        basebuniss->collect();
-        std::this_thread::sleep_for(std::chrono::milliseconds(50));
-
-      } else {
-        //设备被删除后退出
-        return 0;
-      }
+      if (!basebuniss) return 0;
+      auto temModel = basebuniss->model.lock();
+      if (!temModel) return 0;
+      auto temBoard = temModel->board.lock();
+      if (!temBoard || temBoard->Deleted) return 0;
+      basebuniss->collect();
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
   }

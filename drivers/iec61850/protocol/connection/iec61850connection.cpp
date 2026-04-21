@@ -112,7 +112,7 @@ void IEC61850connection::ConnectionListen() {
         IedClientError err1;
         IedConnection conna;
         conna = IedConnection_create();
-        IedConnection_setConnectTimeout(conna, 2000);
+        IedConnection_setConnectTimeout(conna, netParam->connectTimeout);
 
         IedConnection_connect(conna, &err1, netParam->IPA.c_str(), netParam->port);
 
@@ -190,15 +190,17 @@ void IEC61850connection::ConnectionListen() {
     if (iter != temModel->businessPool.end()) {
       auto business =
           std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
-      if (business != nullptr) business->setEnableStatus(false);
-      business->lastTime = 0;
+      if (business != nullptr) {
+        business->setEnableStatus(false);
+        business->lastTime = 0;
+      }
     }
 
     // 2.查看哪个网络是可用的
     {
       std::unique_lock<std::mutex> lock(this->mu);
       while (1) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        std::this_thread::sleep_for(std::chrono::milliseconds(netParam->reconnectInterval));
         if (this->terminalflag == 0) {
           return;
         }
@@ -247,8 +249,11 @@ void IEC61850connection::ConnectionListen() {
     //通信状态切为正常
     temBoard->status_.virDevNormal();
 
-    for (auto& par : this->model_.lock().get()->businessPool) {
-      par.second->restart();
+    auto restoreModel = this->model_.lock();
+    if (restoreModel) {
+      for (auto& par : restoreModel->businessPool) {
+        par.second->restart();
+      }
     }
   }
 }
@@ -257,6 +262,8 @@ IedClientError IEC61850connection::Connect() {
   IedClientError err1;
   IedClientError err2;
   Info("IPA {} port {} connecting", netParam->IPA, netParam->port);
+  IedConnection_setConnectTimeout(ConnA, netParam->connectTimeout);
+  IedConnection_setConnectTimeout(ConnB, netParam->connectTimeout);
   IedConnection_connect(ConnA, &err1, netParam->IPA.c_str(), netParam->port);
 
   Info("IPB {} port {} connecting", netParam->IPB, netParam->port);
@@ -269,7 +276,8 @@ IedClientError IEC61850connection::Connect() {
 
   TcpAliveKeeper = std::thread(&IEC61850connection::ConnectionListen, this);
 
-  auto temBoard = model_.lock()->board.lock();
+  auto connModel = model_.lock();
+  auto temBoard = connModel ? connModel->board.lock() : nullptr;
   if (err1 != IED_ERROR_OK && err2 != IED_ERROR_OK) {
     if (temBoard != nullptr)
       Error("board {} connect failed!", temBoard->board_info_->resource_id);

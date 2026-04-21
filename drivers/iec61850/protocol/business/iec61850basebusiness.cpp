@@ -4,7 +4,9 @@
 #include "iec61850model.h"
 
 XbrotherStatus IEC61850baseBusiness::getBoardStatus() {
-  auto temBoard = model.lock()->board.lock();
-  if (temBoard == nullptr) return XbrotherStatus::UnKown;
+  auto temModel = model.lock();
+  if (!temModel) return XbrotherStatus::UnKown;
+  auto temBoard = temModel->board.lock();
+  if (!temBoard) return XbrotherStatus::UnKown;
   return temBoard->status_.Value();
 }

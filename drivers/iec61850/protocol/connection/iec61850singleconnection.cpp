@@ -49,6 +49,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
   if (temModel == nullptr) return;
   auto temBoard = temModel->board.lock();
   if (temBoard == nullptr) return;
+  Info("board {} connection reconnect retries: {} timeout: {} ", temBoard->board_info_->resource_id, netParam->reconnectRetries, netParam->connectTimeout);
   while (1) {
     //Info("board {} connection recoverer start", temBoard->board_info_->resource_id);
     {
@@ -82,14 +83,15 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
     }
     auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
     bool isConnected = true;
+
     //连接断开切换状态
     if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
       tryNum = 0;
-      while (tryNum < 2) {
+      while (tryNum < netParam->reconnectRetries) {
         IedClientError err1;
         IedConnection conna;
         conna = IedConnection_create();
-        IedConnection_setConnectTimeout(conna, 10000);
+        IedConnection_setConnectTimeout(conna, netParam->connectTimeout);
 
         IedConnection_connect(conna, &err1, netParam->IPA.c_str(),
                               netParam->port);
@@ -132,10 +134,10 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
               reportpool->restart();
               Info("board {} reportpool restart", temBoard->board_info_->resource_id);
             }
-            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+            std::this_thread::sleep_for(std::chrono::milliseconds(netParam->reconnectInterval));
           }
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(netParam->reconnectInterval));
       }
       Info("happen interrupt tryNum {}", tryNum);
       temBoard->status_.virDevInterrupt();
@@ -152,7 +154,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
     int tryNum = 0;
     // 尝试重联
     while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(300));
+      std::this_thread::sleep_for(std::chrono::milliseconds(netParam->reconnectInterval));
       //处于恢复过程也要判断是否被主动关闭
       if (this->is_close == 1) {
         Info("board {} connection is_close", temBoard->board_info_->resource_id);
@@ -192,6 +194,7 @@ IedClientError IEC61850Singleconnection::Connect() {
   Info("ip1: {} ,port:{} connect", netParam->IPA, netParam->port);
   {
     std::lock_guard<std::mutex> lg(mu);
+    IedConnection_setConnectTimeout(ConnA, netParam->connectTimeout);
     IedConnection_connect(ConnA, &err, netParam->IPA.c_str(), netParam->port);
   }
 
