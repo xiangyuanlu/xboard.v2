@@ -1,0 +1,4 @@
+{"ts":1776766946.117099,"src":"intent","event":"case-start","extra":{"caseID":"modbus-tcp-smoke"}}
+{"ts":1776766946.117099,"src":"intent","event":"set-value","rid":"e2e_tcp_1_1","value":23}
+{"ts":1776766946.117099,"src":"intent","event":"set-value","rid":"e2e_tcp_1_2","value":55}
+{"ts":1776767206.1171236,"src":"intent","event":"case-end","extra":{"caseID":"modbus-tcp-smoke"}}

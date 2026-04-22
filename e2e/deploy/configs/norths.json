@@ -1,0 +1,13 @@
+{
+    "norths": [
+        {
+            "name": "nats",
+            "desc": "nats north agent (e2e-only)",
+            "plugin": "libnats_northor.so",
+            "version": "1.0",
+            "updated_at": 1700000000,
+            "protocols": ["nats"],
+            "path": "local"
+        }
+    ]
+}

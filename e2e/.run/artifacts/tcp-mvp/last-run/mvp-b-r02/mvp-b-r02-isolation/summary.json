@@ -1,0 +1,26 @@
+{
+  "case": "mvp-b-r02-isolation",
+  "case_start": 1776782168.228,
+  "spec": "always=0:94 ==1",
+  "channels": [
+    "http-collect",
+    "nats"
+  ],
+  "rids": [
+    "e2e_tcp_2_1",
+    "e2e_tcp_2_2"
+  ],
+  "windows": [
+    {
+      "label": "always",
+      "passed": true,
+      "op": "status == 1",
+      "t_start": 1776782168.228,
+      "t_end": 1776782262.228,
+      "samples": 502,
+      "failures": [],
+      "failure_count": 0
+    }
+  ],
+  "passed": true
+}

@@ -1,0 +1,26 @@
+{
+  "case": "mvp-b-j01-statusB",
+  "case_start": 1776781887.917,
+  "spec": "steady=0:94 ==1",
+  "channels": [
+    "http-collect",
+    "nats"
+  ],
+  "rids": [
+    "e2e_tcp_2_1",
+    "e2e_tcp_2_2"
+  ],
+  "windows": [
+    {
+      "label": "steady",
+      "passed": true,
+      "op": "status == 1",
+      "t_start": 1776781887.917,
+      "t_end": 1776781981.917,
+      "samples": 502,
+      "failures": [],
+      "failure_count": 0
+    }
+  ],
+  "passed": true
+}

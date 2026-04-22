@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="status-verdict.mvp-b-r02-fault-sanity" tests="2" failures="0">
+  <testcase classname="mvp-b-r02-fault-sanity" name="fault.status-!=-1">
+  </testcase>
+  <testcase classname="mvp-b-r02-fault-sanity" name="recovery.status-==-1">
+  </testcase>
+</testsuite>

@@ -1,0 +1,46 @@
+{
+  "case": "mvp-b-f05-statusA",
+  "case_start": 1776781430.637,
+  "spec": "baseline=0:13 ==1 | fault=30:59 !=1 | recovery=75:84 ==1",
+  "channels": [
+    "http-collect",
+    "nats"
+  ],
+  "rids": [
+    "e2e_tcp_1_1",
+    "e2e_tcp_1_2"
+  ],
+  "windows": [
+    {
+      "label": "baseline",
+      "passed": true,
+      "op": "status == 1",
+      "t_start": 1776781430.637,
+      "t_end": 1776781443.637,
+      "samples": 68,
+      "failures": [],
+      "failure_count": 0
+    },
+    {
+      "label": "fault",
+      "passed": true,
+      "op": "status != 1",
+      "t_start": 1776781460.637,
+      "t_end": 1776781489.637,
+      "samples": 130,
+      "failures": [],
+      "failure_count": 0
+    },
+    {
+      "label": "recovery",
+      "passed": true,
+      "op": "status == 1",
+      "t_start": 1776781505.637,
+      "t_end": 1776781514.637,
+      "samples": 48,
+      "failures": [],
+      "failure_count": 0
+    }
+  ],
+  "passed": true
+}

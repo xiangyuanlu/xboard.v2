@@ -1,0 +1,77 @@
+{
+    "common": {
+        "version": "v3",
+        "product": "e2e"
+    },
+    "resource": {
+        "mode": "json",
+        "path": "/opt/app/config/resources.json",
+        "retry_times": 3,
+        "timeout": 3000,
+        "per_count": 1000
+    },
+    "agent_manager": {
+        "agents": "/opt/app/config/agents.json",
+        "template_path": "/xbrother/app/xtemplate/drivers",
+        "protocol_path": "/xbrother/app/xtemplate/protocol",
+        "alp_protocol_path": "/xbrother/app/xtemplate/protocol",
+        "plugin_path": "/opt/app/lib/plugins",
+        "virtual_path": "/xbrother/app/xtemplate/limit",
+        "lua_extra_library": "",
+        "break_off_value": "-",
+        "collect_rule": "new",
+        "failQueue": {
+            "capacity": 500,
+            "sleepInterval": 50
+        },
+        "coroutine": {
+            "minThreadNumber": 0,
+            "maxThreadNumber": 0
+        },
+        "default_priority": {
+            "analog": 2,
+            "digital": 1,
+            "control": 1,
+            "alarm": 1,
+            "config": 100
+        },
+        "repeat_push_interval": "5"
+    },
+    "datatransit": {
+        "local": {
+            "capacity": 1000
+        },
+        "remote": {
+            "ip": "127.0.0.1",
+            "port": 6101,
+            "maxConnection": 100,
+            "maxIdleConnection": 10,
+            "reserveConnection": 5,
+            "getConnectionTimeout": 100,
+            "checkAliveOnGet": false,
+            "checkAliveOnPut": false
+        }
+    },
+    "publish": {
+        "valueTopic": "value",
+        "eventTopic": "event",
+        "_comment_pushInterval": "E2E override. Production default is 60s; we shrink to 2s so short test cases (~60-120s) see multiple NATS frames per steady window. This has no throughput/safety implication for this stack, which only carries ~4 RIDs.",
+        "pushInterval": 2
+    },
+    "substitute": {
+        "path": "/opt/app/data/substitute.json",
+        "persist": false
+    },
+    "capCmd": {
+        "path": "/opt/app/data/capCmd.json",
+        "persist": false
+    },
+    "north_nats": {
+        "target": "nats://172.31.77.20:4222",
+        "guid": "e2e-xboard",
+        "id": "e2e-nats-id",
+        "name": "e2e-nats-name",
+        "protocol": "nats",
+        "format": "json"
+    }
+}

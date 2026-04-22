@@ -1,0 +1,40 @@
+# e2e/simulators/configs/modbus.yaml
+#
+# Runtime default profile for the Modbus simulator plugin. `modbus/run.sh`
+# now loads this file via `--config-file` by default; CLI flags / env-backed
+# wrapper overrides still win when both are provided.
+
+plugin: modbus
+
+# Transport: "tcp" listens on ListenAddr. Set to "rtu" and provide Serial
+# to speak over a socat pty pair (Linux only; see README for usage).
+transport: tcp
+
+# ListenAddr is the TCP server endpoint (transport=tcp).
+listen: ":1502"
+
+# RTU-only knobs.
+serial: ""           # e.g. /dev/pts/3
+baud: 9600
+parity: N
+data_bits: 8
+stop_bits: 1
+
+# Slave / unit id; requests with a different id are ignored.
+slave_id: 1
+
+# Exception code returned when the fault profile fires an exception
+# (0x01 ILLEGAL_FUNCTION, 0x02 ILLEGAL_DATA_ADDRESS, 0x03 ILLEGAL_DATA_VALUE,
+# 0x04 SLAVE_DEVICE_FAILURE – recommended default).
+exception_code: "0x04"
+
+# Canonical fault injection recipes (POST to /v1/inject):
+#
+# Error 30 % of reads:
+#   {"error_rate": 30}
+# Malform 10 % with 50 ms base delay + 100 ms jitter:
+#   {"malform_rate": 10, "delay_ms": 50, "jitter_ms": 100}
+# Hang (peer stops replying, connection alive):
+#   {"hang": true}
+# Crash in 500 ms (exercises watchdog / reconnect):
+#   {"crash_in_ms": 500}

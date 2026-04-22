@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="asserter-modbus-tcp-smoke" tests="2" failures="2" errors="0">
+  <testsuite name="L1" tests="2" failures="2" errors="0">
+    <testcase name="e2e_tcp_1_1 [http-value]" classname="asserter.L1">
+      <failure message="expected value 23 never appeared on http-value in any steady window" type="error"></failure>
+      <system-out>expected value 23 never appeared on http-value in any steady window</system-out>
+    </testcase>
+    <testcase name="e2e_tcp_1_2 [http-value]" classname="asserter.L1">
+      <failure message="expected value 55 never appeared on http-value in any steady window" type="error"></failure>
+      <system-out>expected value 55 never appeared on http-value in any steady window</system-out>
+    </testcase>
+  </testsuite>
+</testsuites>
