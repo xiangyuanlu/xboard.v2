@@ -10,22 +10,167 @@
 #include "iec61850model.h"
 
 namespace {
-// ======= 链路故障快速上报的调参（最小侵入版） =======
-// libiec61850 默认：request timeout 5s、connect timeout 10s、TCP keepalive 5+2+2s。
-// 拔网线场景下，真正拖慢 virDevInterrupt() 的是：
-//   (1) MmsConnection_getDomainNames 走默认 5s 请求超时；
-//   (2) IedConnection_connect 走默认 10s 连接超时；
-//   (3) while 判据是"单次心跳失败就跳出"导致每轮都进 10s 重连路径。
-// 这里把三件事同时拧紧：
-// 目标：在 A/B 两条链路同时断的最坏情况下，virDevInterrupt() 在 3~5s 内触发。
-//   worst case ≈ (req A + req B) + sleep + (req A + req B)
-//              ≈ (1 + 1) + 0.5 + (1 + 1) ≈ 4.5s
-// 注意不要把 request timeout 设得比"对端 IED 正常响应时间 + 抖动冗余"还小，
-// 否则稳态会间歇误报。工业 IED 在稳定网络下 getDomainNames 常在 < 200ms。
-constexpr uint32_t kIec61850RequestTimeoutMs = 1000;  // 心跳/业务请求最长阻塞
-constexpr uint32_t kIec61850ConnectTimeoutMs = 2000;  // 单次重连最长阻塞
-constexpr int kIec61850HeartbeatIntervalMs = 500;     // 心跳节奏
-constexpr int kIec61850MaxHeartbeatFail = 2;          // 连续失败阈值 → virDevInterrupt
+// 双网修复目标：
+// 1. 心跳探测与业务连接彻底解耦，避免把 1s request timeout 施加到真实采集链路；
+// 2. available() 只反映当前 RunningConn 是否可用，而不是“A/B 任一链路是否可用”；
+// 3. 当前链路坏、备链好时，优先切 RunningConn，而不是先报整体中断；
+// 4. interrupt -> normal 增加迟滞，避免弱网下反复抖动；
+// 5. 不在持有 mu 的情况下做阻塞 connect，减少卡顿放大。
+constexpr uint32_t kIec61850ProbeRequestTimeoutMs = 1000;     // 仅 probe 使用
+constexpr uint32_t kIec61850ProbeConnectTimeoutMs = 1000;     // 仅 probe 使用
+constexpr uint32_t kIec61850BusinessConnectTimeoutMs = 2000;  // 业务连接恢复
+constexpr int kIec61850HeartbeatIntervalMs = 500;
+constexpr int kIec61850MaxHeartbeatFail = 2;
+constexpr int kIec61850RecoverySuccessNeed = 2;
+
+struct DualHeartbeatState {
+  IedConnection probeA = nullptr;
+  IedConnection probeB = nullptr;
+};
+
+std::mutex g_dualHeartbeatStateMu;
+std::map<const IEC61850connection*, DualHeartbeatState> g_dualHeartbeatStates;
+
+void ConfigureProbeConnection(IedConnection conn) {
+  if (conn == nullptr) return;
+  IedConnection_setConnectTimeout(conn, kIec61850ProbeConnectTimeoutMs);
+  IedConnection_setRequestTimeout(conn, kIec61850ProbeRequestTimeoutMs);
+}
+
+void DestroyConnection(IedConnection& conn) {
+  if (conn == nullptr) return;
+  IedConnection_close(conn);
+  IedConnection_destroy(conn);
+  conn = nullptr;
+}
+
+DualHeartbeatState& GetDualHeartbeatState(const IEC61850connection* self) {
+  std::lock_guard<std::mutex> guard(g_dualHeartbeatStateMu);
+  auto& state = g_dualHeartbeatStates[self];
+  if (state.probeA == nullptr) {
+    state.probeA = IedConnection_create();
+    ConfigureProbeConnection(state.probeA);
+  }
+  if (state.probeB == nullptr) {
+    state.probeB = IedConnection_create();
+    ConfigureProbeConnection(state.probeB);
+  }
+  return state;
+}
+
+void DestroyDualHeartbeatState(const IEC61850connection* self) {
+  std::lock_guard<std::mutex> guard(g_dualHeartbeatStateMu);
+  auto iter = g_dualHeartbeatStates.find(self);
+  if (iter == g_dualHeartbeatStates.end()) return;
+  DestroyConnection(iter->second.probeA);
+  DestroyConnection(iter->second.probeB);
+  g_dualHeartbeatStates.erase(iter);
+}
+
+bool ProbeHeartbeat(IedConnection probe, const std::string& ip, int port,
+                    IedClientError* connectErr, MmsError* mmsErr) {
+  if (connectErr != nullptr) *connectErr = IED_ERROR_OK;
+  if (mmsErr != nullptr) *mmsErr = MMS_ERROR_NONE;
+  if (probe == nullptr) return false;
+
+  ConfigureProbeConnection(probe);
+  if (IedConnection_getState(probe) != IED_STATE_CONNECTED) {
+    IedClientError err;
+    IedConnection_connect(probe, &err, ip.c_str(), port);
+    if (connectErr != nullptr) *connectErr = err;
+    if (err != IED_ERROR_OK ||
+        IedConnection_getState(probe) != IED_STATE_CONNECTED) {
+      IedConnection_close(probe);
+      return false;
+    }
+  }
+
+  MmsError err = MMS_ERROR_NONE;
+  LinkedList domainNames =
+      MmsConnection_getDomainNames(IedConnection_getMmsConnection(probe), &err);
+  if (mmsErr != nullptr) *mmsErr = err;
+  if (domainNames != nullptr) LinkedList_destroy(domainNames);
+  if (err != MMS_ERROR_NONE ||
+      IedConnection_getState(probe) != IED_STATE_CONNECTED) {
+    IedConnection_close(probe);
+    return false;
+  }
+
+  return true;
+}
+
+bool EnsureBusinessConnected(IedConnection conn, const std::string& ip, int port,
+                             IedClientError* connectErr) {
+  if (connectErr != nullptr) *connectErr = IED_ERROR_OK;
+  if (conn == nullptr) return false;
+  if (IedConnection_getState(conn) == IED_STATE_CONNECTED) return true;
+
+  IedClientError err;
+  IedConnection_connect(conn, &err, ip.c_str(), port);
+  if (connectErr != nullptr) *connectErr = err;
+  return (err == IED_ERROR_OK &&
+          IedConnection_getState(conn) == IED_STATE_CONNECTED);
+}
+
+bool SwitchRunningConnection(IEC61850connection* self, NetworkIndex network) {
+  std::lock_guard<std::mutex> guard(self->mu);
+  if (network == NetworkIndex::A) {
+    if (self->RunningConn == self->ConnA &&
+        self->RunningNetwork == NetworkIndex::A) {
+      return false;
+    }
+    self->RunningConn = self->ConnA;
+    self->RunningIP = self->netParam->IPA;
+    self->RunningNetwork = NetworkIndex::A;
+    return true;
+  }
+  if (network == NetworkIndex::B) {
+    if (self->RunningConn == self->ConnB &&
+        self->RunningNetwork == NetworkIndex::B) {
+      return false;
+    }
+    self->RunningConn = self->ConnB;
+    self->RunningIP = self->netParam->IPB;
+    self->RunningNetwork = NetworkIndex::B;
+    return true;
+  }
+  return false;
+}
+
+void SetNetState(IEC61850connection* self, bool healthy) {
+  std::unique_lock<std::mutex> lock(self->statMu);
+  self->netstate = healthy;
+}
+
+bool RestartReportPoolIfNeeded(const std::shared_ptr<IEC61850Model>& model) {
+  auto iter = model->businessPool.find("reportPool");
+  if (iter == model->businessPool.end()) return false;
+  auto reportpool = std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+  if (reportpool != nullptr && !reportpool->isRun()) {
+    reportpool->restart();
+    Info("report restart");
+    return true;
+  }
+  return false;
+}
+
+void DisableReportPool(const std::shared_ptr<IEC61850Model>& model) {
+  auto iter = model->businessPool.find("reportPool");
+  if (iter == model->businessPool.end()) return;
+  auto business = std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+  if (business != nullptr) {
+    business->setEnableStatus(false);
+    business->lastTime = 0;
+  }
+}
+
+NetworkIndex PickRecoveryNetwork(NetworkIndex current, bool aReady, bool bReady) {
+  if (current == NetworkIndex::A && aReady) return NetworkIndex::A;
+  if (current == NetworkIndex::B && bReady) return NetworkIndex::B;
+  if (aReady) return NetworkIndex::A;
+  if (bReady) return NetworkIndex::B;
+  return NetworkIndex::unKnown;
+}
 }  // namespace
 
 IEC61850connection::IEC61850connection(std::shared_ptr<NetParam> net) {
@@ -39,9 +184,13 @@ IEC61850connection::IEC61850connection(std::shared_ptr<NetParam> net) {
 IEC61850connection::~IEC61850connection() {
   is_close = 1;
   setTerminalFlag(false);
-  RunningConn = nullptr;
+  {
+    std::lock_guard<std::mutex> guard(mu);
+    RunningConn = nullptr;
+  }
   // 等待结束
   if (TcpAliveKeeper.joinable()) TcpAliveKeeper.join();
+  DestroyDualHeartbeatState(this);
   if (ConnA != nullptr) {
     IedConnection_close(ConnA);
     IedConnection_destroy(ConnA);
@@ -58,9 +207,13 @@ IEC61850connection::~IEC61850connection() {
 bool IEC61850connection::exit() {
   is_close = 1;
   setTerminalFlag(false);
-  RunningConn = nullptr;
+  {
+    std::lock_guard<std::mutex> guard(mu);
+    RunningConn = nullptr;
+  }
   // 等待结束
   if (TcpAliveKeeper.joinable()) TcpAliveKeeper.join();
+  DestroyDualHeartbeatState(this);
   if (ConnA != nullptr) {
     IedConnection_close(ConnA);
     IedConnection_destroy(ConnA);
@@ -109,8 +262,8 @@ bool IEC61850connection::netOk() {
 }
 
 void IEC61850connection::ConnectionListen() {
-  bool flag;
-  IedClientError err;
+  auto& heartbeatState = GetDualHeartbeatState(this);
+  bool interrupted = false;
   while (1) {
     auto temModel = model_.lock();
     if (temModel == nullptr) {
@@ -123,169 +276,196 @@ void IEC61850connection::ConnectionListen() {
       return;
     }
 
-    // 心跳循环：
-    // - 退出条件 = 底层 state 非 CONNECTED，或连续 kIec61850MaxHeartbeatFail 次心跳失败；
-    // - 这里不再每轮都创建临时 IedConnection 做 2s 阻塞探测（旧逻辑里 test connection 每轮 2s 太贵）；
-    // - 心跳直接用 ConnA/ConnB 的 MmsConnection_getDomainNames，走 Connect() 设定的 request timeout。
-    int heartbeatFailCnt = 0;
-    while (IedConnection_getState(this->GetConnection()) ==
-               IED_STATE_CONNECTED &&
-           heartbeatFailCnt < kIec61850MaxHeartbeatFail) {
-      // 顺带拉起 reportpool（原逻辑保留）
-      auto iter = temModel->businessPool.find("reportPool");
-      if (iter != temModel->businessPool.end()) {
-        auto reportpool =
-            std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
-        if (reportpool != nullptr && !reportpool->isRun()) {
-          reportpool->restart();
-          Info("report restart");
+    if (!interrupted) {
+      int heartbeatFailCnt = 0;
+      while (heartbeatFailCnt < kIec61850MaxHeartbeatFail) {
+        IedClientError probeConnectErrA = IED_ERROR_OK;
+        IedClientError probeConnectErrB = IED_ERROR_OK;
+        MmsError probeMmsErrA = MMS_ERROR_NONE;
+        MmsError probeMmsErrB = MMS_ERROR_NONE;
+        const bool probeAOk =
+            ProbeHeartbeat(heartbeatState.probeA, netParam->IPA, netParam->port,
+                           &probeConnectErrA, &probeMmsErrA);
+        const bool probeBOk =
+            ProbeHeartbeat(heartbeatState.probeB, netParam->IPB, netParam->port,
+                           &probeConnectErrB, &probeMmsErrB);
+
+        NetworkIndex runningNetwork = this->GetNetworkIndex();
+        bool runningReady = false;
+        bool switched = false;
+
+        if (runningNetwork == NetworkIndex::A) {
+          if (probeAOk) {
+            runningReady =
+                EnsureBusinessConnected(this->ConnA, netParam->IPA,
+                                        netParam->port, nullptr);
+          }
+          if (!runningReady && probeBOk &&
+              EnsureBusinessConnected(this->ConnB, netParam->IPB,
+                                      netParam->port, nullptr)) {
+            switched = SwitchRunningConnection(this, NetworkIndex::B);
+            runningReady = true;
+            runningNetwork = NetworkIndex::B;
+          }
+        } else if (runningNetwork == NetworkIndex::B) {
+          if (probeBOk) {
+            runningReady =
+                EnsureBusinessConnected(this->ConnB, netParam->IPB,
+                                        netParam->port, nullptr);
+          }
+          if (!runningReady && probeAOk &&
+              EnsureBusinessConnected(this->ConnA, netParam->IPA,
+                                      netParam->port, nullptr)) {
+            switched = SwitchRunningConnection(this, NetworkIndex::A);
+            runningReady = true;
+            runningNetwork = NetworkIndex::A;
+          }
+        } else {
+          if (probeAOk &&
+              EnsureBusinessConnected(this->ConnA, netParam->IPA,
+                                      netParam->port, nullptr)) {
+            switched = SwitchRunningConnection(this, NetworkIndex::A);
+            runningReady = true;
+            runningNetwork = NetworkIndex::A;
+          } else if (probeBOk &&
+                     EnsureBusinessConnected(this->ConnB, netParam->IPB,
+                                             netParam->port, nullptr)) {
+            switched = SwitchRunningConnection(this, NetworkIndex::B);
+            runningReady = true;
+            runningNetwork = NetworkIndex::B;
+          }
         }
+
+        SetNetState(this, runningReady);
+
+        if (switched) {
+          if (runningNetwork == NetworkIndex::A) {
+            std::cout << "change to ethernet A" << std::endl;
+            Info("net change to ethernet A");
+          } else if (runningNetwork == NetworkIndex::B) {
+            std::cout << "change to ethernet B" << std::endl;
+            Info("net change to ethernet B");
+          }
+          // 双网热切换后，需要强制让绑定旧连接的业务对象（report/control 等）
+          // 完整释放并重新绑定到新的 RunningConn。仅调 restart() 对 reportPool 不够，
+          // 因为 reportPool 在 run=true 时 start() 会直接返回。
+          for (auto& par : temModel->businessPool) {
+            par.second->exit();
+            par.second->restart();
+          }
+        }
+
+        if (!runningReady) {
+          ++heartbeatFailCnt;
+          Debug(
+              "iec61850 dual heartbeat fail {}/{} probeAConnect:{} probeAMms:{} "
+              "probeBConnect:{} probeBMms:{} running:{}",
+              heartbeatFailCnt, kIec61850MaxHeartbeatFail,
+              (int)probeConnectErrA, (int)probeMmsErrA, (int)probeConnectErrB,
+              (int)probeMmsErrB, (int)this->GetNetworkIndex());
+        } else {
+          if (heartbeatFailCnt > 0) {
+            Debug("iec61850 dual heartbeat recovered (was {} fails)",
+                  heartbeatFailCnt);
+          }
+          heartbeatFailCnt = 0;
+          RestartReportPoolIfNeeded(temModel);
+        }
+
+        lastTime = getMillisecondTimeNow();
+        if (this->getTerminalFlag() == false) {
+          Info("board connection exit");
+          return;
+        }
+        if (this->is_close == 1) return;
+
+        std::this_thread::sleep_for(
+            std::chrono::milliseconds(kIec61850HeartbeatIntervalMs));
       }
 
-      // 心跳：对两条链路分别发一次 getDomainNames，任一成功即视为本轮心跳 ok
-      MmsError mmsErrorA = MMS_ERROR_NONE;
-      MmsError mmsErrorB = MMS_ERROR_NONE;
-      MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnA),
-                                   &mmsErrorA);
-      MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnB),
-                                   &mmsErrorB);
+      SetNetState(this, false);
+      if (this->is_close == 1) return;
 
-      const bool aOk = (IedConnection_getState(this->ConnA) ==
-                        IED_STATE_CONNECTED) &&
-                       (mmsErrorA == MMS_ERROR_NONE);
-      const bool bOk = (IedConnection_getState(this->ConnB) ==
-                        IED_STATE_CONNECTED) &&
-                       (mmsErrorB == MMS_ERROR_NONE);
-      const bool connOk = aOk || bOk;
+      interrupted = true;
+      Info("iec61850 dual board connection down, mark virDevInterrupt");
+      temBoard->status_.virDevInterrupt();
+      DisableReportPool(temModel);
+    }
 
-      if (!connOk) {
-        ++heartbeatFailCnt;
-        Debug(
-            "iec61850 heartbeat fail {}/{} mmsA:{} mmsB:{} stateA:{} stateB:{}",
-            heartbeatFailCnt, kIec61850MaxHeartbeatFail, (int)mmsErrorA,
-            (int)mmsErrorB, (int)IedConnection_getState(this->ConnA),
-            (int)IedConnection_getState(this->ConnB));
+    int recoverySuccessCnt = 0;
+    while (recoverySuccessCnt < kIec61850RecoverySuccessNeed) {
+      IedClientError probeConnectErrA = IED_ERROR_OK;
+      IedClientError probeConnectErrB = IED_ERROR_OK;
+      MmsError probeMmsErrA = MMS_ERROR_NONE;
+      MmsError probeMmsErrB = MMS_ERROR_NONE;
+      const bool probeAOk =
+          ProbeHeartbeat(heartbeatState.probeA, netParam->IPA, netParam->port,
+                         &probeConnectErrA, &probeMmsErrA);
+      const bool probeBOk =
+          ProbeHeartbeat(heartbeatState.probeB, netParam->IPB, netParam->port,
+                         &probeConnectErrB, &probeMmsErrB);
+
+      NetworkIndex target = PickRecoveryNetwork(this->GetNetworkIndex(),
+                                                probeAOk, probeBOk);
+      bool recovered = false;
+
+      if (target == NetworkIndex::A) {
+        recovered = EnsureBusinessConnected(this->ConnA, netParam->IPA,
+                                            netParam->port, nullptr);
+      } else if (target == NetworkIndex::B) {
+        recovered = EnsureBusinessConnected(this->ConnB, netParam->IPB,
+                                            netParam->port, nullptr);
+      }
+
+      if (recovered) {
+        bool switched = SwitchRunningConnection(this, target);
+        ++recoverySuccessCnt;
+        if (switched) {
+          if (target == NetworkIndex::A) {
+            std::cout << "change to ethernet A" << std::endl;
+            Info("net change to ethernet A");
+          } else {
+            std::cout << "change to ethernet B" << std::endl;
+            Info("net change to ethernet B");
+          }
+        }
+        if (recoverySuccessCnt >= kIec61850RecoverySuccessNeed) {
+          break;
+        }
+        SetNetState(this, false);
       } else {
-        if (heartbeatFailCnt > 0) {
-          Debug("iec61850 heartbeat recovered (was {} fails)",
-                heartbeatFailCnt);
-        }
-        heartbeatFailCnt = 0;
+        SetNetState(this, false);
+        recoverySuccessCnt = 0;
+        Debug(
+            "iec61850 dual recovery waiting probeAConnect:{} probeAMms:{} "
+            "probeBConnect:{} probeBMms:{} target:{}",
+            (int)probeConnectErrA, (int)probeMmsErrA, (int)probeConnectErrB,
+            (int)probeMmsErrB, (int)target);
       }
 
-      {
-        std::unique_lock<std::mutex> lock(this->statMu);
-        netstate = connOk;
-      }
-
-      // 单侧心跳 ok 时，也尽量把掉的另一侧捞回来（降到 2s connect timeout，不阻塞状态机）
-      if (connOk) {
-        if (!aOk &&
-            IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-          IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(),
-                                netParam->port);
-        }
-        if (!bOk &&
-            IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED) {
-          IedConnection_connect(this->ConnB, &err, netParam->IPB.c_str(),
-                                netParam->port);
-        }
-      }
-
-      lastTime = getMillisecondTimeNow();
-
-      // 退出/关闭检查（在 sleep 之前先判一次，便于关闭时快速响应）
       if (this->getTerminalFlag() == false) {
         Info("board connection exit");
         return;
       }
       if (this->is_close == 1) return;
-
-      std::this_thread::sleep_for(
-          std::chrono::milliseconds(kIec61850HeartbeatIntervalMs));
+      if (recoverySuccessCnt < kIec61850RecoverySuccessNeed) {
+        std::this_thread::sleep_for(
+            std::chrono::milliseconds(kIec61850HeartbeatIntervalMs));
+      }
     }
 
-    {
-      std::unique_lock<std::mutex> lock(this->statMu);
-      netstate = false;
+    if (this->getTerminalFlag() == false) {
+      Info("board connection exit");
+      return;
     }
-
     if (this->is_close == 1) return;
 
-    // 走到这里：连续心跳失败已达阈值，或底层 RunningConn 状态已经不是 CONNECTED
-    // 立刻上报设备中断
-    Info(
-        "iec61850 dual board connection down (heartbeatFail={}), mark "
-        "virDevInterrupt",
-        heartbeatFailCnt);
-    temBoard->status_.virDevInterrupt();
-    auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
-    // if (iec61850_board != nullptr)
-    //   iec61850_board->iec61850status_ = XbrotherStatus::CommunicationError;
-
-    //切换报告控制块的使能状态
-    auto iter = temModel->businessPool.find("reportPool");
-    if (iter != temModel->businessPool.end()) {
-      auto business =
-          std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
-      if (business != nullptr) business->setEnableStatus(false);
-      business->lastTime = 0;
-    }
-
-    // 2.查看哪个网络是可用的
-    {
-      std::unique_lock<std::mutex> lock(this->mu);
-      while (1) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        if (this->terminalflag == 0) {
-          return;
-        }
-        //处于恢复过程也要判断是否被主动关闭
-        if (this->is_close == 1) return;
-
-        if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-          IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(), netParam->port);
-        }
-        if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED) {
-          IedConnection_connect(this->ConnB, &err, netParam->IPB.c_str(), netParam->port);
-        }
-
-        // 判断是否有连接上的网络
-        if (IedConnection_getState(this->ConnA) == IED_STATE_CONNECTED) {
-          flag = 0;
-          break;
-        }
-        if (IedConnection_getState(this->ConnB) == IED_STATE_CONNECTED) {
-          flag = 1;
-          break;
-        }
-      }
-
-      {
-        std::unique_lock<std::mutex> lock(this->statMu);
-        netstate = true;
-      }
-
-      // 设置running的网络
-      if (flag == 0) {
-        this->RunningConn = this->ConnA;
-        this->RunningIP = this->netParam->IPA;
-        this->RunningNetwork = NetworkIndex::A;
-        std::cout << "change to ethernet A" << std::endl;
-        Info("net change to ethernet A");
-      } else {
-        this->RunningConn = this->ConnB;
-        this->RunningIP = this->netParam->IPB;
-        this->RunningNetwork = NetworkIndex::B;
-        std::cout << "change to ethernet B" << std::endl;
-        Info("net change to ethernet B ");
-      }
-    }
-
-    //通信状态切为正常
+    SetNetState(this, true);
+    interrupted = false;
+    Info("iec61850 dual board connection recovered, mark virDevNormal");
     temBoard->status_.virDevNormal();
-
-    for (auto& par : this->model_.lock().get()->businessPool) {
+    for (auto& par : temModel->businessPool) {
+      par.second->exit();
       par.second->restart();
     }
   }
@@ -295,14 +475,10 @@ IedClientError IEC61850connection::Connect() {
   IedClientError err1;
   IedClientError err2;
 
-  // 加速链路故障上报：把 libiec61850 默认的 5s request / 10s connect 超时压缩
-  // 业务层心跳 MmsConnection_getDomainNames 必须在 kIec61850RequestTimeoutMs 内返回；
-  // 重连 IedConnection_connect 必须在 kIec61850ConnectTimeoutMs 内返回，
-  // 避免任何单次底层调用阻塞整个状态机。
-  IedConnection_setConnectTimeout(ConnA, kIec61850ConnectTimeoutMs);
-  IedConnection_setRequestTimeout(ConnA, kIec61850RequestTimeoutMs);
-  IedConnection_setConnectTimeout(ConnB, kIec61850ConnectTimeoutMs);
-  IedConnection_setRequestTimeout(ConnB, kIec61850RequestTimeoutMs);
+  // 业务连接只压缩 connect timeout，不动 request timeout。
+  // 应用层心跳改走独立 probe connection，避免正常采集/控制/GI 也被 1s request timeout 误伤。
+  IedConnection_setConnectTimeout(ConnA, kIec61850BusinessConnectTimeoutMs);
+  IedConnection_setConnectTimeout(ConnB, kIec61850BusinessConnectTimeoutMs);
 
   Info("IPA {} port {} connecting", netParam->IPA, netParam->port);
   IedConnection_connect(ConnA, &err1, netParam->IPA.c_str(), netParam->port);
@@ -310,12 +486,28 @@ IedClientError IEC61850connection::Connect() {
   Info("IPB {} port {} connecting", netParam->IPB, netParam->port);
   IedConnection_connect(ConnB, &err2, netParam->IPB.c_str(), netParam->port);
 
-  RunningIP = netParam->IPA;
-  RunningNetwork = NetworkIndex::A;
-  RunningConn = ConnA;
+  if (err1 == IED_ERROR_OK) {
+    std::lock_guard<std::mutex> guard(mu);
+    RunningIP = netParam->IPA;
+    RunningNetwork = NetworkIndex::A;
+    RunningConn = ConnA;
+  } else if (err2 == IED_ERROR_OK) {
+    std::lock_guard<std::mutex> guard(mu);
+    RunningIP = netParam->IPB;
+    RunningNetwork = NetworkIndex::B;
+    RunningConn = ConnB;
+  } else {
+    // 双网首连全失败时，也要把监听线程拉起来，后续才能后台自愈。
+    std::lock_guard<std::mutex> guard(mu);
+    RunningIP = netParam->IPA;
+    RunningNetwork = NetworkIndex::A;
+    RunningConn = ConnA;
+  }
   is_close = 0;
 
-  TcpAliveKeeper = std::thread(&IEC61850connection::ConnectionListen, this);
+  if (!TcpAliveKeeper.joinable()) {
+    TcpAliveKeeper = std::thread(&IEC61850connection::ConnectionListen, this);
+  }
 
   auto temBoard = model_.lock()->board.lock();
   if (err1 != IED_ERROR_OK && err2 != IED_ERROR_OK) {
@@ -323,17 +515,18 @@ IedClientError IEC61850connection::Connect() {
       Error("board {} connect failed!", temBoard->board_info_->resource_id);
     else
       Error("board connect failed!");
+    SetNetState(this, false);
     return err1;
   }
-  {
-    std::unique_lock<std::mutex> lock(this->statMu);
-    netstate = true;
-  }
+
+  SetNetState(this, true);
   return IED_ERROR_OK;
 }
 
 bool IEC61850connection::available() {
-  if (this->GetRunningConn() == nullptr) return false;
+  auto runningConn = this->GetRunningConn();
+  if (runningConn == nullptr) return false;
+  if (IedConnection_getState(runningConn) != IED_STATE_CONNECTED) return false;
   if (!netOk())
     return false;
   return true;
@@ -342,8 +535,12 @@ bool IEC61850connection::available() {
 void IEC61850connection::Close() {
   is_close = 1;
   if (TcpAliveKeeper.joinable()) TcpAliveKeeper.join();
+  DestroyDualHeartbeatState(this);
 
-  RunningConn = nullptr;
+  {
+    std::lock_guard<std::mutex> guard(mu);
+    RunningConn = nullptr;
+  }
   IedConnection_close(ConnA);
   IedConnection_close(ConnB);
   Info("board stop collect ,close connect");
@@ -355,7 +552,7 @@ IedConnection IEC61850connection::GetConnection() {
 }
 
 IedConnection IEC61850connection::GetRunningConn() {
-  // std::lock_guard<std::mutex> lg(mu);
+  std::lock_guard<std::mutex> lg(mu);
   return RunningConn;
 }
 
