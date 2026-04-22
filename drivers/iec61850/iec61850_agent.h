@@ -28,6 +28,7 @@ class IEC61850Agent : public AbstractAgent {
   int UpdateBoard(std::shared_ptr<Board> board) override;
   int Match(std::string params) override;
   int ResetAgent();
+  void DelBoardNoReset(const std::string& resource_id);
   int UpdateScheduler(std::shared_ptr<IEC61850Board> iec61850board);
   int InitAddBoard(std::shared_ptr<Board> board) override;
   int StartCollectAfterInit() override;

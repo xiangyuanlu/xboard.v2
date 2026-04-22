@@ -1,5 +1,6 @@
 #include "iec61850singleconnection.h"
 
+#include <algorithm>
 #include <thread>
 
 #include "../iec61850_board.h"
@@ -145,7 +146,6 @@ IEC61850Singleconnection::~IEC61850Singleconnection() {
     std::lock_guard<std::mutex> guard(mu);
     RunningConn = nullptr;
   }
-  // 等待结束
   if (TcpRecoverer.joinable()) TcpRecoverer.join();
   DestroySingleHeartbeatState(this);
   if (ConnA != nullptr) {
@@ -163,7 +163,6 @@ bool IEC61850Singleconnection::exit() {
     std::lock_guard<std::mutex> guard(mu);
     RunningConn = nullptr;
   }
-  // 等待结束
   if (TcpRecoverer.joinable()) TcpRecoverer.join();
   DestroySingleHeartbeatState(this);
   if (ConnA != nullptr) {
@@ -181,6 +180,20 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
   if (temModel == nullptr) return;
   auto temBoard = temModel->board.lock();
   if (temBoard == nullptr) return;
+
+  // 吸收 UI 配置（config_ui.xml / schema 里的 reconnectRetries / reconnectInterval），
+  // 连接层不再使用固定常量，以免和产品承诺的"用户可调"语义冲突。
+  // agent 层已经过滤掉非法值，这里只做最后一道兜底。
+  const int maxHeartbeatFail = (netParam->reconnectRetries >= 0)
+                                   ? netParam->reconnectRetries
+                                   : kIec61850MaxHeartbeatFail;
+  const int heartbeatIntervalMs =
+      std::max(100, (netParam->reconnectInterval > 0)
+                        ? netParam->reconnectInterval
+                        : kIec61850HeartbeatIntervalMs);
+  Info(
+      "iec61850 single recoverer retries={} interval={}ms connectTimeout={}ms",
+      maxHeartbeatFail, heartbeatIntervalMs, netParam->connectTimeout);
 
   bool interrupted = false;
   int heartbeatFailCnt = 0;
@@ -205,9 +218,9 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
       if (!runningReady) {
         ++heartbeatFailCnt;
         Debug("iec61850 single heartbeat fail {}/{} mms:{} state:{}",
-              heartbeatFailCnt, kIec61850MaxHeartbeatFail, (int)probeMmsErr,
+              heartbeatFailCnt, maxHeartbeatFail, (int)probeMmsErr,
               (int)IedConnection_getState(this->ConnA));
-        if (heartbeatFailCnt >= kIec61850MaxHeartbeatFail) {
+        if (heartbeatFailCnt >= maxHeartbeatFail) {
           interrupted = true;
           recoverySuccessCnt = 0;
           SetNetState(this, false);
@@ -265,20 +278,25 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
     }
 
     std::this_thread::sleep_for(
-        std::chrono::milliseconds(kIec61850HeartbeatIntervalMs));
+        std::chrono::milliseconds(heartbeatIntervalMs));
   }
 }
 
 IedClientError IEC61850Singleconnection::Connect() {
   IedClientError err;
 
-  // 业务连接只压缩 connect timeout，不动 request timeout。
-  // 心跳延迟控制由独立 probe connection 承担，避免误伤真实采集请求。
-  IedConnection_setConnectTimeout(ConnA, kIec61850BusinessConnectTimeoutMs);
+  // 保留 heartbeat 版本的语义：request timeout 只给 probe，业务连接仅调 connect timeout。
+  // 如果 transfer_param 里配置了 connectTimeout，则用配置值覆盖默认的 2s。
+  const uint32_t businessConnectTimeoutMs =
+      (netParam->connectTimeout > 0)
+          ? static_cast<uint32_t>(netParam->connectTimeout)
+          : kIec61850BusinessConnectTimeoutMs;
+  IedConnection_setConnectTimeout(ConnA, businessConnectTimeoutMs);
 
   std::cout << "ip1:" << netParam->IPA.c_str() << " " << netParam->port
             << std::endl;
-  Info("ip1: {} ,port:{} connect", netParam->IPA, netParam->port);
+  Info("ip1: {} ,port:{} connect (businessConnectTimeout={}ms)", netParam->IPA,
+       netParam->port, businessConnectTimeoutMs);
   {
     std::lock_guard<std::mutex> lg(mu);
     IedConnection_connect(ConnA, &err, netParam->IPA.c_str(), netParam->port);
@@ -295,7 +313,8 @@ IedClientError IEC61850Singleconnection::Connect() {
         std::thread(&IEC61850Singleconnection::ConnectionRecoverer, this);
   }
 
-  auto temBoard = model_.lock()->board.lock();
+  auto connModel = model_.lock();
+  auto temBoard = connModel ? connModel->board.lock() : nullptr;
   if (err != IED_ERROR_OK) {
     if (temBoard != nullptr)
       Error("board {} connect failed!", temBoard->board_info_->resource_id);

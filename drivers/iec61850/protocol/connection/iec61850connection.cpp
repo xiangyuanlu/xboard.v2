@@ -4,6 +4,7 @@
 
 #include "iec61850connection.h"
 
+#include <algorithm>
 #include <thread>
 
 #include "../iec61850_board.h"
@@ -263,6 +264,18 @@ bool IEC61850connection::netOk() {
 
 void IEC61850connection::ConnectionListen() {
   auto& heartbeatState = GetDualHeartbeatState(this);
+  // 吸收 UI 配置（config_ui.xml / schema 里的 reconnectRetries / reconnectInterval），
+  // 连接层不再使用固定常量，以免和产品承诺的"用户可调"语义冲突。
+  // agent 层已经过滤掉非法值，这里只做最后一道兜底。
+  const int maxHeartbeatFail = (netParam->reconnectRetries >= 0)
+                                   ? netParam->reconnectRetries
+                                   : kIec61850MaxHeartbeatFail;
+  const int heartbeatIntervalMs =
+      std::max(100, (netParam->reconnectInterval > 0)
+                        ? netParam->reconnectInterval
+                        : kIec61850HeartbeatIntervalMs);
+  Info("iec61850 dual listener retries={} interval={}ms connectTimeout={}ms",
+       maxHeartbeatFail, heartbeatIntervalMs, netParam->connectTimeout);
   bool interrupted = false;
   while (1) {
     auto temModel = model_.lock();
@@ -278,7 +291,10 @@ void IEC61850connection::ConnectionListen() {
 
     if (!interrupted) {
       int heartbeatFailCnt = 0;
-      while (heartbeatFailCnt < kIec61850MaxHeartbeatFail) {
+      // 用 while(true) + 后置 ++ >= 判定，与单网 ConnectionRecoverer 语义对齐：
+      // retries==0 时至少跑一次 probe 再根据真实结果决定 interrupt，
+      // 不会出现"不做探测直接断言中断"的异常（与单网对齐，避免 N/I 状态抖动）。
+      while (true) {
         IedClientError probeConnectErrA = IED_ERROR_OK;
         IedClientError probeConnectErrB = IED_ERROR_OK;
         MmsError probeMmsErrA = MMS_ERROR_NONE;
@@ -360,9 +376,12 @@ void IEC61850connection::ConnectionListen() {
           Debug(
               "iec61850 dual heartbeat fail {}/{} probeAConnect:{} probeAMms:{} "
               "probeBConnect:{} probeBMms:{} running:{}",
-              heartbeatFailCnt, kIec61850MaxHeartbeatFail,
+              heartbeatFailCnt, maxHeartbeatFail,
               (int)probeConnectErrA, (int)probeMmsErrA, (int)probeConnectErrB,
               (int)probeMmsErrB, (int)this->GetNetworkIndex());
+          if (heartbeatFailCnt >= maxHeartbeatFail) {
+            break;
+          }
         } else {
           if (heartbeatFailCnt > 0) {
             Debug("iec61850 dual heartbeat recovered (was {} fails)",
@@ -380,7 +399,7 @@ void IEC61850connection::ConnectionListen() {
         if (this->is_close == 1) return;
 
         std::this_thread::sleep_for(
-            std::chrono::milliseconds(kIec61850HeartbeatIntervalMs));
+            std::chrono::milliseconds(heartbeatIntervalMs));
       }
 
       SetNetState(this, false);
@@ -450,7 +469,7 @@ void IEC61850connection::ConnectionListen() {
       if (this->is_close == 1) return;
       if (recoverySuccessCnt < kIec61850RecoverySuccessNeed) {
         std::this_thread::sleep_for(
-            std::chrono::milliseconds(kIec61850HeartbeatIntervalMs));
+            std::chrono::milliseconds(heartbeatIntervalMs));
       }
     }
 
@@ -477,13 +496,20 @@ IedClientError IEC61850connection::Connect() {
 
   // 业务连接只压缩 connect timeout，不动 request timeout。
   // 应用层心跳改走独立 probe connection，避免正常采集/控制/GI 也被 1s request timeout 误伤。
-  IedConnection_setConnectTimeout(ConnA, kIec61850BusinessConnectTimeoutMs);
-  IedConnection_setConnectTimeout(ConnB, kIec61850BusinessConnectTimeoutMs);
+  // connectTimeout 支持被 UI 配置覆盖；≤0 时回落到默认 2s。
+  const uint32_t businessConnectTimeoutMs =
+      (netParam->connectTimeout > 0)
+          ? static_cast<uint32_t>(netParam->connectTimeout)
+          : kIec61850BusinessConnectTimeoutMs;
+  IedConnection_setConnectTimeout(ConnA, businessConnectTimeoutMs);
+  IedConnection_setConnectTimeout(ConnB, businessConnectTimeoutMs);
 
-  Info("IPA {} port {} connecting", netParam->IPA, netParam->port);
+  Info("IPA {} port {} connecting (businessConnectTimeout={}ms)", netParam->IPA,
+       netParam->port, businessConnectTimeoutMs);
   IedConnection_connect(ConnA, &err1, netParam->IPA.c_str(), netParam->port);
 
-  Info("IPB {} port {} connecting", netParam->IPB, netParam->port);
+  Info("IPB {} port {} connecting (businessConnectTimeout={}ms)", netParam->IPB,
+       netParam->port, businessConnectTimeoutMs);
   IedConnection_connect(ConnB, &err2, netParam->IPB.c_str(), netParam->port);
 
   if (err1 == IED_ERROR_OK) {
@@ -509,7 +535,8 @@ IedClientError IEC61850connection::Connect() {
     TcpAliveKeeper = std::thread(&IEC61850connection::ConnectionListen, this);
   }
 
-  auto temBoard = model_.lock()->board.lock();
+  auto connModel = model_.lock();
+  auto temBoard = connModel ? connModel->board.lock() : nullptr;
   if (err1 != IED_ERROR_OK && err2 != IED_ERROR_OK) {
     if (temBoard != nullptr)
       Error("board {} connect failed!", temBoard->board_info_->resource_id);
