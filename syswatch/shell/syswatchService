@@ -19,7 +19,7 @@ NAME=syswatch
 LEGIONLOGD=syswatch
 DAEMON=/home/xbrother/app/syswatch/syswatch
 PIDFILE=/run/syswatch.pid
-
+export LD_LIBRARY_PATH=/lib/arm-linux-gnueabi:/usr/lib/arm-linux-gnueabi
 SCRIPTNAME=/etc/init.d/$NAME
 
 # Exit if the package is not installed

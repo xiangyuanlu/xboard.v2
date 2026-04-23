@@ -44,7 +44,9 @@ int IEC61850Agent::DelBoard(std::string resource_id) {
 void IEC61850Agent::DelBoardNoReset(const std::string& resource_id) {
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
     auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(brd->second);
-    iec61850_board->model->exitModel();
+    if (iec61850_board && iec61850_board->model) {
+      iec61850_board->model->exitModel();
+    }
     {
       std::lock_guard<std::mutex> lock(mtx_boards_);
       brd->second->Deleted = true;

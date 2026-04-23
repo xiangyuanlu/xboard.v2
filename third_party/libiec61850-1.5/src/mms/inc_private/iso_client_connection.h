@@ -29,6 +29,7 @@
 #define ISO_CLIENT_CONNECTION_H_
 
 #include "byte_buffer.h"
+#include "hal_socket.h"
 #include "iso_connection_parameters.h"
 
 #ifdef __cplusplus
@@ -106,6 +107,8 @@ IsoClientConnection_allocateTransmitBuffer(IsoClientConnection self);
 LIB61850_INTERNAL void
 IsoClientConnection_releaseTransmitBuffer(IsoClientConnection self);
 
+LIB61850_INTERNAL Socket
+IsoClientConnection_getSocket(IsoClientConnection self);
 
 #ifdef __cplusplus
 }
