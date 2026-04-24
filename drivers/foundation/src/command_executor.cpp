@@ -128,7 +128,7 @@ int PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         spot->last_collect_time = collect_time;
       }
 
-      if (spot->spot_parser_->Parse(buffer, size, result)) {
+      if (size > 0 && buffer != nullptr && spot->spot_parser_->Parse(buffer, size, result)) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
         spot->data_ms = static_cast<uint64_t>(now_ms);
@@ -390,8 +390,12 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   //收包不全时的重试次数,防止死循环
   begin_timestamp = std::chrono::system_clock::now();
   for (;;) {
-    //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
-    int tmo = (true == firstRcv) ? -1 : 500;
+    //第一次接收超时按照Transfer设置的Timeout，收到数据后根据剩余数据量动态调整超时(兼容大包协议如LECS)
+    int tmo = -1;
+    if (!firstRcv) {
+      int remaining = command.response_->totalLen_ - (int)command.response_->buf.size();
+      tmo = (remaining > 1024) ? 3000 : 1500;
+    }
     int sz = transfer.Recv(buffer, 4096, tmo);
     if(-2 == sz){
       return CommandStatus::kStatusCancel;
