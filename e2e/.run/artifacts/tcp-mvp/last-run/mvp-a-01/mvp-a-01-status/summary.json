@@ -1,0 +1,23 @@
+{
+  "case": "mvp-a-01",
+  "case_start": 1776781324.487,
+  "spec": "steady=0:30 ==1",
+  "channels": [
+    "http-collect",
+    "nats"
+  ],
+  "rids": null,
+  "windows": [
+    {
+      "label": "steady",
+      "passed": true,
+      "op": "status == 1",
+      "t_start": 1776781324.487,
+      "t_end": 1776781354.487,
+      "samples": 320,
+      "failures": [],
+      "failure_count": 0
+    }
+  ],
+  "passed": true
+}

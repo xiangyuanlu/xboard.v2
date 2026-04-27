@@ -898,11 +898,3 @@ IsoClientConnection_releaseTransmitBuffer(IsoClientConnection self)
 {
     Semaphore_post(self->transmitBufferMutex);
 }
-
-Socket
-IsoClientConnection_getSocket(IsoClientConnection self)
-{
-    if (self)
-        return self->socket;
-    return NULL;
-}

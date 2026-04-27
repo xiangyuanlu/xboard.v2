@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "1",
+  "meta": {
+    "caseID": "SANTAK-5COL-BOUNDARY",
+    "description": "Santak UPS board demonstrating (1) 命令表 5-column minimum (列数<5 整行 continue), and (2) column index 3 double-use (cmdTpl + body).",
+    "owner": "e2e-team",
+    "tags": ["mvp", "santak", "5-col", "col3-reuse", "ups"]
+  },
+  "board": {
+    "boardType": "e2e.santak.5col-boundary",
+    "protocol": "Santak",
+    "language": "zh-CN"
+  },
+  "setting": {
+    "baseInfo": {
+      "protocol": "Santak",
+      "retry_times": "3"
+    }
+  },
+  "sheets": {
+    "read": [
+      {
+        "id": 1,
+        "standardID": "UPS_VOLT_IN",
+        "standardName": "输入电压",
+        "dataType": "float",
+        "spotType": "采集点",
+        "isShow": true,
+        "unit": "V",
+        "santak": { "commandID": "CMDQ1", "testPointCode": 0 },
+        "sim": { "value": 220.5, "jitter": 0.5 }
+      },
+      {
+        "id": 2,
+        "standardID": "UPS_VOLT_OUT",
+        "standardName": "输出电压",
+        "dataType": "float",
+        "spotType": "采集点",
+        "isShow": true,
+        "unit": "V",
+        "santak": { "commandID": "CMDQ1", "testPointCode": 2 },
+        "sim": { "value": 220.0, "jitter": 0.3 }
+      },
+      {
+        "id": 3,
+        "standardID": "UPS_LOAD_PCT",
+        "standardName": "负载率",
+        "dataType": "int",
+        "spotType": "采集点",
+        "isShow": true,
+        "unit": "%",
+        "santak": { "commandID": "CMDQ1", "testPointCode": 4 },
+        "sim": { "value": 30, "jitter": 2 }
+      },
+      {
+        "id": 4,
+        "standardID": "UPS_BATT_PCT",
+        "standardName": "电池电量",
+        "dataType": "int",
+        "spotType": "采集点",
+        "isShow": true,
+        "unit": "%",
+        "santak": { "commandID": "CMDQ1", "testPointCode": 5 },
+        "sim": { "value": 85, "jitter": 1 }
+      }
+    ],
+    "command": [
+      {
+        "id": "CMDQ1",
+        "description": "状态查询命令，列 3 既是命令模板也是响应体标志",
+        "santak": {
+          "label": "状态查询Q1",
+          "template": "Q1\r",
+          "responseHead": "(",
+          "responseTail": "\r"
+        }
+      }
+    ]
+  }
+}

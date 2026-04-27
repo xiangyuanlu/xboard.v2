@@ -1,0 +1,294 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "XBoard v2 Point Table",
+  "description": "Human-editable JSON source for xboard point tables; rendered to `board_type.xlsx` by e2e/tools/pointtable2xlsx.",
+  "type": "object",
+  "required": ["schemaVersion", "board", "sheets"],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "1"
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "caseID": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "owner": { "type": "string" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "baseInfoKnownKeys": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "board": {
+      "type": "object",
+      "required": ["boardType", "protocol"],
+      "additionalProperties": false,
+      "properties": {
+        "boardType": { "type": "string", "minLength": 1 },
+        "protocol": {
+          "type": "string",
+          "description": "Open enum; known values: Modbus, ModbusTcp, ModbusRtu, Snmp, Lecs, Universe, Santak, Iec104, Iec61850, Http, Virtual"
+        },
+        "language": { "type": "string", "default": "zh-CN" }
+      }
+    },
+    "setting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "baseInfo": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "sheets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "read": { "type": "array", "items": { "$ref": "#/definitions/spot" } },
+        "write": { "type": "array", "items": { "$ref": "#/definitions/spot" } },
+        "readSoe": { "type": "array", "items": { "$ref": "#/definitions/spot" } },
+        "command": { "type": "array", "items": { "$ref": "#/definitions/command" } },
+        "commandSoe": { "type": "array", "items": { "$ref": "#/definitions/command" } }
+      }
+    },
+    "repeat": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "read": { "type": "array", "items": { "$ref": "#/definitions/repeatBlock" } },
+        "write": { "type": "array", "items": { "$ref": "#/definitions/repeatBlock" } },
+        "command": { "type": "array", "items": { "$ref": "#/definitions/repeatBlock" } }
+      }
+    },
+    "simulator": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "properties": {
+        "defaults": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "overrides": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "address": { "type": "string" },
+              "value": {},
+              "jitter": { "type": "number" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "spot": {
+      "type": "object",
+      "required": ["id", "dataType", "isShow"],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "type": "integer", "minimum": 1 },
+        "standardID": { "type": "string" },
+        "standardName": { "type": "string" },
+        "dataType": { "type": "string" },
+        "spotType": { "type": "string" },
+        "isShow": { "type": "boolean" },
+        "unit": { "type": "string" },
+        "priority": { "type": "integer" },
+        "parseFunc": { "type": "string" },
+        "transform": { "type": "number" },
+        "transformFunc": { "type": "string" },
+        "bitPlace": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "offset": { "type": "integer", "minimum": 0 },
+            "length": { "type": "integer", "minimum": 1 }
+          },
+          "required": ["offset"]
+        },
+        "stateMap": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "required": ["value", "label"],
+            "properties": {
+              "value": { "type": "string" },
+              "label": { "type": "string" }
+            }
+          }
+        },
+        "sim": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "properties": {
+            "value": {},
+            "jitter": { "type": "number" }
+          }
+        },
+        "modbus": { "$ref": "#/definitions/modbusSpot" },
+        "snmp": { "$ref": "#/definitions/snmpSpot" },
+        "lecs": { "$ref": "#/definitions/lecsSpot" },
+        "universe": { "$ref": "#/definitions/universeSpot" },
+        "santak": { "$ref": "#/definitions/santakSpot" }
+      }
+    },
+    "modbusSpot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "funcCode": { "type": "string" },
+        "register": {
+          "oneOf": [
+            { "type": "string" },
+            {
+              "type": "object",
+              "required": ["start"],
+              "additionalProperties": false,
+              "properties": {
+                "start": { "type": "integer" },
+                "end": { "type": "integer" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "snmpSpot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "oid": { "type": "string" },
+        "flag": { "type": "string" }
+      }
+    },
+    "lecsSpot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cid1": { "type": "string" },
+        "cid2": { "type": "string" },
+        "cmdInfo": { "type": "string" },
+        "byteLength": {
+          "oneOf": [
+            { "type": "string" },
+            {
+              "type": "object",
+              "required": ["size"],
+              "additionalProperties": false,
+              "properties": {
+                "offset": { "type": "integer" },
+                "size": { "type": "integer", "minimum": 1 }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "universeSpot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commandID": { "type": "string" },
+        "offset": {
+          "oneOf": [
+            { "type": "integer", "minimum": 0 },
+            { "type": "string" }
+          ]
+        },
+        "byteLength": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "santakSpot": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commandID": { "type": "string" },
+        "testPointCode": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "command": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": true,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "modbus": { "$ref": "#/definitions/modbusCommand" },
+        "universe": { "$ref": "#/definitions/universeCommand" },
+        "santak": { "$ref": "#/definitions/santakCommand" }
+      }
+    },
+    "modbusCommand": {
+      "type": "object",
+      "required": ["funcCode", "startReg", "endReg"],
+      "additionalProperties": false,
+      "properties": {
+        "funcCode": { "type": "string" },
+        "startReg": { "type": "string" },
+        "endReg": { "type": "string" }
+      }
+    },
+    "universeCommand": {
+      "type": "object",
+      "required": ["flows"],
+      "additionalProperties": false,
+      "properties": {
+        "flows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["flowID", "nodeID"],
+            "additionalProperties": false,
+            "properties": {
+              "flowID": { "type": "string" },
+              "nodeID": { "type": "string" },
+              "params": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "santakCommand": {
+      "type": "object",
+      "required": ["template", "responseHead", "responseTail"],
+      "additionalProperties": false,
+      "properties": {
+        "label": { "type": "string" },
+        "template": { "type": "string" },
+        "responseHead": { "type": "string" },
+        "responseTail": { "type": "string" }
+      }
+    },
+    "repeatBlock": {
+      "type": "object",
+      "required": ["count", "template"],
+      "additionalProperties": false,
+      "properties": {
+        "count": { "type": "integer", "minimum": 1 },
+        "vars": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["from", "step"],
+            "additionalProperties": false,
+            "properties": {
+              "from": { "type": "integer" },
+              "step": { "type": "integer" }
+            }
+          }
+        },
+        "template": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

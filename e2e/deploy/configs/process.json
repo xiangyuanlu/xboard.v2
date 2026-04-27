@@ -1,0 +1,11 @@
+{
+    "processor_manager": {
+        "processors": "/opt/app/config/processors.json",
+        "plugin_path": "/opt/app/lib/processor"
+    },
+    "threadPool": {
+        "maxCoroutineCount": 1024,
+        "minThreadNumber": 1,
+        "maxThreadNumber": 4
+    }
+}

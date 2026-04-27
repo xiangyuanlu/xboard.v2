@@ -1,0 +1,24 @@
+{
+    "boards": [
+        {
+            "resource_id": "e2e_tcp_1",
+            "name": "E2E Modbus TCP Sensor A",
+            "board_type": "e2e.tcp.modbus",
+            "protocol": "protocol=modbusTCP;concurrency=1;addr=1",
+            "is_collect": 1,
+            "limit_interval": 1000,
+            "transfer": "transfer=TcpTransfer;ip=172.31.77.10;port=5020;timeout=3000",
+            "status_rule": "status_rule=1;param=3"
+        },
+        {
+            "resource_id": "e2e_tcp_2",
+            "name": "E2E Modbus TCP Sensor B",
+            "board_type": "e2e.tcp.modbus",
+            "protocol": "protocol=modbusTCP;concurrency=1;addr=1",
+            "is_collect": 1,
+            "limit_interval": 1000,
+            "transfer": "transfer=TcpTransfer;ip=172.31.77.11;port=5020;timeout=3000",
+            "status_rule": "status_rule=1;param=3"
+        }
+    ]
+}
