@@ -300,7 +300,12 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
   command.request_->pack();
   command.response_->buf.clear();
-  transfer.Flush();
+  int flushRc = transfer.Flush();
+  //Flush 中若发生 Close（如 read 到 EOF），socket 已被销毁，连接级累计计数应清零，
+  //避免把上个连接的累计算进新连接的 LimitOut 判断
+  if (flushRc == xbrother::transfer::kTransferSendClosed) {
+    command.retryNum_ = 0;
+  }
   auto begin_timestamp = std::chrono::system_clock::now();
   auto send_timestamp = begin_timestamp;  // 保存发送时间戳
   if (board->send_collect_num_ == 0){
@@ -317,6 +322,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
   command.request_->timestamp = std::chrono::system_clock::now();
   if (rc <= 0) {
+    //Send 显式告知 socket 已被 Close，连接级累计计数应该清零
+    if (rc == xbrother::transfer::kTransferSendClosed) command.retryNum_ = 0;
     auto current_time = std::chrono::steady_clock::now();
     auto time_elapsed = current_time - last_log_time_;
     if (isFisrt_ || time_elapsed >= std::chrono::hours(1)) {
