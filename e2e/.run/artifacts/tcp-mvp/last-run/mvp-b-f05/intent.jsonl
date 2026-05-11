@@ -1,0 +1,8 @@
+{"ts": 1776781430.637, "src": "intent", "event": "case-start", "extra": {"case_id": "mvp-b-f05"}}
+{"ts": 1776781430.662, "src": "intent", "event": "expect", "rid": "e2e_tcp_1_1", "value": 23}
+{"ts": 1776781430.687, "src": "intent", "event": "expect", "rid": "e2e_tcp_1_2", "value": 55}
+{"ts": 1776781430.712, "src": "intent", "event": "expect", "rid": "e2e_tcp_2_1", "value": 90}
+{"ts": 1776781430.736, "src": "intent", "event": "expect", "rid": "e2e_tcp_2_2", "value": 120}
+{"ts": 1776781445.991, "src": "intent", "event": "fault-on", "rid": "e2e_tcp_1", "extra": {"type": "net-drop", "ip": "172.31.77.10"}}
+{"ts": 1776781491.206, "src": "intent", "event": "fault-off", "rid": "e2e_tcp_1", "extra": {"type": "net-drop", "ip": "172.31.77.10"}}
+{"ts": 1776781516.232, "src": "intent", "event": "case-end"}

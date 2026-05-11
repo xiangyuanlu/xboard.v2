@@ -1,0 +1,115 @@
+<?xml version='1.0' encoding='utf-8'?>
+<testsuites name="tcp-mvp" tests="35" failures="0" errors="0" skipped="0" time="0.000">
+  <testsuite name="mvp-a-01.mvp-a-01-status.status-verdict.mvp-a-01" tests="1" failures="0">
+    <testcase classname="mvp-a-01" name="steady.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-a-02.mvp-a-02-statusA.status-verdict.mvp-a-02-statusA" tests="3" failures="0">
+    <testcase classname="mvp-a-02-statusA" name="baseline.status-==-1">
+  </testcase>
+    <testcase classname="mvp-a-02-statusA" name="fault.status-!=-1">
+  </testcase>
+    <testcase classname="mvp-a-02-statusA" name="recovery.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-a-02.mvp-a-02-statusB.status-verdict.mvp-a-02-statusB" tests="1" failures="0">
+    <testcase classname="mvp-a-02-statusB" name="steady.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-f01.mvp-b-f01-statusA.status-verdict.mvp-b-f01-statusA" tests="3" failures="0">
+    <testcase classname="mvp-b-f01-statusA" name="baseline.status-==-1">
+  </testcase>
+    <testcase classname="mvp-b-f01-statusA" name="fault.status-!=-1">
+  </testcase>
+    <testcase classname="mvp-b-f01-statusA" name="recovery.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-f01.mvp-b-f01-statusB.status-verdict.mvp-b-f01-statusB" tests="1" failures="0">
+    <testcase classname="mvp-b-f01-statusB" name="steady.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-f03.mvp-b-f03-statusA.status-verdict.mvp-b-f03-statusA" tests="3" failures="0">
+    <testcase classname="mvp-b-f03-statusA" name="baseline.status-==-1">
+  </testcase>
+    <testcase classname="mvp-b-f03-statusA" name="fault.status-!=-1">
+  </testcase>
+    <testcase classname="mvp-b-f03-statusA" name="recovery.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-f03.mvp-b-f03-statusB.status-verdict.mvp-b-f03-statusB" tests="1" failures="0">
+    <testcase classname="mvp-b-f03-statusB" name="steady.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-f04.mvp-b-f04-statusA.status-verdict.mvp-b-f04-statusA" tests="3" failures="0">
+    <testcase classname="mvp-b-f04-statusA" name="baseline.status-==-1">
+  </testcase>
+    <testcase classname="mvp-b-f04-statusA" name="fault.status-!=-1">
+  </testcase>
+    <testcase classname="mvp-b-f04-statusA" name="recovery.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-f04.mvp-b-f04-statusB.status-verdict.mvp-b-f04-statusB" tests="1" failures="0">
+    <testcase classname="mvp-b-f04-statusB" name="steady.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-f05.mvp-b-f05-statusA.status-verdict.mvp-b-f05-statusA" tests="3" failures="0">
+    <testcase classname="mvp-b-f05-statusA" name="baseline.status-==-1">
+  </testcase>
+    <testcase classname="mvp-b-f05-statusA" name="fault.status-!=-1">
+  </testcase>
+    <testcase classname="mvp-b-f05-statusA" name="recovery.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-f05.mvp-b-f05-statusB.status-verdict.mvp-b-f05-statusB" tests="1" failures="0">
+    <testcase classname="mvp-b-f05-statusB" name="steady.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-j01.mvp-b-j01-statusA.status-verdict.mvp-b-j01-statusA" tests="2" failures="0">
+    <testcase classname="mvp-b-j01-statusA" name="baseline.status-==-1">
+  </testcase>
+    <testcase classname="mvp-b-j01-statusA" name="recovery.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-j01.mvp-b-j01-statusB.status-verdict.mvp-b-j01-statusB" tests="1" failures="0">
+    <testcase classname="mvp-b-j01-statusB" name="steady.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-j02.mvp-b-j02-statusA.status-verdict.mvp-b-j02-statusA" tests="1" failures="0">
+    <testcase classname="mvp-b-j02-statusA" name="all.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-j02.mvp-b-j02-statusB.status-verdict.mvp-b-j02-statusB" tests="1" failures="0">
+    <testcase classname="mvp-b-j02-statusB" name="steady.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-j04.mvp-b-j04-statusA.status-verdict.mvp-b-j04-statusA" tests="2" failures="0">
+    <testcase classname="mvp-b-j04-statusA" name="baseline.status-==-1">
+  </testcase>
+    <testcase classname="mvp-b-j04-statusA" name="recovery.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-j04.mvp-b-j04-statusB.status-verdict.mvp-b-j04-statusB" tests="1" failures="0">
+    <testcase classname="mvp-b-j04-statusB" name="steady.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-r01.mvp-b-r01-isolation.status-verdict.mvp-b-r01-isolation" tests="1" failures="0">
+    <testcase classname="mvp-b-r01-isolation" name="steady.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-r01.mvp-b-r01-timing.self-heal-timing.mvp-b-r01-timing" tests="2" failures="0">
+    <testcase classname="mvp-b-r01-timing" name="fault_detect_under_sla">
+  </testcase>
+    <testcase classname="mvp-b-r01-timing" name="recovery_under_sla">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-r02.mvp-b-r02-fault-sanity.status-verdict.mvp-b-r02-fault-sanity" tests="2" failures="0">
+    <testcase classname="mvp-b-r02-fault-sanity" name="fault.status-!=-1">
+  </testcase>
+    <testcase classname="mvp-b-r02-fault-sanity" name="recovery.status-==-1">
+  </testcase>
+  </testsuite>
+  <testsuite name="mvp-b-r02.mvp-b-r02-isolation.status-verdict.mvp-b-r02-isolation" tests="1" failures="0">
+    <testcase classname="mvp-b-r02-isolation" name="always.status-==-1">
+  </testcase>
+  </testsuite>
+</testsuites>

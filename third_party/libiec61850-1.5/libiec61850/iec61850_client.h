@@ -489,16 +489,6 @@ IedConnection_getMmsConnection(IedConnection self);
 /** @} */
 
 /**
- * \brief Get the underlying TCP socket file
- *
- * \param self the connection object
- *
- * \return the TCP socket fd, or -1 if not a
- */
-LIB61850_API int
-IedConnection_getTcpFd(IedConnection self);
-
-/**
  * @defgroup IEC61850_CLIENT_SV Client side SV control block handling functions
  *
  * @{

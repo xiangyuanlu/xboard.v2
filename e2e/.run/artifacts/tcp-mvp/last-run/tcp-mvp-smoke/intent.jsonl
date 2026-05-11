@@ -1,0 +1,8 @@
+{"ts": 1776777784.758, "src": "intent", "event": "case-start", "extra": {"case_id": "tcp-mvp-smoke"}}
+{"ts": 1776777784.783, "src": "intent", "event": "expect", "rid": "e2e_tcp_1_1", "value": 23}
+{"ts": 1776777784.808, "src": "intent", "event": "expect", "rid": "e2e_tcp_1_2", "value": 55}
+{"ts": 1776777784.832, "src": "intent", "event": "expect", "rid": "e2e_tcp_2_1", "value": 90}
+{"ts": 1776777784.856, "src": "intent", "event": "expect", "rid": "e2e_tcp_2_2", "value": 120}
+{"ts": 1776777805.035, "src": "intent", "event": "fault-on", "rid": "e2e_tcp_1", "extra": {"type": "net-drop", "ip": "172.31.77.10"}}
+{"ts": 1776777830.138, "src": "intent", "event": "fault-off", "rid": "e2e_tcp_1", "extra": {"type": "net-drop", "ip": "172.31.77.10"}}
+{"ts": 1776777855.165, "src": "intent", "event": "case-end"}

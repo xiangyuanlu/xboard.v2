@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0",
+  "caseID": "e2e-deploy-tcp",
+  "boardType": "e2e.tcp.modbus",
+  "protocol": "modbus",
+  "scanIntervalMs": 1000,
+  "points": [
+    {
+      "id": 1,
+      "standardID": "TEMP",
+      "standardName": "temperature",
+      "address": "0x04/30001",
+      "value": 230,
+      "scanIntervalMs": 1000
+    },
+    {
+      "id": 2,
+      "standardID": "HUMI",
+      "standardName": "humidity",
+      "address": "0x04/30002",
+      "value": 550,
+      "scanIntervalMs": 1000
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "case": "mvp-b-j01-statusA",
+  "case_start": 1776781887.917,
+  "spec": "baseline=0:13 ==1 | recovery=90:94 ==1",
+  "channels": [
+    "http-collect",
+    "nats"
+  ],
+  "rids": [
+    "e2e_tcp_1_1",
+    "e2e_tcp_1_2"
+  ],
+  "windows": [
+    {
+      "label": "baseline",
+      "passed": true,
+      "op": "status == 1",
+      "t_start": 1776781887.917,
+      "t_end": 1776781900.917,
+      "samples": 68,
+      "failures": [],
+      "failure_count": 0
+    },
+    {
+      "label": "recovery",
+      "passed": true,
+      "op": "status == 1",
+      "t_start": 1776781977.917,
+      "t_end": 1776781981.917,
+      "samples": 18,
+      "failures": [],
+      "failure_count": 0
+    }
+  ],
+  "passed": true
+}
