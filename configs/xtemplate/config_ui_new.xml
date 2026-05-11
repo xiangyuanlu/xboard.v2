@@ -159,7 +159,7 @@
             <param key="port" value="" default="102" title="端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="connectTimeout" value="2000" default="2000" title="连接超时(ms)" value_type="edit" validate="^[1-9][0-9]{2,4}$" validate_info="超时时间可设置范围为100-99999" encrypt="false" mandatory="true" tip="TCP连接等待超时时间，单位毫秒" public="true"></param>
             <param key="reconnectRetries" value="2" default="2" title="重连尝试次数" value_type="edit" validate="^([0-9]|[1-9][0-9]|100)$" validate_info="必须为0到100之间的整数" encrypt="false" mandatory="true" tip="连接断开后判定为通信中断前的重连尝试次数" public="true"></param>
-            <param key="reconnectInterval" value="1000" default="1000" title="重连间隔(ms)" value_type="edit" validate="^[1-9][0-9]{2,4}$" validate_info="重连间隔可设置范围为100-99999" encrypt="false" mandatory="true" tip="每次重连尝试之间的等待间隔，单位毫秒" public="true"></param>
+            <param key="reconnectInterval" value="500" default="500" title="重连间隔(ms)" value_type="edit" validate="^[1-9][0-9]{2,4}$" validate_info="重连间隔可设置范围为100-99999" encrypt="false" mandatory="true" tip="每次重连尝试之间的等待间隔，单位毫秒" public="true"></param>
         </dialog>
         <dialog id="IEC104Transfer" title="冗余组TCP客户端" group="ip,port">
             <param key="transfer" value="TcpTransfer" default="TcpTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>

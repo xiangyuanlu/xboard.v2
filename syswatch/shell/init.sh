@@ -11,7 +11,8 @@ crond -c /xbrother/app/xtemplate/crond &
 #start syswatch
 count=`ps -ef | grep syswatch | grep -v "grep" | wc -l`
 if [ $count == 0 ]; then
-	LD_LIBRARY_PATH=/xbrother/app/syswatch/syswatch -p /xbrother/app/syswatch/config.ini &
+	export LD_LIBRARY_PATH=/lib/arm-linux-gnueabi:/usr/lib/arm-linux-gnueabi:${LD_LIBRARY_PATH}
+	/xbrother/app/syswatch/syswatch -p /xbrother/app/syswatch/config.ini &
 fi
 
 count=`ps -ef | grep Xmonit | grep -v "grep" | wc -l`

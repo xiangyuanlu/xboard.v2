@@ -301,23 +301,9 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
   if (mqttOpt == nullptr) return 1;
 
   int rc = 0;
-  std::string ip = "127.0.0.1";
-
-  std::vector<std::string> sp;
-  int port = 8095;
-  util::SplitString(mqttOpt->sGuid, ":", sp);
-  try {
-    ip = sp.front();
-    port = std::stoi(sp.back());
-  } catch (const std::exception& e) {
-    Error("Blob port format is wrong :{}  {}", mqttOpt->sGuid, sp.back());
-  }
-  if (url == "open") {
-    rc = BlobFlieMgr::Instance().open(ip, port, mqttOpt->sGuid, params);
-  } else if (url == "close") {
-    rc = BlobFlieMgr::Instance().close(params, ip);
-  } else if (url.find("write") != string::npos) {
-    rc = BlobFlieMgr::Instance().write(url, params, ip);
+  if (url == "open" || url == "close" || url.find("write") != string::npos) {
+    Info("nats blob http disabled, url:{}", url);
+    return 0;
   } else if (url.find("config") != string::npos) {
     //
     nlohmann::json js;

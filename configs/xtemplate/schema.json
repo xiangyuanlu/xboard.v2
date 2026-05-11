@@ -622,7 +622,7 @@
                     "type": "string",
                     "title": "重连间隔(ms)",
                     "description": "每次重连尝试之间的等待间隔，单位毫秒",
-                    "default": "1000",
+                    "default": "500",
                     "err:pattern": "重连间隔可设置范围为100-99999",
                     "err:options": {
                         "required": "不能为空"
