@@ -578,7 +578,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       break;
     }
     if (i < retry_times - 1) {
-      brd->status_.SetCommandState(brd->board_info_->resource_id, command);
+      //brd->status_.SetCommandState(brd->board_info_->resource_id, command);
       //auto timeEnd1 = std::chrono::system_clock::now();
       //auto diff = std::chrono::duration_cast<std::chrono::milliseconds>(
       //    timeEnd1 - timeStart1);

@@ -198,7 +198,7 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/resource", std::bind(&ApiApp::PostResource, this, std::placeholders::_1));
 #endif
     // 增加北向服务HTTP接口及其回调函数
-    api_server_->onGet(":list", std::bind(&ApiApp::GetXnorthList, this, std::placeholders::_1));
+    api_server_->onGet("/api/v2/configs/xbroker/xnorth:list", std::bind(&ApiApp::GetXnorthList, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/api/v2/configs/xbroker/xnorth", std::bind(&ApiApp::PostXnorth, this, std::placeholders::_1));
     api_server_->onGet("/api/v2/configs/xbroker/xnorth:progress", std::bind(&ApiApp::GetXnorthProgress, this, std::placeholders::_1));
     api_server_->onGet("/api/v2/configs/xbroker/xnorth/info", std::bind(&ApiApp::GetXnorthInfo, this, std::placeholders::_1));
