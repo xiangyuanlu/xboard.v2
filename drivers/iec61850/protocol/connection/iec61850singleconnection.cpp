@@ -20,6 +20,7 @@ constexpr int kIec61850RecoverySuccessNeed = 2;
 
 struct SingleHeartbeatState {
   IedConnection probe = nullptr;
+  std::string probeRef;
 };
 
 std::mutex g_singleHeartbeatStateMu;
@@ -58,10 +59,50 @@ void DestroySingleHeartbeatState(const IEC61850Singleconnection* self) {
   g_singleHeartbeatStates.erase(iter);
 }
 
-bool ProbeHeartbeat(IedConnection probe, const std::string& ip, int port,
-                    IedClientError* connectErr, MmsError* mmsErr) {
+bool ReadProbeObject(IedConnection probe, std::string* probeRef,
+                     IedClientError* readErr) {
+  if (readErr != nullptr) *readErr = IED_ERROR_OK;
+
+  IedClientError err = IED_ERROR_OK;
+  if (probeRef == nullptr) {
+    if (readErr != nullptr) *readErr = IED_ERROR_USER_PROVIDED_INVALID_ARGUMENT;
+    return false;
+  }
+
+  if (probeRef->empty()) {
+    LinkedList logicalDevices = IedConnection_getLogicalDeviceList(probe, &err);
+    if (err != IED_ERROR_OK || logicalDevices == nullptr) {
+      if (readErr != nullptr) *readErr = err;
+      return false;
+    }
+
+    LinkedList firstDevice = LinkedList_getNext(logicalDevices);
+    if (firstDevice == nullptr || firstDevice->data == nullptr) {
+      LinkedList_destroy(logicalDevices);
+      if (readErr != nullptr) *readErr = IED_ERROR_OBJECT_REFERENCE_INVALID;
+      return false;
+    }
+
+    *probeRef =
+        std::string(static_cast<char*>(firstDevice->data)) + "/LLN0.Mod.stVal";
+    LinkedList_destroy(logicalDevices);
+  }
+
+  MmsValue* value =
+      IedConnection_readObject(probe, &err, probeRef->c_str(), IEC61850_FC_ST);
+  const bool ok = (err == IED_ERROR_OK && value != nullptr &&
+                   MmsValue_getType(value) != MMS_DATA_ACCESS_ERROR);
+  if (value != nullptr) MmsValue_delete(value);
+
+  if (readErr != nullptr) *readErr = err;
+  return ok;
+}
+
+bool ProbeHeartbeat(IedConnection probe, std::string* probeRef,
+                    const std::string& ip, int port, IedClientError* connectErr,
+                    IedClientError* readErr) {
   if (connectErr != nullptr) *connectErr = IED_ERROR_OK;
-  if (mmsErr != nullptr) *mmsErr = MMS_ERROR_NONE;
+  if (readErr != nullptr) *readErr = IED_ERROR_OK;
   if (probe == nullptr) return false;
 
   ConfigureProbeConnection(probe);
@@ -76,13 +117,11 @@ bool ProbeHeartbeat(IedConnection probe, const std::string& ip, int port,
     }
   }
 
-  MmsError err = MMS_ERROR_NONE;
-  LinkedList domainNames =
-      MmsConnection_getDomainNames(IedConnection_getMmsConnection(probe), &err);
-  if (mmsErr != nullptr) *mmsErr = err;
-  if (domainNames != nullptr) LinkedList_destroy(domainNames);
-  if (err != MMS_ERROR_NONE ||
+  IedClientError err = IED_ERROR_OK;
+  if (!ReadProbeObject(probe, probeRef, &err) ||
       IedConnection_getState(probe) != IED_STATE_CONNECTED) {
+    if (readErr != nullptr) *readErr = err;
+    if (IedConnection_getState(probe) != IED_STATE_CONNECTED)
     IedConnection_close(probe);
     return false;
   }
@@ -202,10 +241,11 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
   while (1) {
     IedClientError probeConnectErr = IED_ERROR_OK;
     IedClientError businessConnectErr = IED_ERROR_OK;
-    MmsError probeMmsErr = MMS_ERROR_NONE;
+    IedClientError probeReadErr = IED_ERROR_OK;
     const bool probeOk =
-        ProbeHeartbeat(heartbeatState.probe, netParam->IPA, netParam->port,
-                       &probeConnectErr, &probeMmsErr);
+        ProbeHeartbeat(heartbeatState.probe, &heartbeatState.probeRef,
+                       netParam->IPA, netParam->port, &probeConnectErr,
+                       &probeReadErr);
     bool runningReady = false;
     if (probeOk) {
       runningReady =
@@ -217,8 +257,8 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
       SetNetState(this, runningReady);
       if (!runningReady) {
         ++heartbeatFailCnt;
-        Debug("iec61850 single heartbeat fail {}/{} mms:{} state:{}",
-              heartbeatFailCnt, maxHeartbeatFail, (int)probeMmsErr,
+        Debug("iec61850 single heartbeat fail {}/{} read:{} state:{}",
+              heartbeatFailCnt, maxHeartbeatFail, (int)probeReadErr,
               (int)IedConnection_getState(this->ConnA));
         if (heartbeatFailCnt >= maxHeartbeatFail) {
           interrupted = true;
@@ -261,9 +301,9 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
         SetNetState(this, false);
         recoverySuccessCnt = 0;
         Debug(
-            "iec61850 single recovery waiting probeConnect:{} probeMms:{} "
+            "iec61850 single recovery waiting probeConnect:{} probeRead:{} "
             "businessConnect:{} state:{}",
-            (int)probeConnectErr, (int)probeMmsErr, (int)businessConnectErr,
+            (int)probeConnectErr, (int)probeReadErr, (int)businessConnectErr,
             (int)IedConnection_getState(this->ConnA));
       }
     }

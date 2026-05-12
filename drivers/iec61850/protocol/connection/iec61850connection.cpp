@@ -27,6 +27,8 @@ constexpr int kIec61850RecoverySuccessNeed = 2;
 struct DualHeartbeatState {
   IedConnection probeA = nullptr;
   IedConnection probeB = nullptr;
+  std::string probeARef;
+  std::string probeBRef;
 };
 
 std::mutex g_dualHeartbeatStateMu;
@@ -68,10 +70,50 @@ void DestroyDualHeartbeatState(const IEC61850connection* self) {
   g_dualHeartbeatStates.erase(iter);
 }
 
-bool ProbeHeartbeat(IedConnection probe, const std::string& ip, int port,
-                    IedClientError* connectErr, MmsError* mmsErr) {
+bool ReadProbeObject(IedConnection probe, std::string* probeRef,
+                     IedClientError* readErr) {
+  if (readErr != nullptr) *readErr = IED_ERROR_OK;
+
+  IedClientError err = IED_ERROR_OK;
+  if (probeRef == nullptr) {
+    if (readErr != nullptr) *readErr = IED_ERROR_USER_PROVIDED_INVALID_ARGUMENT;
+    return false;
+  }
+
+  if (probeRef->empty()) {
+    LinkedList logicalDevices = IedConnection_getLogicalDeviceList(probe, &err);
+    if (err != IED_ERROR_OK || logicalDevices == nullptr) {
+      if (readErr != nullptr) *readErr = err;
+      return false;
+    }
+
+    LinkedList firstDevice = LinkedList_getNext(logicalDevices);
+    if (firstDevice == nullptr || firstDevice->data == nullptr) {
+      LinkedList_destroy(logicalDevices);
+      if (readErr != nullptr) *readErr = IED_ERROR_OBJECT_REFERENCE_INVALID;
+      return false;
+    }
+
+    *probeRef =
+        std::string(static_cast<char*>(firstDevice->data)) + "/LLN0.Mod.stVal";
+    LinkedList_destroy(logicalDevices);
+  }
+
+  MmsValue* value =
+      IedConnection_readObject(probe, &err, probeRef->c_str(), IEC61850_FC_ST);
+  const bool ok = (err == IED_ERROR_OK && value != nullptr &&
+                   MmsValue_getType(value) != MMS_DATA_ACCESS_ERROR);
+  if (value != nullptr) MmsValue_delete(value);
+
+  if (readErr != nullptr) *readErr = err;
+  return ok;
+}
+
+bool ProbeHeartbeat(IedConnection probe, std::string* probeRef,
+                    const std::string& ip, int port, IedClientError* connectErr,
+                    IedClientError* readErr) {
   if (connectErr != nullptr) *connectErr = IED_ERROR_OK;
-  if (mmsErr != nullptr) *mmsErr = MMS_ERROR_NONE;
+  if (readErr != nullptr) *readErr = IED_ERROR_OK;
   if (probe == nullptr) return false;
 
   ConfigureProbeConnection(probe);
@@ -81,18 +123,16 @@ bool ProbeHeartbeat(IedConnection probe, const std::string& ip, int port,
     if (connectErr != nullptr) *connectErr = err;
     if (err != IED_ERROR_OK ||
         IedConnection_getState(probe) != IED_STATE_CONNECTED) {
+      if (IedConnection_getState(probe) != IED_STATE_CONNECTED)
       IedConnection_close(probe);
       return false;
     }
   }
 
-  MmsError err = MMS_ERROR_NONE;
-  LinkedList domainNames =
-      MmsConnection_getDomainNames(IedConnection_getMmsConnection(probe), &err);
-  if (mmsErr != nullptr) *mmsErr = err;
-  if (domainNames != nullptr) LinkedList_destroy(domainNames);
-  if (err != MMS_ERROR_NONE ||
+  IedClientError err = IED_ERROR_OK;
+  if (!ReadProbeObject(probe, probeRef, &err) ||
       IedConnection_getState(probe) != IED_STATE_CONNECTED) {
+    if (readErr != nullptr) *readErr = err;
     IedConnection_close(probe);
     return false;
   }
@@ -297,14 +337,16 @@ void IEC61850connection::ConnectionListen() {
       while (true) {
         IedClientError probeConnectErrA = IED_ERROR_OK;
         IedClientError probeConnectErrB = IED_ERROR_OK;
-        MmsError probeMmsErrA = MMS_ERROR_NONE;
-        MmsError probeMmsErrB = MMS_ERROR_NONE;
+        IedClientError probeReadErrA = IED_ERROR_OK;
+        IedClientError probeReadErrB = IED_ERROR_OK;
         const bool probeAOk =
-            ProbeHeartbeat(heartbeatState.probeA, netParam->IPA, netParam->port,
-                           &probeConnectErrA, &probeMmsErrA);
+            ProbeHeartbeat(heartbeatState.probeA, &heartbeatState.probeARef,
+                           netParam->IPA, netParam->port, &probeConnectErrA,
+                           &probeReadErrA);
         const bool probeBOk =
-            ProbeHeartbeat(heartbeatState.probeB, netParam->IPB, netParam->port,
-                           &probeConnectErrB, &probeMmsErrB);
+            ProbeHeartbeat(heartbeatState.probeB, &heartbeatState.probeBRef,
+                           netParam->IPB, netParam->port, &probeConnectErrB,
+                           &probeReadErrB);
 
         NetworkIndex runningNetwork = this->GetNetworkIndex();
         bool runningReady = false;
@@ -374,11 +416,11 @@ void IEC61850connection::ConnectionListen() {
         if (!runningReady) {
           ++heartbeatFailCnt;
           Debug(
-              "iec61850 dual heartbeat fail {}/{} probeAConnect:{} probeAMms:{} "
-              "probeBConnect:{} probeBMms:{} running:{}",
+              "iec61850 dual heartbeat fail {}/{} probeAConnect:{} probeARead:{} "
+              "probeBConnect:{} probeBRead:{} running:{}",
               heartbeatFailCnt, maxHeartbeatFail,
-              (int)probeConnectErrA, (int)probeMmsErrA, (int)probeConnectErrB,
-              (int)probeMmsErrB, (int)this->GetNetworkIndex());
+              (int)probeConnectErrA, (int)probeReadErrA, (int)probeConnectErrB,
+              (int)probeReadErrB, (int)this->GetNetworkIndex());
           if (heartbeatFailCnt >= maxHeartbeatFail) {
             break;
           }
@@ -415,14 +457,16 @@ void IEC61850connection::ConnectionListen() {
     while (recoverySuccessCnt < kIec61850RecoverySuccessNeed) {
       IedClientError probeConnectErrA = IED_ERROR_OK;
       IedClientError probeConnectErrB = IED_ERROR_OK;
-      MmsError probeMmsErrA = MMS_ERROR_NONE;
-      MmsError probeMmsErrB = MMS_ERROR_NONE;
+      IedClientError probeReadErrA = IED_ERROR_OK;
+      IedClientError probeReadErrB = IED_ERROR_OK;
       const bool probeAOk =
-          ProbeHeartbeat(heartbeatState.probeA, netParam->IPA, netParam->port,
-                         &probeConnectErrA, &probeMmsErrA);
+          ProbeHeartbeat(heartbeatState.probeA, &heartbeatState.probeARef,
+                         netParam->IPA, netParam->port, &probeConnectErrA,
+                         &probeReadErrA);
       const bool probeBOk =
-          ProbeHeartbeat(heartbeatState.probeB, netParam->IPB, netParam->port,
-                         &probeConnectErrB, &probeMmsErrB);
+          ProbeHeartbeat(heartbeatState.probeB, &heartbeatState.probeBRef,
+                         netParam->IPB, netParam->port, &probeConnectErrB,
+                         &probeReadErrB);
 
       NetworkIndex target = PickRecoveryNetwork(this->GetNetworkIndex(),
                                                 probeAOk, probeBOk);
@@ -456,10 +500,10 @@ void IEC61850connection::ConnectionListen() {
         SetNetState(this, false);
         recoverySuccessCnt = 0;
         Debug(
-            "iec61850 dual recovery waiting probeAConnect:{} probeAMms:{} "
-            "probeBConnect:{} probeBMms:{} target:{}",
-            (int)probeConnectErrA, (int)probeMmsErrA, (int)probeConnectErrB,
-            (int)probeMmsErrB, (int)target);
+            "iec61850 dual recovery waiting probeAConnect:{} probeARead:{} "
+            "probeBConnect:{} probeBRead:{} target:{}",
+            (int)probeConnectErrA, (int)probeReadErrA, (int)probeConnectErrB,
+            (int)probeReadErrB, (int)target);
       }
 
       if (this->getTerminalFlag() == false) {
