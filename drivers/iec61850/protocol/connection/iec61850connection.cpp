@@ -9,25 +9,6 @@
 #include "../iec61850_board.h"
 #include "iec61850model.h"
 
-namespace {
-// ======= 链路故障快速上报的调参（最小侵入版） =======
-// libiec61850 默认：request timeout 5s、connect timeout 10s、TCP keepalive 5+2+2s。
-// 拔网线场景下，真正拖慢 virDevInterrupt() 的是：
-//   (1) MmsConnection_getDomainNames 走默认 5s 请求超时；
-//   (2) IedConnection_connect 走默认 10s 连接超时；
-//   (3) while 判据是"单次心跳失败就跳出"导致每轮都进 10s 重连路径。
-// 这里把三件事同时拧紧：
-// 目标：在 A/B 两条链路同时断的最坏情况下，virDevInterrupt() 在 3~5s 内触发。
-//   worst case ≈ (req A + req B) + sleep + (req A + req B)
-//              ≈ (1 + 1) + 0.5 + (1 + 1) ≈ 4.5s
-// 注意不要把 request timeout 设得比"对端 IED 正常响应时间 + 抖动冗余"还小，
-// 否则稳态会间歇误报。工业 IED 在稳定网络下 getDomainNames 常在 < 200ms。
-constexpr uint32_t kIec61850RequestTimeoutMs = 1000;  // 心跳/业务请求最长阻塞
-constexpr uint32_t kIec61850ConnectTimeoutMs = 2000;  // 单次重连最长阻塞
-constexpr int kIec61850HeartbeatIntervalMs = 500;     // 心跳节奏
-constexpr int kIec61850MaxHeartbeatFail = 2;          // 连续失败阈值 → virDevInterrupt
-}  // namespace
-
 IEC61850connection::IEC61850connection(std::shared_ptr<NetParam> net) {
   this->terminalflag = true;
   this->RunningNetwork = NetworkIndex::unKnown;
@@ -122,87 +103,72 @@ void IEC61850connection::ConnectionListen() {
       Error("board is null");
       return;
     }
+    // 1. 隔1秒检查一次state
+    while (available() == true &&
+           ((IedConnection_getState(this->GetConnection()) ==
+            IED_STATE_CONNECTED))) {
+      // 测试
+      {
+        IedClientError err1;
+        IedConnection conna;
+        conna = IedConnection_create();
+        IedConnection_setConnectTimeout(conna, 2000);
 
-    // 心跳循环：
-    // - 退出条件 = 底层 state 非 CONNECTED，或连续 kIec61850MaxHeartbeatFail 次心跳失败；
-    // - 这里不再每轮都创建临时 IedConnection 做 2s 阻塞探测（旧逻辑里 test connection 每轮 2s 太贵）；
-    // - 心跳直接用 ConnA/ConnB 的 MmsConnection_getDomainNames，走 Connect() 设定的 request timeout。
-    int heartbeatFailCnt = 0;
-    while (IedConnection_getState(this->GetConnection()) ==
-               IED_STATE_CONNECTED &&
-           heartbeatFailCnt < kIec61850MaxHeartbeatFail) {
-      // 顺带拉起 reportpool（原逻辑保留）
+        IedConnection_connect(conna, &err1, netParam->IPA.c_str(), netParam->port);
+
+        IedConnection_close(conna);
+        IedConnection_destroy(conna);
+        conna = nullptr;
+        // 添加延迟确认机制
+        if (err1 != IedClientError::IED_ERROR_OK) {
+          Debug("test failed host {}", netParam->IPA);
+          std::unique_lock<std::mutex> lock(this->statMu);
+          netstate = false;
+        } else {
+          Debug("test success host {}", netParam->IPA);
+          std::unique_lock<std::mutex> lock(this->statMu);
+          netstate = true;
+        }
+      }
       auto iter = temModel->businessPool.find("reportPool");
       if (iter != temModel->businessPool.end()) {
         auto reportpool =
             std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+
         if (reportpool != nullptr && !reportpool->isRun()) {
           reportpool->restart();
           Info("report restart");
         }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
 
-      // 心跳：对两条链路分别发一次 getDomainNames，任一成功即视为本轮心跳 ok
-      MmsError mmsErrorA = MMS_ERROR_NONE;
-      MmsError mmsErrorB = MMS_ERROR_NONE;
-      MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnA),
-                                   &mmsErrorA);
-      MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnB),
-                                   &mmsErrorB);
+      std::this_thread::sleep_for(std::chrono::milliseconds(500));
 
-      const bool aOk = (IedConnection_getState(this->ConnA) ==
-                        IED_STATE_CONNECTED) &&
-                       (mmsErrorA == MMS_ERROR_NONE);
-      const bool bOk = (IedConnection_getState(this->ConnB) ==
-                        IED_STATE_CONNECTED) &&
-                       (mmsErrorB == MMS_ERROR_NONE);
-      const bool connOk = aOk || bOk;
-
-      if (!connOk) {
-        ++heartbeatFailCnt;
-        Debug(
-            "iec61850 heartbeat fail {}/{} mmsA:{} mmsB:{} stateA:{} stateB:{}",
-            heartbeatFailCnt, kIec61850MaxHeartbeatFail, (int)mmsErrorA,
-            (int)mmsErrorB, (int)IedConnection_getState(this->ConnA),
-            (int)IedConnection_getState(this->ConnB));
-      } else {
-        if (heartbeatFailCnt > 0) {
-          Debug("iec61850 heartbeat recovered (was {} fails)",
-                heartbeatFailCnt);
+      int64_t timeNow = getMillisecondTimeNow();
+      MmsError mmsError;
+      if (timeNow - lastTime > 100) {
+        MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnA),
+                                     &mmsError);
+        if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED ||
+            mmsError != MMS_ERROR_NONE) {
+          IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(), netParam->port);
         }
-        heartbeatFailCnt = 0;
-      }
-
-      {
-        std::unique_lock<std::mutex> lock(this->statMu);
-        netstate = connOk;
-      }
-
-      // 单侧心跳 ok 时，也尽量把掉的另一侧捞回来（降到 2s connect timeout，不阻塞状态机）
-      if (connOk) {
-        if (!aOk &&
-            IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-          IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(),
-                                netParam->port);
+        MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnB),
+                                     &mmsError);
+        if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED ||
+            mmsError != MMS_ERROR_NONE) {
+          IedConnection_connect(this->ConnB, &err, netParam->IPB.c_str(), netParam->port);
         }
-        if (!bOk &&
-            IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED) {
-          IedConnection_connect(this->ConnB, &err, netParam->IPB.c_str(),
-                                netParam->port);
-        }
+        lastTime = timeNow;
       }
-
-      lastTime = getMillisecondTimeNow();
-
-      // 退出/关闭检查（在 sleep 之前先判一次，便于关闭时快速响应）
+      // 这种做法是在退出时及时响应
       if (this->getTerminalFlag() == false) {
         Info("board connection exit");
         return;
       }
-      if (this->is_close == 1) return;
 
-      std::this_thread::sleep_for(
-          std::chrono::milliseconds(kIec61850HeartbeatIntervalMs));
+      //判断连接是否被关闭
+      if (this->is_close == 1) return;
     }
 
     {
@@ -212,12 +178,8 @@ void IEC61850connection::ConnectionListen() {
 
     if (this->is_close == 1) return;
 
-    // 走到这里：连续心跳失败已达阈值，或底层 RunningConn 状态已经不是 CONNECTED
-    // 立刻上报设备中断
-    Info(
-        "iec61850 dual board connection down (heartbeatFail={}), mark "
-        "virDevInterrupt",
-        heartbeatFailCnt);
+    // 此时已经出现原网络不可用的情况
+    // 更改设备状态为通信中断
     temBoard->status_.virDevInterrupt();
     auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
     // if (iec61850_board != nullptr)
@@ -294,16 +256,6 @@ void IEC61850connection::ConnectionListen() {
 IedClientError IEC61850connection::Connect() {
   IedClientError err1;
   IedClientError err2;
-
-  // 加速链路故障上报：把 libiec61850 默认的 5s request / 10s connect 超时压缩
-  // 业务层心跳 MmsConnection_getDomainNames 必须在 kIec61850RequestTimeoutMs 内返回；
-  // 重连 IedConnection_connect 必须在 kIec61850ConnectTimeoutMs 内返回，
-  // 避免任何单次底层调用阻塞整个状态机。
-  IedConnection_setConnectTimeout(ConnA, kIec61850ConnectTimeoutMs);
-  IedConnection_setRequestTimeout(ConnA, kIec61850RequestTimeoutMs);
-  IedConnection_setConnectTimeout(ConnB, kIec61850ConnectTimeoutMs);
-  IedConnection_setRequestTimeout(ConnB, kIec61850RequestTimeoutMs);
-
   Info("IPA {} port {} connecting", netParam->IPA, netParam->port);
   IedConnection_connect(ConnA, &err1, netParam->IPA.c_str(), netParam->port);
 

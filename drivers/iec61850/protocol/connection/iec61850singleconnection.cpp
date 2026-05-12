@@ -4,24 +4,6 @@
 
 #include "../iec61850_board.h"
 
-namespace {
-// ======= 链路故障快速上报的调参（单网版，与双网版保持一致） =======
-// 旧实现：
-//   (1) 没有应用层心跳，完全靠 IedConnection_getState 被动感知（依赖 TCP keepalive ~9s 才置死）；
-//   (2) 一旦感知断了，要先做 2 次 10s 的临时连接探测才调 virDevInterrupt()，合计最坏 40s+。
-// 新实现：
-//   (A) 心跳 = MmsConnection_getDomainNames，走 Connect() 设定的 1.5s request timeout；
-//   (B) 连续 kIec61850MaxHeartbeatFail 次心跳失败 → 立即 virDevInterrupt()；
-//   (C) 重连单次 connect 超时压到 2s，避免阻塞状态机。
-// 单网版只探测 ConnA，worst case ≈ req × N + sleep × (N-1)
-//   = 1 + 0.5 + 1 ≈ 2.5s
-// 比双网版更敏感，可以适当把 Fail 阈值加大到 3，避免偶发 jitter 误报。
-constexpr uint32_t kIec61850RequestTimeoutMs = 1000;
-constexpr uint32_t kIec61850ConnectTimeoutMs = 2000;
-constexpr int kIec61850HeartbeatIntervalMs = 500;
-constexpr int kIec61850MaxHeartbeatFail = 3;
-}  // namespace
-
 IEC61850Singleconnection::IEC61850Singleconnection(
     std::shared_ptr<NetParam> net) {
   this->terminalflag = true;
@@ -58,96 +40,122 @@ bool IEC61850Singleconnection::exit() {
   return true;
 }
 
-// 负责心跳、故障上报和重连。
-// 新版语义：
-//   1. 心跳循环：每 kIec61850HeartbeatIntervalMs 一次，走 MmsConnection_getDomainNames；
-//      连续 kIec61850MaxHeartbeatFail 次失败，或底层 state 已非 CONNECTED，立即跳出；
-//   2. 上报 virDevInterrupt()，禁用 reportpool；
-//   3. 重连循环：每 300ms 尝试一次 IedConnection_connect（connect timeout 2s）；
-//   4. 恢复后 virDevNormal() 并重启业务池。
+// TODO: 负责重新连接
 void IEC61850Singleconnection::ConnectionRecoverer() {
   IedClientError err;
+  int tryNum;
+  bool reconnected;
   auto temModel = model_.lock();
   if (temModel == nullptr) return;
   auto temBoard = temModel->board.lock();
   if (temBoard == nullptr) return;
-
   while (1) {
-    int heartbeatFailCnt = 0;
-
-    // ========== 心跳循环 ==========
-    while (IedConnection_getState(this->ConnA) == IED_STATE_CONNECTED &&
-           heartbeatFailCnt < kIec61850MaxHeartbeatFail) {
-      // 拉起 reportpool（部分报告使能失败由业务线程自己拉起，这里保持原行为）
+    //Info("board {} connection recoverer start", temBoard->board_info_->resource_id);
+    {
       auto iter = temModel->businessPool.find("reportPool");
       if (iter != temModel->businessPool.end()) {
         auto reportpool =
             std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
-        if (reportpool != nullptr && !reportpool->isRun()) {
+        //报告业务没起来则拉起，部分报告使能失败由业务线程自己拉起
+        if (!reportpool->isRun()) {
           reportpool->restart();
-          Info("board {} reportpool restart",
-               temBoard->board_info_->resource_id);
+          Info("board {} reportpool restart", temBoard->board_info_->resource_id);
         }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       }
+    }
 
-      // 主动心跳：走 1.5s request timeout，拔网线/对端掉电时能快速拿到错误
-      MmsError mmsError = MMS_ERROR_NONE;
-      MmsConnection_getDomainNames(
-          IedConnection_getMmsConnection(this->ConnA), &mmsError);
-      if (mmsError != MMS_ERROR_NONE ||
-          IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
-        ++heartbeatFailCnt;
-        Debug("iec61850 single heartbeat fail {}/{} mms:{} state:{}",
-              heartbeatFailCnt, kIec61850MaxHeartbeatFail, (int)mmsError,
-              (int)IedConnection_getState(this->ConnA));
-      } else {
-        if (heartbeatFailCnt > 0) {
-          Debug("iec61850 single heartbeat recovered (was {} fails)",
-                heartbeatFailCnt);
-        }
-        heartbeatFailCnt = 0;
-      }
+    reconnected = false;
+    {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      std::unique_lock<std::mutex> lock(this->mu_cv);
 
-      // 退出/关闭检查（放在 sleep 前）
       if (this->getTerminalFlag() == false) {
+        std::cout << "ConnectionRecoverer exit" << std::endl;
         Info("board {} connection exit", temBoard->board_info_->resource_id);
         return;
       }
-      if (this->is_close == 1) {
-        Info("board {} connection is_close",
-             temBoard->board_info_->resource_id);
-        return;
-      }
-
-      std::this_thread::sleep_for(
-          std::chrono::milliseconds(kIec61850HeartbeatIntervalMs));
     }
+    if (this->is_close == 1) {
+      Info("board {} connection is_close", temBoard->board_info_->resource_id);
+      return;
+    }
+    auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
+    bool isConnected = true;
+    //连接断开切换状态
+    if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+      tryNum = 0;
+      while (tryNum < 2) {
+        IedClientError err1;
+        IedConnection conna;
+        conna = IedConnection_create();
+        IedConnection_setConnectTimeout(conna, 10000);
 
-    // ========== 走到这里：链路已失效 ==========
-    Info(
-        "iec61850 single board {} connection down (heartbeatFail={}), mark "
-        "virDevInterrupt",
-        temBoard->board_info_->resource_id, heartbeatFailCnt);
-    temBoard->status_.virDevInterrupt();
-    {
+        IedConnection_connect(conna, &err1, netParam->IPA.c_str(),
+                              netParam->port);
+
+        IedConnection_close(conna);
+        IedConnection_destroy(conna);
+        conna = nullptr;
+        if (err1 != IedClientError::IED_ERROR_OK) {
+          tryNum++;
+          Info("ip1: {} ,port:{} connect failCnt {}", netParam->IPA,
+               netParam->port, tryNum);
+        } else {
+          tryNum = 0;
+          Info("ip1: {} ,port:{} connect Success {}", netParam->IPA,
+               netParam->port, tryNum);
+        }
+        if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
+          //连接断开，尝试重连
+          IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(),
+                                netParam->port);
+        }
+        // 这种做法是在退出时及时响应
+        if (this->getTerminalFlag() == false) {
+          Info("board connection exit");
+          return;
+        }
+
+        //判断连接是否被关闭
+        if (this->is_close == 1) {
+          Info("board {} connection is_close", temBoard->board_info_->resource_id);
+          return;
+        }
+        {
+          auto iter = temModel->businessPool.find("reportPool");
+          if (iter != temModel->businessPool.end()) {
+            auto reportpool =
+                std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
+            //报告业务没起来则拉起，部分报告使能失败由业务线程自己拉起
+            if (!reportpool->isRun()) {
+              reportpool->restart();
+              Info("board {} reportpool restart", temBoard->board_info_->resource_id);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+          }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      }
+      Info("happen interrupt tryNum {}", tryNum);
+      temBoard->status_.virDevInterrupt();
+      isConnected = false;
+      //切换报告控制块使能状态
       auto iter = temModel->businessPool.find("reportPool");
       if (iter != temModel->businessPool.end()) {
         auto business =
             std::dynamic_pointer_cast<IEC61850reportpool>(iter->second);
-        if (business != nullptr) {
-          business->setEnableStatus(false);
-          business->lastTime = 0;
-        }
+        if (business != nullptr) business->setEnableStatus(false);
+        business->lastTime = 0;
       }
     }
-
-    // ========== 重连循环 ==========
     int tryNum = 0;
+    // 尝试重联
     while (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
       std::this_thread::sleep_for(std::chrono::milliseconds(300));
+      //处于恢复过程也要判断是否被主动关闭
       if (this->is_close == 1) {
-        Info("board {} connection is_close",
-             temBoard->board_info_->resource_id);
+        Info("board {} connection is_close", temBoard->board_info_->resource_id);
         return;
       }
       if (this->getTerminalFlag() == false) {
@@ -155,30 +163,29 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
         return;
       }
       if (tryNum % 20 == 0) {
-        Info("board {} connection try reconnect",
-             temBoard->board_info_->resource_id);
+        Info("board {} connection try reconnect", temBoard->board_info_->resource_id);
       }
       tryNum++;
-      // connect timeout 已设为 2s，不会再长时间阻塞
+      //连接断开，尝试重连
       IedConnection_connect(this->ConnA, &err, netParam->IPA.c_str(),
                             netParam->port);
+      reconnected = true;
     }
 
-    Info("board {} connection reconnect success",
-         temBoard->board_info_->resource_id);
-    temBoard->status_.virDevNormal();
-    for (auto& par : temModel->businessPool) {
-      par.second->restart();
+    if ((reconnected) || (isConnected == false)) {
+      Info("board {} connection reconnect success", temBoard->board_info_->resource_id);
+      //通信状态切为正常
+      temBoard->status_.virDevNormal();
+
+      for (auto& par : temModel->businessPool) {
+        par.second->restart();
+      }
     }
   }
 }
 
 IedClientError IEC61850Singleconnection::Connect() {
   IedClientError err;
-
-  // 加速链路故障上报：压缩 libiec61850 默认 request/connect 超时（见文件顶注释）
-  IedConnection_setConnectTimeout(ConnA, kIec61850ConnectTimeoutMs);
-  IedConnection_setRequestTimeout(ConnA, kIec61850RequestTimeoutMs);
 
   std::cout << "ip1:" << netParam->IPA.c_str() << " " << netParam->port
             << std::endl;
