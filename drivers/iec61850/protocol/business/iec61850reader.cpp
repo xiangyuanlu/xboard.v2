@@ -21,10 +21,11 @@ IEC61850reader::~IEC61850reader() {}
 
 bool IEC61850reader::readoperate() {
   auto temModel = model.lock();
-
+  if (!temModel) return false;
   auto temBoard = temModel->board.lock();
+  if (!temBoard) return false;
   auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
-  if (iec61850_board->readSpotMap.empty()) {
+  if (!iec61850_board || iec61850_board->readSpotMap.empty()) {
     Info("device have no read spot except report");
     return false;
   }
@@ -91,7 +92,9 @@ bool IEC61850reader::readoperate() {
 
 void IEC61850reader::PushCommunicationError(enum XbrotherStatus status) {
   SpotValue brdVal;
-  auto temBoard = this->model.lock()->board.lock();
+  auto temModel = this->model.lock();
+  if (!temModel) return;
+  auto temBoard = temModel->board.lock();
   if (temBoard == nullptr) {
     Error("board is null");
     return;
@@ -160,6 +163,7 @@ bool IEC61850reader::collect() {
   lastTime = timeNow;
 
   auto temModel = this->model.lock();
+  if (!temModel) return false;
   if (temModel->conn == nullptr || temModel->conn->getTerminalFlag() == false) {
     std::cout << "read collect exit" << std::endl;
     return false;
