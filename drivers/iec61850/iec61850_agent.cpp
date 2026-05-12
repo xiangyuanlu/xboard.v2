@@ -41,20 +41,6 @@ int IEC61850Agent::DelBoard(std::string resource_id) {
   return 0;
 }
 
-void IEC61850Agent::DelBoardNoReset(const std::string& resource_id) {
-  if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
-    auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(brd->second);
-    iec61850_board->model->exitModel();
-    {
-      std::lock_guard<std::mutex> lock(mtx_boards_);
-      brd->second->Deleted = true;
-      brd->second->agent_.reset();
-      boards_.remove(brd->second);
-      boards_by_id_.erase(brd);
-    }
-  }
-}
-
 int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   /* 1. 读board的信息*/
 
@@ -98,21 +84,6 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
 
   //区分单双网
   std::shared_ptr<NetParam> netParam = std::make_shared<NetParam>(a_ip, b_ip, std::stoi(port));
-
-  std::string connectTimeoutStr = std::string(transferParams["connectTimeout"]);
-  std::string reconnectRetriesStr = std::string(transferParams["reconnectRetries"]);
-  std::string reconnectIntervalStr = std::string(transferParams["reconnectInterval"]);
-  int tmpVal;
-  if (!connectTimeoutStr.empty() && absl::SimpleAtoi(connectTimeoutStr, &tmpVal) && tmpVal > 0)
-    netParam->connectTimeout = tmpVal;
-  if (!reconnectRetriesStr.empty() && absl::SimpleAtoi(reconnectRetriesStr, &tmpVal) && tmpVal >= 0)
-    netParam->reconnectRetries = tmpVal;
-  if (!reconnectIntervalStr.empty() && absl::SimpleAtoi(reconnectIntervalStr, &tmpVal) && tmpVal > 0)
-    netParam->reconnectInterval = tmpVal;
-
-  Info("netParam connectTimeout:{} reconnectRetries:{} reconnectInterval:{}",
-       netParam->connectTimeout, netParam->reconnectRetries, netParam->reconnectInterval);
-
   if (b_ip.empty() || b_ip == "0.0.0.0" || b_ip == a_ip)
     conn = std::make_shared<IEC61850Singleconnection>(netParam);
   else
@@ -210,21 +181,6 @@ int IEC61850Agent::InitAddBoard(std::shared_ptr<Board> board) {
   //区分单双网
   std::shared_ptr<NetParam> netParam =
       std::make_shared<NetParam>(a_ip, b_ip, std::stoi(port));
-
-  std::string connectTimeoutStr = std::string(transferParams["connectTimeout"]);
-  std::string reconnectRetriesStr = std::string(transferParams["reconnectRetries"]);
-  std::string reconnectIntervalStr = std::string(transferParams["reconnectInterval"]);
-  int tmpVal;
-  if (!connectTimeoutStr.empty() && absl::SimpleAtoi(connectTimeoutStr, &tmpVal) && tmpVal > 0)
-    netParam->connectTimeout = tmpVal;
-  if (!reconnectRetriesStr.empty() && absl::SimpleAtoi(reconnectRetriesStr, &tmpVal) && tmpVal >= 0)
-    netParam->reconnectRetries = tmpVal;
-  if (!reconnectIntervalStr.empty() && absl::SimpleAtoi(reconnectIntervalStr, &tmpVal) && tmpVal > 0)
-    netParam->reconnectInterval = tmpVal;
-
-  Info("netParam connectTimeout:{} reconnectRetries:{} reconnectInterval:{}",
-       netParam->connectTimeout, netParam->reconnectRetries, netParam->reconnectInterval);
-
   if (b_ip.empty() || b_ip == "0.0.0.0" || b_ip == a_ip)
     conn = std::make_shared<IEC61850Singleconnection>(netParam);
   else
@@ -287,7 +243,19 @@ int IEC61850Agent::StartCollectAfterInit() {
 }
 
 int IEC61850Agent::UpdateBoard(std::shared_ptr<Board> board) {
-  DelBoardNoReset(board->board_info_->resource_id);
+  {
+    std::lock_guard<std::mutex> lock(mtx_boards_);
+
+    // delete board
+    if (auto brd = boards_by_id_.find(board->board_info_->resource_id);
+        brd != boards_by_id_.end()) {
+      brd->second->Deleted = true;
+      boards_.remove(brd->second);
+      boards_by_id_.erase(brd);
+    }
+  }
+
+    // add board
   AddBoard(board);
   return 0;
 }

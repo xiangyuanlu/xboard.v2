@@ -69,8 +69,9 @@ IEC61850_EXPORT int AddBoard(const BoardInfo &boardInfo) {
 }
 
 IEC61850_EXPORT int UpdateBoard(const BoardInfo &board_info) {
-  Info("Update board:{}", board_info.resource_id);
-  IEC61850BoardManager::Instance().UpdateBoard(board_info);
+  Info("Add board:{}", board_info.resource_id);
+  DeleteBoard(board_info.resource_id);
+  AddBoard(board_info);
   return 0;
 }
 

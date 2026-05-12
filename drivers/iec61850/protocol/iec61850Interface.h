@@ -10,9 +10,6 @@ struct NetParam {
   std::string IPA;
   std::string IPB;
   int port;
-  int connectTimeout = 2000;
-  int reconnectRetries = 2;
-  int reconnectInterval = 500;
   NetParam(const std::string& ip1, const std::string& ip2, int p) {
     IPA = ip1;
     IPB = ip2;
