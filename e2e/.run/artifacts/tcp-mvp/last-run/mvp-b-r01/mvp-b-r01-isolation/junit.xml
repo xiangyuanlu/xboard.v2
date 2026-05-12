@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="status-verdict.mvp-b-r01-isolation" tests="1" failures="0">
-  <testcase classname="mvp-b-r01-isolation" name="steady.status-==-1">
-  </testcase>
-</testsuite>

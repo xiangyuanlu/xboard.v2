@@ -1,3 +1,0 @@
-# xlsx is a generated artifact; never commit binary point tables
-generated/
-*.xlsx

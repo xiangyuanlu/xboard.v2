@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="status-verdict.mvp-a-02-statusA" tests="3" failures="0">
-  <testcase classname="mvp-a-02-statusA" name="baseline.status-==-1">
-  </testcase>
-  <testcase classname="mvp-a-02-statusA" name="fault.status-!=-1">
-  </testcase>
-  <testcase classname="mvp-a-02-statusA" name="recovery.status-==-1">
-  </testcase>
-</testsuite>

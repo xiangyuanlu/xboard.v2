@@ -1,8 +1,0 @@
-{"ts": 1776781986.254, "src": "intent", "event": "case-start", "extra": {"case_id": "mvp-b-j04"}}
-{"ts": 1776781986.279, "src": "intent", "event": "expect", "rid": "e2e_tcp_1_1", "value": 23}
-{"ts": 1776781986.304, "src": "intent", "event": "expect", "rid": "e2e_tcp_1_2", "value": 55}
-{"ts": 1776781986.328, "src": "intent", "event": "expect", "rid": "e2e_tcp_2_1", "value": 90}
-{"ts": 1776781986.353, "src": "intent", "event": "expect", "rid": "e2e_tcp_2_2", "value": 120}
-{"ts": 1776782001.47, "src": "intent", "event": "fault-on", "rid": "e2e_tcp_1", "extra": {"type": "simctl-inject", "container": "e2e-simctl-tcp", "spec": "{\"delay_ms\":600,\"jitter_ms\":300,\"error_rate\":1500}"}}
-{"ts": 1776782061.584, "src": "intent", "event": "fault-off", "rid": "e2e_tcp_1", "extra": {"type": "simctl-inject", "container": "e2e-simctl-tcp"}}
-{"ts": 1776782081.61, "src": "intent", "event": "case-end"}

@@ -6,10 +6,6 @@
 enum NetworkIndex { A = 0,
                     B = 1,
                     unKnown = 3 };
-// NetParam 字段仅在 agent 构造阶段写入；连接层 ConnectionListen /
-// ConnectionRecoverer 进入循环前会拷贝 reconnectRetries / reconnectInterval
-// 到本地常量，connectTimeout 只在 Connect() 里读一次。任何运行时热更新
-// 都必须通过 Close()+Connect() 重建线程，否则新值不会生效。
 struct NetParam {
   std::string IPA;
   std::string IPB;

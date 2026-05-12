@@ -1,6 +1,0 @@
-{"ts": 1776781324.487, "src": "intent", "event": "case-start", "extra": {"case_id": "mvp-a-01"}}
-{"ts": 1776781324.512, "src": "intent", "event": "expect", "rid": "e2e_tcp_1_1", "value": 23}
-{"ts": 1776781324.537, "src": "intent", "event": "expect", "rid": "e2e_tcp_1_2", "value": 55}
-{"ts": 1776781324.561, "src": "intent", "event": "expect", "rid": "e2e_tcp_2_1", "value": 90}
-{"ts": 1776781324.586, "src": "intent", "event": "expect", "rid": "e2e_tcp_2_2", "value": 120}
-{"ts": 1776781354.612, "src": "intent", "event": "case-end"}

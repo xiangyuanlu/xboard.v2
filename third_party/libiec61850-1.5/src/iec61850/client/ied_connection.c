@@ -4017,6 +4017,22 @@ IedConnection_getMmsConnection(IedConnection self) {
   return self->connection;
 }
 
+int
+IedConnection_getTcpFd(IedConnection self) {
+  if (self == NULL || self->connection == NULL)
+    return -1;
+
+  IsoClientConnection isoClient = self->connection->isoClient;
+  if (isoClient == NULL)
+    return -1;
+
+  Socket sock = IsoClientConnection_getSocket(isoClient);
+  if (sock == NULL)
+    return -1;
+
+  return Socket_getFd(sock);
+}
+
 LastApplError
 IedConnection_getLastApplError(IedConnection self) {
   return self->lastApplError;

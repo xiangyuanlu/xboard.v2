@@ -1,8 +1,0 @@
-ptx
-ptx.exe
-pointtable2xlsx
-pointtable2xlsx.exe
-
-# scratch dumps from `inspect` runs
-inspect_*.json
-inspect_*.txt
