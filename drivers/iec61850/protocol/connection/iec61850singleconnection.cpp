@@ -4,16 +4,6 @@
 
 #include "../iec61850_board.h"
 
-#include <iostream>
-#include <string>
-#include <cstring>
-#include <cerrno>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <netinet/tcp.h>
-
-static const int TCP_RETRANSMIT_THRESHOLD = 2;
-
 IEC61850Singleconnection::IEC61850Singleconnection(
     std::shared_ptr<NetParam> net) {
   this->terminalflag = true;
@@ -27,7 +17,6 @@ IEC61850Singleconnection::~IEC61850Singleconnection() {
   RunningConn = nullptr;
   // 等待结束
   if (TcpRecoverer.joinable()) TcpRecoverer.join();
-  if (pingThread.joinable()) pingThread.join();
   if (ConnA != nullptr) {
     IedConnection_close(ConnA);
     IedConnection_destroy(ConnA);
@@ -42,7 +31,6 @@ bool IEC61850Singleconnection::exit() {
   RunningConn = nullptr;
   // 等待结束
   if (TcpRecoverer.joinable()) TcpRecoverer.join();
-  if (pingThread.joinable()) pingThread.join();
   if (ConnA != nullptr) {
     IedConnection_close(ConnA);
     IedConnection_destroy(ConnA);
@@ -198,63 +186,6 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
   }
 }
 
-void IEC61850Singleconnection::pingCommandProc()
-{
-  auto temModel = model_.lock();
-  if (temModel == nullptr) return;
-  auto temBoard = temModel->board.lock();
-  if (temBoard == nullptr) return;
-
-  while (1) {
-    if (this->getTerminalFlag() == false) {
-      Info("pingCommandProc exit");
-      return;
-    }
-    if (this->is_close) {
-      Info("pingCommandProc is_close");
-      return;
-    }
-
-    bool healthy = false;
-
-    if (IedConnection_getState(this->ConnA) == IED_STATE_CONNECTED) {
-      int fd = IedConnection_getTcpFd(this->ConnA);
-      if (fd >= 0) {
-        struct tcp_info tcpInfo;
-        memset(&tcpInfo, 0, sizeof(tcpInfo));
-        socklen_t len = sizeof(tcpInfo);
-        if (getsockopt(fd, IPPROTO_TCP, TCP_INFO, &tcpInfo, &len) == 0) {
-          healthy = (tcpInfo.tcpi_state == 1 /* TCP_ESTABLISHED */
-                     && tcpInfo.tcpi_retransmits < TCP_RETRANSMIT_THRESHOLD);
-          if (!healthy) {
-            Info("board {} TCP unhealthy: state={}, retransmits={}, retrans={}, rto={}us, total_retrans={}",
-                 temBoard->board_info_->resource_id,
-                 tcpInfo.tcpi_state, tcpInfo.tcpi_retransmits,
-                 tcpInfo.tcpi_retrans, tcpInfo.tcpi_rto,
-                 tcpInfo.tcpi_total_retrans);
-          }
-        } else {
-          Info("board {} getsockopt TCP_INFO failed: {}",
-               temBoard->board_info_->resource_id, strerror(errno));
-        }
-      } else {
-        Info("board {} TCP fd unavailable", temBoard->board_info_->resource_id);
-      }
-    }
-
-    if (!healthy) {
-      temBoard->status_.virDevInterrupt();
-      Info("board {} connection TCP check failure", temBoard->board_info_->resource_id);
-    } else {
-      temBoard->status_.virDevNormal();
-      Info("board {} connection TCP check normal", temBoard->board_info_->resource_id);
-    }
-
-    std::this_thread::sleep_for(std::chrono::milliseconds(2000));
-  }
-}
-
-
 IedClientError IEC61850Singleconnection::Connect() {
   IedClientError err;
 
@@ -267,8 +198,8 @@ IedClientError IEC61850Singleconnection::Connect() {
     IedConnection_connect(ConnA, &err, netParam->IPA.c_str(), netParam->port);
   }
 
-  this->TcpRecoverer = std::thread(&IEC61850Singleconnection::ConnectionRecoverer, this);
-  this->pingThread = std::thread(&IEC61850Singleconnection::pingCommandProc, this);
+  this->TcpRecoverer =
+      std::thread(&IEC61850Singleconnection::ConnectionRecoverer, this);
   RunningConn = ConnA;
   RunningIP = netParam->IPA;
   is_close = 0;
@@ -295,7 +226,6 @@ bool IEC61850Singleconnection::available() {
 void IEC61850Singleconnection::Close() {
   is_close = 1;
   if (TcpRecoverer.joinable()) TcpRecoverer.join();
-  if (pingThread.joinable()) pingThread.join();
   IedConnection_close(ConnA);
 }
 

@@ -25,7 +25,6 @@ class IEC61850Singleconnection : public iec61850::IConnection {
 
   //   std::thread TcpAliveKeeper;
   std::thread TcpRecoverer;
-  std::thread pingThread;
 
   std::mutex mu_terminalflag;
   bool terminalflag = 1;
@@ -40,7 +39,6 @@ class IEC61850Singleconnection : public iec61850::IConnection {
   ~IEC61850Singleconnection();
 
   void ConnectionRecoverer();
-  void pingCommandProc();
 
   IedClientError Connect() override;
 
