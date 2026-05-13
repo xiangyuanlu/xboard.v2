@@ -154,7 +154,7 @@ int TcpTransfer::ConnectToAddr(const char* addr, int& sockfd) {
   hints.ai_protocol = IPPROTO_IP;
   rc = getaddrinfo(addr, NULL, &hints, &ainfo);
   if (rc) {
-    Error("getaddrinfo error: {}", gai_strerror(rc));
+    Error("getaddrinfo addr:{} error:{}", addr ? addr : "(null)", gai_strerror(rc));
     return -1;
   }
   for (rp = ainfo; rp != NULL; rp = rp->ai_next) {
@@ -163,14 +163,14 @@ int TcpTransfer::ConnectToAddr(const char* addr, int& sockfd) {
     sockfd = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
     if (sockfd == -1) {
       rc = -1;
-      Error("create socket error: {}", strerror(errno));
+      Error("create socket error addr:{}:{} err:{}", addr ? addr : "(null)", port_, strerror(errno));
       continue;
     }
     rc = SetSockOptionsForFd(sockfd);
     if (rc == -1) {
       close(sockfd);
       sockfd = -1;
-      Error("SetSockOptionsForFd error");
+      Error("SetSockOptionsForFd error addr:{}:{}", addr ? addr : "(null)", port_);
       continue;
     }
     if (rp->ai_family == AF_INET) {
@@ -180,7 +180,7 @@ int TcpTransfer::ConnectToAddr(const char* addr, int& sockfd) {
     } else {
       close(sockfd);
       sockfd = -1;
-      Error("undefined family type {}", rp->ai_family);
+      Error("undefined family type {} addr:{}:{}", rp->ai_family, addr ? addr : "(null)", port_);
       freeaddrinfo(ainfo);
       return -1;
     }
@@ -231,7 +231,7 @@ int TcpTransfer::ConnectNonb() {
   hints.ai_protocol = IPPROTO_IP;
   rc = getaddrinfo(addr_, NULL, &hints, &ainfo);
   if (rc) {
-    Error("getaddrinfo error: {}", gai_strerror(rc));
+    Error("getaddrinfo addr:{} error:{}", addr_ ? addr_ : "(null)", gai_strerror(rc));
     return -1;
   }
   for (rp = ainfo; rp != NULL; rp = rp->ai_next) {
@@ -240,14 +240,14 @@ int TcpTransfer::ConnectNonb() {
     socketfd_ = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
     if (socketfd_ == -1) {
       rc = -1;
-      Error("create socket error: {}", strerror(errno));
+      Error("create socket error addr:{}:{} err:{}", addr_ ? addr_ : "(null)", port_, strerror(errno));
       continue;
     }
     rc = SetSockOptions();
     if (rc == -1) {
       close(socketfd_);
       socketfd_ = -1;
-      Error("SetSockOptions error");
+      Error("SetSockOptions error addr:{}:{}", addr_ ? addr_ : "(null)", port_);
       continue;
     }
     if (rp->ai_family == AF_INET) {
@@ -257,7 +257,7 @@ int TcpTransfer::ConnectNonb() {
     } else {
       close(socketfd_);
       socketfd_ = -1;
-      Error("undefined family tyep {}", rp->ai_family);
+      Error("undefined family tyep {} addr:{}:{}", rp->ai_family, addr_ ? addr_ : "(null)", port_);
       return -1;
     }
 
@@ -472,7 +472,7 @@ int TcpTransfer::Flush() {
     n = read(active_sock, buf, sizeof(buf));
   }
   if (n == 0) {
-    Error("TcpTransfer flush read n == 0 close");
+    Error("TcpTransfer flush read n == 0 close, ip:{} port:{}", addr_ ? addr_ : "(null)", port_);
     Close();
     //socket 在 Flush 中被 Close，与 Send 行为一致地通知上层清空连接级累计计数
     return kTransferSendClosed;
@@ -493,7 +493,7 @@ int TcpTransfer::Recv(char* buf, size_t len) {
     n = recv(active_sock, buf + transferred, len - transferred, 0);
     Debug("TcpTransfer recv n:{} errno:{}", n, errno);
     if (0 == n) {  // 收到EOF
-      Error("TcpTransfer recv before close");
+      Error("TcpTransfer recv before close, ip:{} port:{}", addr_ ? addr_ : "(null)", port_);
       Close();
       return -1;
     }
@@ -507,7 +507,7 @@ int TcpTransfer::Recv(char* buf, size_t len) {
         }
       }
       if (retryNum <= 0) {
-        Error("TcpTransfer recv retryTimes limiout, errno {}", strerror(errno));
+        Error("TcpTransfer recv retryTimes limiout, ip:{} port:{} errno:{}", addr_ ? addr_ : "(null)", port_, strerror(errno));
       }
       // Close();
       return -1;  // TODO(jzhli) add error code
@@ -542,7 +542,7 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
   n = recv(active_sock, buf, buf_len, 0);
   // socket出错，比如连接已断开
   if (0 == n) {  // 收到EOF
-    Error("TcpTransfer recv n==0 before close");
+    Error("TcpTransfer recv n==0 before close, ip:{} port:{}", addr_ ? addr_ : "(null)", port_);
     if (dual_mode_) {
       int& current_sockfd = use_master_ ? socketfd_master_ : socketfd_slave_;
       close(current_sockfd);
