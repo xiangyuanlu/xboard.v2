@@ -4,6 +4,10 @@
 #include <spdlog/fmt/fmt.h>
 #include <absl/strings/numbers.h>
 
+#include <time.h>
+
+#include <algorithm>
+#include <climits>
 #include <cstring>
 #include <functional>
 
@@ -11,6 +15,20 @@
 #include "log/log.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
+
+namespace {
+// std::this_thread::sleep_for in this toolchain's libstdc++ ends up calling
+// clock_nanosleep(CLOCK_REALTIME, 0=relative, ...), which means any wall-clock
+// jump (e.g. cron-driven `ntpdate -b`) can stretch the requested sleep into
+// minutes or days and freeze the calling collect thread. Use CLOCK_MONOTONIC.
+inline void monotonic_sleep_ms(int ms) {
+  if (ms <= 0) return;
+  struct timespec ts;
+  ts.tv_sec  = ms / 1000;
+  ts.tv_nsec = (ms % 1000) * 1000000L;
+  while (clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, &ts) == EINTR) {}
+}
+}  // namespace
 
 PeriodCommandHandler::PeriodCommandHandler() : repeatPushInterval_(60){
   std::string valStr;
@@ -196,7 +214,7 @@ CommandStatus PingpongCommandExecutor::WaitPrevCmd(Board& board) {
   }
 
   while (waitTime > 50) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    monotonic_sleep_ms(50);
     waitTime -= 50;
     if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
       std::lock_guard<std::mutex> lock(mtxWaits_);
@@ -205,7 +223,7 @@ CommandStatus PingpongCommandExecutor::WaitPrevCmd(Board& board) {
     }
   }
   if (waitTime > 0) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
+    monotonic_sleep_ms(waitTime);
   }
   return CommandStatus::kStatusOK;
 }
@@ -218,9 +236,9 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_
   if (board.status_.Value() == XbrotherStatus::StopCollect) {
     //避免所有设备暂停采集时CPU飙升
     if (cmdInterval < 50) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+      monotonic_sleep_ms(cmdInterval);
     } else {
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      monotonic_sleep_ms(50);
     }
     return 0;
   }
@@ -236,7 +254,7 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_
   //只有读命令才按命令间隔进行延时
   if (command.command_type_ == CommandType::ReadCommand) {
     while (cmdInterval > 50) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      monotonic_sleep_ms(50);
       cmdInterval -= 50;
       if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
         std::lock_guard<std::mutex> lock(mtxWaits_);
@@ -251,7 +269,7 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_
       }
     }
     if (cmdInterval > 0) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+      monotonic_sleep_ms(cmdInterval);
     }
   }
   return 0;
@@ -302,7 +320,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.request_->pack();
   command.response_->buf.clear();
   transfer.Flush();
-  auto begin_timestamp = std::chrono::system_clock::now();
+  // Use steady_clock for elapsed-time math: system_clock is NOT monotonic and
+  // a wall-clock jump (e.g. cron-driven `ntpdate -b`) can otherwise make
+  // begin/end deltas underflow and propagate huge timeouts downstream.
+  auto begin_timestamp = std::chrono::steady_clock::now();
   if (board->send_collect_num_ == 0){
     auto board_begin_timestamp = std::chrono::system_clock::now();
     boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
@@ -353,20 +374,21 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         boardMetric.min_collect_interval_ = internal_one_whole;
       }
     }
-    auto end_timestamp = std::chrono::system_clock::now();
-    uint64_t send_interval =
+    auto end_timestamp = std::chrono::steady_clock::now();
+    int64_t send_interval =
         std::chrono::duration_cast<std::chrono::milliseconds>(
             end_timestamp.time_since_epoch())
             .count() -
         std::chrono::duration_cast<std::chrono::milliseconds>(
             begin_timestamp.time_since_epoch())
             .count();
+    if (send_interval < 0) send_interval = 0;
     orderMetric.sum_send_interval_ += send_interval;
-    if (orderMetric.max_send_interval_ < send_interval) {
+    if (orderMetric.max_send_interval_ < static_cast<uint64_t>(send_interval)) {
       orderMetric.max_send_interval_ = send_interval;
     }
     if (orderMetric.min_send_interval_ == 0 ||
-        send_interval < orderMetric.min_send_interval_) {
+        static_cast<uint64_t>(send_interval) < orderMetric.min_send_interval_) {
       orderMetric.min_send_interval_ = send_interval;
     }
     boardMetric.sum_count_++;
@@ -387,7 +409,8 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.response_->buf.clear();
   int parseResult = 0;
   //收包不全时的重试次数,防止死循环
-  begin_timestamp = std::chrono::system_clock::now();
+  // Use steady_clock; wall-clock jumps must NOT corrupt this elapsed-time math.
+  begin_timestamp = std::chrono::steady_clock::now();
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，受到数据后超时按250ms
     int tmo = (true == firstRcv) ? -1 : 250;
@@ -440,20 +463,21 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       boardMetric.min_collect_interval_ = internal_one_whole;
     }
   }
-  auto end_timestamp = std::chrono::system_clock::now();
-  uint64_t send_interval =
+  auto end_timestamp = std::chrono::steady_clock::now();
+  int64_t send_interval =
       std::chrono::duration_cast<std::chrono::milliseconds>(
           end_timestamp.time_since_epoch())
           .count() -
       std::chrono::duration_cast<std::chrono::milliseconds>(
           begin_timestamp.time_since_epoch())
           .count();
+  if (send_interval < 0) send_interval = 0;
   orderMetric.sum_send_interval_ += send_interval;
-  if (orderMetric.max_send_interval_ < send_interval) {
+  if (orderMetric.max_send_interval_ < static_cast<uint64_t>(send_interval)) {
     orderMetric.max_send_interval_ = send_interval;
   }
   if (orderMetric.min_send_interval_ == 0 ||
-      send_interval < orderMetric.min_send_interval_) {
+      static_cast<uint64_t>(send_interval) < orderMetric.min_send_interval_) {
     orderMetric.min_send_interval_ = send_interval;
   }
   boardMetric.sum_count_++;
@@ -484,7 +508,11 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                board->board_info_->resource_id, command.id_, pkgTxtReq,
                board->board_info_->resource_id, command.id_, pkgTxtResp);
     }
-    int sz = transfer.Recv(nullptr, 2048, send_interval);
+    // send_interval has been clamped to >=0 above; cap to INT_MAX for the
+    // (size_t)len + (int)tmo_ms ABI of ITransfer::Recv.
+    int tmo_ms_cap = static_cast<int>(
+        std::min<int64_t>(send_interval, static_cast<int64_t>(INT_MAX)));
+    int sz = transfer.Recv(nullptr, 2048, tmo_ms_cap);
 
     if (command.response_->buf.size() > 0) {
       //打印错误的报文

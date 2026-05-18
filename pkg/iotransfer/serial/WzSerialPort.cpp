@@ -670,13 +670,21 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
     int nfds = 1;
     int rc = 0;
 
+    // Defensive sanity check on tmo_ms: callers can pass a garbage value
+    // (e.g. a uint64_t elapsed interval that underflowed and was truncated
+    // to a large negative int after a wall-clock jump). Such values used
+    // to make `::poll(.., .., timeout_ - tmo_ms)` block for ~15 days and
+    // permanently freeze the owning collect thread. Clamp to [0, timeout_].
+    if (tmo_ms < 0) tmo_ms = 0;
+    if (tmo_ms > timeout_) tmo_ms = timeout_;
+    int remain_ms = timeout_ - tmo_ms;
     // 监听 eventfd (用于中断)
-    if (timeout_ > tmo_ms && eventfd_ != -1) {
+    if (remain_ms > 0 && eventfd_ != -1) {
       pfds[0].fd = eventfd_;
       pfds[0].events = POLLIN;
       pfds[0].revents = 0;
       nfds = 1;
-      rc = ::poll(pfds, nfds, timeout_- tmo_ms);
+      rc = ::poll(pfds, nfds, remain_ms);
       Error("WzSerialPort recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
     }
     return rc;
