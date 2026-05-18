@@ -4,6 +4,8 @@
 #include <spdlog/fmt/fmt.h>
 #include <absl/strings/numbers.h>
 
+#include <time.h>
+
 #include <algorithm>
 #include <climits>
 #include <cstring>
@@ -14,6 +16,19 @@
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
 
+namespace {
+// std::this_thread::sleep_for in this toolchain's libstdc++ ends up calling
+// clock_nanosleep(CLOCK_REALTIME, 0=relative, ...), which means any wall-clock
+// jump (e.g. cron-driven `ntpdate -b`) can stretch the requested sleep into
+// minutes or days and freeze the calling collect thread. Use CLOCK_MONOTONIC.
+inline void monotonic_sleep_ms(int ms) {
+  if (ms <= 0) return;
+  struct timespec ts;
+  ts.tv_sec  = ms / 1000;
+  ts.tv_nsec = (ms % 1000) * 1000000L;
+  while (clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, &ts) == EINTR) {}
+}
+}  // namespace
 
 PeriodCommandHandler::PeriodCommandHandler() : repeatPushInterval_(60){
   std::string valStr;
@@ -199,7 +214,7 @@ CommandStatus PingpongCommandExecutor::WaitPrevCmd(Board& board) {
   }
 
   while (waitTime > 50) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    monotonic_sleep_ms(50);
     waitTime -= 50;
     if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
       std::lock_guard<std::mutex> lock(mtxWaits_);
@@ -208,7 +223,7 @@ CommandStatus PingpongCommandExecutor::WaitPrevCmd(Board& board) {
     }
   }
   if (waitTime > 0) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(waitTime));
+    monotonic_sleep_ms(waitTime);
   }
   return CommandStatus::kStatusOK;
 }
@@ -221,9 +236,9 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_
   if (board.status_.Value() == XbrotherStatus::StopCollect) {
     //避免所有设备暂停采集时CPU飙升
     if (cmdInterval < 50) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+      monotonic_sleep_ms(cmdInterval);
     } else {
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      monotonic_sleep_ms(50);
     }
     return 0;
   }
@@ -239,7 +254,7 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_
   //只有读命令才按命令间隔进行延时
   if (command.command_type_ == CommandType::ReadCommand) {
     while (cmdInterval > 50) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      monotonic_sleep_ms(50);
       cmdInterval -= 50;
       if (auto agent = board.agent_.lock(); (agent != nullptr && agent->HasControlCommand())) {
         std::lock_guard<std::mutex> lock(mtxWaits_);
@@ -254,7 +269,7 @@ int PingpongCommandExecutor::WaitThisCmd(Board& board, Command& command, uint64_
       }
     }
     if (cmdInterval > 0) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(cmdInterval));
+      monotonic_sleep_ms(cmdInterval);
     }
   }
   return 0;
