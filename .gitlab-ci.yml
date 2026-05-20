@@ -1,6 +1,9 @@
 variables:
   GIT_STRATEGY: fetch
   GIT_DEPTH: "0"
+  # Temporary workaround for the shell runner not trusting the GitLab HTTPS certificate.
+  # Prefer installing the internal CA certificate on the runner and removing this later.
+  GIT_SSL_NO_VERIFY: "true"
 
   # Branches allowed to run CI are declared in workflow.rules below.
   # Add new branches there when the pipeline should be enabled for them.
