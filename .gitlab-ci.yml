@@ -3,8 +3,8 @@ variables:
   GIT_DEPTH: "0"
 
   # Modify this regex to control which branches can run CI.
-  # Example for more branches: /^(feature\/V3R4\/collect_main|ci\/test-gitlab-ci-workflow|release\/.*)$/
-  CI_BUILD_REF_PATTERN: '/^(feature\/V3R4\/collect_main|ci\/test-gitlab-ci-workflow)$/'
+  # Example for more branches: /^(feature\/V3R4\/collect_main|feature\/V3R4\/ci_workflow_test|release\/.*)$/
+  CI_BUILD_REF_PATTERN: '/^(feature\/V3R4\/collect_main|feature\/V3R4\/ci_workflow_test)$/'
 
   BUILD_PLATFORM: centos
   PACKAGE_MODEL: release
