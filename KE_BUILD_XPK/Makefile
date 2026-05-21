@@ -88,12 +88,28 @@ define prepare_zlib_for_platform
 		if [ -n "$$latest" ]; then ln -sf "$$(basename "$$latest")" "$$destdir/lib/libz.so"; fi; \
 	fi; \
 	zlib_h="$$($$cc -print-file-name=include/zlib.h)"; \
-	if [ -f "$$zlib_h" ]; then \
-		cp -f "$$zlib_h" "$$destdir/include/zlib.h"; \
-		zconf_h="$$(dirname "$$zlib_h")/zconf.h"; \
-		if [ -f "$$zconf_h" ]; then cp -f "$$zconf_h" "$$destdir/include/zconf.h"; fi; \
+	if [ ! -f "$$zlib_h" ] || [ "$$zlib_h" = "include/zlib.h" ]; then \
+		if [ -f "$($(1)_zlib_incdir)/zlib.h" ]; then \
+			zlib_h="$($(1)_zlib_incdir)/zlib.h"; \
+		else \
+			sysroot="$$($$cc -print-sysroot 2>/dev/null || true)"; \
+			if [ -n "$$sysroot" ] && [ -f "$$sysroot/usr/include/zlib.h" ]; then \
+				zlib_h="$$sysroot/usr/include/zlib.h"; \
+			elif [ -n "$$sysroot" ] && [ -f "$$sysroot/include/zlib.h" ]; then \
+				zlib_h="$$sysroot/include/zlib.h"; \
+			elif [ -f "/usr/include/zlib.h" ]; then \
+				zlib_h="/usr/include/zlib.h"; \
+			else \
+				echo "zlib.h not found for platform $(1)"; exit 1; \
+			fi; \
+		fi; \
+	fi; \
+	cp -f "$$zlib_h" "$$destdir/include/zlib.h"; \
+	zconf_h="$$(dirname "$$zlib_h")/zconf.h"; \
+	if [ -f "$$zconf_h" ]; then \
+		cp -f "$$zconf_h" "$$destdir/include/zconf.h"; \
 	else \
-		cp -f "$($(1)_zlib_incdir)/zlib.h" "$($(1)_zlib_incdir)/zconf.h" "$$destdir/include/"; \
+		echo "zconf.h not found beside $$zlib_h for platform $(1)"; exit 1; \
 	fi
 endef
 
