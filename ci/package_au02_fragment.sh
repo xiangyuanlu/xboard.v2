@@ -39,6 +39,10 @@ package_base="xboard.v2-${product_slug}-${target_arch}-${tag_version}-${commit_s
 archive_path="${output_root}/${package_base}.tgz"
 manifest_path="${output_root}/${package_base}.manifest.json"
 
+json_escape() {
+  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
 echo "Product: ${product_code}"
 echo "Target arch: ${target_arch}"
 echo "Package model: ${package_model}"
@@ -111,47 +115,39 @@ rm -f "${archive_path}" "${archive_path}.md5" "${manifest_path}"
 tar -C "${package_root}" -zcf "${archive_path}" xboard.v2 xtemplate
 md5sum "${archive_path}" | awk '{print $1}' > "${archive_path}.md5"
 
-python3 - "${package_root}" "${manifest_path}" <<PY
-import hashlib
-import json
-import os
-import sys
+{
+  printf '{\n'
+  printf '  "name": "xboard.v2-au02-fragment",\n'
+  printf '  "product": "%s",\n' "$(json_escape "${product_code}")"
+  printf '  "target_arch": "%s",\n' "$(json_escape "${target_arch}")"
+  printf '  "version": "%s",\n' "$(json_escape "${tag_version}")"
+  printf '  "commit": "%s",\n' "$(json_escape "${commit_sha}")"
+  printf '  "build_time": "%s",\n' "$(json_escape "${build_time}")"
+  printf '  "package_layout": "au02-product-fragment-v1",\n'
+  printf '  "install_root": "/xbrother/app",\n'
+  printf '  "entries": ["xboard.v2", "xtemplate"],\n'
+  printf '  "files": [\n'
 
-package_root = sys.argv[1]
-manifest_path = sys.argv[2]
+  first_file=1
+  while IFS= read -r relpath; do
+    fullpath="${package_root}/${relpath}"
+    file_size="$(stat -c '%s' "${fullpath}")"
+    file_sha256="$(sha256sum "${fullpath}" | awk '{print $1}')"
 
-files = []
-for current_root, _, names in os.walk(package_root):
-    for name in sorted(names):
-        path = os.path.join(current_root, name)
-        relpath = os.path.relpath(path, package_root)
-        sha256 = hashlib.sha256()
-        with open(path, "rb") as fp:
-            for chunk in iter(lambda: fp.read(1024 * 1024), b""):
-                sha256.update(chunk)
-        files.append({
-            "path": relpath,
-            "size": os.path.getsize(path),
-            "sha256": sha256.hexdigest(),
-        })
+    if [ "${first_file}" -eq 0 ]; then
+      printf ',\n'
+    fi
+    first_file=0
 
-manifest = {
-    "name": "xboard.v2-au02-fragment",
-    "product": "${product_code}",
-    "target_arch": "${target_arch}",
-    "version": "${tag_version}",
-    "commit": "${commit_sha}",
-    "build_time": "${build_time}",
-    "package_layout": "au02-product-fragment-v1",
-    "install_root": "/xbrother/app",
-    "entries": ["xboard.v2", "xtemplate"],
-    "files": files,
-}
+    printf '    {"path": "%s", "size": %s, "sha256": "%s"}' \
+      "$(json_escape "${relpath}")" \
+      "${file_size}" \
+      "${file_sha256}"
+  done < <(cd "${package_root}" && find xboard.v2 xtemplate -type f | sort)
 
-with open(manifest_path, "w", encoding="utf-8") as fp:
-    json.dump(manifest, fp, ensure_ascii=False, indent=2)
-    fp.write("\\n")
-PY
+  printf '\n  ]\n'
+  printf '}\n'
+} > "${manifest_path}"
 
 echo "Created package:"
 ls -lh "${archive_path}" "${archive_path}.md5" "${manifest_path}"
