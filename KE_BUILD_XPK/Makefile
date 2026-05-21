@@ -50,7 +50,22 @@ arm32_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-
 arm32_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
 arm64_c_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc"
 arm64_cxx_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++"
+
+# Cross-build zlib locations (avoid writing to /usr/local/lib via sudo)
+arm64_zlib_libdir="/opt/aarch64--glibc--stable-2020.08-1/aarch64-buildroot-linux-gnu/sysroot/usr/lib"
+arm64_zlib_incdir="/opt/aarch64--glibc--stable-2020.08-1/aarch64-buildroot-linux-gnu/sysroot/usr/include"
+arm32_zlib_libdir="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/lib"
+arm32_zlib_incdir="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/include"
+amd64_zlib_libdir="/usr/lib/x86_64-linux-gnu"
+amd64_zlib_incdir="/usr/include"
 #-----------------------------------------------------------------
+
+define prepare_zlib_for_platform
+	@rm -rf $(ROOT_PATH)/.build-deps/$(1)
+	@mkdir -p $(ROOT_PATH)/.build-deps/$(1)/lib $(ROOT_PATH)/.build-deps/$(1)/include
+	@cp -P $($(1)_zlib_libdir)/libz.* $(ROOT_PATH)/.build-deps/$(1)/lib/
+	@cp -f $($(1)_zlib_incdir)/zlib.h $($(1)_zlib_incdir)/zconf.h $(ROOT_PATH)/.build-deps/$(1)/include/
+endef
 
 define env_exchange
 	@sed -i -e "s|@INSTALL_PATH@|$(INSTALL_PATH)|g" $(1)
@@ -63,10 +78,16 @@ endef
 #编译arm32\arm64\amd64平台，把编译结果考到相应目录
 define compile_by_platform
 	##按平台编译
+	$(call prepare_zlib_for_platform,$(1))
 	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE \
 	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
 	-DCMAKE_C_COMPILER:FILEPATH=$($(1)_c_compiler_path) \
 	-DCMAKE_CXX_COMPILER:FILEPATH=$($(1)_cxx_compiler_path) \
+	-DZLIB_LIBRARY:FILEPATH=$(ROOT_PATH)/.build-deps/$(1)/lib/libz.so \
+	-DZLIB_INCLUDE_DIR:PATH=$(ROOT_PATH)/.build-deps/$(1)/include \
+	-DCMAKE_PREFIX_PATH=$(ROOT_PATH)/.build-deps/$(1) \
+	-DCMAKE_LIBRARY_PATH=$(ROOT_PATH)/.build-deps/$(1)/lib \
+	-DCMAKE_INCLUDE_PATH=$(ROOT_PATH)/.build-deps/$(1)/include \
 	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
 	cd $(code_path)/build;make clean;make -j8
 
@@ -152,28 +173,16 @@ build:
 
 
 	##编译arm64
-	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
-		sudo rm -rf /usr/local/lib/libz.*; \
-	fi
-	sudo cp -P /opt/aarch64--glibc--stable-2020.08-1/aarch64-buildroot-linux-gnu/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm64)
 	cd $(code_path)/build;make clean;
 
 	##编译arm32
-	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
-		sudo rm -rf /usr/local/lib/libz.*; \
-	fi
-	sudo cp -P /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm32)
 	cd $(code_path)/build;make clean;
 
 	##编译x86
-	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
-		sudo rm -rf /usr/local/lib/libz.*; \
-	fi
-	sudo cp -P /usr/lib/x86_64-linux-gnu/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,amd64)
 
