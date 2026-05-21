@@ -32,7 +32,8 @@ case "${target_arch}" in
 esac
 
 build_root="${repo_root}/KE_BUILD_XPK"
-output_root="${repo_root}/ci-output"
+output_root="${OUTPUT_DIR:-${repo_root}/ci-output/au02}"
+skip_build="${SKIP_BUILD:-0}"
 package_root="${output_root}/package-root"
 product_slug="$(printf '%s' "${product_code}" | tr '[:upper:]' '[:lower:]')"
 package_base="xboard.v2-${product_slug}-${target_arch}-${tag_version}-${commit_short_sha}"
@@ -43,15 +44,21 @@ json_escape() {
   printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
 }
 
+mkdir -p "${output_root}"
+
 echo "Product: ${product_code}"
 echo "Target arch: ${target_arch}"
 echo "Package model: ${package_model}"
 echo "Package version: ${tag_version}"
 echo "Commit: ${commit_sha}"
+echo "Output dir: ${output_root}"
+echo "Skip build: ${skip_build}"
 
-cd "${build_root}"
-make clean
-make "${make_target}" -e PACKAGES_MODEL="${package_model}"
+if [ "${skip_build}" != "1" ]; then
+  cd "${build_root}"
+  make clean
+  make "${make_target}" -e PACKAGES_MODEL="${package_model}"
+fi
 
 bin_dir="${build_root}/bin/${linux_dir}"
 lib_dir="${build_root}/lib/${linux_dir}/libs"

@@ -13,57 +13,152 @@ variables:
   PACKAGE_MODEL: release
   RUN_SONAR: "false"
 
+  # Downstream AU02 product orchestration project.
+  AU02_RCH_PROJECT: zhangguoyang/au02_rchestration
+  AU02_RCH_REF: main
+  PUBLISH_DIR: /Modules/xboard/
+
 workflow:
   rules:
-    - if: '$CI_COMMIT_TAG'
+    - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
+    - if: '$CI_COMMIT_TAG =~ /^au02-xboard-v/'
     - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main"'
     - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_workflow_test"'
     - when: never
 
 stages:
   - build
+  - publish
+  - trigger
   - analysis
 
-build_package:
-  stage: build
-  tags:
-    - build-check-runner
-  script:
+.tag_version_setup:
+  before_script:
     - set -euo pipefail
     - git fetch --tags --force
     - |
       if [ -n "${CI_COMMIT_TAG:-}" ]; then
-        export TAG_VERSION="${CI_COMMIT_TAG}"
+        export RAW_TAG="${CI_COMMIT_TAG}"
+        export TAG_VERSION="$(bash ci/resolve_tag_version.sh "${CI_COMMIT_TAG}")"
       else
+        export RAW_TAG=""
         export TAG_VERSION="$(git describe --tags --always)"
       fi
       echo "Build ref: ${CI_COMMIT_REF_NAME}"
+      echo "Raw tag: ${RAW_TAG:-none}"
       echo "Package version: ${TAG_VERSION}"
-    - mkdir -p ci-output
+
+.branch_or_xboard_tag:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main"'
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_workflow_test"'
+    - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
+    - when: never
+
+.branch_or_au02_tag:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main"'
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_workflow_test"'
+    - if: '$CI_COMMIT_TAG =~ /^au02-xboard-v/'
+    - when: never
+
+au02_fragment_package:
+  stage: build
+  extends:
+    - .tag_version_setup
+    - .branch_or_au02_tag
+  tags:
+    - build-check-runner
+  resource_group: ke_build_xpk
+  script:
+    - mkdir -p ci-output/au02
+    - export OUTPUT_DIR="${CI_PROJECT_DIR}/ci-output/au02"
     - |
-      if ! bash ci/package_au02_fragment.sh > ci-output/build.log 2>&1; then
-        echo "Build failed. Last 200 lines of ci-output/build.log:"
-        tail -n 200 ci-output/build.log
+      if ! bash ci/package_au02_fragment.sh > ci-output/au02/build.log 2>&1; then
+        echo "AU02 fragment build failed. Last 200 lines:"
+        tail -n 200 ci-output/au02/build.log
         exit 1
       fi
-    - ls -lh ci-output/*.tgz ci-output/*.md5 ci-output/*.manifest.json
+    - ls -lh ci-output/au02/*.tgz ci-output/au02/*.md5 ci-output/au02/*.manifest.json
   artifacts:
     name: "xboard-au02-${TARGET_ARCH}-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
     expire_in: 1 week
     when: always
     paths:
-      - ci-output/*.tgz
-      - ci-output/*.md5
-      - ci-output/*.manifest.json
-      - ci-output/build.log
+      - ci-output/au02/*.tgz
+      - ci-output/au02/*.md5
+      - ci-output/au02/*.manifest.json
+      - ci-output/au02/build.log
+
+xpk_package:
+  stage: build
+  extends:
+    - .tag_version_setup
+    - .branch_or_xboard_tag
+  tags:
+    - build-check-runner
+  resource_group: ke_build_xpk
+  needs:
+    - job: au02_fragment_package
+      optional: true
+  script:
+    - mkdir -p ci-output/xpk
+    - cd KE_BUILD_XPK
+    - make clean
+    - |
+      if ! make build -e PACKAGES_MODEL="${PACKAGE_MODEL}" TAG_VERSION="${TAG_VERSION}" > ../ci-output/xpk/build.log 2>&1; then
+        echo "XPK build failed. Last 200 lines:"
+        tail -n 200 ../ci-output/xpk/build.log
+        exit 1
+      fi
+    - cp output/*.tgz output/*.md5 ../ci-output/xpk/
+    - ls -lh ../ci-output/xpk/*.tgz ../ci-output/xpk/*.md5
+  artifacts:
+    name: "xboard-xpk-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
+    expire_in: 1 week
+    when: always
+    paths:
+      - ci-output/xpk/*.tgz
+      - ci-output/xpk/*.md5
+      - ci-output/xpk/build.log
+
+publish_xpk:
+  stage: publish
+  extends: .tag_version_setup
+  tags:
+    - build-check-runner
+  needs:
+    - job: xpk_package
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
+    - when: never
+  script:
+    - bash ci/publish_xpk.sh ci-output/xpk
+
+trigger_au02_rchestration:
+  stage: trigger
+  extends: .tag_version_setup
+  tags:
+    - build-check-runner
+  needs:
+    - job: au02_fragment_package
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^au02-xboard-v/'
+    - when: never
+  script:
+    - bash ci/trigger_au02_rchestration.sh
 
 sonar_scan:
   stage: analysis
   tags:
     - build-check-runner
   needs:
-    - job: build_package
-      artifacts: true
+    - job: xpk_package
+      optional: true
+    - job: au02_fragment_package
+      optional: true
   rules:
     - if: '$RUN_SONAR == "true"'
     - when: never
