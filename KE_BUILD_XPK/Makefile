@@ -63,6 +63,9 @@ amd64_zlib_incdir="/usr/include"
 define prepare_zlib_for_platform
 	@destdir="$(ROOT_PATH)/.build-deps/$(1)"; \
 	cc="$($(1)_c_compiler_path)"; \
+	if [ ! -x "$$cc" ]; then \
+		echo "compiler not found for platform $(1): $$cc"; exit 1; \
+	fi; \
 	rm -rf "$$destdir"; \
 	mkdir -p "$$destdir/lib" "$$destdir/include"; \
 	zlib_lib="$$($$cc -print-file-name=libz.so)"; \
