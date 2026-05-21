@@ -108,6 +108,10 @@ bool IEC61850FileControllor::collect() {
     }
   }
 
+  // 维护期（UpdateBoard/DelBoard 进行中）跳过本轮采集与状态推送，
+  // 避免连接重建窗口期向上层误报"通信中断"测点
+  if (this->IsBoardInMaintenance()) return false;
+
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) return false;
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
     return false;
