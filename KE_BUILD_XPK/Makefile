@@ -61,10 +61,40 @@ amd64_zlib_incdir="/usr/include"
 #-----------------------------------------------------------------
 
 define prepare_zlib_for_platform
-	@rm -rf $(ROOT_PATH)/.build-deps/$(1)
-	@mkdir -p $(ROOT_PATH)/.build-deps/$(1)/lib $(ROOT_PATH)/.build-deps/$(1)/include
-	@cp -P $($(1)_zlib_libdir)/libz.* $(ROOT_PATH)/.build-deps/$(1)/lib/
-	@cp -f $($(1)_zlib_incdir)/zlib.h $($(1)_zlib_incdir)/zconf.h $(ROOT_PATH)/.build-deps/$(1)/include/
+	@destdir="$(ROOT_PATH)/.build-deps/$(1)"; \
+	cc="$($(1)_c_compiler_path)"; \
+	rm -rf "$$destdir"; \
+	mkdir -p "$$destdir/lib" "$$destdir/include"; \
+	zlib_lib="$$($$cc -print-file-name=libz.so)"; \
+	if [ ! -f "$$zlib_lib" ] || [ "$$zlib_lib" = "libz.so" ]; then \
+		for candidate in \
+			"$($(1)_zlib_libdir)/libz.so" \
+			$($(1)_zlib_libdir)/libz.so.* \
+			"$($(1)_zlib_libdir)/../lib/libz.so" \
+			$($(1)_zlib_libdir)/../lib/libz.so.*; do \
+			if [ -e "$$candidate" ]; then zlib_lib="$$candidate"; break; fi; \
+		done; \
+	fi; \
+	if [ ! -f "$$zlib_lib" ] || [ "$$zlib_lib" = "libz.so" ]; then \
+		echo "libz library not found for platform $(1)"; exit 1; \
+	fi; \
+	cp -P "$$zlib_lib" "$$destdir/lib/"; \
+	libdir="$$(dirname "$$zlib_lib")"; \
+	for extra in "$$libdir"/libz.so.*; do \
+		if [ -e "$$extra" ] && [ "$$extra" != "$$zlib_lib" ]; then cp -P "$$extra" "$$destdir/lib/"; fi; \
+	done; \
+	if [ ! -e "$$destdir/lib/libz.so" ]; then \
+		latest="$$(ls "$$destdir/lib"/libz.so.* 2>/dev/null | head -1)"; \
+		if [ -n "$$latest" ]; then ln -sf "$$(basename "$$latest")" "$$destdir/lib/libz.so"; fi; \
+	fi; \
+	zlib_h="$$($$cc -print-file-name=include/zlib.h)"; \
+	if [ -f "$$zlib_h" ]; then \
+		cp -f "$$zlib_h" "$$destdir/include/zlib.h"; \
+		zconf_h="$$(dirname "$$zlib_h")/zconf.h"; \
+		if [ -f "$$zconf_h" ]; then cp -f "$$zconf_h" "$$destdir/include/zconf.h"; fi; \
+	else \
+		cp -f "$($(1)_zlib_incdir)/zlib.h" "$($(1)_zlib_incdir)/zconf.h" "$$destdir/include/"; \
+	fi
 endef
 
 define env_exchange
