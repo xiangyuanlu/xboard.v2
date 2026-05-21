@@ -317,6 +317,10 @@ arm32:
 	$(call compile_by_platform,arm32)
 	cd $(code_path)/build;make clean;
 
+arm64:
+	$(call compile_by_platform,arm64)
+	cd $(code_path)/build;make clean;
+
 x86:
 	cd $(code_path)
 	$(call compile_by_platform,amd64)

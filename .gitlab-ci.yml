@@ -8,7 +8,8 @@ variables:
   # Branches allowed to run CI are declared in workflow.rules below.
   # Add new branches there when the pipeline should be enabled for them.
 
-  BUILD_PLATFORM: centos
+  PRODUCT_CODE: AU02
+  TARGET_ARCH: arm32
   PACKAGE_MODEL: release
   RUN_SONAR: "false"
 
@@ -38,24 +39,23 @@ build_package:
       fi
       echo "Build ref: ${CI_COMMIT_REF_NAME}"
       echo "Package version: ${TAG_VERSION}"
-    - cd KE_BUILD
-    - make clean
+    - mkdir -p ci-output
     - |
-      if ! make build -e PLATFORM="${BUILD_PLATFORM}" PACKAGES_MODEL="${PACKAGE_MODEL}" TAG_VERSION="${TAG_VERSION}" > build.log 2>&1; then
-        echo "Build failed. Last 200 lines of KE_BUILD/build.log:"
-        tail -n 200 build.log
+      if ! bash ci/package_au02_fragment.sh > ci-output/build.log 2>&1; then
+        echo "Build failed. Last 200 lines of ci-output/build.log:"
+        tail -n 200 ci-output/build.log
         exit 1
       fi
-    - ls -lh ./*.tgz ./*.md5
+    - ls -lh ci-output/*.tgz ci-output/*.md5 ci-output/*.manifest.json
   artifacts:
-    name: "xboard-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
+    name: "xboard-au02-${TARGET_ARCH}-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
     expire_in: 1 week
     when: always
     paths:
-      - KE_BUILD/*.tgz
-      - KE_BUILD/*.md5
-      - KE_BUILD/VERSION
-      - KE_BUILD/build.log
+      - ci-output/*.tgz
+      - ci-output/*.md5
+      - ci-output/*.manifest.json
+      - ci-output/build.log
 
 sonar_scan:
   stage: analysis
