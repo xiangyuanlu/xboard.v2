@@ -10,6 +10,7 @@ variables:
 
   PRODUCT_CODE: AU02
   TARGET_ARCH: arm32
+  XPK_BUILD_ARCHES: "arm32"
   PACKAGE_MODEL: release
   RUN_SONAR: "false"
 
@@ -48,19 +49,11 @@ stages:
       echo "Raw tag: ${RAW_TAG:-none}"
       echo "Package version: ${TAG_VERSION}"
 
-.xboard_tag_only:
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
-    - when: never
-
-.manual_branch:
+.branch_or_xboard_tag:
   rules:
     - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main"'
-      when: manual
-      allow_failure: true
     - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_workflow_test"'
-      when: manual
-      allow_failure: true
+    - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
     - when: never
 
 .branch_or_au02_tag:
@@ -102,7 +95,7 @@ xpk_package:
   stage: build
   extends:
     - .tag_version_setup
-    - .xboard_tag_only
+    - .branch_or_xboard_tag
   tags:
     - build-check-runner
   resource_group: ke_build_xpk
@@ -111,7 +104,7 @@ xpk_package:
     - cd KE_BUILD_XPK
     - make clean
     - |
-      if ! make build -e PACKAGES_MODEL="${PACKAGE_MODEL}" TAG_VERSION="${TAG_VERSION}" > ../ci-output/xpk/build.log 2>&1; then
+      if ! make build_arches -e PACKAGES_MODEL="${PACKAGE_MODEL}" TAG_VERSION="${TAG_VERSION}" XPK_BUILD_ARCHES="${XPK_BUILD_ARCHES}" > ../ci-output/xpk/build.log 2>&1; then
         echo "XPK build failed. Last 200 lines:"
         tail -n 200 ../ci-output/xpk/build.log
         exit 1
@@ -126,38 +119,6 @@ xpk_package:
       - ci-output/xpk/*.tgz
       - ci-output/xpk/*.md5
       - ci-output/xpk/build.log
-
-xpk_arm32_check:
-  stage: build
-  extends:
-    - .tag_version_setup
-    - .manual_branch
-  tags:
-    - build-check-runner
-  resource_group: ke_build_xpk
-  script:
-    - mkdir -p ci-output/xpk-arm32
-    - cd KE_BUILD_XPK
-    - make clean
-    - |
-      if ! make arm32 -e PACKAGES_MODEL="${PACKAGE_MODEL}" TAG_VERSION="${TAG_VERSION}" > ../ci-output/xpk-arm32/build.log 2>&1; then
-        echo "XPK ARM32 check failed. Last 200 lines:"
-        tail -n 200 ../ci-output/xpk-arm32/build.log
-        exit 1
-      fi
-    - |
-      package_base="xboard-xpk-arm32-check-${TAG_VERSION}-${CI_COMMIT_SHORT_SHA}"
-      tar -zcf "../ci-output/xpk-arm32/${package_base}.tgz" bin/linux_arm32 lib/linux_arm32 VERSION
-      md5sum "../ci-output/xpk-arm32/${package_base}.tgz" | awk '{print $1}' > "../ci-output/xpk-arm32/${package_base}.md5"
-    - ls -lh ../ci-output/xpk-arm32/*.tgz ../ci-output/xpk-arm32/*.md5
-  artifacts:
-    name: "xboard-xpk-arm32-check-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
-    expire_in: 1 week
-    when: always
-    paths:
-      - ci-output/xpk-arm32/*.tgz
-      - ci-output/xpk-arm32/*.md5
-      - ci-output/xpk-arm32/build.log
 
 publish_xpk:
   stage: publish

@@ -7,6 +7,7 @@ SERVICE_PRODUCT_NAME = au gu ke
 TIME=$(shell date +%s )
 TAG_VERSION = 
 ROOT_PATH=$(shell pwd )
+XPK_BUILD_ARCHES ?= arm32
 # 打包参数
 PACKAGE_NAME := $(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)
 PACKAGE_FILES = bin \
@@ -246,6 +247,30 @@ build:
 	echo 1.4.80 >> VERSION.txt
 	##生成VERSION文件
 	git for-each-ref --sort=creatordate --format='%(refname)' | grep refs/tags | sed -e 's:refs/tags/::g' >> VERSION.txt
+
+build_arches:
+	##按 XPK_BUILD_ARCHES 构建指定架构，示例 make build_arches XPK_BUILD_ARCHES="arm32 amd64"
+	$(if $(SERVICE),    @echo "'SERVICE' parameter is legal，value is '$(SERVICE)'",        @echo "'SERVICE' parameter is illegal" && exit 1)
+	$(if $(TAG_VERSION),@echo "'TAG_VERSION' parameter is legal，value is '$(TAG_VERSION)'",@echo "'TAG_VERSION' parameter is illegal" && exit 1)
+	$(if $(filter $(PACKAGE_MODEL_LIST),$(subst $(SPACE),,$(PACKAGE_MODEL))),@echo "'PACKAGE_MODEL' parameter is legal，value is '$(PACKAGE_MODEL)'",@echo "'PACKAGE_MODEL' parameter is illegal" && exit 1)
+	@echo "XPK_BUILD_ARCHES=$(XPK_BUILD_ARCHES)"
+	echo "Service:$(SERVICE)" > VERSION
+	echo "Tag:$(TAG_VERSION)" >> VERSION
+	@for arch in $(XPK_BUILD_ARCHES); do \
+		case "$$arch" in \
+			arm32) $(MAKE) arm32 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
+			arm64) $(MAKE) arm64 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
+			amd64|x86) $(MAKE) x86 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
+			*) echo "Unsupported XPK_BUILD_ARCHES entry: $$arch"; exit 1 ;; \
+		esac; \
+	done
+	$(call create_ect)
+	rm -rf output
+	mkdir -p output
+	@arch_suffix="$$(echo "$(XPK_BUILD_ARCHES)" | tr ' ' '-')"; \
+	package_file="output/$(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)-$${arch_suffix}.tgz"; \
+	tar -zcf "$$package_file" bin lib etc VERSION module.yaml Makefile manifest.yaml xboardConsole; \
+	md5sum "$$package_file" | awk '{print $$1}' > "$${package_file}.md5"
 
 pack:
 	##测试构建环境参数,示例 make pack -e  TAG_VERSION=1.0.0
