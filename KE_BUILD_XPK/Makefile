@@ -223,16 +223,28 @@ build:
 
 
 	##编译arm64
+	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
+		sudo rm -rf /usr/local/lib/libz.*; \
+	fi
+	sudo cp -P /opt/aarch64--glibc--stable-2020.08-1/aarch64-buildroot-linux-gnu/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm64)
 	cd $(code_path)/build;make clean;
 
 	##编译arm32
+	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
+		sudo rm -rf /usr/local/lib/libz.*; \
+	fi
+	sudo cp -P /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm32)
 	cd $(code_path)/build;make clean;
 
 	##编译x86
+	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
+		sudo rm -rf /usr/local/lib/libz.*; \
+	fi
+	sudo cp -P /usr/lib/x86_64-linux-gnu/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,amd64)
 
