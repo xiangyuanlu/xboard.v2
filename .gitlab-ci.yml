@@ -145,12 +145,18 @@ xpk_arm32_check:
         tail -n 200 ../ci-output/xpk-arm32/build.log
         exit 1
       fi
-    - ls -lh bin/linux_arm32 lib/linux_arm32
+    - |
+      package_base="xboard-xpk-arm32-check-${TAG_VERSION}-${CI_COMMIT_SHORT_SHA}"
+      tar -zcf "../ci-output/xpk-arm32/${package_base}.tgz" bin/linux_arm32 lib/linux_arm32 VERSION
+      md5sum "../ci-output/xpk-arm32/${package_base}.tgz" | awk '{print $1}' > "../ci-output/xpk-arm32/${package_base}.md5"
+    - ls -lh ../ci-output/xpk-arm32/*.tgz ../ci-output/xpk-arm32/*.md5
   artifacts:
     name: "xboard-xpk-arm32-check-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
     expire_in: 1 week
     when: always
     paths:
+      - ci-output/xpk-arm32/*.tgz
+      - ci-output/xpk-arm32/*.md5
       - ci-output/xpk-arm32/build.log
 
 publish_xpk:
