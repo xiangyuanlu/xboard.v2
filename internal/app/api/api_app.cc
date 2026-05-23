@@ -1,7 +1,5 @@
 #include "internal/app/api/api_app.h"
 
-#include <algorithm>
-#include <unordered_set>
 #include <dirent.h>
 #include <fcntl.h>
 #include <prometheus/counter.h>
@@ -19,7 +17,6 @@
 #include <streambuf>
 
 #include "configs/config_json.h"
-#include "internal/app/tsdb/tsdb_engine_helper.h"
 #include "internal/pkg/config/collectconf.h"
 #include "internal/pkg/env/env.h"
 #include "internal/pkg/proto/collect/collect.pb.h"
@@ -173,12 +170,6 @@ int ApiApp::Init(IAppContext *context) {
     Error("api app ip:{} port:{} params err", cfg_->ip, cfg_->port);
     return PARAMS_ERROR;
   }
-
-  const auto& haConf = appmgr->GetHAConf();
-  if (haConf.enable) {
-    Info("ApiApp HA sync enabled");
-  }
-
   return SUCCESS_X;
 }
 
@@ -288,10 +279,6 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/enableSettingGroupPreset", std::bind(&ApiApp::EnableSettingGroupPreset, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/listSetPoints", std::bind(&ApiApp::ListSetPoints, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/batchUpdateSetPoints", std::bind(&ApiApp::BatchUpdateSetPoints, this, std::placeholders::_1));
-
-    // HA主备同步接口
-    api_server_->onRequest("POST", "/sync/spots", std::bind(&ApiApp::PostSyncSpots, this, std::placeholders::_1));
-    api_server_->onRequest("GET", "/sync/latest_timestamp", std::bind(&ApiApp::GetSyncLatestTimestamp, this, std::placeholders::_1));
 
     // 系统正常退出
     api_server_->onRequest("POST", "/exit", std::bind(&ApiApp::PostSystemExit, this, std::placeholders::_1));
@@ -2612,124 +2599,6 @@ void ApiApp::GetHistoryData(const handy::HttpConnPtr &conn) {
   std::string json;
   MessageToJsonString(response, &json);
   sendOK4(conn, json);
-}
-
-void ApiApp::PostSyncSpots(const handy::HttpConnPtr &conn) {
-  try {
-    // 解析 JSON body: {"sync_end": xxx, "changed_spots": [...]}
-    auto body = conn.getRequest().getBody();
-    auto jsonData = nlohmann::json::parse(body.data(), body.data() + body.size());
-
-    uint64_t syncEnd = 0;
-    std::vector<SpotValue> changedSpots;
-
-    if (jsonData.is_object() && jsonData.contains("changed_spots")) {
-      syncEnd = jsonData.value("sync_end", (uint64_t)0);
-
-      auto jsonArr = jsonData["changed_spots"];
-      if (jsonArr.is_array()) {
-        changedSpots.reserve(jsonArr.size());
-        for (auto &item : jsonArr) {
-          SpotValue sv;
-          sv.resource_id = item.value("resource_id", "");
-          sv.value = item.value("value", "");
-          sv.timestamp = item.value("timestamp", (uint64_t)0);
-          sv.status = static_cast<XbrotherStatus>(item.value("status", 0));
-          sv.quality = item.value("quality", (uint16_t)0);
-          if (!sv.resource_id.empty() && sv.timestamp > 0) {
-            changedSpots.push_back(std::move(sv));
-          }
-        }
-      }
-    } else {
-      sendERROR(conn, PARAMS_ERROR, "expected JSON object with sync_end and changed_spots");
-      return;
-    }
-
-    // 无变化点时仍要写入全量：仅当从未同步过任何测点时才直接返回
-    if (changedSpots.empty()) {
-      std::lock_guard<std::mutex> earlyLock(lastSyncStateLock_);
-      if (lastSyncState_.empty()) {
-        sendOK(conn, "");
-        return;
-      }
-    }
-
-    auto engine = TsdbEngineHelper::GetInstance()->GetTsdbEngine();
-    if (engine == nullptr) {
-      Error("PostSyncSpots: TsdbEngine is NULL");
-      sendERROR(conn, ENGINE_EIXT_ERROR, "TsdbEngine NULL");
-      return;
-    }
-
-    // 如果 syncEnd 为 0，使用变化点中的最大时间戳
-    if (syncEnd == 0) {
-      for (auto &sv : changedSpots) {
-        if (sv.timestamp > syncEnd) syncEnd = sv.timestamp;
-      }
-    }
-
-    // 构建本次变化点的 resource_id 集合
-    std::unordered_set<std::string> changedRids;
-    for (auto &sv : changedSpots) {
-      changedRids.insert(sv.resource_id);
-    }
-
-    // 构建插入列表：变化点 + 未变化测点补全
-    std::vector<SpotValue> allInserts;
-    {
-      std::lock_guard<std::mutex> lock(lastSyncStateLock_);
-
-      // 1. 加入所有变化点，同时更新 lastSyncState_
-      for (auto &sv : changedSpots) {
-        allInserts.push_back(sv);
-        lastSyncState_[sv.resource_id] = {sv.value, sv.timestamp};
-      }
-
-      // 2. 对 lastSyncState_ 中已知但本次未变化的测点，用上次值 + sync_end 时间戳补一条
-      for (auto &[rid, state] : lastSyncState_) {
-        if (changedRids.count(rid) == 0) {
-          // 该测点本次未变化，补全一条数据
-          SpotValue fill;
-          fill.resource_id = rid;
-          fill.value = state.first;       // 上次的值
-          fill.timestamp = syncEnd;       // 使用 sync_end 时间戳
-          fill.status = XbrotherStatus::Normal;
-          fill.quality = 0;
-          allInserts.push_back(std::move(fill));
-
-          // 更新该测点的时间戳
-          state.second = syncEnd;
-        }
-      }
-    }
-
-    if (!allInserts.empty()) {
-      int ret = engine->Insert(allInserts);
-      if (ret != SUCCESS_X) {
-        Error("PostSyncSpots: TsdbEngine Insert failed:{}", getErrMsg(ret));
-        sendERROR(conn, ret, getErrMsg(ret));
-        return;
-      }
-    }
-
-    // 更新备机最新接收时间戳
-    uint64_t prev = latestReceivedTs_.load();
-    while (syncEnd > prev && !latestReceivedTs_.compare_exchange_weak(prev, syncEnd)) {}
-
-    Info("PostSyncSpots: received {} changed spots, filled {} unchanged spots, total inserted {}, latestTs={}",
-         changedSpots.size(), allInserts.size() - changedSpots.size(), allInserts.size(), latestReceivedTs_.load());
-    sendOK(conn, "");
-  } catch (const std::exception &e) {
-    Error("PostSyncSpots exception: {}", e.what());
-    sendERROR(conn, PARAMS_ERROR, e.what());
-  }
-}
-
-void ApiApp::GetSyncLatestTimestamp(const handy::HttpConnPtr &conn) {
-  nlohmann::json resp;
-  resp["timestamp"] = latestReceivedTs_.load();
-  sendOK(conn, resp.dump());
 }
 
 void ApiApp::GetTsdbConfig(const handy::HttpConnPtr &conn) {

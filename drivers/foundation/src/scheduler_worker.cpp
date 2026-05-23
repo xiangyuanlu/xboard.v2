@@ -11,7 +11,6 @@
 #include "abstract_agent.h"
 #include "config/collect_config.h"
 #include "internal/pkg/env/env.h"
-#include "internal/pkg/role/role_manager.h"
 #include "log/log.h"
 #include "pkg/util/strings/x_split.h"
 #include "soemodbus/soe_app.h"
@@ -157,17 +156,6 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
        cmdIdx, cmdNum);
   collect_thread_parm_[id].execnum_ = 0;
   for (;;) {
-    // 备机空转：如果当前节点不是主机，则不执行采集命令，等待角色切换
-    if (!xbrother::RoleManager::Instance().IsMaster()) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-      // 仍需检查销毁和并发退出条件
-      if (disposed_.load() || 0 == concurrency_.load() ||
-          id >= concurrency_.load()) {
-        return 0;
-      }
-      continue;
-    }
-
     if(0 == concurrency_.load()){
         Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
         return 0;

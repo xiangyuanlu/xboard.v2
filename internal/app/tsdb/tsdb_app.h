@@ -65,14 +65,6 @@ class TsdbApp : public IApp, public ITsdb {
   bool isStoragePolicySatisfy(const SpotValue& sv,
                               const StorageDynamicConf& dynamicConf);
 
-  //检查测点值是否发生变化（仅记录变化点）
-  bool isValueChanged(const SpotValue& sv);
-
-  //补点：将稀疏的变化点按 1 分钟间隔补成连续时间序列
-  void interpolateToMinuteInterval(
-      std::unordered_map<std::string, std::vector<SpotValue>>& res2values,
-      uint64_t begin, uint64_t end);
-
  private:
   static TsdbApp* g_pTsdbApp;                     // TSDB服务单例
   std::atomic<bool> isStarted;                    //服务启动标志
@@ -85,8 +77,6 @@ class TsdbApp : public IApp, public ITsdb {
   uint64_t startTimeStamp_;                       //服务启动时间
   std::unordered_map<std::string, uint32_t> res2Time_;  //测点最近一次存储时间
   std::mutex res2TimeLock_;                             //互斥锁
-  std::unordered_map<std::string, std::string> lastStoredValue_;  //上次存储的值
-  std::mutex lastStoredValueLock_;                                 //值变化检测互斥锁
   bool useLocalStroage;  //本地空间存储标志
   EventApp* m_eventApp;
 #ifdef PUSHDIRECT

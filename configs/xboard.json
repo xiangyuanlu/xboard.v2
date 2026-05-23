@@ -14,13 +14,5 @@
     "app_manager": {
         "apps": "@RUNPATH@/config/apps.json",
         "plugin_path": "@RUNPATH@/libs"
-    },
-    "ha": {
-        "enable": true,
-        "run_file": "/var/run/keepalibed/vip.flag",
-        "backup_ip": "192.168.1.100",
-        "backup_port": 6100,
-        "sync_interval_ms": 60000,
-        "sync_auth_key": "HA_SYNC_SECRET_KEY_CHANGE_ME_IN_PRODUCTION"
     }
 }

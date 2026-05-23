@@ -37,9 +37,6 @@ namespace xbrother {
                 // 获取日志路径
                 std::string GetLogPath() { return cfg_->logger.dir; }
 
-                // 获取HA配置
-                const HAConf& GetHAConf() const { return cfg_->ha; }
-
             private:
                 //根据APP依赖输出APP启动顺序
                 bool topoSort(std::vector<std::string> &appsSorted);
