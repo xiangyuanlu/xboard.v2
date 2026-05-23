@@ -95,7 +95,20 @@ IedClientError IEC61850reportpool::GIALL() {
     return IED_ERROR_UNKNOWN;
   }
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-    error = iter->second->GI();
+     // 重试3次
+     int retryCount = 0;
+     do {
+       error = iter->second->GI();
+       if (error == IED_ERROR_OK) {
+         break; // 成功，退出重试循环
+       }
+       
+       retryCount++;
+       if (retryCount < 3) {
+         // 等待一小段时间后重试
+         std::this_thread::sleep_for(std::chrono::milliseconds(100));
+       }
+     } while (retryCount < 3);
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
       Error("IEC61850:Board {}   report {} GI err  {}", temBoard->board_info_->resource_id, iter->second->ref, error);
@@ -304,7 +317,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
     std::string result = "0";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = "0";
+      spot->value = "";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -318,6 +331,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
     }
     SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
     temValue.collect_ms = timeNow;
+    temValue.timestamp = timeNow / 1000;
     val_vector.emplace_back(temValue);
   }
 
@@ -373,6 +387,7 @@ void IEC61850reportpool::PushCommunicationError(const std::string& report, enum 
     SpotValueManager::Instance().SetResourceIdToUnit(spot->resource_id, spotinfo->unit);
     SpotValue temValue(spot->standard_id, spot->id, spot->resource_id, result, status, spot->timestamp, valueQuality, spot->time_ms);
     temValue.collect_ms = timeNow;
+    temValue.timestamp = timeNow / 1000;
     valVector.emplace_back(temValue);
   }
 
@@ -491,9 +506,12 @@ bool IEC61850reportpool::collect() {
     toBeRestore = false;
     PushCommunicationNormal(XbrotherStatus::Normal);
   }
-  //总召
-  this->GIALL();
-
+  if (timeNow - lastTime > gi_interval_ms) {
+    lastGiTime = timeNow;
+    //总召
+    this->GIALL();
+  }
+  toBeRestore = true;
   return true;
 }
 
@@ -544,6 +562,10 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   }
   std::string giInterval = std::string(protocolParams["giInterval"]);
   int intGiInterval = 0;
+  //若有总召间隔参数则用总召间隔，否则使用采集间隔
+  if (absl::SimpleAtoi(giInterval, &intGiInterval))
+    reportpool->gi_interval_ms = intGiInterval;
+  
   //若有总召间隔参数则用总召间隔，否则使用采集间隔
   //if (absl::SimpleAtoi(giInterval, &intGiInterval))
   //  reportpool->interval_ms = intGiInterval;

@@ -15,7 +15,7 @@ SVRCONF=${MAINPATH}/config/xboard.json
 ENVCONF=${MAINPATH}/config/env.json
 ARCH="x86"
 
-export LD_LIBRARY_PATH=${MAINPATH}/libs:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=${MAINPATH}/libs:$LD_LIBRARY_PATH:/lib/arm-linux-gnueabi:/usr/lib/arm-linux-gnueabi
 
 export STXXLCFG=${MAINPATH}/config/north_fail_queue.stxxl
 

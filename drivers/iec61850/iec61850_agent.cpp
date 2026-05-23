@@ -249,6 +249,10 @@ int IEC61850Agent::UpdateBoard(std::shared_ptr<Board> board) {
     // delete board
     if (auto brd = boards_by_id_.find(board->board_info_->resource_id);
         brd != boards_by_id_.end()) {
+      auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(brd->second);
+      if (iec61850_board && iec61850_board->model) {
+        iec61850_board->model->exitModel();
+      }
       brd->second->Deleted = true;
       boards_.remove(brd->second);
       boards_by_id_.erase(brd);
