@@ -14,9 +14,11 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
 #include <random>
 #include <stdexcept>
@@ -10484,37 +10486,57 @@ namespace Zippy
         void Open(const std::string& fileName)
         {
             // ===== Open the archive file for reading.
-            if (m_IsOpen) {
-                mz_zip_reader_end(&m_Archive);
-            }
+            Close();
             m_ArchivePath = fileName;
             if (!mz_zip_reader_init_file(&m_Archive, m_ArchivePath.c_str(), 0)) {
                 throw ZipRuntimeError(mz_zip_get_error_string(m_Archive.m_last_error));
             }
-            m_IsOpen = true;
+            LoadEntries();
+        }
 
-            // ===== Iterate through the archive and add the entries to the internal data structure
-            for (unsigned int i = 0; i < mz_zip_reader_get_num_files(&m_Archive); i++) {
-                ZipEntryInfo info;
-                if (!mz_zip_reader_file_stat(&m_Archive, i, &info)) {
-                    throw ZipRuntimeError(mz_zip_get_error_string(m_Archive.m_last_error));
-                }
-
-                m_ZipEntries.emplace_back(Impl::ZipEntry(info));
+        /**
+         * @brief Open an existing archive from a memory buffer.
+         * @param buffer The zip payload.
+         */
+        void Open(const std::vector<std::uint8_t>& buffer)
+        {
+            if (buffer.empty()) {
+                throw ZipRuntimeError("Cannot open archive from an empty buffer.");
             }
 
-            // ===== Remove entries with identical names. The newest entries will be retained.
-            auto isEqual = [](const Impl::ZipEntry& a, const Impl::ZipEntry& b) { return a.GetName() == b.GetName(); };
-            std::reverse(m_ZipEntries.begin(), m_ZipEntries.end());
-            m_ZipEntries.erase(std::unique(m_ZipEntries.begin(), m_ZipEntries.end(), isEqual), m_ZipEntries.end());
-            std::reverse(m_ZipEntries.begin(), m_ZipEntries.end());
+            Close();
+            m_SourceBuffer = buffer;
 
-            // ===== Add folder entries if they don't exist
-            for (auto& entry : GetEntryNames(false, true)) {
-                if (entry.find('/') != std::string::npos) {
-                    AddEntry(entry.substr(0, entry.rfind('/') + 1), "");
-                }
+            if (!mz_zip_reader_init_mem(&m_Archive, m_SourceBuffer.data(), m_SourceBuffer.size(), 0)) {
+                throw ZipRuntimeError(mz_zip_get_error_string(m_Archive.m_last_error));
             }
+
+            LoadEntries();
+        }
+
+        /**
+         * @brief Open an existing archive by reading a stream into memory.
+         * @param stream The stream containing the zip payload.
+         */
+        void Open(std::istream& stream)
+        {
+            const auto currentPos = stream.tellg();
+            std::vector<std::uint8_t> buffer;
+
+            stream.clear();
+            stream.seekg(0, std::ios::beg);
+            buffer.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
+
+            if (stream.bad()) {
+                throw ZipRuntimeError("Failed reading archive stream.");
+            }
+
+            stream.clear();
+            if (currentPos != std::istream::pos_type(-1)) {
+                stream.seekg(currentPos);
+            }
+
+            Open(buffer);
         }
 
         /**
@@ -10526,8 +10548,10 @@ namespace Zippy
             if (IsOpen()) {
                 mz_zip_reader_end(&m_Archive);
             }
+            m_IsOpen = false;
             m_ZipEntries.clear();
             m_ArchivePath = "";
+            m_SourceBuffer.clear();
         }
 
         /**
@@ -10928,6 +10952,35 @@ namespace Zippy
 
     private:
         /**
+         * @brief Populate the entry cache from the currently open archive.
+         */
+        void LoadEntries()
+        {
+            m_IsOpen = true;
+
+            for (unsigned int i = 0; i < mz_zip_reader_get_num_files(&m_Archive); i++) {
+                ZipEntryInfo info;
+                if (!mz_zip_reader_file_stat(&m_Archive, i, &info)) {
+                    throw ZipRuntimeError(mz_zip_get_error_string(m_Archive.m_last_error));
+                }
+
+                m_ZipEntries.emplace_back(Impl::ZipEntry(info));
+            }
+
+            auto isEqual = [](const Impl::ZipEntry& a, const Impl::ZipEntry& b) { return a.GetName() == b.GetName(); };
+            std::reverse(m_ZipEntries.begin(), m_ZipEntries.end());
+            m_ZipEntries.erase(std::unique(m_ZipEntries.begin(), m_ZipEntries.end(), isEqual), m_ZipEntries.end());
+            std::reverse(m_ZipEntries.begin(), m_ZipEntries.end());
+
+            for (auto& entry : GetEntryNames(false, true)) {
+                if (entry.find('/') != std::string::npos) {
+                    AddEntry(entry.substr(0, entry.rfind('/') + 1), "");
+                }
+            }
+        }
+
+    private:
+        /**
          * @brief Add a new entry to the archive.
          * @param name The name of the entry to add.
          * @param data The ZipEntryData to add. This is an alias of a std::vector<std::byte>, holding the binary data of the entry.
@@ -10971,6 +11024,7 @@ namespace Zippy
         mz_zip_archive m_Archive     = mz_zip_archive(); /**< The struct used by miniz, to handle archive files. */
         std::string    m_ArchivePath = "";               /**< The path of the archive file. */
         bool           m_IsOpen      = false;            /**< A flag indicating if the file is currently open for reading and writing. */
+        std::vector<std::uint8_t> m_SourceBuffer = std::vector<std::uint8_t>(); /**< Holds memory-backed archives alive. */
 
         std::vector<Impl::ZipEntry> m_ZipEntries = std::vector<Impl::ZipEntry>(); /**< Data structure for all entries in the archive. */
     };

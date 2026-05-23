@@ -79,6 +79,7 @@ int SnmpCommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> templa
   std::map<std::string_view, std::string_view> params = absl::StrSplit(board->board_info_->protocol_param, absl::ByAnyChar(";="));
   std::string version = std::string(params["version"]);
   std::string community = std::string(params["community"]);
+  Debug("protocol_param:{0}", board->board_info_->protocol_param);
 
   std::string b_ip = std::string(params["ip"]);
   std::string b_port = std::string(params["port"]);

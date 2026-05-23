@@ -54,7 +54,8 @@ int SnmpRequestPacket::pack() {
   Pdu pdu;  // construct a Pdu object
   Vb vb;
   int ver_enum = 1;
-  if(std::string::npos != ver_.find("0") || std::string::npos != ver_.find("v1") || std::string::npos != ver_.find("V1")){
+  // if(std::string::npos != ver_.find("0") || std::string::npos != ver_.find("v1") || std::string::npos != ver_.find("V1")){
+  if(std::string::npos != ver_.find("0") || std::string::npos != ver_.find("1")){
     ver_enum = 0;
   }
   // try {

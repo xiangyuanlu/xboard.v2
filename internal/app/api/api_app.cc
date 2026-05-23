@@ -2648,6 +2648,8 @@ void ApiApp::GetLocalStorage(const handy::HttpConnPtr &conn) {
   // 检查业务服务是否正常起来
   auto app = getTsdbApp();
   if (app == nullptr) {
+    Error("GetLocalStorage getTsdbApp() == nullptr, resource_id:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          it->second);
     sendERROR2(conn, json_resp, AGENT_BOARD_ERROR, getErrMsg(AGENT_BOARD_ERROR));
     return;
   }

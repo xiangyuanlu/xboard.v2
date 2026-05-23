@@ -101,6 +101,19 @@ int LecsResponsePacket::unpack() {
     errMsg_ = "HEAD_ERR|" + std::to_string(0x7E) + "|" + std::to_string(buf[0]);
     return -1;
   }
+
+  // 从LENID字段解析实际数据长度，更新totalLen_
+  if (size >= 13) {
+    int n1 = translate(buf[9]);
+    int n2 = translate(buf[10]);
+    int n3 = translate(buf[11]);
+    int n4 = translate(buf[12]);
+    int dataLen = (n2 << 8) | (n3 << 4) | n4;
+    if (dataLen > 0) {
+      totalLen_ = 18 + dataLen;  // 固定头(13) + 数据(dataLen) + 校验(4) + 结尾(1)
+    }
+  }
+
   if (buf[size - 1] != 0x0D) {
     //可能还没有收包完全
     errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[size - 1]);
@@ -129,6 +142,7 @@ int LecsResponsePacket::unpack() {
 LecsResponsePacket::LecsResponsePacket(int addr, int ver) {
   addr_ = addr;
   ver_ = ver;
+  totalLen_ = 18;
 }
 
 inline static void LecsLen(const int& length, uint8_t* buf) {

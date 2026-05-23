@@ -55,7 +55,12 @@ int WzSerialPort::openOnly() {
   Debug("openOnly com:{} ", portName);
   pHandle = -1;
   if (portName == "dummyCom") {
-    Error("transfer lack of com!");
+    dummyComLogCnt_++;
+    //首次必打，之后每 1000 次再打一条，避免采集线程把 log 刷爆；
+    //配上 addr/baudrate 作为指纹，便于反查是哪台设备 com 字段缺失
+    if (dummyComLogCnt_ == 1 || dummyComLogCnt_ % 10000 == 0) {
+      Error("transfer lack of com! addr:{} baudrate:{} count:{}", addr_, baudrate_, dummyComLogCnt_);
+    }
     return -1;
   }
   //已无阻塞方式打開
@@ -75,7 +80,12 @@ int WzSerialPort::open(char synchronizeflag) {
   Debug("open com:{}", portName);
   pHandle = -1;
   if (portName == "dummyCom") {
-    Error("transfer lack of com!");
+    dummyComLogCnt_++;
+    //首次必打，之后每 1000 次再打一条，避免采集线程把 log 刷爆；
+    //配上 addr/baudrate 作为指纹，便于反查是哪台设备 com 字段缺失
+    if (dummyComLogCnt_ == 1 || dummyComLogCnt_ % 10000 == 0) {
+      Error("transfer lack of com! addr:{} baudrate:{} count:{}", addr_, baudrate_, dummyComLogCnt_);
+    }
     return -1;
   }
   //已无阻塞方式打開

@@ -120,6 +120,7 @@ class WzSerialPort {
   bool rtscts_;
   int rts_base_;
   int eventfd_ = -1;
+  int dummyComLogCnt_ = 0;  // commName_=="dummyCom" 时累计 open 调用次数，用于日志降频
 };
 }  // namespace transfer
 }  // namespace xbrother

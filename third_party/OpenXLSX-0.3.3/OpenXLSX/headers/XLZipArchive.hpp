@@ -53,6 +53,12 @@ YM      M9  MM    MM MM       MM    MM   d'  `MM.    MM            MM   d'  `MM.
 // ===== OpenXLSX Includes ===== //
 #include "OpenXLSX-Exports.hpp"
 
+#include <cstdint>
+#include <iosfwd>
+#include <memory>
+#include <string>
+#include <vector>
+
 namespace Zippy
 {
     class ZipArchive;
@@ -119,6 +125,18 @@ namespace OpenXLSX
          * @param fileName
          */
         void open(const std::string& fileName);
+
+        /**
+         * @brief
+         * @param stream
+         */
+        void open(std::istream& stream);
+
+        /**
+         * @brief
+         * @param data
+         */
+        void open(const std::vector<std::uint8_t>& data);
 
         /**
          * @brief

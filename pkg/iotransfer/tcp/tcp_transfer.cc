@@ -16,6 +16,11 @@
 #include <sys/eventfd.h>
 #include <unistd.h>
 
+// TCP_USER_TIMEOUT: Linux 2.6.37+ / glibc 2.18+。对老 header 兜底，避免编译失败。
+#ifndef TCP_USER_TIMEOUT
+#define TCP_USER_TIMEOUT 18
+#endif
+
 #include <cerrno>
 #include <cstring>
 #include <thread>
@@ -149,7 +154,7 @@ int TcpTransfer::ConnectToAddr(const char* addr, int& sockfd) {
   hints.ai_protocol = IPPROTO_IP;
   rc = getaddrinfo(addr, NULL, &hints, &ainfo);
   if (rc) {
-    Error("getaddrinfo error: {}", gai_strerror(rc));
+    Error("getaddrinfo addr:{} error:{}", addr ? addr : "(null)", gai_strerror(rc));
     return -1;
   }
   for (rp = ainfo; rp != NULL; rp = rp->ai_next) {
@@ -158,14 +163,14 @@ int TcpTransfer::ConnectToAddr(const char* addr, int& sockfd) {
     sockfd = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
     if (sockfd == -1) {
       rc = -1;
-      Error("create socket error: {}", strerror(errno));
+      Error("create socket error addr:{}:{} err:{}", addr ? addr : "(null)", port_, strerror(errno));
       continue;
     }
     rc = SetSockOptionsForFd(sockfd);
     if (rc == -1) {
       close(sockfd);
       sockfd = -1;
-      Error("SetSockOptionsForFd error");
+      Error("SetSockOptionsForFd error addr:{}:{}", addr ? addr : "(null)", port_);
       continue;
     }
     if (rp->ai_family == AF_INET) {
@@ -175,7 +180,7 @@ int TcpTransfer::ConnectToAddr(const char* addr, int& sockfd) {
     } else {
       close(sockfd);
       sockfd = -1;
-      Error("undefined family type {}", rp->ai_family);
+      Error("undefined family type {} addr:{}:{}", rp->ai_family, addr ? addr : "(null)", port_);
       freeaddrinfo(ainfo);
       return -1;
     }
@@ -185,7 +190,10 @@ int TcpTransfer::ConnectToAddr(const char* addr, int& sockfd) {
       struct pollfd pfd;
       pfd.fd = sockfd;
       pfd.events = POLLOUT | POLLERR | POLLHUP | POLLNVAL;
-      rc = poll(&pfd, 1, 100);
+      // 1000ms：保证 SYN-ACK 即使在系统繁忙时也能被协议栈处理完，
+      // 避免应用层在 100ms 抢先 close() 把已经收到 SYN-ACK 的 socket 拆掉，
+      // 导致后续握手永远完不成。TCP_USER_TIMEOUT 仍然兜底，poll 不会无限阻塞。
+      rc = poll(&pfd, 1, timeout_);
       if (rc <= 0 || pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
         close(sockfd);
         sockfd = -1;
@@ -223,7 +231,7 @@ int TcpTransfer::ConnectNonb() {
   hints.ai_protocol = IPPROTO_IP;
   rc = getaddrinfo(addr_, NULL, &hints, &ainfo);
   if (rc) {
-    Error("getaddrinfo error: {}", gai_strerror(rc));
+    Error("getaddrinfo addr:{} error:{}", addr_ ? addr_ : "(null)", gai_strerror(rc));
     return -1;
   }
   for (rp = ainfo; rp != NULL; rp = rp->ai_next) {
@@ -232,14 +240,14 @@ int TcpTransfer::ConnectNonb() {
     socketfd_ = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
     if (socketfd_ == -1) {
       rc = -1;
-      Error("create socket error: {}", strerror(errno));
+      Error("create socket error addr:{}:{} err:{}", addr_ ? addr_ : "(null)", port_, strerror(errno));
       continue;
     }
     rc = SetSockOptions();
     if (rc == -1) {
       close(socketfd_);
       socketfd_ = -1;
-      Error("SetSockOptions error");
+      Error("SetSockOptions error addr:{}:{}", addr_ ? addr_ : "(null)", port_);
       continue;
     }
     if (rp->ai_family == AF_INET) {
@@ -249,7 +257,7 @@ int TcpTransfer::ConnectNonb() {
     } else {
       close(socketfd_);
       socketfd_ = -1;
-      Error("undefined family tyep {}", rp->ai_family);
+      Error("undefined family tyep {} addr:{}:{}", rp->ai_family, addr_ ? addr_ : "(null)", port_);
       return -1;
     }
 
@@ -258,7 +266,10 @@ int TcpTransfer::ConnectNonb() {
       struct pollfd pfd;
       pfd.fd = socketfd_;
       pfd.events = POLLOUT | POLLERR | POLLHUP | POLLNVAL;
-      rc = poll(&pfd, 1, 100);
+      // 1000ms：保证 SYN-ACK 即使在系统繁忙时也能被协议栈处理完，
+      // 避免应用层在 100ms 抢先 close() 把已经收到 SYN-ACK 的 socket 拆掉，
+      // 导致后续握手永远完不成。TCP_USER_TIMEOUT 仍然兜底，poll 不会无限阻塞。
+      rc = poll(&pfd, 1, timeout_);
       if (rc <= 0 || pfd.revents & (POLLERR | POLLHUP | POLLNVAL)) {
         close(socketfd_);
         socketfd_ = -1;
@@ -325,7 +336,16 @@ int TcpTransfer::SetSockOptionsForFd(int sockfd) {
     Error("Failed to set TCP_KEEPCNT: {}", strerror(errno));
     return rc;
   }
-  
+
+  // TCP_USER_TIMEOUT: 当 socket 有未 ACK 数据时，对端在该时长内不回 ACK，
+  // 内核会直接把 socket 标记为 ETIMEDOUT，不必等到 tcp_retries2 (默认 ~15 分钟) 才放弃。
+  // SO_KEEPALIVE 仅在连接空闲 TCP_KEEPIDLE 后才会触发探测，500ms 高频轮询场景下
+  // 永远进不到空闲窗口，无法感知 dead peer。这里取应用层 timeout_ 作为兜底。
+  option = (timeout_ > 0) ? timeout_ : 5000;
+  if (setsockopt(sockfd, IPPROTO_TCP, TCP_USER_TIMEOUT, (const void*)&option, sizeof(int)) == -1) {
+    Error("Failed to set TCP_USER_TIMEOUT (kernel <2.6.37 or unsupported?): {}", strerror(errno));
+  }
+
   // 设置 TCP 非阻塞模式
   unsigned long opt = 1;
   if (ioctl(sockfd, FIONBIO, &opt)) {
@@ -393,6 +413,9 @@ int TcpTransfer::Send(const char* buf, size_t len) {
       Error("TcpTransfer not connect in send, ip:{} port:{} timeout:{} t_cancel_:{}", addr_, port_, timeout_, t_cancel_);
       lastSendOk_ = false;
     }
+    // 不再在这里 sleep timeout_ 毫秒：
+    // - isConnectd() 内部的 Connect() 已经走过一次 1000ms 的握手 poll，节奏控制由内核兜底；
+    // - 上层 PingpongCommandExecutor 自己有重试/退避逻辑，再叠 5s 会把掉线恢复时长放大数倍。
     int tm_step = 20;
     int tm_escap = 0;
     while(tm_escap < timeout_){
@@ -402,7 +425,7 @@ int TcpTransfer::Send(const char* buf, size_t len) {
         break;
       }
     }
-    return -1;
+    return kTransferSendClosed;  //socket 已关闭(本次或之前)，上层应清空连接级累计
   }
 
   size_t transferred = 0;
@@ -424,8 +447,10 @@ int TcpTransfer::Send(const char* buf, size_t len) {
         Error("TcpTransfer send failed, closing socket, ip:{} port:{} timeout:{}", addr_, port_, timeout_);
         lastSendOk_ = false;
       }
-      std::this_thread::sleep_for(std::chrono::milliseconds(timeout_));
-      return -1;
+      // 不再 sleep timeout_ 毫秒：close 的目的是让下次 Send 触发重连；继续阻塞 5s 会让
+      // "send 失败 → 第一个 SYN" 之间出现完全空白窗口（pcap 实测 ~5s），把掉线恢复时长放大数倍。
+      // 重试节奏交给上层 PingpongCommandExecutor::Exec 控制。
+      return kTransferSendClosed;  //socket 在本次 Send 中被 Close，上层应清空连接级累计
     }
   }
   lastSendOk_ = true;
@@ -434,8 +459,12 @@ int TcpTransfer::Send(const char* buf, size_t len) {
 
 int TcpTransfer::Flush() {
   char buf[128];
-  if (!isConnectd()) {
-    return -1;
+  // Flush 仅用于清空已建立连接上的脏数据，不应承担"建连"职责。
+  // 若直接调用 isConnectd() 会触发一次 Connect()，导致 command_executor::Do() 的
+  // Flush+Send 路径在断线后每轮各发一次 SYN（pcap 实测每轮 2 个 SYN，前一个握手在 100ms
+  // 后被 close 抢掉，永远连不上）。这里改成只看当前 socket 状态，建连交给 Send 统一处理。
+  if (GetActiveSocket() == -1) {
+    return 0;
   }
   int active_sock = GetActiveSocket();
   int n = read(active_sock, buf, sizeof(buf));
@@ -443,9 +472,10 @@ int TcpTransfer::Flush() {
     n = read(active_sock, buf, sizeof(buf));
   }
   if (n == 0) {
-    Error("TcpTransfer flush read n == 0 close");
+    Error("TcpTransfer flush read n == 0 close, ip:{} port:{}", addr_ ? addr_ : "(null)", port_);
     Close();
-    return -1;
+    //socket 在 Flush 中被 Close，与 Send 行为一致地通知上层清空连接级累计计数
+    return kTransferSendClosed;
   }
   return 0;
 }
@@ -463,7 +493,7 @@ int TcpTransfer::Recv(char* buf, size_t len) {
     n = recv(active_sock, buf + transferred, len - transferred, 0);
     Debug("TcpTransfer recv n:{} errno:{}", n, errno);
     if (0 == n) {  // 收到EOF
-      Error("TcpTransfer recv before close");
+      Error("TcpTransfer recv before close, ip:{} port:{}", addr_ ? addr_ : "(null)", port_);
       Close();
       return -1;
     }
@@ -477,7 +507,7 @@ int TcpTransfer::Recv(char* buf, size_t len) {
         }
       }
       if (retryNum <= 0) {
-        Error("TcpTransfer recv retryTimes limiout, errno {}", strerror(errno));
+        Error("TcpTransfer recv retryTimes limiout, ip:{} port:{} errno:{}", addr_ ? addr_ : "(null)", port_, strerror(errno));
       }
       // Close();
       return -1;  // TODO(jzhli) add error code
@@ -512,7 +542,7 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
   n = recv(active_sock, buf, buf_len, 0);
   // socket出错，比如连接已断开
   if (0 == n) {  // 收到EOF
-    Error("TcpTransfer recv n==0 before close");
+    Error("TcpTransfer recv n==0 before close, ip:{} port:{}", addr_ ? addr_ : "(null)", port_);
     if (dual_mode_) {
       int& current_sockfd = use_master_ ? socketfd_master_ : socketfd_slave_;
       close(current_sockfd);
@@ -526,15 +556,16 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
   //当前无数据可接收
   if (-1 == n) {
     //无数据可接收，errno为重试，就对接收动作启用超时。
-    if (n == -1 && (errno == EWOULDBLOCK)) {
+    if (errno == EWOULDBLOCK || errno == EAGAIN) {
       int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
       int rtn = HandleReadReady(active_sock, tmo_effect);
-      //超时
+      //应用层主动取消（eventfd 触发）
       if (-1 == rtn && EINTR == errno) {
         // timeout do not close
         // Close();
         return -2;
       }
+      //应用层 poll 超时——内核可能仍在重传，连接保留供下次重试
       if (-1 == rtn && ETIME == errno) {
         // timeout do not close
         // Close();
@@ -545,9 +576,18 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
         n = recv(active_sock, buf, buf_len, 0);
         return n;
       }
+      //fall through: poll 拿到 socket 错误事件 (POLLERR/POLLHUP/POLLNVAL)，按硬错误处理
     }
-    // timeout do not close
-    // Close();
+    //真错误（ETIMEDOUT/ECONNRESET/EPIPE/EHOSTUNREACH 等）：内核已判定 socket 死亡，
+    //必须主动 Close 并让上层下次走重连，否则 isConnectd() 仍返回 true，
+    //应用层会持续向死 socket 灌请求，旧请求堆积在内核 send 队列里，
+    //对端恢复时会被一次性"轰炸"造成回包错乱。
+    int saved_errno = errno;
+    if (saved_errno != EWOULDBLOCK && saved_errno != EAGAIN && saved_errno != EINTR) {
+      Error("TcpTransfer recv hard error, closing sockfd. ip:{} port:{} errno={} {}",
+            addr_, port_, saved_errno, strerror(saved_errno));
+      Close();
+    }
     return -1;
   }
   return n;
