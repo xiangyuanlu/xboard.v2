@@ -183,5 +183,11 @@ sonar_scan:
     - export LANG="${LANG:-en_US.UTF-8}"
     - export LC_ALL="${LC_ALL:-en_US.UTF-8}"
     - command -v sonar-scanner
+    - |
+      if [ -f KE_BUILD/bw-outputs/build-wrapper-dump.json ]; then
+        sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' KE_BUILD/bw-outputs/build-wrapper-dump.json | sort -u | while IFS= read -r captured_cwd; do
+          [ -n "${captured_cwd}" ] && mkdir -p "${captured_cwd}"
+        done
+      fi
     - echo "Sonar scan is enabled"
     - sonar-scanner -Dsonar.host.url="${SONAR_HOST_URL}"
