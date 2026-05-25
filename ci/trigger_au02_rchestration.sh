@@ -30,7 +30,9 @@ curl --fail --show-error --silent \
   --form "variables[COMPONENT_VERSION]=${TAG_VERSION:-}" \
   --form "variables[COMPONENT_COMMIT]=${CI_COMMIT_SHA:-}" \
   --form "variables[COMPONENT_PIPELINE_ID]=${CI_PIPELINE_ID:-}" \
-  --form "variables[COMPONENT_JOB_ID]=${CI_JOB_ID:-}" \
+  --form "variables[COMPONENT_PROJECT_PATH]=${CI_PROJECT_PATH:-}" \
+  --form "variables[COMPONENT_PACKAGE_JOB]=au02_fragment_package" \
+  --form "variables[COMPONENT_PACKAGE_GLOB]=ci-output/au02/*.tgz" \
   --form "variables[COMPONENT_REF]=${CI_COMMIT_REF_NAME:-}" \
   --form "variables[COMPONENT_ARCH]=${TARGET_ARCH:-arm32}" \
   --form "variables[COMPONENT_PRODUCT]=${PRODUCT_CODE:-AU02}" \
