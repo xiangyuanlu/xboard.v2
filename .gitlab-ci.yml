@@ -13,6 +13,7 @@ variables:
   XPK_BUILD_ARCHES: "arm32"
   PACKAGE_MODEL: release
   RUN_SONAR: "true"
+  SONAR_HOST_URL: "http://192.168.33.179:9000"
 
   # Downstream AU02 product orchestration project.
   AU02_RCH_PROJECT: zhangguoyang/au02_rchestration
@@ -173,4 +174,4 @@ sonar_scan:
     - set -euo pipefail
     - command -v sonar-scanner
     - echo "Sonar scan is enabled"
-    - sonar-scanner
+    - sonar-scanner -Dsonar.host.url="${SONAR_HOST_URL}"
