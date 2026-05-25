@@ -172,6 +172,8 @@ sonar_scan:
     - when: never
   script:
     - set -euo pipefail
+    - export LANG="${LANG:-C.UTF-8}"
+    - export LC_ALL="${LC_ALL:-C.UTF-8}"
     - command -v sonar-scanner
     - echo "Sonar scan is enabled"
     - sonar-scanner -Dsonar.host.url="${SONAR_HOST_URL}"
