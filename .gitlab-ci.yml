@@ -14,6 +14,7 @@ variables:
   PACKAGE_MODEL: release
   RUN_SONAR: "true"
   SONAR_HOST_URL: "http://192.168.33.179:9000"
+  BUILD_WRAPPER_CMD: "build-wrapper-linux-x86-64"
 
   # Downstream AU02 product orchestration project.
   AU02_RCH_PROJECT: zhangguoyang/au02_rchestration
@@ -106,8 +107,14 @@ xpk_package:
     - mkdir -p ci-output/xpk
     - cd KE_BUILD_XPK
     - make clean
+    - rm -rf ../KE_BUILD/bw-outputs
     - |
-      if ! make build_arches -e PACKAGES_MODEL="${PACKAGE_MODEL}" TAG_VERSION="${TAG_VERSION}" XPK_BUILD_ARCHES="${XPK_BUILD_ARCHES}" > ../ci-output/xpk/build.log 2>&1; then
+      build_cmd=(make build_arches -e PACKAGES_MODEL="${PACKAGE_MODEL}" TAG_VERSION="${TAG_VERSION}" XPK_BUILD_ARCHES="${XPK_BUILD_ARCHES}")
+      if [ "${RUN_SONAR}" = "true" ]; then
+        command -v "${BUILD_WRAPPER_CMD}"
+        build_cmd=("${BUILD_WRAPPER_CMD}" --out-dir ../KE_BUILD/bw-outputs "${build_cmd[@]}")
+      fi
+      if ! "${build_cmd[@]}" > ../ci-output/xpk/build.log 2>&1; then
         echo "XPK build failed. Last 200 lines:"
         tail -n 200 ../ci-output/xpk/build.log
         exit 1
@@ -122,6 +129,7 @@ xpk_package:
       - ci-output/xpk/*.tgz
       - ci-output/xpk/*.md5
       - ci-output/xpk/build.log
+      - KE_BUILD/bw-outputs/
 
 publish_xpk:
   stage: publish
