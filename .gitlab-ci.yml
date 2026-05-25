@@ -80,6 +80,7 @@ au02_fragment_package:
         tail -n 200 ci-output/au02/build.log
         exit 1
       fi
+    - echo "COMPONENT_JOB_ID=${CI_JOB_ID}" > ci-output/au02/au02_trigger.env
     - ls -lh ci-output/au02/*.tgz ci-output/au02/*.md5 ci-output/au02/*.manifest.json
   artifacts:
     name: "xboard-au02-${TARGET_ARCH}-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
@@ -89,6 +90,7 @@ au02_fragment_package:
       - ci-output/au02/*.tgz
       - ci-output/au02/*.md5
       - ci-output/au02/*.manifest.json
+      - ci-output/au02/au02_trigger.env
       - ci-output/au02/build.log
 
 xpk_package:
