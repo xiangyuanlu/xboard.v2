@@ -16,9 +16,9 @@ variables:
   SONAR_HOST_URL: "http://192.168.33.179:9000"
   BUILD_WRAPPER_CMD: "build-wrapper-linux-x86-64"
 
-  # Downstream AU02 product orchestration project.
-  AU02_RCH_PROJECT: zhangguoyang/au02_rchestration
-  AU02_RCH_REF: main
+  # Downstream AU02 product build project.
+  AU02_PROJECT: cpp/au02
+  AU02_REF: feature/V3R4/workflow_test
   PUBLISH_DIR: /Modules/xboard/
 
 workflow:
@@ -145,7 +145,7 @@ publish_xpk:
   script:
     - bash ci/publish_xpk.sh ci-output/xpk
 
-trigger_au02_rchestration:
+trigger_au02_product:
   stage: trigger
   extends: .tag_version_setup
   tags:
