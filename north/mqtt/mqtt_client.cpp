@@ -6,9 +6,12 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <exception>
+#include <fstream>
 #include <iostream>
 #include <nlohmann/json.hpp>
+#include <random>
 #include <thread>
 
 #include "north/util/shell_util.h"
@@ -26,6 +29,23 @@ using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 namespace xbrother {
 namespace xboard {
 
+namespace {
+
+std::string DefaultResourceSyncStatePath(const std::shared_ptr<TNorthOption>& option) {
+  if (option == nullptr) {
+    return "/opt/data/resourceSync/default.json";
+  }
+  return "/opt/data/resourceSync/" + option->sId + ".json";
+}
+
+void AppendResources(ResourceSyncState::ResourceBundle& target, const ResourceSyncState::ResourceBundle& source) {
+  for (const auto& resource : source.resources()) {
+    *target.add_resources() = resource;
+  }
+}
+
+}  // namespace
+
 MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) {
   m_pubCount = 0;
   m_isRegister = false;
@@ -34,6 +54,8 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   localBreakCache = false;
   m_isNeedPushDev.store(true);
   m_PushDev.store(false);
+  m_resourcePushInFlight.store(false);
+  m_resourcePullMode.store(static_cast<int>(ResourcePullMode::FullRefresh));
   
   // 初始化字符串成员变量
   m_version = "";
@@ -53,6 +75,17 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
     }
     if (NorthUtil::CheckTF() && System::GetMachineType() == "RBC02-PRO") {
       m_breakCacheDir = "/media/mmcblk1p1/breakCache/" + m_option->sId;
+    }
+    if (m_option->resourceSyncStatePath.empty()) {
+      m_option->resourceSyncStatePath = DefaultResourceSyncStatePath(m_option);
+    }
+    if (IsResourceIncrementalEnabled()) {
+      m_resourceSyncState = std::make_shared<ResourceSyncState>();
+      m_resourceSyncState->Init(m_option->resourceSyncStatePath);
+    }
+    // 重启后恢复"已全量推送"标记，避免重复全量（默认关闭）
+    if (m_option->persistPushState) {
+      LoadPushState();
     }
   }
 
@@ -186,7 +219,24 @@ bool MqttClient::DisConnect() {
 }
 
 void MqttClient::LoadBreakCache() {
-  auto func = [&]() { ReadBreakCache(); };
+  int delayMax = (m_option != nullptr) ? m_option->historyReplayDelayMaxMs : 0;
+  auto func = [this, delayMax]() {
+    // 历史回放启动随机抖动：削平多机重连时同时回放历史的洪峰（默认 0 不延迟）
+    if (delayMax > 0) {
+      static thread_local std::mt19937 rng(std::random_device{}());
+      std::uniform_int_distribution<int> dist(0, delayMax);
+      int delay = dist(rng);
+      Info("LoadBreakCache delay {}ms before replay, client id:{}", delay, m_option->sId);
+      for (int slept = 0; slept < delay && m_run && IsConnect() && IsReg(); slept += 200) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(200));
+      }
+      if (!(m_run && IsConnect() && IsReg())) {
+        Info("LoadBreakCache aborted during delay, client id:{}", m_option->sId);
+        return;
+      }
+    }
+    ReadBreakCache();
+  };
   thread th(func);
   th.detach();
 }
@@ -229,6 +279,17 @@ void MqttClient::SetOption(std::shared_ptr<TNorthOption> option) {
   }
 
   m_option = option;
+  if (m_option != nullptr && m_option->resourceSyncStatePath.empty()) {
+    m_option->resourceSyncStatePath = DefaultResourceSyncStatePath(m_option);
+  }
+  if (IsResourceIncrementalEnabled()) {
+    if (m_resourceSyncState == nullptr) {
+      m_resourceSyncState = std::make_shared<ResourceSyncState>();
+    }
+    m_resourceSyncState->Init(m_option->resourceSyncStatePath);
+  } else {
+    m_resourceSyncState.reset();
+  }
   if (bNameChange && m_run) {
     ReConnect();
   }
@@ -359,7 +420,8 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
       if (!mqtt->IsPushedDev()) {
         mqtt->SetNotifyWebDev(true);
         mqtt->SetNeedPushDev(true);
-        MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
+        auto mode = mqtt->IsResourceSyncReady() ? ResourcePullMode::ReconnectCheck : ResourcePullMode::FullRefresh;
+        MqttCenter::GetInstance().NotifyXwebPushResource(mqtt, mode);
         Info("OnConnect [REGISTERED] Notified to push resources, client_id:{}", mqtt->GetOption()->sId);
       }
       
@@ -457,7 +519,7 @@ void MqttClient::Monitor() {
         Info("Monitor try DoRegister, clientOption:{}", m_option->ToString());
         DoRegister();
       }
-      if (IsConnect() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
+      if (IsConnect() && (!IsResourcePushInFlight()) && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
         std::this_thread::sleep_for(std::chrono::milliseconds(60000));
         if (IsPushedDev()) {
           Info("devices have been pushed, device number is {}.",
@@ -466,7 +528,7 @@ void MqttClient::Monitor() {
           SetNeedPushDev(true);
           continue;
         }
-        if (IsConnect() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
+        if (IsConnect() && (!IsResourcePushInFlight()) && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
           Info("had not notified web dev, start clearing resource in local, all resource size {}", GetAllResourceSize());
           SetNotifyWebDev(true);
           SetNeedPushDev(false);
@@ -479,7 +541,8 @@ void MqttClient::Monitor() {
             }
           }
           SetNeedPushDev(true);
-          MqttCenter::GetInstance().NotifyXwebPushResource(this);
+          auto mode = IsResourceSyncReady() ? ResourcePullMode::ReconnectCheck : ResourcePullMode::FullRefresh;
+          MqttCenter::GetInstance().NotifyXwebPushResource(this, mode);
           Info("finish to restart notify xweb to push resource");
         }
       }
@@ -607,7 +670,13 @@ void MqttClient::DoRegister() {
 void MqttClient::UnStandardStep() {
   SetReg(true, m_option->sGuid.c_str());
   SetNeedPushDev(true);
-  MqttCenter::GetInstance().NotifyXwebPushResource(this);
+  // 与标准 OnConnect 路径对齐：已全量推送过则不再重复触发，避免重复注册导致全量洪峰
+  if (!IsPushedDev()) {
+    auto mode = IsResourceSyncReady() ? ResourcePullMode::ReconnectCheck : ResourcePullMode::FullRefresh;
+    MqttCenter::GetInstance().NotifyXwebPushResource(this, mode);
+  } else {
+    Info("UnStandardStep skip resource push, already pushed, client id:{}", m_option->sId);
+  }
   DoSubscribe();
   //注册成功也加载一次缓存
   LoadBreakCache();
@@ -745,7 +814,8 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
     mqtt->SetPushedDev(false);
     mqtt->SetNotifyWebDev(true);
     mqtt->SetNeedPushDev(true);
-    MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
+    mqtt->ResetResourceSyncState();
+    MqttCenter::GetInstance().NotifyXwebPushResource(mqtt, ResourcePullMode::FullRefresh);
     //回调
     // mqtt->PushRespTopic(topGetResource);
     mqtt->PushToServer("", topGetResource, 0, 0);
@@ -1119,8 +1189,58 @@ std::string MqttClient::GetThreadIdStr() {
 }
 
 void MqttClient::PushResource(const std::string& resource) {
+  PushResource(resource, ResourcePullMode::FullRefresh);
+}
+
+void MqttClient::PushResource(const std::string& resource, ResourcePullMode mode) {
   std::lock_guard<std::mutex> lock(m_muResource);
-  m_queueResource.emplace(resource);
+  auto index = resource.find("@EOF");
+  if (mode == ResourcePullMode::ReconnectCheck && IsResourceIncrementalEnabled() && m_resourceSyncState != nullptr) {
+    if (index != string::npos) {
+      ResourceSyncState::ResourceBundle diff;
+      if (m_resourceSyncState->BuildDiff(m_pendingReconnectSnapshot, &diff) && diff.resources_size() > 0) {
+        ResourceQueueItem item;
+        diff.SerializePartialToString(&item.payload);
+        item.commitSnapshot = true;
+        item.snapshot = m_pendingReconnectSnapshot;
+        m_queueResource.emplace(std::move(item));
+        m_resourceSize += m_queueResource.back().payload.size();
+        Info("Resource reconnect check found {} changed resources, client id:{}", diff.resources_size(), m_option->sId);
+      } else {
+        SetPushedDev(true);
+        m_resourcePushInFlight.store(false);
+        Info("Resource reconnect check found no changes, client id:{}", m_option->sId);
+      }
+      m_pendingReconnectSnapshot.Clear();
+      return;
+    }
+
+    ResourceSyncState::ResourceBundle bundle;
+    if (bundle.ParseFromString(resource)) {
+      AppendResources(m_pendingReconnectSnapshot, bundle);
+    } else {
+      Error("Resource reconnect check parse failed, client id:{}", m_option->sId);
+    }
+    return;
+  }
+
+  ResourceQueueItem item;
+  item.payload = resource;
+  if (index != string::npos) {
+    item.isEOF = true;
+    item.totalLen = atoi(resource.substr(4).c_str());
+    if (IsResourceIncrementalEnabled() && m_resourceSyncState != nullptr) {
+      item.commitSnapshot = true;
+      item.snapshot = m_pendingFullSnapshot;
+    }
+    m_pendingFullSnapshot.Clear();
+  } else if (IsResourceIncrementalEnabled() && m_resourceSyncState != nullptr) {
+    ResourceSyncState::ResourceBundle bundle;
+    if (bundle.ParseFromString(resource)) {
+      AppendResources(m_pendingFullSnapshot, bundle);
+    }
+  }
+  m_queueResource.emplace(std::move(item));
   m_resourceSize += resource.size();
 }
 
@@ -1200,42 +1320,49 @@ void MqttClient::ProccessResource() {
   // 防止在推送设备时被插入设备导致缓存结构变化
   std::lock_guard<std::mutex> guard(m_muResource);
   while (!m_queueResource.empty() && IsNeedPushDev()) {
-    bool isEOF = false;
-    int devNum = 0;
-    std::string sPayload = "";
-    {
-      while (!m_queueResource.empty() && IsNeedPushDev()) {
-        string msg = m_queueResource.front();
-        m_queueResource.pop();
-        int len = msg.size();
-        m_resourceSize -= len;
-        auto index = msg.find("@EOF");
-        if (index != string::npos) {
-          Info("catch ResourceEOF, client id:{}", m_option->sId);
-          //如果遇到表示结束的Resource节点，则完成前面节点发送后向上发送结束标志
-          int totalLen = atoi(msg.substr(4).c_str());
-          isEOF = true;
-          if (m_allResourceSize != totalLen) {
-            Error(
-                "client id:{}, IP:{} Send resource len:{} Recv resource "
-                "len:{}, devices {}",
-                m_option->sId, m_option->sIp, totalLen, m_allResourceSize,
-                devNum);
-          }
-          break;
-        }
-        m_allResourceSize += len;
-        sPayload += msg;
-        ++devNum;
-        if (sPayload.size() >= (5 * 1024 * 1024)) {
-          Error("devices mem is to big: {} M",
-                (sPayload.size()) / (1024 * 1024));
-          break;
-        }
+    ResourceQueueItem item = std::move(m_queueResource.front());
+    m_queueResource.pop();
+    m_resourceSize -= item.payload.size();
+
+    if (item.isEOF) {
+      Info("catch ResourceEOF, client id:{}", m_option->sId);
+      if (m_allResourceSize != item.totalLen) {
+        Error(
+            "client id:{}, IP:{} Send resource len:{} Recv resource "
+            "len:{}",
+            m_option->sId, m_option->sIp, item.totalLen, m_allResourceSize);
       }
+
+      string sEOFTopic = m_topicPubResource + "/EOF";
+      bool ret = false;
+      int retry = 3;
+      do {
+        ret = PushToServer("", sEOFTopic, 0, 0);
+        if (ret) {
+          Info("==>push resource end, client id:{}, topic:{}",
+               m_option->sId, sEOFTopic);
+          SetPushedDev(true);
+          if (item.commitSnapshot && m_resourceSyncState != nullptr) {
+            m_resourceSyncState->ReplaceSnapshot(item.snapshot);
+          }
+        } else {
+          Error(
+              "==>fail to push resource end, client id:{}, topic:{}",
+              m_option->sId, sEOFTopic);
+        }
+        --retry;
+      } while (!ret && retry > 0);
+      // 一次资源拉取在 @EOF 处结束（无论成功失败），清除进行中标记
+      m_resourcePushInFlight.store(false);
+      continue;
     }
-    bool hasPushed = true;
-    if (sPayload != "") {
+
+    int devNum = 0;
+    std::string sPayload = item.payload;
+    if (!sPayload.empty()) {
+      m_allResourceSize += sPayload.size();
+      ResourceSyncState::ResourceBundle sentResources;
+      devNum = sentResources.ParseFromString(sPayload) ? sentResources.resources_size() : 1;
       bool ret = false;
       int retry = 3;
       do {
@@ -1253,31 +1380,13 @@ void MqttClient::ProccessResource() {
         //推送失败，需要重新推
         SetNotifyWebDev(false);
         SetNeedPushDev(false);
-        hasPushed = false;
+        m_resourcePushInFlight.store(false);
+      } else if (item.commitSnapshot && m_resourceSyncState != nullptr) {
+        m_resourceSyncState->ReplaceSnapshot(item.snapshot);
+        SetPushedDev(true);
+      } else if (item.commitPayload && m_resourceSyncState != nullptr && sentResources.resources_size() > 0) {
+        m_resourceSyncState->ApplyUploadedResources(sentResources);
       }
-    }
-
-    //发送Resource结束标志
-    if (isEOF) {
-      string sEOFTopic = m_topicPubResource + "/EOF";
-      bool ret = false;
-      int retry = 3;
-      do {
-        ret = PushToServer("", sEOFTopic, 0, 0);
-        if (ret) {
-          Info("==>push resource end, client id:{}, topic:{}, devices {}",
-               m_option->sId, sEOFTopic, devNum);
-          if (hasPushed) {
-            SetPushedDev(true);
-          }
-        } else {
-          Error(
-              "==>fail to push resource end, client id:{}, topic:{}, devices "
-              "{}",
-              m_option->sId, sEOFTopic, devNum);
-        }
-        --retry;
-      } while (!ret && retry > 0);
     }
   }
 }
@@ -1363,8 +1472,8 @@ void MqttClient::ProccessEvent() {
     bool bRet = PushToServer(sPayload, m_topicPubEvent, 0, 0);
     if (!bRet) {
       //发送失败，判断为离线
-      if (m_option->needBreakCache) {
-        // WriteBreakCache(sPayload.c_str(), sPayload.size());
+      if (m_option->needBreakCache && m_option->cacheEventOnBreak) {
+        WriteBreakCache(sPayload.c_str(), sPayload.size());
       }
     }
   }
@@ -1417,7 +1526,7 @@ void MqttClient::AdjustCacheSize() {
     std::lock_guard<std::mutex> guard(m_muResource);
     Error("AdjustCacheSize resource  queue is full!, client id:{}, size:{}", m_option->sId, m_resourceSize);
     while (m_resourceSize > MQTT_MAX_RESOURCE_LIST_SIZE * 0.8) {
-      m_resourceSize -= m_queueResource.front().size();
+      m_resourceSize -= m_queueResource.front().payload.size();
       if (!m_queueResource.empty()) {
         m_queueResource.pop();
       }
@@ -1707,6 +1816,10 @@ void MqttClient::ReadBreakCache() {
             // 添加短暂延迟，避免发送过快
             succDelay = std::max(succDelay - 100, 100);
             std::this_thread::sleep_for(std::chrono::milliseconds(succDelay));
+            // 历史回放单条速率限制（默认 0 不限制）
+            if (m_option->historyReplayMinIntervalMs > 0) {
+              std::this_thread::sleep_for(std::chrono::milliseconds(m_option->historyReplayMinIntervalMs));
+            }
           } else {
             // ACK 失败（超时或重发失败），回退指针，保存偏移量
             Error("ReadBreakCache [ThreadID: {}] ACK failed after {} retries, mid:{}, saving offset, client id:{}",
@@ -1724,6 +1837,10 @@ void MqttClient::ReadBreakCache() {
           failDelay = 100;
           succDelay = std::max(succDelay - 100, 100);
           std::this_thread::sleep_for(std::chrono::milliseconds(succDelay));
+          // 历史回放单条速率限制（默认 0 不限制）
+          if (m_option->historyReplayMinIntervalMs > 0) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(m_option->historyReplayMinIntervalMs));
+          }
         }
       } else {
         // 发送失败，回退指针
@@ -1763,7 +1880,8 @@ bool MqttClient::PushToServer(void* payloadData, const int& payloadLen, const st
                               const uint& retained) {
   PrintPubCount(topic);
   if (m_run && IsConnect() && IsReg()) {
-    int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData, 0, false);
+    int rc = mosquitto_publish(m_mosq, NULL, topic.c_str(), payloadLen, payloadData,
+                               static_cast<int>(Qos), retained != 0);
     if (rc == MOSQ_ERR_SUCCESS) {
       return true;
     } else {
@@ -1819,9 +1937,107 @@ void MqttClient::SetNeedPushDev(bool isNeed) { m_isNeedPushDev.store(isNeed); }
 
 bool MqttClient::IsPushedDev() { return m_PushDev.load(); }
 
-void MqttClient::SetPushedDev(bool isPushed) { m_PushDev.store(isPushed); }
+void MqttClient::SetPushedDev(bool isPushed) {
+  m_PushDev.store(isPushed);
+  if (m_option != nullptr && m_option->persistPushState) {
+    SavePushState();
+  }
+}
+
+bool MqttClient::IsResourcePushInFlight() { return m_resourcePushInFlight.load(); }
+
+std::string MqttClient::PushStateFilePath() const {
+  std::string base = (m_option != nullptr && !m_option->resourceSyncStatePath.empty())
+                         ? m_option->resourceSyncStatePath
+                         : std::string("/opt/data/resourceSync/default.json");
+  auto pos = base.find_last_of('.');
+  if (pos != std::string::npos) {
+    base = base.substr(0, pos);
+  }
+  return base + ".pushstate.json";
+}
+
+void MqttClient::LoadPushState() {
+  std::string path = PushStateFilePath();
+  std::ifstream in(path);
+  if (!in.is_open()) {
+    return;
+  }
+  try {
+    nlohmann::json data;
+    in >> data;
+    if (data.contains("pushed") && data["pushed"].is_boolean()) {
+      bool pushed = data["pushed"].get<bool>();
+      m_PushDev.store(pushed);
+      Info("LoadPushState client id:{}, pushed:{}", m_option ? m_option->sId : "", pushed);
+    }
+  } catch (const std::exception& e) {
+    Error("LoadPushState parse error:{}, path:{}", e.what(), path);
+  }
+}
+
+void MqttClient::SavePushState() {
+  std::string path = PushStateFilePath();
+  std::string tmp = path + ".tmp";
+  try {
+    nlohmann::json data;
+    data["pushed"] = m_PushDev.load();
+    data["ts"] = static_cast<int64_t>(time(nullptr));
+    {
+      std::ofstream out(tmp, std::ios::trunc);
+      if (!out.is_open()) {
+        Error("SavePushState open tmp failed, path:{}", tmp);
+        return;
+      }
+      out << data.dump();
+    }
+    if (rename(tmp.c_str(), path.c_str()) != 0) {
+      Error("SavePushState rename failed, path:{}", path);
+    }
+  } catch (const std::exception& e) {
+    Error("SavePushState error:{}, path:{}", e.what(), path);
+  }
+}
+
+void MqttClient::ClearPushState() {
+  std::string path = PushStateFilePath();
+  remove(path.c_str());
+}
 
 bool MqttClient::IsNeedPushDev() { return m_isNeedPushDev.load(); }
+
+void MqttClient::BeginResourcePull(ResourcePullMode mode) {
+  m_resourcePullMode.store(static_cast<int>(mode));
+  m_resourcePushInFlight.store(true);
+  std::lock_guard<std::mutex> lock(m_muResource);
+  m_pendingFullSnapshot.Clear();
+  m_pendingReconnectSnapshot.Clear();
+}
+
+ResourcePullMode MqttClient::GetResourcePullMode() {
+  return static_cast<ResourcePullMode>(m_resourcePullMode.load());
+}
+
+bool MqttClient::IsResourceIncrementalEnabled() {
+  return m_option != nullptr && m_option->resourceSyncMode == "incremental";
+}
+
+bool MqttClient::IsResourceSyncReady() {
+  return IsResourceIncrementalEnabled() && m_resourceSyncState != nullptr && m_resourceSyncState->IsReady();
+}
+
+void MqttClient::ResetResourceSyncState() {
+  std::lock_guard<std::mutex> lock(m_muResource);
+  m_pendingFullSnapshot.Clear();
+  m_pendingReconnectSnapshot.Clear();
+  if (m_resourceSyncState != nullptr) {
+    m_resourceSyncState->Reset();
+  }
+  // KE 主动要求全量时清除持久化标记，确保下次一定重新全量
+  if (m_option != nullptr && m_option->persistPushState) {
+    ClearPushState();
+  }
+}
 
 int MqttClient::GetAllResourceSize() {
   std::lock_guard<std::mutex> lock(m_muResource);

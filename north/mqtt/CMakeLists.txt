@@ -7,6 +7,7 @@ target_sources(${TARGET_NAME} PRIVATE
                              ./mqtt_client.cpp 
                              ./mqtt_client_mgr.cpp 
                              ./mqtt_center.cpp
+                             ./resource_sync_state.cpp
                              ./interface.cpp
                              ../util/north_util.cpp
                              ../util/shell_util.cc

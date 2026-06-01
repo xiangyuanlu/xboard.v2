@@ -219,7 +219,8 @@ int MqttCenter::RefreshOption(const XnorthOption& option) {
     client->SetPushedDev(false);
     client->SetNotifyWebDev(true);
     client->SetNeedPushDev(true);
-    NotifyXwebPushResource(client.get());
+    client->ResetResourceSyncState();
+    NotifyXwebPushResource(client.get(), ResourcePullMode::FullRefresh);
     return SUCCESS_X;
   }
 }
@@ -326,6 +327,24 @@ std::shared_ptr<TNorthOption> MqttCenter::TransterOption(const XnorthOption& opt
       mqttOption->keepAlive = 10;
       Info("north option does not contains keepAlive, option {}",
            option.option());
+    }
+    if (optionJson.contains("resourceSyncMode") && optionJson["resourceSyncMode"].is_string()) {
+      mqttOption->resourceSyncMode = optionJson["resourceSyncMode"].get<std::string>();
+    }
+    if (optionJson.contains("resourceSyncStatePath") && optionJson["resourceSyncStatePath"].is_string()) {
+      mqttOption->resourceSyncStatePath = optionJson["resourceSyncStatePath"].get<std::string>();
+    }
+    if (optionJson.contains("persistPushState") && optionJson["persistPushState"].is_boolean()) {
+      mqttOption->persistPushState = optionJson["persistPushState"].get<bool>();
+    }
+    if (optionJson.contains("historyReplayDelayMaxMs") && optionJson["historyReplayDelayMaxMs"].is_number_integer()) {
+      mqttOption->historyReplayDelayMaxMs = optionJson["historyReplayDelayMaxMs"].get<int>();
+    }
+    if (optionJson.contains("historyReplayMinIntervalMs") && optionJson["historyReplayMinIntervalMs"].is_number_integer()) {
+      mqttOption->historyReplayMinIntervalMs = optionJson["historyReplayMinIntervalMs"].get<int>();
+    }
+    if (optionJson.contains("cacheEventOnBreak") && optionJson["cacheEventOnBreak"].is_boolean()) {
+      mqttOption->cacheEventOnBreak = optionJson["cacheEventOnBreak"].get<bool>();
     }
   } catch (const std::exception& e) {
     Info("parse north option json from db catch exption {}, option {}",
@@ -547,18 +566,20 @@ void MqttCenter::PushResource(const std::string& resource, const std::string& re
   if (id.empty()) {
     std::lock_guard<std::mutex> lock(m_mutex);
     for (auto client : m_clientMgr->GetAllClient()) {
+      auto mode = client.second->GetResourcePullMode();
       if (client.second->IsNewVersionKE())
-        client.second->PushResource(resource);
+        client.second->PushResource(resource, mode);
       else
-        client.second->PushResource(resource_transform);
+        client.second->PushResource(resource_transform, mode);
     }
   } else {
     auto client = m_clientMgr->GetClient(id);
     if (client != nullptr) {
+      auto mode = client->GetResourcePullMode();
       if (client->IsNewVersionKE())
-        client->PushResource(resource);
+        client->PushResource(resource, mode);
       else
-        client->PushResource(resource_transform);
+        client->PushResource(resource_transform, mode);
     } else {
       Error("{} unknow client id:{}", __FUNCTION__, id);
     }
@@ -588,14 +609,15 @@ void MqttCenter::PushEvent(std::shared_ptr<EventInfo> eventInfo) {
   }
 }
 
-void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, bool needclear) {
+void MqttCenter::NotifyXwebPushResource(MqttClient* mqttclient, ResourcePullMode mode) {
   Info("NotifyXwebPushResource id:{}", mqttclient->GetOption()->sId);
   //目前http写死，后续改成宏定义
   auto DoGetResource = [=]() {
     std::string clientId = "";
     if (mqttclient != nullptr) {
       clientId = mqttclient->GetOption()->sId;
-      if (needclear) {
+      mqttclient->BeginResourcePull(mode);
+      if (mode == ResourcePullMode::FullRefresh) {
         mqttclient->ClearResource();
       }
     }
