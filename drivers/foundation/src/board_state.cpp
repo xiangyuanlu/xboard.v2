@@ -74,6 +74,8 @@ void BoardState::StartCollect() {
   }
 }
 void BoardState::virDevInterrupt() {
+  // 维护期内由用户主动操作引起的连接断开，不应改写 board 状态触发上报
+  if (inMaintenance_.load()) return;
   xSts_ = XbrotherStatus::CommunicationError;
   Info("board virDevInterrupt xSts_:{}", xSts_);
 }
@@ -82,6 +84,10 @@ void BoardState::virDevNormal() {
   xSts_ = XbrotherStatus::UnKown;
   Info("board virDevNormal xSts_:{}", xSts_);
 }
+
+void BoardState::SetMaintenance(bool flag) { inMaintenance_.store(flag); }
+
+bool BoardState::IsInMaintenance() const { return inMaintenance_.load(); }
 
 bool BoardState::IsEnableValueRule() { return enableValueRule_; }
 

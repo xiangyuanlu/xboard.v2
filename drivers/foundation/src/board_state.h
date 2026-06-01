@@ -22,6 +22,12 @@ class BoardState {
 
   void virDevNormal();  // 虚拟设备模拟中断恢复
 
+  // 维护期标志：UpdateBoard/DelBoard 等用户主动操作期间置为 true，
+  // 上层业务在 collect 入口检测到则跳过推送，避免误报"设备中断"
+  void SetMaintenance(bool flag);
+  bool IsInMaintenance() const;
+
+
   bool IsEnableValueRule();
   int CfgNum_{5};               //用户配置的连续出错次数
 
@@ -35,4 +41,5 @@ class BoardState {
   XbrotherStatus xStsPrev_{XbrotherStatus::UnKown};
   XbrotherStatus xSts_{XbrotherStatus::UnKown};
   std::set<uint32_t> errorcmd_;
+  std::atomic<bool> inMaintenance_{false};  // 维护期标志
 };
