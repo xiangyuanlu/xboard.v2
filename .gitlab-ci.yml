@@ -10,7 +10,8 @@ variables:
 
   PRODUCT_CODE: AU02
   TARGET_ARCH: arm32
-  XPK_BUILD_ARCHES: "arm32 arm64 x86"
+  # arm64 temporarily skipped until build-check-runner aarch64 toolchain is stable in CI
+  XPK_BUILD_ARCHES: "arm32 x86"
   PACKAGE_MODEL: release
   RUN_SONAR: "true"
   SONAR_HOST_URL: "http://192.168.33.179:9000"
