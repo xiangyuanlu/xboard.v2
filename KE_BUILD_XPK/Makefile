@@ -133,6 +133,7 @@ define compile_by_platform
 	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
 	-DCMAKE_C_COMPILER:FILEPATH=$($(1)_c_compiler_path) \
 	-DCMAKE_CXX_COMPILER:FILEPATH=$($(1)_cxx_compiler_path) \
+	-Dprotobuf_WITH_ZLIB:BOOL=OFF \
 	-DZLIB_LIBRARY:FILEPATH=$(ROOT_PATH)/.build-deps/$(1)/lib/libz.so \
 	-DZLIB_INCLUDE_DIR:PATH=$(ROOT_PATH)/.build-deps/$(1)/include \
 	-DCMAKE_PREFIX_PATH=$(ROOT_PATH)/.build-deps/$(1) \
