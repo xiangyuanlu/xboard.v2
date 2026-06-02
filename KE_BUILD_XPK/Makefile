@@ -268,13 +268,29 @@ build_arches:
 	@echo "XPK_BUILD_ARCHES=$(XPK_BUILD_ARCHES)"
 	echo "Service:$(SERVICE)" > VERSION
 	echo "Tag:$(TAG_VERSION)" >> VERSION
-	@for arch in $(XPK_BUILD_ARCHES); do \
+	@set -e; \
+	for arch in $(XPK_BUILD_ARCHES); do \
+		echo "Building XPK target arch=$$arch"; \
 		case "$$arch" in \
 			arm32) $(MAKE) arm32 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
 			arm64) $(MAKE) arm64 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
 			amd64|x86) $(MAKE) x86 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
 			*) echo "Unsupported XPK_BUILD_ARCHES entry: $$arch"; exit 1 ;; \
 		esac; \
+	done
+	@set -e; \
+	for arch in $(XPK_BUILD_ARCHES); do \
+		case "$$arch" in \
+			arm32) platform=arm32 ;; \
+			arm64) platform=arm64 ;; \
+			amd64|x86) platform=amd64 ;; \
+			*) echo "Unsupported XPK_BUILD_ARCHES entry: $$arch"; exit 1 ;; \
+		esac; \
+		if [ ! -f "bin/linux_$$platform/xboard.v2" ]; then \
+			echo "Missing XPK binary for arch=$$arch: bin/linux_$$platform/xboard.v2"; \
+			ls -lah "bin/linux_$$platform" 2>/dev/null || true; \
+			exit 1; \
+		fi; \
 	done
 	$(call create_ect)
 	$(call pack_from_xpk,$(TAG_VERSION))
