@@ -16,9 +16,9 @@ variables:
   SONAR_HOST_URL: "http://192.168.33.179:9000"
   BUILD_WRAPPER_CMD: "build-wrapper-linux-x86-64"
 
-  # Downstream AU02 product orchestration project.
-  AU02_RCH_PROJECT: zhangguoyang/au02_rchestration
-  AU02_RCH_REF: main
+  # Downstream AU02 product build project.
+  AU02_PROJECT: cpp/au02
+  AU02_REF: feature/V3R4/collect_main_tmp
   PUBLISH_DIR: /Modules/xboard/
 
 workflow:
@@ -62,9 +62,6 @@ stages:
 
 .branch_or_au02_tag:
   rules:
-    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main"'
-    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_workflow_test"'
-    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main_tmp"'
     - if: '$CI_COMMIT_TAG =~ /^au02-xboard-v/'
     - when: never
 
@@ -76,6 +73,8 @@ au02_fragment_package:
   tags:
     - build-check-runner
   resource_group: ke_build_xpk
+  rules:
+    - when: never
   script:
     - mkdir -p ci-output/au02
     - export OUTPUT_DIR="${CI_PROJECT_DIR}/ci-output/au02"
@@ -148,18 +147,12 @@ publish_xpk:
   script:
     - bash ci/publish_xpk.sh ci-output/xpk
 
-trigger_au02_rchestration:
+trigger_au02_product:
   stage: trigger
   extends: .tag_version_setup
   tags:
     - build-check-runner
-  needs:
-    - job: au02_fragment_package
-      artifacts: true
   rules:
-    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main"'
-    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_workflow_test"'
-    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main_tmp"'
     - if: '$CI_COMMIT_TAG =~ /^au02-xboard-v/'
     - when: never
   script:
@@ -179,9 +172,8 @@ sonar_scan:
       when: never
     - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main"'
     - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_workflow_test"'
-    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main_tmp"'
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collet_main_tmp"'
     - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
-    - if: '$CI_COMMIT_TAG =~ /^au02-xboard-v/'
     - when: never
   script:
     - set -euo pipefail
