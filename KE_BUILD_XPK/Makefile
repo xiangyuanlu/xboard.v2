@@ -277,12 +277,7 @@ build_arches:
 		esac; \
 	done
 	$(call create_ect)
-	rm -rf output
-	mkdir -p output
-	@arch_suffix="$$(echo "$(XPK_BUILD_ARCHES)" | tr ' ' '-')"; \
-	package_file="output/$(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)-$${arch_suffix}.tgz"; \
-	tar -zcf "$$package_file" bin lib etc VERSION module.yaml Makefile manifest.yaml xboardConsole; \
-	md5sum "$$package_file" | awk '{print $$1}' > "$${package_file}.md5"
+	$(call pack_from_xpk,$(TAG_VERSION))
 
 pack:
 	##测试构建环境参数,示例 make pack -e  TAG_VERSION=1.0.0
