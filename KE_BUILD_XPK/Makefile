@@ -133,6 +133,7 @@ define compile_by_platform
 	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
 	-DCMAKE_C_COMPILER:FILEPATH=$($(1)_c_compiler_path) \
 	-DCMAKE_CXX_COMPILER:FILEPATH=$($(1)_cxx_compiler_path) \
+	-Dprotobuf_WITH_ZLIB:BOOL=OFF \
 	-DZLIB_LIBRARY:FILEPATH=$(ROOT_PATH)/.build-deps/$(1)/lib/libz.so \
 	-DZLIB_INCLUDE_DIR:PATH=$(ROOT_PATH)/.build-deps/$(1)/include \
 	-DCMAKE_PREFIX_PATH=$(ROOT_PATH)/.build-deps/$(1) \
@@ -268,7 +269,9 @@ build_arches:
 	@echo "XPK_BUILD_ARCHES=$(XPK_BUILD_ARCHES)"
 	echo "Service:$(SERVICE)" > VERSION
 	echo "Tag:$(TAG_VERSION)" >> VERSION
-	@for arch in $(XPK_BUILD_ARCHES); do \
+	@set -e; \
+	for arch in $(XPK_BUILD_ARCHES); do \
+		echo "Building XPK target arch=$$arch"; \
 		case "$$arch" in \
 			arm32) $(MAKE) arm32 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
 			arm64) $(MAKE) arm64 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
@@ -276,13 +279,28 @@ build_arches:
 			*) echo "Unsupported XPK_BUILD_ARCHES entry: $$arch"; exit 1 ;; \
 		esac; \
 	done
+	@set -e; \
+	for arch in $(XPK_BUILD_ARCHES); do \
+		case "$$arch" in \
+			arm32) platform=arm32 ;; \
+			arm64) platform=arm64 ;; \
+			amd64|x86) platform=amd64 ;; \
+			*) echo "Unsupported XPK_BUILD_ARCHES entry: $$arch"; exit 1 ;; \
+		esac; \
+		if [ ! -f "bin/linux_$$platform/xboard.v2" ]; then \
+			echo "Missing XPK binary for arch=$$arch: bin/linux_$$platform/xboard.v2"; \
+			ls -lah "bin/linux_$$platform" 2>/dev/null || true; \
+			exit 1; \
+		fi; \
+	done
 	$(call create_ect)
-	rm -rf output
-	mkdir -p output
-	@arch_suffix="$$(echo "$(XPK_BUILD_ARCHES)" | tr ' ' '-')"; \
-	package_file="output/$(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)-$${arch_suffix}.tgz"; \
-	tar -zcf "$$package_file" bin lib etc VERSION module.yaml Makefile manifest.yaml xboardConsole; \
-	md5sum "$$package_file" | awk '{print $$1}' > "$${package_file}.md5"
+	$(call pack_from_xpk,$(TAG_VERSION))
+
+prepare_pack:
+	$(if $(TAG_VERSION),@echo "'TAG_VERSION' parameter is legal，value is '$(TAG_VERSION)'",@echo "'TAG_VERSION' parameter is illegal" && exit 1)
+	echo "Service:$(SERVICE)" > VERSION
+	echo "Tag:$(TAG_VERSION)" >> VERSION
+	$(call create_ect)
 
 pack:
 	##测试构建环境参数,示例 make pack -e  TAG_VERSION=1.0.0
