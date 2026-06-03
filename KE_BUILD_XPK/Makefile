@@ -296,6 +296,12 @@ build_arches:
 	$(call create_ect)
 	$(call pack_from_xpk,$(TAG_VERSION))
 
+prepare_pack:
+	$(if $(TAG_VERSION),@echo "'TAG_VERSION' parameter is legal，value is '$(TAG_VERSION)'",@echo "'TAG_VERSION' parameter is illegal" && exit 1)
+	echo "Service:$(SERVICE)" > VERSION
+	echo "Tag:$(TAG_VERSION)" >> VERSION
+	$(call create_ect)
+
 pack:
 	##测试构建环境参数,示例 make pack -e  TAG_VERSION=1.0.0
 	@echo "TAG_VERSION=$(TAG_VERSION)"
