@@ -58,43 +58,6 @@ stages:
     - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
     - when: never
 
-.branch_or_au02_tag:
-  rules:
-    - if: '$CI_COMMIT_TAG =~ /^au02-xboard-v/'
-    - when: never
-
-au02_fragment_package:
-  stage: build
-  extends:
-    - .tag_version_setup
-    - .branch_or_au02_tag
-  tags:
-    - build-check-runner
-  resource_group: ke_build_xpk
-  rules:
-    - when: never
-  script:
-    - mkdir -p ci-output/au02
-    - export OUTPUT_DIR="${CI_PROJECT_DIR}/ci-output/au02"
-    - |
-      if ! bash ci/package_au02_fragment.sh > ci-output/au02/build.log 2>&1; then
-        echo "AU02 fragment build failed. Last 200 lines:"
-        tail -n 200 ci-output/au02/build.log
-        exit 1
-      fi
-    - echo "COMPONENT_JOB_ID=${CI_JOB_ID}" > ci-output/au02/au02_trigger.env
-    - ls -lh ci-output/au02/*.tgz ci-output/au02/*.md5 ci-output/au02/*.manifest.json
-  artifacts:
-    name: "xboard-au02-${TARGET_ARCH}-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
-    expire_in: 1 week
-    when: always
-    paths:
-      - ci-output/au02/*.tgz
-      - ci-output/au02/*.md5
-      - ci-output/au02/*.manifest.json
-      - ci-output/au02/au02_trigger.env
-      - ci-output/au02/build.log
-
 xpk_package:
   stage: build
   extends:
@@ -115,6 +78,20 @@ xpk_package:
         build_cmd=("${BUILD_WRAPPER_CMD}" --out-dir ../KE_BUILD/bw-outputs "${build_cmd[@]}")
       fi
       if ! "${build_cmd[@]}" > ../ci-output/xpk/build.log 2>&1; then
+        echo "XPK build failed. First error context:"
+        awk '
+          /fatal error:|error:|undefined reference|collect2:|ld returned|No such file or directory|file in wrong format/ {
+            start = NR - 15
+            if (start < 1) start = 1
+            end = NR + 15
+          }
+          NR >= start && NR <= end {
+            printf "%d:%s\n", NR, $0
+          }
+          NR > end && end > 0 {
+            exit
+          }
+        ' ../ci-output/xpk/build.log || true
         echo "XPK build failed. Last 200 lines:"
         tail -n 200 ../ci-output/xpk/build.log
         exit 1
@@ -162,8 +139,6 @@ sonar_scan:
     - build-check-runner
   needs:
     - job: xpk_package
-      optional: true
-    - job: au02_fragment_package
       optional: true
   rules:
     - if: '$RUN_SONAR == "false"'
