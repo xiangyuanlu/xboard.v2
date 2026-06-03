@@ -17,6 +17,20 @@
 #include "soemodbus/soe_command.h"
 using namespace std;
 
+namespace {
+  // std::this_thread::sleep_for in this toolchain's libstdc++ ends up calling
+  // clock_nanosleep(CLOCK_REALTIME, 0=relative, ...), which means any wall-clock
+  // jump (e.g. cron-driven `ntpdate -b`) can stretch a "1s" sleep into minutes
+  // or days and freeze the calling collect thread. Use CLOCK_MONOTONIC instead.
+  inline void monotonic_sleep_ms(int ms) {
+    if (ms <= 0) return;
+    struct timespec ts;
+    ts.tv_sec  = ms / 1000;
+    ts.tv_nsec = (ms % 1000) * 1000000L;
+    while (clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, &ts) == EINTR) {}
+  }
+}  // namespace
+  
 SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {
   cpu_index_.store(0);
   try
@@ -173,7 +187,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       return 0;
     }
     if (agent_.commnds_.empty() && agent_.soe_commnds_.empty()) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      monotonic_sleep_ms(1000);
     }
     int deletedNum = 0;
 
