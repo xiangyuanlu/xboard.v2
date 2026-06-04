@@ -317,7 +317,7 @@ void IEC61850reportpool::PushCommunicationError(enum XbrotherStatus status) {
     std::string result = "0";
     //第一次采集就失败
     if (spot->time_ms == 0) {
-      spot->value = "";
+      spot->value = "0";
       if (collectRule == "new") {
         result = spot->value;
       }
@@ -510,7 +510,7 @@ bool IEC61850reportpool::collect() {
     toBeRestore = false;
     PushCommunicationNormal(XbrotherStatus::Normal);
   }
-  if (timeNow - lastTime > gi_interval_ms) {
+  if (timeNow - lastGiTime > gi_interval_ms) {
     lastGiTime = timeNow;
     //总召
     this->GIALL();

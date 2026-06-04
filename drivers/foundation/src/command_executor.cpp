@@ -298,7 +298,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   MetricManager::Instance().GetMetric(
       boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
   if (board->send_collect_num_ == 0){
-    auto board_begin_timestamp = std::chrono::system_clock::now();
+    auto board_begin_timestamp = std::chrono::steady_clock::now();
     boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
   }
   command.forceExec_ = false;  //做完一次采集，就将强制执行清空
@@ -326,7 +326,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   // begin/end deltas underflow and propagate huge timeouts downstream.
   auto begin_timestamp = std::chrono::steady_clock::now();
   if (board->send_collect_num_ == 0){
-    auto board_begin_timestamp = std::chrono::system_clock::now();
+    auto board_begin_timestamp = std::chrono::steady_clock::now();
     boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
   } 
   int rc = transfer.Send((const char*)command.request_->buf.data(), command.request_->buf.size());
@@ -469,7 +469,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       boardMetric.min_collect_interval_ = internal_one_whole;
     }
   }
-  auto end_timestamp = std::chrono::system_clock::now();
+  auto end_timestamp = std::chrono::steady_clock::now();
   uint64_t send_interval =
       std::chrono::duration_cast<std::chrono::milliseconds>(
           end_timestamp.time_since_epoch())
