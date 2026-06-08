@@ -75,6 +75,17 @@ int WzSerialPort::openOnly() {
   }
   return pHandle;
 }
+
+void WzSerialPort::clearLastReceiveError() {
+  last_receive_errno_ = 0;
+  last_receive_fatal_ = false;
+}
+
+void WzSerialPort::setLastReceiveError(int err) {
+  last_receive_errno_ = err;
+  last_receive_fatal_ = (err == EIO || err == ENODEV || err == EBADF);
+}
+
 int WzSerialPort::open(char synchronizeflag) {
   string portName = commName_;
   Debug("open com:{}", portName);
@@ -650,7 +661,9 @@ void WzSerialPort::reset(std::string commName, int baudrate, int parity, std::st
 }
 
 int WzSerialPort::receive(void *buf, int maxlen) {
+  clearLastReceiveError();
   if (!reconnection()) {
+    setLastReceiveError(errno);
     return -1;
   }
   char *tmpBuf = (char *)buf;
@@ -658,6 +671,14 @@ int WzSerialPort::receive(void *buf, int maxlen) {
   // step 1先读一次
   ssize_t readN = read(pHandle, tmpBuf, len);
   int nRead = 0;
+  if (readN < 0) {
+    if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIME) {
+      readN = 0;
+    } else {
+      setLastReceiveError(errno);
+      return -1;
+    }
+  }
   if (readN > 0) {
     Debug("read data state:{}", readN);
     if (maxlen == readN) {
@@ -671,9 +692,13 @@ int WzSerialPort::receive(void *buf, int maxlen) {
     ssize_t receiveCount = read(pHandle, tmpBuf, len);
     Debug("read data state:{}", receiveCount);
     if (receiveCount <= 0) {
-      if (receiveCount < 0 && errno == EINTR) {
+      if (receiveCount < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIME)) {
         receiveCount = 0;
       } else {
+        if (receiveCount < 0) {
+          setLastReceiveError(errno);
+          return -1;
+        }
         return nRead;
       }
     }
@@ -686,6 +711,7 @@ int WzSerialPort::receive(void *buf, int maxlen) {
 }
 // <=0 break
 int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
+  clearLastReceiveError();
   if(nullptr == buf){
     struct pollfd pfds[1];
     int nfds = 1;
@@ -704,6 +730,7 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
   }
 
   if (!reconnection()) {
+    setLastReceiveError(errno);
     return -1;
   }
 
@@ -725,8 +752,8 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
     return 0;
   }
 
-  Error("read data com:{}  readlen:{}  errno:{} will detach", commName_, readN, errno);
-  detachDeviceHandle();
+  setLastReceiveError(errno);
+  Error("read data com:{}  readlen:{}  errno:{} fatal:{}", commName_, readN, errno, last_receive_fatal_);
 
   return -1;
 }

@@ -53,7 +53,12 @@ class WzSerialPort {
 
   int receive(char *buf, size_t buf_len, int tmo_ms);
 
+  int lastReceiveErrno() const { return last_receive_errno_; }
+  bool isLastReceiveFatal() const { return last_receive_fatal_; }
+
   private:
+  void clearLastReceiveError();
+  void setLastReceiveError(int err);
   bool poll(int timeout, int mode);
   int pollv1(int timeout, int mode);
   //设置
@@ -122,6 +127,8 @@ class WzSerialPort {
   int rts_base_;
   int eventfd_ = -1;
   int dummyComLogCnt_ = 0;  // commName_=="dummyCom" 时累计 open 调用次数，用于日志降频
+  int last_receive_errno_ = 0;
+  bool last_receive_fatal_ = false;
 };
 }  // namespace transfer
 }  // namespace xbrother
