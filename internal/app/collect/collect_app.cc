@@ -557,7 +557,7 @@ int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
   //调用Agent接口
   std::string logs;
   const std::string& debugID = request->debug_id();
-  int ret = agent->AdvancedRPC(resID, "debug/info", "", logs);
+  int ret = agent->AdvancedRPC(resID, "debug/info", debugID, logs);
   if (ret != SUCCESS_X) {
     Error("{} agent DebugConnection resID:{} debugID:{} failed:{}",
           findNameByAgent(agent), resID, debugID, getErrMsg(ret));
