@@ -513,6 +513,17 @@ void WzSerialPort::close() {
     eventfd_ = -1;
   }
 }
+
+void WzSerialPort::detachDeviceHandle() {
+  if (pHandle >= 0) {
+    Error("detach serial handle without close, com:{} fd:{}", commName_, pHandle);
+    pHandle = -1;
+  }
+  if (eventfd_ != -1) {
+    ::close(eventfd_);
+    eventfd_ = -1;
+  }
+}
 bool WzSerialPort::poll(int timeout, int mode) {
   pollfd pollBuf;
   memset(&pollBuf, 0, sizeof(pollfd));
@@ -714,8 +725,8 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
     return 0;
   }
 
-  Error("read data com:{}  readlen:{}  errno:{} will close", commName_, readN, errno);
-  close();
+  Error("read data com:{}  readlen:{}  errno:{} will detach", commName_, readN, errno);
+  detachDeviceHandle();
 
   return -1;
 }

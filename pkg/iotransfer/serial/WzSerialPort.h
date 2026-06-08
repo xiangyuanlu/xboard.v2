@@ -105,6 +105,7 @@ class WzSerialPort {
   } flowcontrol_t;
   //重新连接
   bool reconnection();
+  void detachDeviceHandle();
   int pHandle;
   std::string commName_;  //串口名
   int baudrate_;          //波特率
