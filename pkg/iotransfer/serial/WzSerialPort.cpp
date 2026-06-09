@@ -453,7 +453,7 @@ int WzSerialPort::open(char synchronizeflag) {
   options.c_cc[VTIME] = 0;
 
   tcflush(pHandle, TCIFLUSH);
-  tcsetattr(pHandle, TCSADRAIN, &options);
+  tcsetattr(pHandle, TCSANOW, &options);  // avoid TCSADRAIN D-state hang on USB-serial
   // activate settings
   // TODO
   //::tcsetattr (pHandle, TCSANOW, &options);
@@ -516,8 +516,8 @@ bool WzSerialPort::reconnection() {
 
 void WzSerialPort::close() {
   if (pHandle >= 0) {
-    ::close(pHandle);
-    pHandle = -1;
+    Error("WzSerialPort::close com:{} fd:{}", commName_, pHandle);
+    pHandle = -1;  // detach fd; ::close() can hang in CH9344 driver D-state
   }
   if (eventfd_ != -1) {
     ::close(eventfd_);
