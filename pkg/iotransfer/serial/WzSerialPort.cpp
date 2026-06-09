@@ -102,11 +102,12 @@ int WzSerialPort::open(char synchronizeflag) {
   //已无阻塞方式打開
   pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
   if (pHandle == -1) {
-    // Error("{} open failed , may be you need 'sudo' permission.", portName);
+    Error("WzSerialPort::open failed com:{} errno:{} {}", portName, errno, strerror(errno));
     return pHandle;
   }
   struct termios options;  // The options for the file descriptor
   if (tcgetattr(pHandle, &options) == -1) {
+    Error("WzSerialPort::open tcgetattr failed com:{} fd:{} errno:{} {}", portName, pHandle, errno, strerror(errno));
     close();
     return -1;
   }
@@ -509,6 +510,7 @@ bool WzSerialPort::reconnection() {
     return true;
   }
   if (open() == -1) {
+    Error("WzSerialPort::reconnection failed com:{}", commName_);
     return false;
   }
   return true;
