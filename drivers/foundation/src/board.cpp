@@ -348,38 +348,24 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
   } else {
     debugBeginTime_ = std::time(nullptr);
     bool inDebug = false;
+    //判断是否有指令处于调试状态
+    for (int i = 0; i < read_commands_.size(); ++i) {
+      auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
+      if (cmd != nullptr) {
+        if (cmd->inDebug) {
+          inDebug = true;
+          break;
+        }
+      }
+    }
 
-    if (!debugId.empty()) {
-      // link spot_data/debug requests expect all read commands. A previous
-      // command-specific debug may leave only one command inDebug, so refresh
-      // all read commands when the caller provides a debug_id.
+    // 若设备不处于调试状态，把设备的所有读指令设为调试状态
+    if (inDebug == false) {
       for (int i = 0; i < read_commands_.size(); ++i) {
         auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
         if (cmd != nullptr) {
           cmd->inDebug = true;
           cmd->skiped = false;
-        }
-      }
-    } else {
-      //判断是否有指令处于调试状态
-      for (int i = 0; i < read_commands_.size(); ++i) {
-        auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
-        if (cmd != nullptr) {
-          if (cmd->inDebug) {
-            inDebug = true;
-            break;
-          }
-        }
-      }
-
-      // 若设备不处于调试状态，把设备的所有读指令设为调试状态
-      if (inDebug == false) {
-        for (int i = 0; i < read_commands_.size(); ++i) {
-          auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[i]);
-          if (cmd != nullptr) {
-            cmd->inDebug = true;
-            cmd->skiped = false;
-          }
         }
       }
     }
@@ -428,7 +414,7 @@ int Board::GetDebugLog(const std::string& debugId, std::string& result) {
     }
     nlohmann::json jsData;
     jsData["commands"] = jsCmdList;
-    jsData["debug_id"] = debugId.empty() ? std::to_string(debugBeginTime_) : debugId;
+    jsData["debug_id"] = std::to_string(debugBeginTime_);
     jsData["resource_id"] = this->board_info_->resource_id;
     jsData["version"] = "2.0";
 
