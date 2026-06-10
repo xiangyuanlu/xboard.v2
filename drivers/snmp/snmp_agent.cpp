@@ -80,7 +80,7 @@ int SnmpAgent::AddBoard(std::shared_ptr<Board> board) {
   std::string r_id = board->board_info_->resource_id;
   std::string b_id = b_ip + "_" + r_id;
   board_map_[b_id] = board;
-  Debug("snmp AddBoard board id:{}", b_id);
+  Info("snmp InitAddBoard id:{} protocol:{} transfer:{}", b_id, board->board_info_->protocol_param, board->board_info_->transfer_param);
 
   //保存board的pre信息，以便确定是否推送
   std::shared_ptr<BoarddPreInfo> pre_info = std::make_shared<BoarddPreInfo>();
@@ -123,7 +123,6 @@ int SnmpAgent::InitAddBoard(std::shared_ptr<Board> board) {
   std::string r_id = board->board_info_->resource_id;
   std::string b_id = b_ip + "_" + r_id;
   board_map_[b_id] = board;
-  Debug("snmp InitAddBoard id:{}", b_id);
 
   //保存board的pre信息，以便确定是否推送
   std::shared_ptr<BoarddPreInfo> pre_info = std::make_shared<BoarddPreInfo>();

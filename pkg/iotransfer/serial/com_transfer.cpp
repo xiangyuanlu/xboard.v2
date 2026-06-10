@@ -54,16 +54,18 @@ int ComTransfer::Send(const char *buf, size_t len) {
 }
 int ComTransfer::Recv(char *buf, size_t len) {
   int ret = port_.receive(buf, len);
-  if (ret < 0) {
+  if (ret < 0 && port_.isLastReceiveFatal()) {
+    Error("ComTransfer recv fatal error, errno:{} close serial", port_.lastReceiveErrno());
     Close();
   }
   return ret;
 }
 int ComTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) { 
   int ret = port_.receive(buf, buf_len, tmo_ms);
-  // if (ret < 0) {
-  //   Close();
-  // }
+  if (ret < 0 && port_.isLastReceiveFatal()) {
+    Error("ComTransfer recv fatal error, errno:{} close serial", port_.lastReceiveErrno());
+    Close();
+  }
   return ret;
 }
 

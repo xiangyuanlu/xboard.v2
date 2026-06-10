@@ -55,7 +55,12 @@ int WzSerialPort::openOnly() {
   Debug("openOnly com:{} ", portName);
   pHandle = -1;
   if (portName == "dummyCom") {
-    Error("transfer lack of com!");
+    dummyComLogCnt_++;
+    //首次必打，之后每 1000 次再打一条，避免采集线程把 log 刷爆；
+    //配上 addr/baudrate 作为指纹，便于反查是哪台设备 com 字段缺失
+    if (dummyComLogCnt_ == 1 || dummyComLogCnt_ % 10000 == 0) {
+      Error("transfer lack of com! addr:{} baudrate:{} count:{}", addr_, baudrate_, dummyComLogCnt_);
+    }
     return -1;
   }
   //已无阻塞方式打開
@@ -70,12 +75,28 @@ int WzSerialPort::openOnly() {
   }
   return pHandle;
 }
+
+void WzSerialPort::clearLastReceiveError() {
+  last_receive_errno_ = 0;
+  last_receive_fatal_ = false;
+}
+
+void WzSerialPort::setLastReceiveError(int err) {
+  last_receive_errno_ = err;
+  last_receive_fatal_ = (err == EIO || err == ENODEV || err == EBADF);
+}
+
 int WzSerialPort::open(char synchronizeflag) {
   string portName = commName_;
   Debug("open com:{}", portName);
   pHandle = -1;
   if (portName == "dummyCom") {
-    Error("transfer lack of com!");
+    dummyComLogCnt_++;
+    //首次必打，之后每 1000 次再打一条，避免采集线程把 log 刷爆；
+    //配上 addr/baudrate 作为指纹，便于反查是哪台设备 com 字段缺失
+    if (dummyComLogCnt_ == 1 || dummyComLogCnt_ % 10000 == 0) {
+      Error("transfer lack of com! addr:{} baudrate:{} count:{}", addr_, baudrate_, dummyComLogCnt_);
+    }
     return -1;
   }
   //已无阻塞方式打開
@@ -503,6 +524,17 @@ void WzSerialPort::close() {
     eventfd_ = -1;
   }
 }
+
+void WzSerialPort::detachDeviceHandle() {
+  if (pHandle >= 0) {
+    Error("detach serial handle without close, com:{} fd:{}", commName_, pHandle);
+    pHandle = -1;
+  }
+  if (eventfd_ != -1) {
+    ::close(eventfd_);
+    eventfd_ = -1;
+  }
+}
 bool WzSerialPort::poll(int timeout, int mode) {
   pollfd pollBuf;
   memset(&pollBuf, 0, sizeof(pollfd));
@@ -629,7 +661,9 @@ void WzSerialPort::reset(std::string commName, int baudrate, int parity, std::st
 }
 
 int WzSerialPort::receive(void *buf, int maxlen) {
+  clearLastReceiveError();
   if (!reconnection()) {
+    setLastReceiveError(errno);
     return -1;
   }
   char *tmpBuf = (char *)buf;
@@ -637,6 +671,14 @@ int WzSerialPort::receive(void *buf, int maxlen) {
   // step 1先读一次
   ssize_t readN = read(pHandle, tmpBuf, len);
   int nRead = 0;
+  if (readN < 0) {
+    if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIME) {
+      readN = 0;
+    } else {
+      setLastReceiveError(errno);
+      return -1;
+    }
+  }
   if (readN > 0) {
     Debug("read data state:{}", readN);
     if (maxlen == readN) {
@@ -650,9 +692,13 @@ int WzSerialPort::receive(void *buf, int maxlen) {
     ssize_t receiveCount = read(pHandle, tmpBuf, len);
     Debug("read data state:{}", receiveCount);
     if (receiveCount <= 0) {
-      if (receiveCount < 0 && errno == EINTR) {
+      if (receiveCount < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIME)) {
         receiveCount = 0;
       } else {
+        if (receiveCount < 0) {
+          setLastReceiveError(errno);
+          return -1;
+        }
         return nRead;
       }
     }
@@ -665,6 +711,7 @@ int WzSerialPort::receive(void *buf, int maxlen) {
 }
 // <=0 break
 int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
+  clearLastReceiveError();
   if(nullptr == buf){
     struct pollfd pfds[1];
     int nfds = 1;
@@ -683,6 +730,7 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
   }
 
   if (!reconnection()) {
+    setLastReceiveError(errno);
     return -1;
   }
 
@@ -704,8 +752,8 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
     return 0;
   }
 
-  Error("read data com:{}  readlen:{}  errno:{} will close", commName_, readN, errno);
-  close();
+  setLastReceiveError(errno);
+  Error("read data com:{}  readlen:{}  errno:{} fatal:{}", commName_, readN, errno, last_receive_fatal_);
 
   return -1;
 }

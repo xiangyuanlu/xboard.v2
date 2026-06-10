@@ -440,6 +440,8 @@ int CollectApp::GetTest(const ResourceID* request, TestResp* response) {
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -479,6 +481,8 @@ int CollectApp::GetValue(const ResourceID* request, GetValueResp* response) {
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -529,7 +533,8 @@ int CollectApp::GetValueKE(const ResourceID* request,
         }
       }
     } else {
-      Error("device:{} is not exist!,size:{}", resID, devToSpots_.size());
+      Error("device:{} is not exist!,size:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+            resID, devToSpots_.size());
       return AGENT_BOARD_ERROR;
     }
   }
@@ -544,13 +549,15 @@ int CollectApp::GetDebug(const ResourceDebugID* request, CommonMsg* response) {
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
   //调用Agent接口
   std::string logs;
   const std::string& debugID = request->debug_id();
-  int ret = agent->AdvancedRPC(resID, "debug/info", "", logs);
+  int ret = agent->AdvancedRPC(resID, "debug/info", debugID, logs);
   if (ret != SUCCESS_X) {
     Error("{} agent DebugConnection resID:{} debugID:{} failed:{}",
           findNameByAgent(agent), resID, debugID, getErrMsg(ret));
@@ -684,7 +691,10 @@ int CollectApp::GetStatus(const ResourceIDs* request, GetStatusResp* response) {
       info->set_error_code(0);
     }
   }
-  if (response->data().empty()) return AGENT_BOARD_ERROR;
+  if (response->data().empty()) {
+    Error("GetStatus response data empty, no board status => AGENT_BOARD_ERROR(201) device not load or load failed");
+    return AGENT_BOARD_ERROR;
+  }
 
   return ret;
 }
@@ -703,6 +713,8 @@ int CollectApp::GetTask(const ResourceID* request, CommonMsg* response) {
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
   //调用Agent接口
@@ -728,6 +740,8 @@ int CollectApp::GetTaskCommand(const ResourceID* request, CommonMsg* response) {
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -765,6 +779,8 @@ int CollectApp::PostValue(const PostValueReq* request,
   const std::string& boardID = request->resource_id();
   auto agent = findAgentByResourceID(boardID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, boardID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          boardID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -816,7 +832,11 @@ int CollectApp::PostValueKE(const PostValueReq* request,
 
   {
     std::lock_guard<std::mutex> guard_(devToSpotsLock_);
-    if (devToSpots_.find(resID) == devToSpots_.end()) return AGENT_BOARD_ERROR;
+    if (devToSpots_.find(resID) == devToSpots_.end()) {
+      Error("devToSpots_ missing resID:{} (size={}) => AGENT_BOARD_ERROR(201) device not load or load failed",
+            resID, devToSpots_.size());
+      return AGENT_BOARD_ERROR;
+    }
   }
 
   {
@@ -857,8 +877,8 @@ int CollectApp::PostStatus(const PostStatusReq* request, Empty* response) {
   }
   Error("PostStatus Enter9");
   if (agentToResIDs.empty()) {
-    Error(" maybe device:{} did not load or device do not exit! ",
-          ids.empty() ? 0 : ids[0]);
+    Error("agentToResIDs empty, maybe device:{} did not load or device do not exist => AGENT_BOARD_ERROR(201)",
+          ids.empty() ? std::string("<none>") : ids[0]);
     return AGENT_BOARD_ERROR;
   }
 
@@ -923,6 +943,8 @@ int CollectApp::Control(const std::string& spot_id, const std::string& value) {
   //定位Agent
   auto agent = findAgentByResourceID(boardID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, boardID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          boardID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -1007,6 +1029,8 @@ int CollectApp::PostTask(const TaskInfo* request, Empty* response) {
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -1056,6 +1080,8 @@ int CollectApp::PostDriverSetting(const PostDriverSettingReq* request,
   //定位Agent
   auto agent = findAgentByResourceID(board->resource_id);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, board->resource_id:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          board->resource_id);
     return AGENT_BOARD_ERROR;
   }
 
@@ -1079,6 +1105,8 @@ int CollectApp::PostDriverDebug(const PostDriverDebugReq* request,
   const std::string& resID = request->debug_id();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -1106,6 +1134,8 @@ int CollectApp::GetDriverDebug(const ResourceDebugID* request,
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -1136,6 +1166,8 @@ int CollectApp::VirtualOperate(const VirtualReq* request, CommonMsg* response) {
   const std::string& resID = request->resource_id();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -1332,7 +1364,8 @@ int CollectApp::PostEnableSubtitute(
     std::string board_id = id_vec[0] + "_" + id_vec[1];
     auto agent = findAgentByResourceID(board_id);
     if (agent == nullptr) {
-      Error("can not find agent from board_id:{}", board_id);
+      Error("can not find agent from board_id:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+            board_id);
       return AGENT_BOARD_ERROR;
     }
 
@@ -1341,7 +1374,8 @@ int CollectApp::PostEnableSubtitute(
       //兼容标准化id构成的测点id   stand_id => resource_id
       auto it = standIdToResourceId_.find(resource_id);
       if (it == standIdToResourceId_.end()) {
-        Error("can not find spot_id from resource_id:{}", resource_id);
+        Error("can not find spot_id from resource_id:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+              resource_id);
         return AGENT_BOARD_ERROR;
       }
       spot_id = it->second;
@@ -1428,7 +1462,8 @@ int CollectApp::PostUpdateSubtitute(
     std::string board_id = id_vec[0] + "_" + id_vec[1];
     auto agent = findAgentByResourceID(board_id);
     if (agent == nullptr) {
-      Error("can not find agent from board_id:{}", board_id);
+      Error("can not find agent from board_id:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+            board_id);
       return AGENT_BOARD_ERROR;
     }
 
@@ -1437,7 +1472,8 @@ int CollectApp::PostUpdateSubtitute(
       //兼容标准化id构成的测点id   stand_id => resource_id
       auto it = standIdToResourceId_.find(resource_id);
       if (it == standIdToResourceId_.end()) {
-        Error("can not find spot_id from resource_id:{}", resource_id);
+        Error("can not find spot_id from resource_id:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+              resource_id);
         return AGENT_BOARD_ERROR;
       }
       spot_id = it->second;
@@ -1522,7 +1558,8 @@ int CollectApp::PostDisableSubtitute(
     std::string board_id = id_vec[0] + "_" + id_vec[1];
     auto agent = findAgentByResourceID(board_id);
     if (agent == nullptr) {
-      Error("can not find agent from board_id:{}", board_id);
+      Error("can not find agent from board_id:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+            board_id);
       return AGENT_BOARD_ERROR;
     }
 
@@ -1531,7 +1568,8 @@ int CollectApp::PostDisableSubtitute(
       //兼容标准化id构成的测点id   stand_id => resource_id
       auto it = standIdToResourceId_.find(resource_id);
       if (it == standIdToResourceId_.end()) {
-        Error("can not find spot_id from resource_id:{}", resource_id);
+        Error("can not find spot_id from resource_id:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+              resource_id);
         return AGENT_BOARD_ERROR;
       }
       spot_id = it->second;
@@ -1883,6 +1921,8 @@ int CollectApp::ListSettingGroups(const ListSettingGroupsRequest* request,
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -1912,6 +1952,8 @@ int CollectApp::GetSettingGroupPreset(
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -1941,6 +1983,8 @@ int CollectApp::GetEnableSettingGroupPreset(
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
   //调用Agent接口
@@ -1969,6 +2013,8 @@ int CollectApp::BeginUpdateSettingGroupPreset(
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -1999,6 +2045,8 @@ int CollectApp::CommitUpdateSettingGroupPreset(
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
   //调用Agent接口
@@ -2027,6 +2075,8 @@ int CollectApp::EnableSettingGroupPreset(
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -2054,6 +2104,8 @@ int CollectApp::ListSetPoints(const ListSetpointsRequest* request,
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
@@ -2082,6 +2134,8 @@ int CollectApp::BatchUpdateSetPoints(const BatchUpdateSetpointsRequest* request,
   const std::string& resID = request->name();
   auto agent = findAgentByResourceID(resID);
   if (agent == nullptr) {
+    Error("findAgentByResourceID failed, resID:{} => AGENT_BOARD_ERROR(201) device not load or load failed",
+          resID);
     return AGENT_BOARD_ERROR;
   }
 
