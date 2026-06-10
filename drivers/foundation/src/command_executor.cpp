@@ -7,11 +7,18 @@
 
 #include <cstring>
 #include <functional>
+#include <string>
 
 #include "command_log.h"
 #include "log/log.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
+
+namespace {
+bool IsComTransfer(const std::string& transferParam) {
+  return transferParam.find("transfer=ComTransfer") != std::string::npos;
+}
+}  // namespace
 
 PeriodCommandHandler::PeriodCommandHandler() : repeatPushInterval_(60){
   std::string valStr;
@@ -576,12 +583,15 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
                  CommandStatus::kStatusLimitOut) {  //重试超限
         // if (brd->retry_times_ > 1) {
         if (retry_times > 1) {
-          transfer.Close();
+          bool isComTransfer = IsComTransfer(brd->board_info_->transfer_param);
+          if (!isComTransfer) {
+            transfer.Close();
+          }
           if (command.xStsPrev_ == XbrotherStatus::Normal || command.xStsPrev_ == XbrotherStatus::UnKown) {
             Error(
-                "brd:{} cmd:{} try:{} out limit cmdSts:{} close <->",
+                "brd:{} cmd:{} try:{} out limit cmdSts:{} close:{} <->",
                 brd->board_info_->resource_id, command.id_,
-                retry_times, cmdSts);
+                retry_times, cmdSts, !isComTransfer);
           }
           command.retryNum_ = 0;
         }

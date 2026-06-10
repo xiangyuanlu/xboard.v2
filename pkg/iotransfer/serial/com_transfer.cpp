@@ -27,7 +27,7 @@ ComTransfer::ComTransfer(const std::string &commName, int baudrate, int parity, 
 ComTransfer::ComTransfer(const std::string &commName, int timeout) : port_(timeout, commName, 9600, 0, "1", 8, 1, 0), is_params_complete(false) {
   Debug("comm transfer params info commName:{},timeout:{},is_params_complete:{}", commName, timeout, is_params_complete);
 }
-ComTransfer::~ComTransfer() { Close(); }
+ComTransfer::~ComTransfer() { CloseWithReason("ComTransfer destructor"); }
 int ComTransfer::Connect() {
   if (is_params_complete)
     return port_.open();
@@ -35,7 +35,10 @@ int ComTransfer::Connect() {
     return port_.openOnly();
 }
 int ComTransfer::Close() {
-  port_.close();
+  return CloseWithReason("ComTransfer Close");
+}
+int ComTransfer::CloseWithReason(const char *reason) {
+  port_.close(reason);
   return 0;
 }
 int ComTransfer::Flush() {
@@ -56,7 +59,7 @@ int ComTransfer::Recv(char *buf, size_t len) {
   int ret = port_.receive(buf, len);
   if (ret < 0 && port_.isLastReceiveFatal()) {
     Error("ComTransfer recv fatal error, errno:{} close serial", port_.lastReceiveErrno());
-    Close();
+    CloseWithReason("ComTransfer Recv fatal");
   }
   return ret;
 }
@@ -64,7 +67,7 @@ int ComTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
   int ret = port_.receive(buf, buf_len, tmo_ms);
   if (ret < 0 && port_.isLastReceiveFatal()) {
     Error("ComTransfer recv fatal error, errno:{} close serial", port_.lastReceiveErrno());
-    Close();
+    CloseWithReason("ComTransfer Recv timeout fatal");
   }
   return ret;
 }

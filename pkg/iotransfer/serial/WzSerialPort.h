@@ -36,7 +36,7 @@ class WzSerialPort {
   int open(char synchronizeflag = 1);
   int openOnly();
   //关闭串口，参数待定
-  void close();
+  void close(const char *reason = "direct");
 
   bool isConnected() { return pHandle != -1; }
 

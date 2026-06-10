@@ -108,7 +108,7 @@ int WzSerialPort::open(char synchronizeflag) {
   struct termios options;  // The options for the file descriptor
   if (tcgetattr(pHandle, &options) == -1) {
     Error("WzSerialPort::open tcgetattr failed com:{} fd:{} errno:{} {}", portName, pHandle, errno, strerror(errno));
-    close();
+    close("open tcgetattr failed");
     return -1;
   }
 
@@ -330,7 +330,7 @@ int WzSerialPort::open(char synchronizeflag) {
       struct serial_struct ser;
 
       if (-1 == ioctl(pHandle, TIOCGSERIAL, &ser)) {
-        close();
+        close("open TIOCGSERIAL failed");
         return -1;
       }
 
@@ -341,7 +341,7 @@ int WzSerialPort::open(char synchronizeflag) {
       ser.flags |= ASYNC_SPD_CUST;
 
       if (-1 == ioctl(pHandle, TIOCSSERIAL, &ser)) {
-        close();
+        close("open TIOCSSERIAL failed");
         return -1;
       }
   }
@@ -361,7 +361,7 @@ int WzSerialPort::open(char synchronizeflag) {
   else if (databit_ == fivebits)
     options.c_cflag |= CS5;
   else {
-    close();
+    close("open invalid databit");
     Error("param databit invalid stop bit value:{}", databit_);
     return -1;
   }
@@ -374,7 +374,7 @@ int WzSerialPort::open(char synchronizeflag) {
   else if (stopbit_ == stopbits_two)
     options.c_cflag |= (CSTOPB);
   else {
-    close();
+    close("open invalid stopbits");
     Error("param stopbits invalid value:{}", stopbit_);
     return -1;
   }
@@ -403,7 +403,7 @@ int WzSerialPort::open(char synchronizeflag) {
   }
 #endif  // ifdef CMSPAR
   else {
-    close();
+    close("open invalid parity");
     Error("param parity invalid value:{}", parity_);
     return -1;
   }
@@ -481,7 +481,7 @@ int WzSerialPort::open(char synchronizeflag) {
       rs485conf_bak;  // NOSONAR
 #endif
   if (ioctl(pHandle, TIOCGRS485, &rs485conf) < 0) {
-    close();
+    close("open TIOCGRS485 failed before set");
     return -1;
   }
   // rs485conf.delay_rts_after_send = 10; //10;
@@ -494,11 +494,11 @@ int WzSerialPort::open(char synchronizeflag) {
   rs485conf.delay_rts_after_send = 0;  // 10;
   rs485conf.delay_rts_before_send = 0;
   if (ioctl(pHandle, TIOCSRS485, &rs485conf) < 0) {
-    close();
+    close("open TIOCSRS485 failed");
     return -1;
   }
   if (ioctl(pHandle, TIOCGRS485, &rs485conf_bak) < 0) {
-    close();
+    close("open TIOCGRS485 failed after set");
     return -1;
   }
   Debug("{} open sucess", portName);
@@ -516,10 +516,12 @@ bool WzSerialPort::reconnection() {
   return true;
 }
 
-void WzSerialPort::close() {
+void WzSerialPort::close(const char *reason) {
   if (pHandle >= 0) {
-    Error("WzSerialPort::close com:{} fd:{}", commName_, pHandle);
+    Error("WzSerialPort::close reason:{} com:{} fd:{} eventfd:{}", reason, commName_, pHandle, eventfd_);
     pHandle = -1;  // detach fd; ::close() can hang in CH9344 driver D-state
+  } else if (eventfd_ != -1) {
+    Error("WzSerialPort::close reason:{} com:{} fd:{} eventfd:{}", reason, commName_, pHandle, eventfd_);
   }
   if (eventfd_ != -1) {
     ::close(eventfd_);
@@ -619,6 +621,12 @@ int WzSerialPort::send(const void *buf, int len) {
   }
 #endif
   ssize_t writeN = write(pHandle, buffer, length);
+  if (writeN < 0 && errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK && errno != ETIME) {
+    int writeErrno = errno;
+    Error("write data com:{} writelen:{} errno:{} close serial", commName_, writeN, writeErrno);
+    close("send first write fatal");
+    return -1;
+  }
   if (writeN > 0) {
     if (writeN == len) {
       // Debug("write send size:{}", writeN);
@@ -631,8 +639,13 @@ int WzSerialPort::send(const void *buf, int len) {
   ssize_t tmp;
   while ((length > 0) && poll(timeout_, WzSerialPort::SELECT_WRITE)) {
     if ((tmp = write(pHandle, buffer, length)) <= 0) {
-      if (tmp < 0 && errno == EINTR) {
+      if (tmp < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIME)) {
         tmp = 0;
+      } else if (tmp < 0) {
+        int writeErrno = errno;
+        Error("write data com:{} writelen:{} errno:{} close serial", commName_, tmp, writeErrno);
+        close("send retry write fatal");
+        return -1;
       }
     }
     length -= tmp;
@@ -653,7 +666,7 @@ void WzSerialPort::reset(std::string commName, int baudrate, int parity, std::st
   stopbit_ = stopbit;
   flow_control_ = flow_control;
   if (pHandle != -1) {
-    close();
+    close("reset reopen");
     open();
     return;
   }
