@@ -51,7 +51,7 @@ class IEC61850connection : public iec61850::IConnection {
   void Close() override;
 
   IedConnection GetConnection();
-
+  IedClientError SafeProbeRead() override; // 在 RunningConn 上做一次带串行锁+短超时的安全读，探活/激活复用。
   void ConnectionListen();
 
   bool exit() override;
