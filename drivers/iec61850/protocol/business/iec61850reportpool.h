@@ -33,6 +33,16 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   bool createDefaultRCB;
   bool toBeRestore = false;
 
+  // ---- 锁死检测 ----^M
+  uint32_t lockTimeoutMs = 0;     //锁死判定阈值(ms),0=用默认推导^M
+  bool lockActivate = true;       //检测到锁死是否自动激活(ReadObject)^M
+  bool lockAlarmed_ = false;      //当前是否处于锁死告警态^M
+  int64_t baselineMs_ = 0;        //看门狗基准(连接/使能/恢复后重置)^M
+  int64_t lastActivateMs_ = 0;    //上次激活时间,用于最小激活间隔^M
+  uint32_t lockMinActivateMs = 0; //两次激活最小间隔(ms),0=用 lockTimeoutMs^M
+  int64_t MaxLocalRecvMs();       //取 Pool 内最大 lastLocalRecvMs(无则取 baselineMs_)^M
+  bool DetectAndHandleLock();     //检测+激活+告警,返回 true 表示疑似锁死^M
+
   IEC61850reportpool(std::shared_ptr<IEC61850Model> model);
   ~IEC61850reportpool();
 
@@ -63,3 +73,6 @@ class IEC61850reportpool : public IEC61850baseBusiness {
 void reportCallbackFunction(void* parameter, ClientReport report);
 void MmsvalueToString(std::shared_ptr<Board> board, iec61850ReadSpot& spotinfo, MmsValue* origin, std::variant<int64_t, double, std::string>& result);
 void setSpotQuality(SpotValue& spot, Quality& quality);
+
+// 从点表挑候选 -> 健康时实测读通 -> 缓存到 conn 的 probeRef_/probeFc_^M
+bool DiscoverProbeObject(std::shared_ptr<IEC61850Model> model);

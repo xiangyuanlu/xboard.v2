@@ -40,6 +40,8 @@ bool IEC61850reader::readoperate() {
     if (par == iec61850_board->readSpotMap.end()) continue;
     val_str = "";
     if (par->second->fc != IEC61850_FC_NONE) {
+      // 同句柄串行:与 GI/StartRCB/探活/激活互斥(见方案 5.1/B3)
+      std::lock_guard<std::recursive_mutex> cg(temModel->conn->connCallMu_);
       read_result = IedConnection_readObject(temModel->conn->GetRunningConn(),
                                              &err, par->second->ref.c_str(), par->second->fc);
     } else {

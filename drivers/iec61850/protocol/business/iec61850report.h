@@ -3,6 +3,7 @@
 //
 #pragma once
 
+#include <atomic>
 #include <map>
 #include <memory>
 #include <string>
@@ -49,6 +50,7 @@ class ReportController {
   bool enableStatus = false;    //使能状态
   int64_t lastRecieve = 0;      //上一次收到报文的时间，通信中断推此时间
   bool defaultRCB = false;
+  std::atomic<int64_t> lastLocalRecvMs{0}; // 本地墙钟:每次成功收报刷新,用于锁死看门狗
 
   void InheritHandlers();
   ReportController() {}

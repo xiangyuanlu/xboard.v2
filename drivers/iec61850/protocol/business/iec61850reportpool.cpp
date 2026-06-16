@@ -15,6 +15,8 @@
 #include "iec61850_client.h"
 #include "iec61850model.h"
 #include "spot_value_manager.h"
+#include "mms_value.h"
+#include "third_party/libiec61850-1.5/src/iec61850/inc/iec61850_client.h"
 using defer = std::shared_ptr<void>;
 
 IEC61850reportpool::IEC61850reportpool(std::shared_ptr<IEC61850Model> model) {
@@ -22,6 +24,7 @@ IEC61850reportpool::IEC61850reportpool(std::shared_ptr<IEC61850Model> model) {
   this->instance = model->instance;
   this->timezone = model->timezone_;
   this->createDefaultRCB = false;
+  this->baselineMs_ = getMillisecondTimeNow(); // 看门狗基准(连接/使能/恢复后重置)
 }
 
 bool IEC61850reportpool::start() {
@@ -166,6 +169,17 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
 
   MmsValue* dataSetValues = ClientReport_getDataSetValues(report);
   MmsValue* entryid = ClientReport_getEntryId(report);
+  // 锁死看门狗：本次回调触发即代表服务端有数据上送，刷新本地墙钟
+  if (dataSetValues != nullptr)
+  {
+    reportcontroller->lastLocalRecvMs.store(IEC61850reportpool::getMillisecondTimeNow());
+    // 重入安全:本回调由 libiec61850 接收线程触发,严禁在此对同一连接发起同步读。
+    // 仅置位,由 collect 线程异步执行探活点发现(见方案 3.2/B1)。
+    if (temModel->conn && !temModel->conn->probeReady_.load())
+    {
+      temModel->conn->needDiscover_.store(true);
+    }
+  }
   if (entryid != nullptr) {
     reportcontroller->entryID = entryid;
   }
@@ -505,12 +519,20 @@ bool IEC61850reportpool::collect() {
     toBeRestore = false;
     PushCommunicationNormal(XbrotherStatus::Normal);
   }
+
+  // 探活点发现:由报告回调置位,在 collect 线程(本线程)执行同步读,避免回调线程重入
+  if (temModel->conn->needDiscover_.load() && !temModel->conn->probeReady_.load()) {
+      temModel->conn->needDiscover_.store(false);
+      DiscoverProbeObject(temModel);
+  }
+  
+  DetectAndHandleLock(); // 锁死检测/激活/告警(评估上一周期收报新鲜
+  
   if (timeNow - lastGiTime > gi_interval_ms) {
     lastGiTime = timeNow;
     //总召
     this->GIALL();
   }
-  toBeRestore = true;
   return true;
 }
 
@@ -540,8 +562,154 @@ bool IEC61850reportpool::checkReport() {
       }
     }
     run = flag;
+    if(flag)
+    {
+      baselineMs_ = getMillisecondTimeNow(); // 重新使能成功,给足超时窗口
+    }
   }
   return flag;
+}
+
+int64_t IEC61850reportpool::MaxLocalRecvMs() {
+    int64_t maxMs = baselineMs_;
+    for (auto& par : Pool)
+    {
+      int64_t t = par.second->lastLocalRecvMs.load();
+      if (t > maxMs) 
+      {
+        maxMs = t;
+      }
+    }
+    return maxMs;
+  }
+  
+bool IEC61850reportpool::DetectAndHandleLock()
+{
+  auto temModel = model.lock();
+  if (!temModel || !temModel->conn)
+  {
+    return false;
+  }
+
+  auto temBoard = temModel->board.lock();
+  if (!temBoard)
+  {
+    return false;
+  }
+
+  if (!temModel->conn->available() || !isRun())
+  {
+    baselineMs_ = getMillisecondTimeNow(); // 非判定态持续重置基准,避免假阳
+    return false;
+  }
+
+  int64_t now = getMillisecondTimeNow();
+  int64_t stale = now - MaxLocalRecvMs();
+  if (stale <= (int64_t)lockTimeoutMs)
+  {
+    if (lockAlarmed_)
+    {
+      // 数据已恢复,复位告警(不动 status_,避免 collect 自锁,见 0.1 修正 4)
+      lockAlarmed_ = false;
+      Info("board {} server lock released, data resumed",
+           temBoard->board_info_->resource_id);
+      // 数据回来后 reportCallbackFunction 已推 Normal 测点值,无需显式推 Normal
+      return false;
+    }
+  }
+
+  // 疑似锁死
+  Warn("board {} SUSPECTED SERVER LOCK: no report data for {} ms (timeout {} ms)",
+    temBoard->board_info_->resource_id, stale, lockTimeoutMs);
+
+  // 1) 告警:用既有通道推通信异常(板值+测点 OldData),仅状态变化时推一次
+  //    切勿调用 virDevInterrupt():会把 status_ 置 CommunicationError,
+  //    导致下一周期 collect() 提前 return,DetectAndHandleLock 再也进不来    
+  if (!lockAlarmed_)
+  {
+    lockAlarmed_ = true;
+    PushCommunicationError(XbrotherStatus::CommunicationError);
+  }
+
+  // 2) 激活:对探活点下发一次 ReadObject(复现 IEDScout 解锁),受最小激活间隔约束
+  if (lockActivate && (now - lastActivateMs_ >= (int64_t)lockMinActivateMs))
+  {
+    lastActivateMs_ = now;
+    if (!temModel->conn->probeReady_.load())
+    {
+      DiscoverProbeObject(temModel); // 仍未就绪时再尝试发现一次
+    }
+    IedClientError err = temModel->conn->SafeProbeRead();
+    Info("board {} activation read result {}",
+         temBoard->board_info_->resource_id, (int)err);
+
+    // 3) 已订阅标志清掉,重新使能并总召,等待数据恢复(下周期由 stale 判断是否真恢复)
+    setEnableStatus(false);
+    checkReport();
+  }
+  return true;
+}
+  
+bool DiscoverProbeObject(std::shared_ptr<IEC61850Model> model)
+{
+  if (!model || !model->conn)
+  {
+    return false;
+  }
+  auto board = std::dynamic_pointer_cast<IEC61850Board>(model->board.lock());
+  if (!board)
+  {
+    return false;
+  }
+  IedConnection conn = model->conn->GetRunningConn();
+  if (conn == nullptr)
+  {
+    return false;
+  }
+
+  // 候选:readSpotMap 优先,其次 reportMap
+  std::vector<std::pair<std::string, eFunctionalConstraint>> candidates;
+  for (auto& kv : board->readSpotMap)
+  {
+    auto& spot = kv.second;
+    if (spot && spot->fc != IEC61850_FC_NONE && !spot->ref.empty())
+    {
+      candidates.emplace_back(spot->ref, spot->fc);
+    }
+  }
+  for (auto& kv : board->reportMap)
+  {
+    for (auto& spot : kv.second)
+    {
+      if (spot && spot->fc != IEC61850_FC_NONE && !spot->ref.empty())
+      {
+        candidates.emplace_back(spot->ref, spot->fc);
+      }
+    }
+  }
+  // (可选)candidates 为空时可在此加入模型浏览兜底,本方案第一步不实现
+
+  // 健康时实测:第一个读通的即缓存
+  std::lock_guard<std::recursive_mutex> cg(model->conn->connCallMu_);
+  IedConnection_setRequestTimeout(conn, 2000);
+  for (auto& [ref, fc] : candidates)
+  {
+    IedClientError err;
+    MmsValue* v = IedConnection_readObject(conn, &err, ref.c_str(), fc);
+    if (v != nullptr && err == IED_ERROR_OK)
+    {
+      MmsValue_delete(v);
+      std::lock_guard<std::mutex> lg(model->conn->probeMu_);
+      model->conn->probeRef_ = ref;
+      model->conn->probeFc_ = fc;
+      model->conn->probeReady_.store(true);
+      Info("board {} probe object set: ref={} fc={}",
+           board->board_info_->resource_id, ref, (int)fc);
+      return true;
+    }
+    if (v) MmsValue_delete(v);
+  }
+  return false;
 }
 
 std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool::build(
@@ -570,7 +738,68 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   if (absl::SimpleAtoi(giInterval, &intGiInterval))
     reportpool->gi_interval_ms = intGiInterval;
 
+  std::string lockStr = std::string(protocolParams["lockTimeoutMs"]);
+  if (lockStr.empty())
+  {
+    // 默认:3 × max(GI 间隔, 完整性周期),下限 180s
+    lockStr = std::string(transferParams["lockTimeoutMs"]);
+  }
 
+  // 锁死判定阈值的合理下限:max(GI 间隔, 60s),防止显式配置过小导致高频误报+高频激活(见方案 B7)
+  uint32_t lockFloor = std::max<uint32_t>(reportpool->interval_ms, 60000);
+  int lockMs = 0;
+  absl::SimpleAtoi(lockStr, &lockMs);
+  if (lockMs > 0)
+  {
+    reportpool->lockTimeoutMs = std::max<uint32_t>((uint32_t)lockMs, lockFloor);
+  }
+  else
+  {
+    // 默认:3 × max(GI 间隔, 完整性周期),下限 180s
+    uint32_t base = std::max<uint32_t>(reportpool->interval_ms, RCB_INTERITY);
+    reportpool->lockTimeoutMs = std::max<uint32_t>(base * 3, 180000);
+  }
+
+  // 两次激活最小间隔(ms):可配置,空或非正则回退为 lockTimeoutMs(见方案 A3)
+  std::string minActStr = std::string(protocolParams["lockMinActivateMs"]);
+  if (minActStr.empty())
+  {
+    minActStr = std::string(transferParams["lockMinActivateMs"]);
+  }
+  int minActMs = 0;
+  if (absl::SimpleAtoi(minActStr, &minActMs) && minActMs > 0)
+  {
+    reportpool->lockMinActivateMs = (uint32_t)minActMs;
+  }
+  else
+  {
+    reportpool->lockMinActivateMs = reportpool->lockTimeoutMs;
+  }
+
+  std::string actStr = std::string(protocolParams["lockActivate"]);
+  if (actStr.empty())
+  {
+    actStr = std::string(transferParams["lockActivate"]);
+  }
+
+  if (actStr == "false" || actStr == "0")
+  {
+    reportpool->lockActivate = false;
+  } 
+
+  // 第二步(可选):保活线程对运行网追加 ReadObject 探活,默认关闭(见方案 A1/A4)
+  std::string probeReplaceStr = std::string(protocolParams["lockProbeReplace"]);
+  if (probeReplaceStr.empty())
+  {
+    probeReplaceStr = std::string(transferParams["lockProbeReplace"]);
+  }
+  if ((probeReplaceStr == "true" || probeReplaceStr == "1") &&
+      iec61850Board->model->conn != nullptr)
+  {
+    iec61850Board->model->conn->probeReplace_.store(true);
+  }
+
+  reportpool->baselineMs_ = getMillisecondTimeNow(); // 看门狗基准(连接/使能/恢复后重置)
   if (iec61850Board->model->conn->available() == false) {
     return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
         "reportPool", reportpool);

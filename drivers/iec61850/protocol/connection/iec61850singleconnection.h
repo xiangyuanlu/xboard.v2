@@ -41,7 +41,7 @@ class IEC61850Singleconnection : public iec61850::IConnection {
   IedConnection GetRunningConn() override;
   std::string GetRunningIP() override;
   bool available();
-
+  IedClientError SafeProbeRead() override; // 在 RunningConn 上做一次带串行锁+短超时的安全读，探活/激活复用。
   void Close() override;
 
   IedConnection GetConnection();

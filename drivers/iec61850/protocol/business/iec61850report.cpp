@@ -79,6 +79,8 @@ IedClientError ReportController::Install(ReportCallbackFunction Func,
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
+    // 同句柄串行(见方案 5.1/B3)
+    std::lock_guard<std::recursive_mutex> cg(temModel->conn->connCallMu_);
     IedConnection_installReportHandler(temModel->conn->GetRunningConn(), ref.c_str(),
                                        ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
     return IED_ERROR_OK;
@@ -91,6 +93,8 @@ IedClientError ReportController::Send(uint32_t mask) {
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->GetConnection() != nullptr) {
     auto con = temModel->GetConnection();
+    // 同句柄串行(见方案 5.1/B3)
+    std::lock_guard<std::recursive_mutex> cg(temModel->conn->connCallMu_);
     IedConnection_setRCBValues(con, &err, rcb, mask, true);
     return err;
   } else
@@ -143,6 +147,8 @@ IedClientError ReportController::SetDataset() {
   bool isdeleteable;
   auto temModel = model.lock();
   if (temModel != nullptr) {
+    // 同句柄串行(见方案 5.1/B3)
+    std::lock_guard<std::recursive_mutex> cg(temModel->conn->connCallMu_);
     datasetDirectory = IedConnection_getDataSetDirectory(
         temModel->GetConnection(), &error, datasetRef.c_str(), &isdeleteable);
     return error;

@@ -222,6 +222,36 @@ IedConnection IEC61850Singleconnection::GetConnection() {
   return this->RunningConn;
 }
 
+// 在 RunningConn 上做一次带串行锁+短超时的安全读，探活/激活复用。^M
+IedClientError IEC61850Singleconnection::SafeProbeRead() {
+    std::string ref;
+    eFunctionalConstraint fc;
+    {
+      std::lock_guard<std::mutex> lg(probeMu_);
+      if (!probeReady_.load())
+      {
+        return IED_ERROR_UNKNOWN; // 探活点未就绪
+      }
+      ref = probeRef_;
+      fc = probeFc_;
+    }
+  
+    std::lock_guard<std::recursive_mutex> cg(connCallMu_); // 串行化连接调用
+    IedConnection conn = GetRunningConn();
+    if (conn == nullptr)
+    {
+      return IED_ERROR_NOT_CONNECTED; // 连接未建立
+    }
+    IedConnection_setRequestTimeout(conn, 2000);
+    IedClientError err;
+    MmsValue* v = IedConnection_readObject(conn, &err, ref.c_str(), fc);
+    if (v)
+    {
+      MmsValue_delete(v);
+    }
+    return err;
+  }
+
 IedConnection IEC61850Singleconnection::GetRunningConn() {
   std::lock_guard<std::mutex> lg(mu);
   return this->RunningConn;

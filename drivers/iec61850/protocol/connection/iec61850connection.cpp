@@ -212,6 +212,16 @@ void IEC61850connection::ConnectionListen() {
         if (IedConnection_getState(this->ConnB) != IED_STATE_CONNECTED) {
           IedConnection_connect(this->ConnB, &err, netParam->IPB.c_str(), netParam->port);
         }
+        // 第二步(可选)：仅当 lockProbeReplace 开启且探活点就绪时，才对运行网追加 ReadObject 探活。
+        // 默认关闭,避免双网设备每周期多一次读。此处仅记录/告警,不据此换网。
+        if (probeReplace_.load() && probeReady_.load())
+        {
+          IedClientError perr = SafeProbeRead();
+          if (perr != IED_ERROR_OK)
+          {
+            Warn("board probe read on running net failed: {}", (int)perr);
+          }
+        }
 
         // 判断是否有连接上的网络
         if (IedConnection_getState(this->ConnA) == IED_STATE_CONNECTED) {
@@ -307,6 +317,34 @@ IedConnection IEC61850connection::GetConnection() {
   return RunningConn;
 }
 
+// 在 RunningConn 上做一次带串行锁+短超时的安全读，探活/激活复用。^M
+IedClientError IEC61850connection::SafeProbeRead() {
+  std::string ref;
+  eFunctionalConstraint fc;
+  {
+    std::lock_guard<std::mutex> lg(probeMu_); // 保护下列 probe 字段^M
+    if (!probeReady_.load()) 
+    {
+      return IED_ERROR_UNKNOWN; // 探活点未就绪^M
+    }
+    ref = probeRef_;
+    fc = probeFc_;
+  }
+  std::lock_guard<std::recursive_mutex> cg(connCallMu_); // 串行化连接调用^M
+  IedConnection conn = GetRunningConn();
+  if (conn == nullptr)
+  {
+    return IED_ERROR_NOT_CONNECTED;   // 连接未建立^M
+  }
+  IedConnection_setRequestTimeout(conn, 2000); // 短超时，防阻塞看护/采集线程^M
+  IedClientError err;
+  MmsValue* v = IedConnection_readObject(conn, &err, ref.c_str(), fc);
+  if (v)
+  {
+    MmsValue_delete(v);
+  }
+  return err;
+}
 IedConnection IEC61850connection::GetRunningConn() {
   // std::lock_guard<std::mutex> lg(mu);
   return RunningConn;
