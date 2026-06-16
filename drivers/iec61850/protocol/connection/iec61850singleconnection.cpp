@@ -75,6 +75,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
 
     auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
     bool isConnected = true;
+    bool recoverFlag = false;
     //连接断开切换状态
     if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED) {
       tryNum = 0;
@@ -128,7 +129,14 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
             std::this_thread::sleep_for(std::chrono::milliseconds(1000));
           }
         }
+        if (IedConnection_getState(this->ConnA) == IED_STATE_CONNECTED) {
+          recoverFlag = true;
+          break;
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      }
+      if (recoverFlag) {
+        continue;
       }
       Info("happen interrupt tryNum {}", tryNum);
       temBoard->status_.virDevInterrupt();
