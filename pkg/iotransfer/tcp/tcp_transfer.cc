@@ -641,6 +641,18 @@ int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_read
     
     // 错误事件
     if (pfds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) {
+      int socket_error = 0;
+      socklen_t optlen = sizeof(socket_error);
+      if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &socket_error, &optlen) == 0 &&
+          socket_error != 0) {
+        errno = socket_error;
+      } else if (pfds[0].revents & POLLNVAL) {
+        errno = EBADF;
+      } else if (pfds[0].revents & POLLHUP) {
+        errno = ECONNRESET;
+      } else {
+        errno = EIO;
+      }
       return -1;
     }
   }
