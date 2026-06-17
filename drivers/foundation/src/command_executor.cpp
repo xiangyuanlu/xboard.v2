@@ -546,8 +546,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
   int cmdSts;
-  // int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
-  int retry_times = (brd->status_.CfgNum_ <= 0) ? 1 : brd->status_.CfgNum_;
+  int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
   for (int i = 0; (i < retry_times) && (brd->write_commands_.size() == 0 || i == 0); ++i) {
     auto timeStart1 = std::chrono::system_clock::now();
     try
@@ -559,8 +558,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         break;
       }
       brd->last_command_id_ = command.id_;
-      // if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
-      if (command.retryNum_ >= retry_times && ((cmdSts & 0xf0) == 0x10)) {
+      if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
         cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
       }
     } catch (const std::exception& e) {
