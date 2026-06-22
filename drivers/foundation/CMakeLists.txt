@@ -18,6 +18,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "src/spot_build.cpp"
 "src/spot_parse.cpp"
 "src/scheduler_worker.cpp"
+"src/collect_thread_watchdog.cpp"
 "src/command_executor.cpp"
 "src/command_log.cpp"
 "src/spot_value_manager.cpp"

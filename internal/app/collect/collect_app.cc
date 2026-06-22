@@ -1812,6 +1812,12 @@ int CollectApp::GetCollectConfig(
   config.emplace("collect_rule", cfg_->agent_manager.collect_rule);
   config.emplace("repeat_push_interval",
                  cfg_->agent_manager.repeat_push_interval);
+  config.emplace("collect_thread_watchdog_check_interval_ms",
+                 cfg_->agent_manager.collect_thread_watchdog_check_interval_ms);
+  config.emplace("collect_thread_watchdog_stall_ms",
+                 cfg_->agent_manager.collect_thread_watchdog_stall_ms);
+  config.emplace("collect_thread_watchdog_restart_cooldown_ms",
+                 cfg_->agent_manager.collect_thread_watchdog_restart_cooldown_ms);
   return 0;
 }
 

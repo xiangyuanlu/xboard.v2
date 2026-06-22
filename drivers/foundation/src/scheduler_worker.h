@@ -1,5 +1,7 @@
 #include <array>
 #include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <list>
 #include <memory>
 #include <mutex>
@@ -9,8 +11,10 @@
 #include "base/transfer.h"
 #include "board.h"
 class AbstractAgent;
+class CollectThreadWatchdogCenter;
 class SchedulerWorker {
   friend class AbstractAgent;
+  friend class CollectThreadWatchdogCenter;
 
   public:
   SchedulerWorker(AbstractAgent& agent);
@@ -32,6 +36,23 @@ class SchedulerWorker {
   int Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum);
   int ProcessPriority(int cmdIdx, int cmdNum, std::vector<std::shared_ptr<ICommand>>& commnds);
   void bind_thread_to_cpu(pthread_t thread, int cpu_id);
+  bool IsSerialTransfer() const;
+  void EnsureWatchdogRegistered();
+  void WatchdogScan();
+  void StartWorkerThread(int id, const std::string& transferParam,
+                         int cmdIdx, int cmdNum);
+  bool RestartThread(int id, const std::string& reason);
+  void MarkThreadHeartbeat(int id);
+  void MarkThreadExited(int id);
+  void BindTransfer(
+      int id, const std::shared_ptr<xbrother::transfer::ITransfer>& transfer,
+      const std::string& transferParam);
+  void CloseStalledTransfer(int id);
+  void ResetActiveTransfers(const std::string& state);
+  void CloseAllTransfers(const std::string& reason);
+  std::string CopyTransferParam(int id);
+  int64_t NowMs() const;
+  int LoadConfigInt(const std::string& key, int defaultValue) const;
 
  private:
   std::atomic<bool> disposed_ = false;  //本对象是否要销毁
@@ -71,7 +92,31 @@ class SchedulerWorker {
       }
     }
   };
-  std::array<CollectThreadParm, 150> collect_thread_parm_;
+  enum class WorkerRunState {
+    Idle,
+    Starting,
+    Running,
+    Stopping,
+    Exited,
+    Restarting
+  };
+  struct WorkerRuntime {
+    std::atomic<WorkerRunState> state{WorkerRunState::Idle};
+    std::atomic<uint> last_execnum{0};
+    std::atomic<int64_t> last_active_ms{0};
+    std::atomic<int64_t> last_restart_ms{0};
+    std::atomic<int> restart_count{0};
+    std::atomic<bool> interrupt_requested{false};
+    std::atomic<bool> normal_stop_requested{false};
+    std::string transfer_param;  // protected by mtx_runtime_
+    std::weak_ptr<xbrother::transfer::ITransfer> transfer;  // protected by mtx_runtime_
+  };
+  std::array<CollectThreadParm, 1000> collect_thread_parm_;
+  std::array<WorkerRuntime, 1000> worker_runtime_;
+  std::mutex mtx_runtime_;
+  std::atomic<bool> watchdog_registered_{false};
+  std::atomic<bool> watchdog_paused_{false};
+  int watchdog_stall_ms_{30000};
+  int watchdog_restart_cooldown_ms_{60000};
   std::atomic<bool> stopMonit_ = false;  //退出采集线程
-  std::shared_ptr<xbrother::transfer::ITransfer> transfer_ = nullptr;
 };
