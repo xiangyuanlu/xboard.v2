@@ -177,6 +177,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         return 0;
       }
       auto fillingSpot = [&](std::shared_ptr<Spot> spot,bool reg_spot) {
+        auto spot_status = sts;
         spot->last_collect_time = collect_time;
         auto val_type = spot->value_type;
         std::variant<int64_t, double, std::string> result = val_str;
@@ -198,7 +199,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
             break;
         }}else{
           result = "-";
-          sts = XbrotherStatus::CommunicationError;
+          spot_status = XbrotherStatus::CommunicationError;
         }
 
         unsigned char dummy_buf[6];
@@ -241,7 +242,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         }
         valList.emplace_back(
             valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
-            spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
+            spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, spot_status,
             spot->resource_id, spot->standard_id, valTxt, reason, val_type);
         };
 
