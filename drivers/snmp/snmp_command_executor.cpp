@@ -166,6 +166,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
     for (int i = 0; i < pdu.get_vb_count(); i++) {
       pdu.get_vb(vb, i);
       auto val_str = vb.get_printable_value();
+      const bool value_is_null = (vb.get_syntax() == sNMP_SYNTAX_NULL);
       Oid oid_rsp;
       vb.get_oid(oid_rsp);
       auto oid = oid_rsp.get_printable();
@@ -197,7 +198,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
           case XbrotherValueType::VString:
           default:
             break;
-        }}else{
+        }}else if (value_is_null) {
           result = "-";
           spot_status = XbrotherStatus::CommunicationError;
         }
