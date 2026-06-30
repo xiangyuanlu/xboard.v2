@@ -38,6 +38,12 @@ class WzSerialPort {
   //关闭串口，参数待定
   void close();
 
+  // 唤醒正阻塞在 poll 上的采集线程：向 eventfd 写入一次，使 receive/send
+  // 中的 poll 立即返回。看门狗检测到线程卡死时调用，用于安全打断阻塞，
+  // 而不是从其它线程 close() 同一个 fd（close 在 Linux 上无法唤醒已阻塞的
+  // poll，且存在 fd 复用竞态）。可被任意线程并发调用。
+  void interrupt();
+
   bool isConnected() { return pHandle != -1; }
 
   void reset(std::string commName, int baudrate, int parity, std::string addr, int databit, int stopbit, int flow_control, int timeout);
@@ -56,6 +62,8 @@ class WzSerialPort {
   private:
   bool poll(int timeout, int mode);
   int pollv1(int timeout, int mode);
+  // 排空 eventfd 计数（被 interrupt 唤醒后调用）
+  void drainEventfd();
   //设置
   bool setRts(unsigned int dataSize);
   enum SelectMode

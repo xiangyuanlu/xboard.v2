@@ -544,17 +544,22 @@ void SchedulerWorker::WatchdogScan() {
          collect_thread_parm_[id].cmdnum_.load(), transferParam);
 
     if (!rt.interrupt_requested.exchange(true)) {
+      // 首次检测到卡死：唤醒线程（eventfd 中断），给一个停滞周期观察是否恢复。
       CloseStalledTransfer(id);
       rt.last_active_ms.store(now);
       continue;
     }
 
+    // 仍未恢复：interrupt 是安全且幂等的，按冷却周期持续重发唤醒，而不是放弃。
+    // （线程的串口 fd 为 O_NONBLOCK，唯一阻塞点是 poll，已可被 eventfd 唤醒。）
     int64_t lastRestart = rt.last_restart_ms.load();
     if (lastRestart == 0 || now - lastRestart >= watchdog_restart_cooldown_ms_) {
-      Error("collect thread id:{} is still blocked after transfer close, skip "
-            "unsafe forced restart, worker:{}",
-            id, static_cast<void*>(this));
+      Error("collect thread id:{} still stalled after interrupt, re-issue "
+            "interrupt, worker:{}, idle_ms:{}",
+            id, static_cast<void*>(this), idleMs);
+      CloseStalledTransfer(id);
       rt.last_restart_ms.store(now);
+      rt.last_active_ms.store(now);
     }
   }
 }
@@ -685,9 +690,13 @@ void SchedulerWorker::CloseStalledTransfer(int id) {
     return;
   }
 
-  Warn("collect thread watchdog close transfer, worker:{}, id:{}, transfer:{}",
+  Warn("collect thread watchdog interrupt transfer, worker:{}, id:{}, transfer:{}",
        static_cast<void*>(this), id, transferParam);
-  transfer->Close();
+  // 通过 eventfd 唤醒阻塞在 poll 上的采集线程，而不是从看门狗线程直接 close()
+  // 同一个 fd：在 Linux 上 close() 无法唤醒另一线程中已阻塞的 poll，且会引入
+  // fd 复用竞态。被唤醒后采集线程会从 receive 返回并回到主循环，execnum 推进，
+  // 看门狗即可观测到恢复；真正的 fd 关闭交由 transfer 析构时完成。
+  transfer->Reset("cancel");
 }
 
 void SchedulerWorker::ResetActiveTransfers(const std::string& state) {
