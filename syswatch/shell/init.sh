@@ -6,6 +6,15 @@ if [ -f /xbrother/app/upgrade.tgz ]; then
 	sh /xbrother/app/upgrade.sh
 fi
 
+install_syswatch_cron()
+{
+	[ -d /xbrother/app/xtemplate/crond ] || mkdir -p /xbrother/app/xtemplate/crond
+	touch /xbrother/app/xtemplate/crond/root
+	sed -i '/check_syswatch.sh/d' /xbrother/app/xtemplate/crond/root
+	echo "0,15,30,45 * * * * /bin/sh /xbrother/app/check_syswatch.sh" >> /xbrother/app/xtemplate/crond/root
+}
+
+install_syswatch_cron
 crond -c /xbrother/app/xtemplate/crond &
 
 #start syswatch
