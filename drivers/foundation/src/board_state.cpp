@@ -228,8 +228,9 @@ void BoardState::SetCommandState(const std::string& resId, Command& cmd) {
         // 只有当所有的异常通信的命令正常后才能将设备恢复
         if (errorcmd_.size() == 0) {
           xSts_ = tempStatus;  //板卡要恢复通讯正常
+        } else {
+          Info("board:{} cmd:{} recover, wait other error commands count:{}", resId, cmd.id_, errorcmd_.size());
         }
-        xSts_ = tempStatus;
       }
       if (prevSts != xSts_) {
         std::this_thread::sleep_for(std::chrono::milliseconds(tm_wait_up_sts));
