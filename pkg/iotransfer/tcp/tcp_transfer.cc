@@ -523,12 +523,19 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
     int rc = 0;
 
     // 监听 eventfd (用于中断)
-    if (timeout_ > tmo_ms && eventfd_ != -1) {
+    if (eventfd_ != -1) {
+      int wait_ms = timeout_;
+      if (tmo_ms > 0) {
+        if (tmo_ms >= timeout_) {
+          return 0;
+        }
+        wait_ms = timeout_ - tmo_ms;
+      }
       pfds[0].fd = eventfd_;
       pfds[0].events = POLLIN;
       pfds[0].revents = 0;
       nfds = 1;
-      rc = poll(pfds, nfds, timeout_- tmo_ms);
+      rc = poll(pfds, nfds, wait_ms);
       // Error("TcpTransfer recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
     }
     return rc;
