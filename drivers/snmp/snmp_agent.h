@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <unordered_map>
 
 #include "abstract_agent.h"
@@ -43,6 +44,7 @@ class SnmpAgent : public AbstractAgent {
   private:
   std::thread trapThread_;
   std::thread trapUpdateThd_;
+  std::atomic<bool> stopTrapUpdate_{false};
   std::mutex mtx_trap_;
   std::unordered_map<std::string, std::shared_ptr<Board>> board_map_;
   std::unordered_map<std::string, std::shared_ptr<BoarddPreInfo>> board_pre_info_;

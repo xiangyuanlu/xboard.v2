@@ -36,8 +36,9 @@ class SchedulerWorker {
  private:
   std::atomic<bool> disposed_ = false;  //本对象是否要销毁
   std::mutex mtx_thread_;
-  std::atomic<int> concurrency_ = 0;       //并发数量
-  std::array<std::thread, 1000> threads_;  //一个Agent下最大支持64个线程
+  static constexpr int kMaxCollectThreads = 1000;
+  std::atomic<int> concurrency_ = 0;                         //并发数量
+  std::array<std::thread, kMaxCollectThreads> threads_;       //一个Agent下最大支持线程数
   AbstractAgent& agent_;
   std::atomic<int> cpu_index_ = 0;
   std::atomic<int> num_cpus_av_ = 0;
@@ -71,7 +72,7 @@ class SchedulerWorker {
       }
     }
   };
-  std::array<CollectThreadParm, 150> collect_thread_parm_;
+  std::array<CollectThreadParm, kMaxCollectThreads> collect_thread_parm_;
   std::atomic<bool> stopMonit_ = false;  //退出采集线程
   std::shared_ptr<xbrother::transfer::ITransfer> transfer_ = nullptr;
 };

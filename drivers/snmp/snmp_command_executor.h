@@ -22,6 +22,8 @@ class SnmpPingpongCommandExecutor : public CommandExecutor {
   int PushValue(Command& command, XbrotherStatus sts, CommandLog* cmdLog);
   CommandStatus Do(ICommand& cmd, ITransfer& transfer);
   std::mutex mtxWaits_;
+  std::mutex mtxLog_;
+  std::mutex mtxPeriod_;
   std::queue<int> waitQ_;
   std::unique_ptr<PeriodCommandHandler> periodCommandHandler_;
   std::chrono::steady_clock::time_point last_log_time_;
