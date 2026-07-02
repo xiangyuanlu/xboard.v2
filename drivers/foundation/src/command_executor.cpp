@@ -7,6 +7,7 @@
 
 #include <cstring>
 #include <functional>
+#include <limits>
 #include <string>
 
 #include "command_log.h"
@@ -314,6 +315,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     command.retryNum_ = 0;
   }
   auto begin_timestamp = std::chrono::system_clock::now();
+  auto steady_begin_timestamp = std::chrono::steady_clock::now();
   auto send_timestamp = begin_timestamp;  // 保存发送时间戳
   if (board->send_collect_num_ == 0){
     auto board_begin_timestamp = std::chrono::system_clock::now();
@@ -459,12 +461,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
   }
   auto end_timestamp = std::chrono::system_clock::now();
+  auto steady_end_timestamp = std::chrono::steady_clock::now();
   uint64_t send_interval =
       std::chrono::duration_cast<std::chrono::milliseconds>(
-          end_timestamp.time_since_epoch())
-          .count() -
-      std::chrono::duration_cast<std::chrono::milliseconds>(
-          begin_timestamp.time_since_epoch())
+          steady_end_timestamp - steady_begin_timestamp)
           .count();
   orderMetric.sum_send_interval_ += send_interval;
   if (orderMetric.max_send_interval_ < send_interval) {
@@ -502,7 +502,13 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                board->board_info_->resource_id, command.id_, pkgTxtReq,
                board->board_info_->resource_id, command.id_, pkgTxtResp);
     }
-    int sz = transfer.Recv(nullptr, 2048, send_interval);
+    int elapsed_ms = 0;
+    if (send_interval > static_cast<uint64_t>(std::numeric_limits<int>::max())) {
+      elapsed_ms = std::numeric_limits<int>::max();
+    } else {
+      elapsed_ms = static_cast<int>(send_interval);
+    }
+    int sz = transfer.Recv(nullptr, 2048, elapsed_ms);
     auto time = std::chrono::round<std::chrono::milliseconds>(send_timestamp);
     auto milli = (time.time_since_epoch() % std::chrono::seconds(1)).count();
     std::string timestamp_str = fmt::format("{:%H:%M:%S}.{:03}", time, milli);

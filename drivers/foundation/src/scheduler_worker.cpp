@@ -54,9 +54,15 @@ SchedulerWorker::~SchedulerWorker() {
 }
 
 int SchedulerWorker::Concurrency(int num) {
-  if (num < 0 || num > threads_.size()) return -1;
+  if (num < 0 || num > static_cast<int>(threads_.size())) {
+    Error("SchedulerWorker Concurrency invalid num:{} max:{} cmd_count:{} transfer:{}",
+          num, threads_.size(), agent_.commnds_.size(), agent_.paramLine_);
+    return -1;
+  }
 
   std::lock_guard<std::mutex> lock(mtx_thread_);
+  Info("SchedulerWorker Concurrency request old:{} new:{} cmd_count:{} soe_count:{} transfer:{}",
+       concurrency_.load(), num, agent_.commnds_.size(), agent_.soe_commnds_.size(), agent_.paramLine_);
   if (num == concurrency_.load()) return 0;
   int index = concurrency_.load();
   if(nullptr != transfer_){
@@ -73,6 +79,17 @@ int SchedulerWorker::Concurrency(int num) {
     int processes = num;
     if (agent_.commnds_.size() < num) {
       processes = agent_.commnds_.size();
+    }
+    if (processes <= 0) {
+      concurrency_.store(0);
+      Info("SchedulerWorker no read command, skip start collect threads, request:{} transfer:{}",
+           num, agent_.paramLine_);
+      return 0;
+    }
+    if (processes > static_cast<int>(collect_thread_parm_.size())) {
+      Error("SchedulerWorker processes:{} exceed collect_thread_parm size:{} transfer:{}",
+            processes, collect_thread_parm_.size(), agent_.paramLine_);
+      return -1;
     }
     concurrency_.store(processes);
 
