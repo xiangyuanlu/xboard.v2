@@ -114,3 +114,11 @@ pack:
 
 # 运行时信息
 
+# === installer 裸金属启动命令（doc 29，spec.service.command 权威来源） ===
+# K8s 部署不读此字段（命令在镜像 ENTRYPOINT）；installer MigrateManifest 迁成
+# spec.service.command。$WORKSPACE = <installRoot>/app/<实例>。
+# 包内 bin 只有 xboard.v2（无 xboard）。⚠ 二进制 PT_INTERP 打的是容器内
+# loader 路径（readelf -l 自查），裸金属 execve 直接 ENOENT——命令声明之外
+# 还必须重打二进制才能起来（填坑清单 D 节）
+runtime:
+  cmd: "$WORKSPACE/bin/xboard.v2"
