@@ -15,7 +15,10 @@
 #include "configs/config_json.h"
 #include "internal/app/collect/south_datatransit_impl.h"
 #include "internal/pkg/env/env.h"
+#include "internal/pkg/ha/ha_util.h"
 #include "internal/pkg/platform/platform.h"
+#include "internal/pkg/role/role_manager.h"
+#include "internal/pkg/sync/sync_client.h"
 #include "internal/pkg/util/valuetrans.h"
 #include "metrics.h"
 #include "pkg/cmdbapi/resource_helper.h"
@@ -195,6 +198,59 @@ int CollectApp::Init(IAppContext* context) {
 
   // snapshotSpotValues_.max_load_factor(0.7);
   // snapshotSpotValues_.reserve(5000000);
+
+  // 部署 ha_mode 注入：来自 collect_ke.json 的 ha 段（confd 渲染），
+  // 再据此决定是否进入容灾热备模式并启动监控线程。
+  const auto& haConf = appmgr_->GetHAConf();
+  const auto& deployHa = cfg_->ha;
+  xbrother::RoleManager::Instance().SetHaMode(deployHa.ha_mode);
+
+  if (deployHa.IsDisasterRecoveryHotStandby()) {
+    xbrother::RoleManager::Instance().StartMonitor();
+    Info("RoleManager DR hot-standby started, ha_addr={}, self={}, mode={}, isMaster={}",
+         haConf.ha_addr, haConf.self_ha_addr,
+         xbrother::RoleManager::Instance().GetCurrentMode(),
+         xbrother::RoleManager::Instance().IsMaster());
+
+    // 备机 IP 来源：collect_ke.json -> ha.service_host（confd 从 /service/serviceHost 渲染），
+    // 解析出的主机列表用本机网卡 IP 排除自身后剩余的一台即为备机。
+    const auto hosts = deployHa.ServiceHostList();
+    const auto localIps = xbrother::GetLocalIPv4Addresses();
+    const std::string backupIp = xbrother::PickBackupIpFromHosts(hosts, localIps);
+    if (backupIp.empty()) {
+      Warn("HA backup_ip not resolved: service_host='{}', hosts_size={}, "
+           "local_ips_size={}, SyncClient disabled",
+           deployHa.service_host, hosts.size(), localIps.size());
+    } else if (haConf.backup_port <= 0) {
+      Warn("HA backup_port invalid ({}), SyncClient disabled", haConf.backup_port);
+    } else {
+      syncClient_ = std::make_shared<xbrother::SyncClient>();
+      syncClient_->Init(backupIp, haConf.backup_port, haConf.sync_interval_ms);
+      Info("HA backup resolved: backup={}:{} (from service_host='{}')",
+           backupIp, haConf.backup_port, deployHa.service_host);
+
+      xbrother::RoleManager::Instance().SetRoleChangeCallback(
+          [this](bool isMaster) {
+            if (isMaster) {
+              if (syncClient_) syncClient_->Start();
+              Info("Role changed to MASTER, SyncClient started");
+            } else {
+              if (syncClient_) syncClient_->Stop();
+              Info("Role changed to STANDBY, SyncClient stopped");
+            }
+          });
+
+      if (xbrother::RoleManager::Instance().IsMaster()) {
+        syncClient_->Start();
+        Info("SyncClient started (initial master), backup={}:{}", backupIp,
+             haConf.backup_port);
+      }
+    }
+  } else {
+    Info("HA mode '{}', running as master",
+         deployHa.ha_mode.empty() ? "default" : deployHa.ha_mode);
+  }
+
   Info("updateFailQueue init success");
   return SUCCESS_X;
 }
@@ -424,6 +480,14 @@ int CollectApp::Stop() {
     //释放采集线程
     collect_main_thread_status_ = false;
     collect_main_thread_.join();
+
+    // 停止HA主备同步
+    if (syncClient_) {
+      syncClient_->Stop();
+      syncClient_.reset();
+    }
+    xbrother::RoleManager::Instance().StopMonitor();
+
     Info("collect app stopped success");
     isStarted = false;
   }
@@ -1739,6 +1803,12 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
     Error("PushValue failed:{}", getErrMsg(ret));
   }
 #endif
+
+  // HA主备同步：主机将变化测点推送到备机
+  if (xbrother::RoleManager::Instance().IsMaster() && syncClient_ && !svsNew.empty()) {
+    syncClient_->PushChangedSpots(svsNew);
+  }
+
   return ret;
 }
 

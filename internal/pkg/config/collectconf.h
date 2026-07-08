@@ -1,6 +1,9 @@
 #pragma once
 
+#include <vector>
+
 #include "internal/pkg/config/datatransitconf.h"
+#include "internal/pkg/config/haconf.h"
 #include "internal/pkg/config/resourceconf.h"
 
 //抓包状态，0停止抓包，1启动抓包
@@ -91,6 +94,49 @@ struct CapCmdConf {
   XPACK(O(path, persist));
 };
 
+// 部署 HA 信息（KE 部署下由 confd 从 KV 渲染），对应 collect_ke.json 中 ha 段。
+//
+// 字段来源：
+//   - ha_mode      <- confd /deployment/haMode
+//                    （空字符串表示未部署 HA / 单机模式）
+//   - service_host <- confd /service/serviceHost
+//                    （逗号分隔的主机列表，例 "192.168.1.10,192.168.1.11"，
+//                     单机部署可为空）
+struct DeploymentHaConf {
+  std::string ha_mode;
+  std::string service_host;
+
+  XPACK(O(ha_mode, service_host));
+
+  // 是否容灾热备模式（大小写、Unicode 连字符已规范化）
+  bool IsDisasterRecoveryHotStandby() const {
+    return IsDisasterRecoveryHotStandbyMode(ha_mode);
+  }
+
+  // 把 service_host 拆成 host 列表，仅按逗号切分，去掉空白；
+  // 不去重、不解析端口（service_host 设计上就是纯 host 列表）
+  std::vector<std::string> ServiceHostList() const {
+    std::vector<std::string> out;
+    if (service_host.empty()) return out;
+    const char* ws = " \t\n\r\f\v";
+    std::string::size_type start = 0;
+    while (start <= service_host.size()) {
+      auto comma = service_host.find(',', start);
+      auto piece = (comma == std::string::npos)
+                       ? service_host.substr(start)
+                       : service_host.substr(start, comma - start);
+      auto b = piece.find_first_not_of(ws);
+      auto e = piece.find_last_not_of(ws);
+      if (b != std::string::npos) {
+        out.emplace_back(piece.substr(b, e - b + 1));
+      }
+      if (comma == std::string::npos) break;
+      start = comma + 1;
+    }
+    return out;
+  }
+};
+
 //采集服务配置，对应collect.json
 struct CollectConf {
   CommonConf common;
@@ -100,8 +146,10 @@ struct CollectConf {
   PublishConf publish;
   SubstituteConf substitute;      //取代配置
   CapCmdConf capCmd;
+  DeploymentHaConf ha;            // KE 部署 HA 信息；非 KE/单机部署可缺省
 
-  XPACK(O(common, resource, agent_manager, datatransit, publish, substitute, capCmd));
+  XPACK(O(common, resource, agent_manager, datatransit, publish, substitute,
+          capCmd, ha));
 };
 
 }  // namespace xbrother

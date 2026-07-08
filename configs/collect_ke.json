@@ -69,6 +69,10 @@
         "path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/capCmd/capCmd.json",
         "persist": true
     },
+    "ha": {
+        "ha_mode": "",
+        "service_host": ""
+    },
     "north_nats": {
         "target": "nats://127.0.0.1:6882",
         "guid": "blob-port:6950",

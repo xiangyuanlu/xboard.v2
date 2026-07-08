@@ -21,5 +21,6 @@ elseif(compile_arch MATCHES "armv7")
 endif()
 
 add_subdirectory(pkg)
+add_subdirectory(pkg/ha)
 add_subdirectory(appmgr)
 add_subdirectory(app)

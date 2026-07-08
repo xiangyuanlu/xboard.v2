@@ -2,6 +2,7 @@
 
 #include "internal/appmgr/app_manager.h"
 
+#include "internal/pkg/role/role_manager.h"
 #include "pkg/util/log/log.h"
 #include "pkg/error/error_code.h"
 #include "pkg/util/strings/x_split.h"
@@ -19,6 +20,7 @@ namespace xbrother {
 		int AppManager::Init(const std::shared_ptr<xbrother::XBoardConf> &cfg) {
 			int ret = 0;
 			cfg_ = cfg;
+			xbrother::RoleManager::Instance().Init(cfg_->ha);
 
 			//初始化APP插件管理器
 			pluginMgr_ = std::make_shared<AppPluginManager>();
@@ -89,6 +91,7 @@ namespace xbrother {
 		}
 
 		int AppManager::Stop() {
+			xbrother::RoleManager::Instance().StopMonitor();
 			Info("app manager stopping");
 			int ret1 = 0;
 			{//停止各个APP

@@ -46,6 +46,7 @@ include(sol2)
 target_include_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/src")
 target_include_directories(${TARGET_NAME} PUBLIC "${CMAKE_CURRENT_LIST_DIR}../../")
 target_link_libraries(${TARGET_NAME} PUBLIC 
+ha_pkg
 drivers::check
 drivers::codec
 drivers::calc
