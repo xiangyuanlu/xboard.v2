@@ -510,7 +510,6 @@ bool IEC61850reportpool::collect() {
     //总召
     this->GIALL();
   }
-  toBeRestore = true;
   return true;
 }
 
