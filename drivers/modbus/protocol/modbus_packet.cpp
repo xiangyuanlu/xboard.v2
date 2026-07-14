@@ -248,53 +248,59 @@ int ModbusResponsePacket::pack() { return 0; };
 int ModbusResponsePacket::unpack() {
   switch (type_) {
     case ModbusType::kModbusRTU: {
-      int size = buf.size();
-      if (size > headerSize_ + 2) {
-        //校验功能码
-        if (buf[0] != addr_ & 0xff) {
-          errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" +
-                    std::to_string(buf[0]);
-          return -1;
-        } else if (buf[1] != (code_ & 0xff)) {
-          errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" +
-                    std::to_string(buf[1]);
-          return -2;
-        }
-        //读指令校验字节数量
-        if (mode_ == CommandType::ReadCommand) {
-          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0
-                                   ? regNum_ * GetRegisterBitNum() / 8
-                                   : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
-          if (buf[2] != expectByteNums) {
-            errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" +
-                      std::to_string(buf[2]);
-            // 校验失败要返回错误，否则可能会一直重复读
-            return -3;
-          }
-        }
-        //计算CRC
-        // TODO::有的数据包可能尾部多些字节，现在的写法会导致计算CRC失败
-        // ，接收超时
-        std::vector<uint8_t> crc;
-        check_(buf.data(), size - 2, false, crc);
-
-        if ((crc[0] == buf[size - 2]) && (crc[1] == buf[size - 1])) {
-          if (mode_ == CommandType::ReadCommand) {
-            if (size < (3 + buf[2] + 2)) {
-              return 0;
-            }
-            // 加强一个长度校验
-            if (size > (3 + buf[2] + 2)) {
-              return -4;
-            }
-          }
-          return size;  // CRC OK,存在一个数据包
-        }
-
-        errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" +
-                  std::to_string(buf[size - 2] << 8 | buf[size - 1]);
+      const std::size_t size = buf.size();
+      if (size < 2) {
+        return 0;
       }
 
+      //校验功能码
+      if (buf[0] != (addr_ & 0xff)) {
+        errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" +
+                  std::to_string(buf[0]);
+        return -1;
+      } else if (buf[1] != (code_ & 0xff)) {
+        errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" +
+                  std::to_string(buf[1]);
+        return -2;
+      }
+
+      std::size_t expectedFrameSize = 8;
+      if (mode_ == CommandType::ReadCommand) {
+        if (size < headerSize_) {
+          return 0;
+        }
+
+        int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0
+                                 ? regNum_ * GetRegisterBitNum() / 8
+                                 : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
+        if (buf[2] != expectByteNums) {
+          errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" +
+                    std::to_string(buf[2]);
+          // 校验失败要返回错误，否则可能会一直重复读
+          return -3;
+        }
+        expectedFrameSize = 3 + buf[2] + 2;
+      }
+
+      if (size < expectedFrameSize) {
+        return 0;
+      }
+
+      std::vector<uint8_t> crc;
+      check_(buf.data(), static_cast<int>(expectedFrameSize - 2), false, crc);
+      if ((crc[0] != buf[expectedFrameSize - 2]) ||
+          (crc[1] != buf[expectedFrameSize - 1])) {
+        errMsg_ =
+            "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" +
+            std::to_string(buf[expectedFrameSize - 2] << 8 |
+                           buf[expectedFrameSize - 1]);
+        return -4;
+      }
+
+      if (size > expectedFrameSize) {
+        buf.resize(expectedFrameSize);
+      }
+      return static_cast<int>(expectedFrameSize);
     } break;
     case ModbusType::kModbusTCP: {
       std::size_t size = buf.size();
