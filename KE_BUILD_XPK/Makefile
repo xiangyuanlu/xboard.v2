@@ -7,6 +7,7 @@ SERVICE_PRODUCT_NAME = au gu ke
 TIME=$(shell date +%s )
 TAG_VERSION = 
 ROOT_PATH=$(shell pwd )
+XPK_BUILD_ARCHES ?= arm32
 # 打包参数
 PACKAGE_NAME := $(SERVICE)-$(TAG_VERSION)-$(PACKAGES_MODEL)
 PACKAGE_FILES = bin \
@@ -50,7 +51,71 @@ arm32_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-
 arm32_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
 arm64_c_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc"
 arm64_cxx_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++"
+
+# Cross-build zlib locations (avoid writing to /usr/local/lib via sudo)
+arm64_zlib_libdir="/opt/aarch64--glibc--stable-2020.08-1/aarch64-buildroot-linux-gnu/sysroot/usr/lib"
+arm64_zlib_incdir="/opt/aarch64--glibc--stable-2020.08-1/aarch64-buildroot-linux-gnu/sysroot/usr/include"
+arm32_zlib_libdir="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/lib"
+arm32_zlib_incdir="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/include"
+amd64_zlib_libdir="/usr/lib/x86_64-linux-gnu"
+amd64_zlib_incdir="/usr/include"
 #-----------------------------------------------------------------
+
+define prepare_zlib_for_platform
+	@destdir="$(ROOT_PATH)/.build-deps/$(1)"; \
+	cc="$($(1)_c_compiler_path)"; \
+	if [ ! -x "$$cc" ]; then \
+		echo "compiler not found for platform $(1): $$cc"; exit 1; \
+	fi; \
+	rm -rf "$$destdir"; \
+	mkdir -p "$$destdir/lib" "$$destdir/include"; \
+	zlib_lib="$$($$cc -print-file-name=libz.so)"; \
+	if [ ! -f "$$zlib_lib" ] || [ "$$zlib_lib" = "libz.so" ]; then \
+		for candidate in \
+			"$($(1)_zlib_libdir)/libz.so" \
+			$($(1)_zlib_libdir)/libz.so.* \
+			"$($(1)_zlib_libdir)/../lib/libz.so" \
+			$($(1)_zlib_libdir)/../lib/libz.so.*; do \
+			if [ -e "$$candidate" ]; then zlib_lib="$$candidate"; break; fi; \
+		done; \
+	fi; \
+	if [ ! -f "$$zlib_lib" ] || [ "$$zlib_lib" = "libz.so" ]; then \
+		echo "libz library not found for platform $(1)"; exit 1; \
+	fi; \
+	cp -P "$$zlib_lib" "$$destdir/lib/"; \
+	libdir="$$(dirname "$$zlib_lib")"; \
+	for extra in "$$libdir"/libz.so.*; do \
+		if [ -e "$$extra" ] && [ "$$extra" != "$$zlib_lib" ]; then cp -P "$$extra" "$$destdir/lib/"; fi; \
+	done; \
+	if [ ! -e "$$destdir/lib/libz.so" ]; then \
+		latest="$$(ls "$$destdir/lib"/libz.so.* 2>/dev/null | head -1)"; \
+		if [ -n "$$latest" ]; then ln -sf "$$(basename "$$latest")" "$$destdir/lib/libz.so"; fi; \
+	fi; \
+	zlib_h="$$($$cc -print-file-name=include/zlib.h)"; \
+	if [ ! -f "$$zlib_h" ] || [ "$$zlib_h" = "include/zlib.h" ]; then \
+		if [ -f "$($(1)_zlib_incdir)/zlib.h" ]; then \
+			zlib_h="$($(1)_zlib_incdir)/zlib.h"; \
+		else \
+			sysroot="$$($$cc -print-sysroot 2>/dev/null || true)"; \
+			if [ -n "$$sysroot" ] && [ -f "$$sysroot/usr/include/zlib.h" ]; then \
+				zlib_h="$$sysroot/usr/include/zlib.h"; \
+			elif [ -n "$$sysroot" ] && [ -f "$$sysroot/include/zlib.h" ]; then \
+				zlib_h="$$sysroot/include/zlib.h"; \
+			elif [ -f "/usr/include/zlib.h" ]; then \
+				zlib_h="/usr/include/zlib.h"; \
+			else \
+				echo "zlib.h not found for platform $(1)"; exit 1; \
+			fi; \
+		fi; \
+	fi; \
+	cp -f "$$zlib_h" "$$destdir/include/zlib.h"; \
+	zconf_h="$$(dirname "$$zlib_h")/zconf.h"; \
+	if [ -f "$$zconf_h" ]; then \
+		cp -f "$$zconf_h" "$$destdir/include/zconf.h"; \
+	else \
+		echo "zconf.h not found beside $$zlib_h for platform $(1)"; exit 1; \
+	fi
+endef
 
 define env_exchange
 	@sed -i -e "s|@INSTALL_PATH@|$(INSTALL_PATH)|g" $(1)
@@ -63,10 +128,17 @@ endef
 #编译arm32\arm64\amd64平台，把编译结果考到相应目录
 define compile_by_platform
 	##按平台编译
+	$(call prepare_zlib_for_platform,$(1))
 	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE \
 	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
 	-DCMAKE_C_COMPILER:FILEPATH=$($(1)_c_compiler_path) \
 	-DCMAKE_CXX_COMPILER:FILEPATH=$($(1)_cxx_compiler_path) \
+	-Dprotobuf_WITH_ZLIB:BOOL=OFF \
+	-DZLIB_LIBRARY:FILEPATH=$(ROOT_PATH)/.build-deps/$(1)/lib/libz.so \
+	-DZLIB_INCLUDE_DIR:PATH=$(ROOT_PATH)/.build-deps/$(1)/include \
+	-DCMAKE_PREFIX_PATH=$(ROOT_PATH)/.build-deps/$(1) \
+	-DCMAKE_LIBRARY_PATH=$(ROOT_PATH)/.build-deps/$(1)/lib \
+	-DCMAKE_INCLUDE_PATH=$(ROOT_PATH)/.build-deps/$(1)/include \
 	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
 	cd $(code_path)/build;make clean;make -j8
 
@@ -189,6 +261,47 @@ build:
 	echo 1.4.80 >> VERSION.txt
 	##生成VERSION文件
 	git for-each-ref --sort=creatordate --format='%(refname)' | grep refs/tags | sed -e 's:refs/tags/::g' >> VERSION.txt
+
+build_arches:
+	##按 XPK_BUILD_ARCHES 构建指定架构，示例 make build_arches XPK_BUILD_ARCHES="arm32 amd64"
+	$(if $(SERVICE),    @echo "'SERVICE' parameter is legal，value is '$(SERVICE)'",        @echo "'SERVICE' parameter is illegal" && exit 1)
+	$(if $(TAG_VERSION),@echo "'TAG_VERSION' parameter is legal，value is '$(TAG_VERSION)'",@echo "'TAG_VERSION' parameter is illegal" && exit 1)
+	$(if $(filter $(PACKAGE_MODEL_LIST),$(subst $(SPACE),,$(PACKAGE_MODEL))),@echo "'PACKAGE_MODEL' parameter is legal，value is '$(PACKAGE_MODEL)'",@echo "'PACKAGE_MODEL' parameter is illegal" && exit 1)
+	@echo "XPK_BUILD_ARCHES=$(XPK_BUILD_ARCHES)"
+	echo "Service:$(SERVICE)" > VERSION
+	echo "Tag:$(TAG_VERSION)" >> VERSION
+	@set -e; \
+	for arch in $(XPK_BUILD_ARCHES); do \
+		echo "Building XPK target arch=$$arch"; \
+		case "$$arch" in \
+			arm32) $(MAKE) arm32 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
+			arm64) $(MAKE) arm64 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
+			amd64|x86) $(MAKE) x86 -e PACKAGES_MODEL="$(PACKAGES_MODEL)" TAG_VERSION="$(TAG_VERSION)" ;; \
+			*) echo "Unsupported XPK_BUILD_ARCHES entry: $$arch"; exit 1 ;; \
+		esac; \
+	done
+	@set -e; \
+	for arch in $(XPK_BUILD_ARCHES); do \
+		case "$$arch" in \
+			arm32) platform=arm32 ;; \
+			arm64) platform=arm64 ;; \
+			amd64|x86) platform=amd64 ;; \
+			*) echo "Unsupported XPK_BUILD_ARCHES entry: $$arch"; exit 1 ;; \
+		esac; \
+		if [ ! -f "bin/linux_$$platform/xboard.v2" ]; then \
+			echo "Missing XPK binary for arch=$$arch: bin/linux_$$platform/xboard.v2"; \
+			ls -lah "bin/linux_$$platform" 2>/dev/null || true; \
+			exit 1; \
+		fi; \
+	done
+	$(call create_ect)
+	$(call pack_from_xpk,$(TAG_VERSION))
+
+prepare_pack:
+	$(if $(TAG_VERSION),@echo "'TAG_VERSION' parameter is legal，value is '$(TAG_VERSION)'",@echo "'TAG_VERSION' parameter is illegal" && exit 1)
+	echo "Service:$(SERVICE)" > VERSION
+	echo "Tag:$(TAG_VERSION)" >> VERSION
+	$(call create_ect)
 
 pack:
 	##测试构建环境参数,示例 make pack -e  TAG_VERSION=1.0.0
@@ -316,6 +429,10 @@ restore:
 
 arm32:
 	$(call compile_by_platform,arm32)
+	cd $(code_path)/build;make clean;
+
+arm64:
+	$(call compile_by_platform,arm64)
 	cd $(code_path)/build;make clean;
 
 x86:

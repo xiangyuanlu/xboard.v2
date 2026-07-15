@@ -114,7 +114,7 @@ class MqttCenter {
 
   void PushEvent(std::shared_ptr<EventInfo> eventInfo);
   //通知web推送资源信息到共享内存中
-  void NotifyXwebPushResource(MqttClient* client, bool needclear = true);
+  void NotifyXwebPushResource(MqttClient* client, ResourcePullMode mode = ResourcePullMode::FullRefresh);
   //启动收取数据
   void StartThreads();
   //停止收取数据

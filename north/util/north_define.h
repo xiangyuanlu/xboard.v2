@@ -20,6 +20,11 @@ enum ENorthStatus {
   NorthStatus_ServiceUnknown
 };
 
+enum class ResourcePullMode {
+  FullRefresh = 0,
+  ReconnectCheck = 1,
+};
+
 /*---------------------------struction----------------------------*/
 struct TNorthOption {
   std::string sId;        // Xnorth内部标识唯一ID
@@ -36,6 +41,13 @@ struct TNorthOption {
   int iPushInterval;
   bool isStandard;
   int keepAlive;
+  std::string resourceSyncMode;
+  std::string resourceSyncStatePath;
+  // 阶段一止血相关配置（默认值等价于改动前行为）
+  bool persistPushState;            // 持久化"已全量推送"标记，重启后避免重复全量
+  int historyReplayDelayMaxMs;      // 历史回放启动随机抖动上限(ms)，0=立即
+  int historyReplayMinIntervalMs;   // 历史回放逐条最小间隔(ms)，0=沿用原逻辑
+  bool cacheEventOnBreak;           // 断线时是否缓存事件，与测点值缓存对齐
 
   TNorthOption() {
     sId = "";
@@ -49,6 +61,12 @@ struct TNorthOption {
     iPushInterval = 0;
     isStandard = true;
     keepAlive = 10;
+    resourceSyncMode = "full";
+    resourceSyncStatePath = "";
+    persistPushState = false;
+    historyReplayDelayMaxMs = 0;
+    historyReplayMinIntervalMs = 0;
+    cacheEventOnBreak = false;
   }
 
   std::string ToString() {
@@ -62,6 +80,11 @@ struct TNorthOption {
       temp += "\nisStandard :false";
     }
     temp += "\nkeepAlive :" + std::to_string(keepAlive);
+    temp += "\nresourceSyncMode :" + resourceSyncMode;
+    temp += "\npersistPushState :" + std::to_string(persistPushState);
+    temp += "\nhistoryReplayDelayMaxMs :" + std::to_string(historyReplayDelayMaxMs);
+    temp += "\nhistoryReplayMinIntervalMs :" + std::to_string(historyReplayMinIntervalMs);
+    temp += "\ncacheEventOnBreak :" + std::to_string(cacheEventOnBreak);
 
     return temp;
   }

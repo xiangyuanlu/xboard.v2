@@ -10,9 +10,11 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <queue>
 #include <string>
 #include <thread>
 #include <tuple>
+#include <vector>
 
 #include "internal/pkg/proto/event/event.pb.h"
 #include "internal/pkg/proto/north/north.pb.h"
@@ -26,6 +28,7 @@
 #include "north/util/north_define.h"
 #include "north/util/north_util.h"
 #include "north/util/os_file.h"
+#include "resource_sync_state.h"
 #include "north/util/system.h"
 #include "pkg/boarddef/spot_value.h"
 #include "pkg/util/log/log.h"
@@ -48,6 +51,15 @@ KE平台业务逻辑
 
 class MqttClient {
  public:
+  struct ResourceQueueItem {
+    std::string payload;
+    bool isEOF = false;
+    bool commitSnapshot = false;
+    bool commitPayload = false;
+    int totalLen = 0;
+    ResourceSyncState::ResourceBundle snapshot;
+  };
+
   MqttClient() = delete;
   MqttClient(std::shared_ptr<TNorthOption> option);
   ~MqttClient();
@@ -85,6 +97,7 @@ class MqttClient {
   bool Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body);
   //推送测点信息
   void PushResource(const std::string& resource);
+  void PushResource(const std::string& resource, ResourcePullMode mode);
   //订阅下行数据
   void DoSubscribe();
   //初始化业务接口
@@ -148,6 +161,12 @@ class MqttClient {
   bool IsPushedDev();
   void SetPushedDev(bool isPushed);
   int GetAllResourceSize();
+  void BeginResourcePull(ResourcePullMode mode);
+  ResourcePullMode GetResourcePullMode();
+  bool IsResourceIncrementalEnabled();
+  bool IsResourceSyncReady();
+  void ResetResourceSyncState();
+  bool IsResourcePushInFlight();
 
  public:
   //断开连接回调
@@ -233,7 +252,7 @@ class MqttClient {
   //事件信息缓存
   std::queue<std::string> m_queueEvent;
   //测点值缓存
-  std::queue<std::string> m_queueResource;
+  std::queue<ResourceQueueItem> m_queueResource;
   //设置测点值和请求测点信息缓存响应
   std::queue<std::string> m_queueRespTopic;
   //测点值字节大小
@@ -280,6 +299,12 @@ class MqttClient {
   std::atomic<bool> m_isNotifyWebDev;
   std::atomic<bool> m_isNeedPushDev;
   std::atomic<bool> m_PushDev;
+  // 资源推送进行中标记：BeginResourcePull 置位，@EOF/无变化/失败时清除，防止 Monitor 误触
+  std::atomic<bool> m_resourcePushInFlight{false};
+  std::atomic<int> m_resourcePullMode;
+  std::shared_ptr<ResourceSyncState> m_resourceSyncState;
+  ResourceSyncState::ResourceBundle m_pendingFullSnapshot;
+  ResourceSyncState::ResourceBundle m_pendingReconnectSnapshot;
   
   // ========== ACK 等待机制相关 ==========
   std::atomic<int> m_historyMsgMid{0};          // 记录发送的历史数据消息 ID
@@ -289,6 +314,12 @@ class MqttClient {
   
   // 辅助函数：获取线程 ID 字符串（用于日志）
   static std::string GetThreadIdStr();
+
+  // ========== 全量推送标记持久化（persistPushState） ==========
+  std::string PushStateFilePath() const;
+  void LoadPushState();
+  void SavePushState();
+  void ClearPushState();
 };
 
   //参数打包构成通用接口的参数
