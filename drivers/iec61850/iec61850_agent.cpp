@@ -1,14 +1,38 @@
 #include "iec61850_agent.h"
 
+#include <absl/strings/ascii.h>
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 #include <stdio.h>
 
+#include <map>
 #include <mutex>
 #include <string_view>
 
 #include "internal/pkg/env/env.h"
+#include "protocol/business/ftpfilecontrollor.h"
+
+namespace {
+
+std::string FindParam(const std::map<std::string_view, std::string_view>& protocolParams,
+                      const std::map<std::string_view, std::string_view>& transferParams,
+                      const std::string& key) {
+  auto p = protocolParams.find(key);
+  if (p != protocolParams.end() && !p->second.empty()) return std::string(p->second);
+  auto t = transferParams.find(key);
+  if (t != transferParams.end() && !t->second.empty()) return std::string(t->second);
+  return "";
+}
+
+bool UseFtpBlob(const std::map<std::string_view, std::string_view>& protocolParams,
+                const std::map<std::string_view, std::string_view>& transferParams) {
+  std::string blobMode = absl::AsciiStrToLower(FindParam(protocolParams, transferParams, "blob_mode"));
+  absl::StripAsciiWhitespace(&blobMode);
+  return blobMode == "ftp";
+}
+
+}  // namespace
 
 IEC61850Agent::IEC61850Agent(const BoardInfo& info) : AbstractAgent(info) {
   iblobpusher = IEC61850BlobManager::Instance().iblobpusher;
@@ -66,6 +90,8 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   if (savePath.empty()) savePath = std::string(transferParams["localpath"]);
   if (instance.empty()) instance = std::string(transferParams["instance"]);
   if (timezone.empty()) timezone = std::string(transferParams["timezone"]);
+  bool ftpBlobMode = UseFtpBlob(protocolParams, transferParams);
+  if (savePath.empty() && ftpBlobMode) savePath = "/opt/data";
   if ((a_ip.empty() && b_ip.empty()) || port.empty() || instance.empty()) {
     Error("invalid params,add board failed");
     return PARAMS_ERROR;
@@ -113,7 +139,13 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   /* 3. 注册业务的builder */
   if (!iec61850_board->readSpotMap.empty())
     iec61850Model->withBusinesses(IEC61850reader::build);
-  if (blobOption) iec61850Model->withBusinesses(IEC61850FileControllor::build);
+  if (blobOption) {
+    if (ftpBlobMode) {
+      iec61850Model->withBusinesses(FTPFileControllor::build);
+    } else {
+      iec61850Model->withBusinesses(IEC61850FileControllor::build);
+    }
+  }
   if (!iec61850_board->reportMap.empty())
     iec61850Model->withBusinesses(IEC61850reportpool::build);
   iec61850Model->withBusinesses(IEC61850Controller::build);
@@ -127,6 +159,11 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
     auto err = conn->Connect();
     if (err != IED_ERROR_OK) {
       Info("connect err :{}", err);
+      if (ftpBlobMode) {
+        for (auto& business : iec61850Model->businessPool) {
+          if (business.first == "filecontrollor") business.second->start();
+        }
+      }
     } else {
       for (auto& business : iec61850Model->businessPool) {
         business.second->start();
@@ -160,6 +197,8 @@ int IEC61850Agent::InitAddBoard(std::shared_ptr<Board> board) {
   if (savePath.empty()) savePath = std::string(transferParams["localpath"]);
   if (instance.empty()) instance = std::string(transferParams["instance"]);
   if (timezone.empty()) timezone = std::string(transferParams["timezone"]);
+  bool ftpBlobMode = UseFtpBlob(protocolParams, transferParams);
+  if (savePath.empty() && ftpBlobMode) savePath = "/opt/data";
   if ((a_ip.empty() && b_ip.empty()) || port.empty() || instance.empty()) {
     Error("invalid params,add board failed");
     return PARAMS_ERROR;
@@ -212,7 +251,13 @@ int IEC61850Agent::InitAddBoard(std::shared_ptr<Board> board) {
   /* 3. 注册业务的builder */
   if (!iec61850_board->readSpotMap.empty())
     iec61850Model->withBusinesses(IEC61850reader::build);
-  if (blobOption) iec61850Model->withBusinesses(IEC61850FileControllor::build);
+  if (blobOption) {
+    if (ftpBlobMode) {
+      iec61850Model->withBusinesses(FTPFileControllor::build);
+    } else {
+      iec61850Model->withBusinesses(IEC61850FileControllor::build);
+    }
+  }
   if (!iec61850_board->reportMap.empty())
     iec61850Model->withBusinesses(IEC61850reportpool::build);
   iec61850Model->withBusinesses(IEC61850Controller::build);
@@ -226,6 +271,11 @@ int IEC61850Agent::InitAddBoard(std::shared_ptr<Board> board) {
     auto err = conn->Connect();
     if (err != IED_ERROR_OK) {
       Info("connect err :{}", err);
+      if (ftpBlobMode) {
+        for (auto& business : iec61850Model->businessPool) {
+          if (business.first == "filecontrollor") business.second->start();
+        }
+      }
     } else {
       for (auto& business : iec61850Model->businessPool) {
         business.second->start();

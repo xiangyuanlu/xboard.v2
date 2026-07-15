@@ -21,6 +21,7 @@ class IEC61850Model;
 namespace iec61850 {
 class IBusiness {
  public:
+  virtual ~IBusiness() = default;
   virtual bool start() = 0;
   virtual bool stop() = 0;
   virtual bool restart() = 0;

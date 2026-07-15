@@ -302,7 +302,7 @@ int NatsCenter::AdvanceRPCNorth(const XnorthOption& option, const std::string& u
 
   int rc = 0;
   if (url == "open" || url == "close" || url.find("write") != string::npos) {
-    Info("nats blob http disabled, url:{}", url);
+    // Info("nats blob http disabled, url:{}", url);
     return 0;
   } else if (url.find("config") != string::npos) {
     //
