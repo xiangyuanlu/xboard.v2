@@ -62,7 +62,7 @@ prepare_toolchain() {
     cxx="$system_root/bin/$cxx_name"
     echo "$name: using system toolchain $system_root" | tee -a "$report_file"
   else
-    compiler="$(find "$cache_dir" -type f -path "*/bin/$compiler_name" -perm -u+x 2>/dev/null | head -n 1 || true)"
+    compiler="$(find -L "$cache_dir" -type f -path "*/bin/$compiler_name" -perm -u+x 2>/dev/null | head -n 1 || true)"
     if [ -n "$compiler" ]; then
       cxx="$(dirname "$compiler")/$cxx_name"
       echo "$name: using cached toolchain $(dirname "$(dirname "$compiler")")" | tee -a "$report_file"
@@ -97,7 +97,7 @@ prepare_toolchain() {
       rm -rf "$cache_dir"
       mkdir -p "$cache_dir"
       tar -xf "$archive" -C "$cache_dir"
-      compiler="$(find "$cache_dir" -type f -path "*/bin/$compiler_name" -perm -u+x | head -n 1 || true)"
+      compiler="$(find -L "$cache_dir" -type f -path "*/bin/$compiler_name" -perm -u+x | head -n 1 || true)"
       if [ -z "$compiler" ]; then
         echo "$name archive does not contain bin/$compiler_name" >&2
         return 1
