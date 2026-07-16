@@ -1,0 +1,161 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "helper.fullname" . }}
+  labels:
+    {{- include "helper.labels" . | nindent 4 }}
+{{- /* 环境判别：installRoot 只有 installer 裸金属轨注入；K8s helm 轨走 default 分支，
+      语义与 legacy（rootfs 前缀 + /opt/app workspace + /opt/log）保持一致。 */}}
+{{- $bare := ne (default "" .Values.installRoot) "" }}
+{{- $rootfs := default "" .Values.global.runtime.rootfs }}
+{{- $product := default "/opt/app" .Values.runtime.workspace }}
+{{- $logdir := printf "%s/opt/log" $rootfs }}
+{{- if $bare }}
+{{- $rootfs = "" }}
+{{- $product = printf "%s/app/xboard" .Values.installRoot }}
+{{- $logdir = printf "%s/log/xboard" .Values.installRoot }}
+{{- end }}
+{{- /* driver 平台卷（doc 32）：manifest volumeClaims claim 回注
+      .Values.volumePaths."driver-pv-storage".path（裸金属现场绑定，如 /opt/data/driver）；
+      K8s 无注入时退回 legacy glusterfs 挂载根。 */}}
+{{- $vp := .Values.volumePaths | default (dict) }}
+{{- $driver := (index $vp "driver-pv-storage") | default (dict "path" "/opt/data/glusterfsdata/mount") }}
+{{- /* NODE_ROLE：legacy 按 SERVICE_HOSTS 序号（0=首节点）；installer 双机语义
+      master=0 / slave=1（global.deployment.role，doc 34）。 */}}
+{{- $role := "0" }}
+{{- if .Values.global }}{{- if .Values.global.deployment }}{{- if eq (default "" .Values.global.deployment.role) "slave" }}
+{{- $role = "1" }}
+{{- end }}{{- end }}{{- end }}
+data:
+  ## env.json 是全套配置的 token 定义表：其余 etc/config/*.json 里的 @TOKEN@
+  ## 由二进制运行时查本表展开。legacy 靠部署脚本 sed 占位符，这里由 chart
+  ## 直接渲染成品（doc 29/32 标准配置轨）。
+  env.json: |
+    {
+        "vars": [{
+                "name": "RT_ROOT_PATH",
+                "value": "{{ $rootfs }}"
+            },
+            {
+                "name": "NODE_ROLE",
+                "value": "{{ $role }}"
+            },
+            {
+                "name": "@RUNPATH@",
+                "value": "{{ $product }}"
+            },
+            {
+                "name": "@LOGPATH@",
+                "value": "{{ $logdir }}"
+            },
+            {
+                "name": "@QUEUEFILE@",
+                "value": "{{ $product }}/config/north_fail_queue.stxxl"
+            },
+            {
+                "name": "@QUEUECONF@",
+                "value": "disk={{ $product }}/dbs/queue/north_fail_queue,1G,syscall"
+            },
+            {
+                "name": "@RDBPATH@",
+                "value": "{{ $product }}/dbs/sqlite"
+            },
+            {
+                "name": "@TFCARD@",
+                "value": "/dev/mmcblk0p1"
+            },
+            {
+                "name": "@TSDBPATH@",
+                "value": "{{ $product }}/dbs/tsdb"
+            }
+        ]
+    }
+  ## KE 采集主配：协议库/点表/插件区路径全部经 driver 卷抽象解析，
+  ## 不再写死 glusterfs OS 路径（xtemplate.v2 子树由 xtemplate.v2-assets
+  ## data 包投放；xboard/plugins 由 xboard-launch 首启播种，
+  ## xboardmanagement 按同一路径读写）。
+  collect_ke.json: |
+    {
+        "common": {
+            "version": "v3",
+            "product": "ke"
+        },
+        "resource": {
+            "mode": "http_ke",
+            "ip": "127.0.0.1",
+            "port": 6211,
+            "retry_times": 3,
+            "timeout": 30000,
+            "per_count": 10000,
+            "list_uri": "/api/v3/link/board/list",
+            "info_uri": "/api/v3/link/board",
+            "count_uri": "/api/v3/link/board/count"
+        },
+        "agent_manager": {
+            "agents": "{{ $driver.path }}/xboard/plugins/agents.json",
+            "template_path": "{{ $driver.path }}/xtemplate.v2/drivers",
+            "protocol_path": "{{ $driver.path }}/xtemplate.v2/protocol",
+            "alp_protocol_path": "{{ $rootfs }}/opt/data/xtwin-hub/alp-drivers",
+            "plugin_path": "{{ $driver.path }}/xboard/plugins",
+            "virtual_path": "{{ $driver.path }}/xtemplate.v2/limit",
+            "lua_extra_library": "",
+            "break_off_value": "-",
+            "collect_rule": "",
+            "failQueue": {
+                "capacity": 1000,
+                "sleepInterval": 20
+            },
+            "coroutine": {
+                "minThreadNumber": 0,
+                "maxThreadNumber": 0
+            },
+            "default_priority": {
+                "analog": 2,
+                "digital": 1,
+                "control": 1,
+                "alarm": 1,
+                "config": 100
+            },
+            "repeat_push_interval": "60"
+        },
+        "datatransit": {
+            "local": {
+                "capacity": 1000
+            },
+            "remote": {
+                "ip": "127.0.0.1",
+                "port": 6101,
+                "maxConnection": 100,
+                "maxIdleConnection": 10,
+                "reserveConnection": 5,
+                "getConnectionTimeout": 100,
+                "checkAliveOnGet": false,
+                "checkAliveOnPut": false
+            }
+        },
+        "publish": {
+            "valueTopic": "value",
+            "eventTopic": "event",
+            "pushInterval": 60
+        },
+        "substitute": {
+            "path": "{{ $driver.path }}/xtemplate.v2/substitute/substitute.json",
+            "persist": false
+        },
+        "capCmd": {
+            "path": "{{ $driver.path }}/xtemplate.v2/capCmd/capCmd.json",
+            "persist": true
+        },
+        "north_nats": {
+            "target": "nats://127.0.0.1:6882",
+            "guid": "blob-port:6950",
+            "id": "nats-id-conf",
+            "name": "nats-name-conf",
+            "protocol": "nats",
+            "format": "json"
+        }
+    }
+  ## xboard-launch 首启播种 driver 卷插件区的目标路径（代偿 K8s others 轨：
+  ## legacy 把 lib/plugins + agents.json 投到 glusterfs mount/xboard/plugins）。
+  driver_plugins_dir: |
+    {{ $driver.path }}/xboard/plugins

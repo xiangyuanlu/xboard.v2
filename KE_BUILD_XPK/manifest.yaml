@@ -36,6 +36,7 @@ pack:
     # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时)
     bin:
       - ./bin/linux_arm32/xboard.v2
+      - ./bin/linux_arm32/xboard-launch
     lib:
       - ./lib/linux_arm32/
       - ./lib/linux_arm32/libs
@@ -64,6 +65,7 @@ pack:
     # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时)
     bin:
       - ./bin/linux_arm64/xboard.v2
+      - ./bin/linux_arm64/xboard-launch
     lib:
       - ./lib/linux_arm64/
       - ./lib/linux_arm64/libs
@@ -91,6 +93,7 @@ pack:
     # 如将manifest.yaml所在目录同级目录的bin/arm/xboard.v2 拷贝一份到$WORKSPACE/bin/xboard.v2(打包时)
     bin:
       - ./bin/linux_amd64/xboard.v2
+      - ./bin/linux_amd64/xboard-launch
     lib:
       - ./lib/linux_amd64/
       - ./lib/linux_amd64/libs
@@ -117,8 +120,26 @@ pack:
 # === installer 裸金属启动命令（doc 29，spec.service.command 权威来源） ===
 # K8s 部署不读此字段（命令在镜像 ENTRYPOINT）；installer MigrateManifest 迁成
 # spec.service.command。$WORKSPACE = <installRoot>/app/<实例>。
-# 包内 bin 只有 xboard.v2（无 xboard）。⚠ 二进制 PT_INTERP 打的是容器内
-# loader 路径（readelf -l 自查），裸金属 execve 直接 ENOENT——命令声明之外
-# 还必须重打二进制才能起来（填坑清单 D 节）
+# 二进制 PT_INTERP/RPATH 链接期钉死容器 glusterfs 路径（cmd/CMakeLists.txt），
+# 裸金属 execve 直接 ENOENT——故经 xboard-launch 显式调用包内自带 ld-linux
+# （自包含 wrapper 模式，同 mariadb/redis/nginx），并首启物料化 config/。
 runtime:
-  cmd: "$WORKSPACE/bin/xboard.v2"
+  cmd: "$WORKSPACE/bin/xboard-launch -f $WORKSPACE/config/xboard.json -e $WORKSPACE/config/env.json"
+
+# xboard-launch exec 自带 loader 后，运行时 cmdline 以 ld-linux 路径开头、
+# 不含启动命令本身，默认 cmdline 正则匹配 0 命中会被 monit 误判死亡进
+# 重启循环；exe-prefix 用 /proc/<pid>/exe 前缀识别进程（loader 落在包目录
+# 内），与 redis/nginx 同因同解。
+matchStrategy: exe-prefix
+
+# driver 平台卷 claim（installer doc 32）：deploy.yaml spec.storage.volumes
+# 的 driver 卷（现场绑定，如 /opt/data/driver）回注
+# .Values.volumePaths."driver-pv-storage".path，chart 配置轨
+# （etc/chart/templates/config/config.yaml）用它渲染 collect_ke.json 的
+# 协议库/点表路径与插件区播种目标，取代 legacy glusterfs 硬编码。
+# rw：xboard-launch 首启把 lib/plugins + agents.json 播种进该卷
+# （代偿 K8s others 轨投放）。前提：deploy.yaml driver sharedWith 含 xboard。
+volumeClaims:
+  - ref: driver
+    as: driver-pv-storage
+    mode: rw

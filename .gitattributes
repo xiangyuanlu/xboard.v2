@@ -1,0 +1,6 @@
+# 在 Windows 上开发、Linux runner 上构建：shell 脚本必须钉 LF，
+# 否则 autocrlf 往返后 shebang 带 \r 直接 bad interpreter。
+KE_BUILD_XPK/xboard-launch text eol=lf
+KE_BUILD_XPK/xboardConsole text eol=lf
+KE_BUILD_XPK/etc_template/wedge/*.sh text eol=lf
+ci/*.sh text eol=lf

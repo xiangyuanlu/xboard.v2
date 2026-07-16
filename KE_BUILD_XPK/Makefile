@@ -149,6 +149,9 @@ define compile_by_platform
 	mkdir -p bin/linux_$(1)
 	mkdir -p lib/linux_$(1)
 	cp  -f $(code_path)/dist/bin/*  bin/linux_$(1)
+	##裸金属自包含启动器（PT_INTERP 钉死容器路径的绕行，见 xboard-launch 头注释）
+	cp -f xboard-launch bin/linux_$(1)/xboard-launch
+	chmod +x bin/linux_$(1)/xboard-launch
 	cp -rf $(code_path)/dist/libs lib/linux_$(1)
 	cp -rf $(code_path)/dist/plugins lib/linux_$(1)
 	if [ "$(1)" = "arm32" ]; then \
@@ -184,10 +187,9 @@ define create_ect
 	##旧的刷配置方式
 	mkdir -p etc/confd/templates/xboard
 	cp -f ./collect_ke.json.tmpl etc/confd/templates/xboard
-	##新的刷配置方式
-	cp -f ./collect_ke_new.json.tmpl etc/chart/templates/config
-	mv etc/chart/templates/config/collect_ke_new.json.tmpl etc/chart/templates/config/collect_ke.json
-	sed -i "s/getv/.Values.global.runtime/g" etc/chart/templates/config//collect_ke.json
+	##新的刷配置方式：chart 配置轨模板固化在 etc/chart/templates/config/config.yaml
+	##（ConfigMap 渲染 env.json + collect_ke.json，见该文件头注释），不再从
+	##collect_ke_new.json.tmpl 派生（该 tmpl 长期 0 字节，getv sed 是对空文件跑的死逻辑）
 	cp -f ./xboard.xbrother ./xboard.xbrother.arm64 ./xboard.xbrother.embedded ./etc/monitrc
 
 	##删除不需要的插件
@@ -362,9 +364,9 @@ install: deploy_env
 		patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm64/libsystem_arm64 ./bin/xboard.v2; \
 		cp -rf $(SERVICE).xbrother.arm64 $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	else \
-		cp -rf ./libsystem_centos/* $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm32/libsystem_centos; \
-		patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm32/libsystem_centos/ld-linux-x86-64.so.2 ./bin/xboard.v2; \
-		patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_arm32/libsystem_centos ./bin/xboard.v2; \
+		cp -rf ./libsystem_centos/* $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_amd64/libsystem_centos; \
+		patchelf --set-interpreter $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_amd64/libsystem_centos/ld-linux-x86-64.so.2 ./bin/xboard.v2; \
+		patchelf --set-rpath $(RUNTIME_ROOTFS)/opt/xbrother/xboard/lib/linux_amd64/libsystem_centos ./bin/xboard.v2; \
 		cp -rf $(SERVICE).xbrother $(RUNTIME_ROOTFS)/etc/monit.d/$(SERVICE).xbrother; \
 	fi;
 

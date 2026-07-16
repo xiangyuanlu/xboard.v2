@@ -1,0 +1,123 @@
+#!/bin/sh
+# xboard-launch — 裸金属（installer）部署轨的自包含启动器。
+#
+# 背景：bin/xboard.v2 链接期把 PT_INTERP / RPATH 钉死在旧 K8s 的 glusterfs
+# 挂载路径（/opt/data/glusterfsdata/mount/xboard/libsystem_*，见
+# cmd/CMakeLists.txt 的 --dynamic-linker/-rpath）。裸金属上该路径不存在，
+# execve 二进制在 main() 之前就 ENOENT。本脚本显式调用包内自带的动态
+# 加载器：内核不再解析 PT_INTERP，--library-path 钉住自带 glibc 与私有
+# 库，与自包含中间件包（mariadb/redis/nginx）同一模式，二进制无需 patchelf。
+#
+# 职责对齐 legacy 部署链（Makefile install / etc_template/wedge/extra.sh）：
+#   1. 首启把 etc/config/ 物料化到 config/ 并替换 env.json 根占位符
+#      （legacy 用 sed 就地改包，这里改为写 config/ 副本，包内容保持只读）。
+#      注意 env.json / collect_ke.json 优先由 chart 配置轨渲染
+#      （etc/chart/templates/config/config.yaml），已存在即跳过，
+#      本脚本的 sed 只是非 chart 环境的兜底；
+#   2. 按包 VERSION 幂等播种 driver 卷插件区（lib/plugins + agents.json，
+#      代偿 K8s others 轨，目标路径来自 chart 渲染的 config/driver_plugins_dir）；
+#   3. 以自带 loader 显式拉起二进制。
+#
+# 供监督进程注意：exec 后进程 cmdline 以 loader 路径（ld-linux...）开头，
+# 不再包含本脚本路径——进程身份必须用 /proc/<pid>/exe 前缀匹配
+# （manifest 顶层 matchStrategy: exe-prefix）。
+
+BASE=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+BIN="$BASE/bin/xboard.v2"
+CONF="$BASE/config"
+
+case "$(uname -m)" in
+    x86_64)
+        ARCHDIR=linux_amd64
+        SYSDIR=libsystem_centos
+        LOADER=ld-linux-x86-64.so.2
+        ;;
+    aarch64|arm64)
+        ARCHDIR=linux_arm64
+        SYSDIR=libsystem_arm64
+        LOADER=ld-linux-aarch64.so.1
+        ;;
+    arm*)
+        ARCHDIR=linux_arm32
+        SYSDIR=libsystem_embedded
+        LOADER=ld-linux-armhf.so.3
+        ;;
+    *)
+        ARCHDIR=""
+        ;;
+esac
+
+# —— 配置物料化（一次性，幂等）——
+# 包内 etc/config/*.json 是带占位符的底稿；二进制运行时用 env.json 的 vars
+# 表展开其余 @TOKEN@（如 @RUNPATH@/@LOGPATH@），所以只需替换 env.json 里的
+# 根占位符。日志定向到 installer 的实例日志目录（<installRoot>/log/xboard），
+# 不落 legacy 的 /opt/log。
+if [ ! -f "$CONF/xboard.json" ] && [ -d "$BASE/etc/config" ]; then
+    mkdir -p "$CONF"
+    for f in "$BASE/etc/config"/*; do
+        n=$(basename "$f")
+        [ -e "$CONF/$n" ] || cp -r "$f" "$CONF/$n"
+    done
+    INSTALL_ROOT=$(CDPATH= cd -- "$BASE/../.." && pwd)
+    LOGDIR="$INSTALL_ROOT/log/xboard"
+    mkdir -p "$LOGDIR" 2>/dev/null || true
+    if [ -f "$CONF/env.json" ]; then
+        sed -i \
+            -e "s#@RUNTIME_ROOTFS@/opt/log#$LOGDIR#g" \
+            -e "s#@RUNTIME_ROOTFS@##g" \
+            -e "s#@PRODUCT_DIR@#$BASE#g" \
+            -e "s#@INSTALL_SERVER_NODE@#0#g" \
+            "$CONF/env.json"
+    fi
+fi
+
+# —— driver 卷插件区播种（幂等，代偿 K8s others 轨）——
+# legacy K8s 把 lib/plugins + agents.json 投到 glusterfs mount/xboard/plugins；
+# 裸金属该投放无人做，而本模块 collect_ke.json 的 plugin_path 与
+# xboardmanagement 的 plugin_path/agents_file_path 都指向 driver 卷内
+# <driver>/xboard/plugins。目标路径由 chart 渲染（config/driver_plugins_dir），
+# 按包 VERSION 判重，包升级自动重播种。
+if [ -f "$CONF/driver_plugins_dir" ] && [ -d "$BASE/lib/plugins" ]; then
+    PLUGDIR=$(head -n 1 "$CONF/driver_plugins_dir" | tr -d ' \t\r')
+    PKGVER=$(tr '\n' ' ' < "$BASE/VERSION" 2>/dev/null)
+    [ -n "$PKGVER" ] || PKGVER=unversioned
+    if [ -n "$PLUGDIR" ] && \
+       [ "$(cat "$PLUGDIR/.seeded-version" 2>/dev/null)" != "$PKGVER" ]; then
+        mkdir -p "$PLUGDIR" 2>/dev/null || true
+        if [ -d "$PLUGDIR" ]; then
+            cp -rf "$BASE/lib/plugins"/. "$PLUGDIR"/ 2>/dev/null || true
+            [ -f "$CONF/agents.json" ] && cp -f "$CONF/agents.json" "$PLUGDIR/agents.json"
+            printf '%s' "$PKGVER" > "$PLUGDIR/.seeded-version"
+        fi
+    fi
+fi
+
+# 北向失败队列 stxxl 底稿文件（legacy xboardConsole 同样导出）
+STXXLCFG="${STXXLCFG:-$CONF/north_fail_queue.stxxl}"
+export STXXLCFG
+
+# legacy extra.sh：`cp -rf lib/libs -> $WORKSPACE/libs`。二进制按
+# `$RUNPATH/libs/<plugin>.so` dlopen（apps.json path=local），包布局却是
+# `lib/libs/`——无此桥接则 PT_INTERP 修了仍会在 app manager 初始化期
+# "cannot open shared object file"。用相对软链，幂等、不复制。
+if [ ! -e "$BASE/libs" ] && [ -d "$BASE/lib/libs" ]; then
+    ln -sfn lib/libs "$BASE/libs"
+fi
+if [ ! -e "$BASE/plugins" ] && [ -d "$BASE/lib/plugins" ]; then
+    ln -sfn lib/plugins "$BASE/plugins"
+fi
+
+if [ -n "$ARCHDIR" ]; then
+    LDSO="$BASE/lib/$ARCHDIR/$SYSDIR/$LOADER"
+    # 同时覆盖扁平（lib/libs，installer 解包布局）与按架构
+    # （lib/linux_*/libs，仓库/镜像布局）两种落位；不存在的目录 loader 会跳过。
+    LIBPATH="$BASE/lib/$ARCHDIR/$SYSDIR:$BASE/lib/libs:$BASE/lib/$ARCHDIR/libs"
+    if [ -x "$LDSO" ]; then
+        exec "$LDSO" --library-path "$LIBPATH" "$BIN" "$@"
+    fi
+    # 无自带 loader（不完整包）：退回二进制自身 PT_INTERP（仅在其指向的
+    # 路径真实存在的环境可用，如旧 K8s 镜像内），库路径仍尽力钉住。
+    export LD_LIBRARY_PATH="$LIBPATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
+exec "$BIN" "$@"
