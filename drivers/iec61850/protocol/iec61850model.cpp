@@ -60,18 +60,24 @@ void IEC61850Model::startAll() {
     for (auto& par : businessPool) {
       par.second->restart();
     }
+  } else {
+    for (auto& par : businessPool) {
+      if (par.first == "filecontrollor") {
+        par.second->restart();
+      }
+    }
   }
+
 }
 
 void IEC61850Model::stopAll() {
   auto temBoard = board.lock();
   if (temBoard == nullptr) return;
   Info("IEC61850 client stop , board:{}", temBoard->board_info_->resource_id);
-  if (conn->available() == true) {
-    for (auto& par : businessPool) {
-      par.second->exit();
-    }
+  for (auto& par : businessPool) {
+    par.second->exit();
   }
+  
   conn->Close();  // 关闭连接
 }
 
@@ -79,11 +85,10 @@ void IEC61850Model::exitModel() {
   auto temBoard = board.lock();
   if (temBoard == nullptr) return;
   Info("IEC61850 client exit,board: {}", temBoard->board_info_->resource_id);
-  if (conn->available() == true) {
-    for (auto& par : businessPool) {
-      par.second->exit();
-    }
+  for (auto& par : businessPool) {
+    par.second->exit();
   }
+  
   conn->exit();  // 停止连接
 }
 

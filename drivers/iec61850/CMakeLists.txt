@@ -24,7 +24,10 @@ target_sources(${TARGET_NAME} PRIVATE
         "protocol/connection/iec61850singleconnection.cpp"
         "protocol/business/iec61850report.cpp"
         "protocol/business/iec61850reportpool.cpp"
+        "protocol/business/comtrade_blob_base.cpp"
         "protocol/business/iec61850filecontrollor.cpp"
+        "protocol/business/ftpfilecontrollor.cpp"
+        "protocol/business/modbus_tcp_client.cpp"
         "protocol/business/iec61850controllor.cpp"
         "protocol/business/settingGroupManager.cpp"
         "protocol/business/iec61850writecontrollor.cpp"
@@ -38,6 +41,32 @@ include(XLib)
 include(asio)
 include(cinatra)
 include(nlohmann_json)
+
+execute_process(
+    COMMAND "${CMAKE_CXX_COMPILER}" -print-sysroot
+    OUTPUT_VARIABLE CURL_TARGET_SYSROOT
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+if(CURL_TARGET_SYSROOT)
+    find_library(CURL_TARGET_LIBRARY
+        NAMES curl
+        PATHS
+            "${CURL_TARGET_SYSROOT}/usr/lib"
+            "${CURL_TARGET_SYSROOT}/usr/lib64"
+            "${CURL_TARGET_SYSROOT}/lib"
+            "${CURL_TARGET_SYSROOT}/lib64"
+        NO_DEFAULT_PATH
+    )
+    if(NOT CURL_TARGET_LIBRARY)
+        message(FATAL_ERROR
+            "Target libcurl was not found in compiler sysroot: ${CURL_TARGET_SYSROOT}")
+    endif()
+    set(CURL_LIBRARY "${CURL_TARGET_LIBRARY}" CACHE FILEPATH
+        "Target libcurl library" FORCE)
+    set(CURL_LIBRARY_RELEASE "${CURL_TARGET_LIBRARY}" CACHE FILEPATH
+        "Target libcurl release library" FORCE)
+endif()
+find_package(CURL REQUIRED)
 
 
 target_include_directories(${TARGET_NAME} PRIVATE
@@ -57,6 +86,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
        fmt::fmt
        hal
        iec61850
+       CURL::libcurl
        pthread
        platform_pkg
 )
