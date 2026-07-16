@@ -6,8 +6,8 @@ variables:
   # Used only when the corresponding compiler is not installed under /opt.
   ARM32_TOOLCHAIN_URL: ""
   ARM32_TOOLCHAIN_SHA256: ""
-  ARM64_TOOLCHAIN_URL: ""
-  ARM64_TOOLCHAIN_SHA256: ""
+  ARM64_TOOLCHAIN_URL: "http://192.168.3.250:18081/aarch64--glibc--stable-2020.08-1.tgz"
+  ARM64_TOOLCHAIN_SHA256: "1ba83e7ba690a22b1c70b05c0b260fe38fd70cc7f0ce11fd4054861b235f8fa2"
   # Temporary execution probe. Remove after the runner has been verified.
   CI_PROBE_CALLBACK_URL: "http://192.168.3.250:18080"
 
@@ -132,6 +132,20 @@ xpk-auto-build:
           "${CI_JOB_STATUS:-unknown}" "${CI_PIPELINE_ID:-unknown}" \
           "${CI_JOB_ID:-unknown}" "${CI_COMMIT_SHA:-unknown}" \
           > ci-output/xpk/job-status.txt
+        if [ -f ci-output/xpk/toolchains.txt ]; then
+          {
+            echo
+            echo "== Toolchains =="
+            cat ci-output/xpk/toolchains.txt
+          } >> ci-output/xpk/job-status.txt
+        fi
+        if [ -f ci-output/xpk/build.log ]; then
+          {
+            echo
+            echo "== Build log tail =="
+            tail -n 100 ci-output/xpk/build.log
+          } >> ci-output/xpk/job-status.txt
+        fi
         curl --noproxy '*' --fail --silent --show-error --max-time 15 \
           --request POST --data-binary @ci-output/xpk/job-status.txt \
           "${CI_PROBE_CALLBACK_URL}/build-${CI_PIPELINE_ID}-${CI_JOB_ID}" || true
