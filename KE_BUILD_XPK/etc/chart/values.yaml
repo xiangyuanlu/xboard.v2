@@ -30,6 +30,14 @@ exports:
     debug:
       port: "6100"
       description: "xboard keep_alive 端口"
+    # gRPC 服务端口（etc/config/grpc.json 0.0.0.0:6101）。必须显式声明：
+    # 消费方（xapigo registry 的 xonboard 条目等）走 global.imports.xboard
+    # .services.grpc 解析，provider exports 缺位时消费方骨架的错值
+    # （6100=keep_alive HTTP 端口）会漏下去——gRPC h2c 前导打进 HTTP 端口
+    # 会触发 handy 错误路径 FATAL abort，进程进重启循环。
+    grpc:
+      port: "6101"
+      description: "xboard gRPC 端口"
 
 ##### global 是保留段，由平台系统自动充填 #####
 global:
