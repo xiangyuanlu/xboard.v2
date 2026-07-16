@@ -2,14 +2,19 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cache_root="${CI_TOOLCHAIN_CACHE_DIR:-$repo_root/.ci-cache/toolchains}"
+cache_root="${CI_TOOLCHAIN_CACHE_DIR:-/opt/xboard-ci-toolchains}"
 output_dir="$repo_root/ci-output/xpk"
 env_file="$output_dir/toolchains.env"
 report_file="$output_dir/toolchains.txt"
 
-mkdir -p "$cache_root/downloads" "$output_dir"
+if ! mkdir -p "$cache_root/downloads" 2>/dev/null; then
+  cache_root="$repo_root/.ci-cache/toolchains"
+  mkdir -p "$cache_root/downloads"
+fi
+mkdir -p "$output_dir"
 : >"$env_file"
 : >"$report_file"
+echo "toolchain_cache=$cache_root" | tee -a "$report_file"
 
 download_file() {
   local url="$1"
@@ -36,9 +41,21 @@ prepare_toolchain() {
   local cxx_name="$4"
   local url_variable="$5"
   local sha_variable="$6"
-  local cache_dir="$cache_root/$name"
+  local url="${!url_variable:-}"
+  local expected_sha="${!sha_variable:-}"
+  local cache_identity=""
+  local cache_dir=""
   local compiler=""
   local cxx=""
+
+  if [ -n "$expected_sha" ]; then
+    cache_identity="$expected_sha"
+  elif [ -n "$url" ]; then
+    cache_identity="$(printf '%s' "$url" | sha256sum | awk '{print $1}')"
+  else
+    cache_identity="unversioned"
+  fi
+  cache_dir="$cache_root/extracted/$name/$cache_identity"
 
   if [ -x "$system_root/bin/$compiler_name" ]; then
     compiler="$system_root/bin/$compiler_name"
@@ -50,8 +67,6 @@ prepare_toolchain() {
       cxx="$(dirname "$compiler")/$cxx_name"
       echo "$name: using cached toolchain $(dirname "$(dirname "$compiler")")" | tee -a "$report_file"
     else
-      local url="${!url_variable:-}"
-      local expected_sha="${!sha_variable:-}"
       if [ -z "$url" ]; then
         echo "$name toolchain is missing." >&2
         echo "Set GitLab CI variable $url_variable to a .tar, .tar.gz, .tgz, or .tar.xz archive URL." >&2
@@ -61,7 +76,7 @@ prepare_toolchain() {
       local archive_name="${url%%\?*}"
       archive_name="${archive_name##*/}"
       [ -n "$archive_name" ] || archive_name="$name-toolchain.tar"
-      local archive="$cache_root/downloads/$archive_name"
+      local archive="$cache_root/downloads/$name-$cache_identity-$archive_name"
 
       if [ ! -s "$archive" ]; then
         echo "$name: downloading $url" | tee -a "$report_file"
@@ -71,7 +86,12 @@ prepare_toolchain() {
       fi
 
       if [ -n "$expected_sha" ]; then
-        printf '%s  %s\n' "$expected_sha" "$archive" | sha256sum --check -
+        if ! printf '%s  %s\n' "$expected_sha" "$archive" | sha256sum --check -; then
+          echo "$name: cached archive checksum failed; downloading again" | tee -a "$report_file"
+          rm -f "$archive"
+          download_file "$url" "$archive"
+          printf '%s  %s\n' "$expected_sha" "$archive" | sha256sum --check -
+        fi
       fi
 
       rm -rf "$cache_dir"
