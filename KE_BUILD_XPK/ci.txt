@@ -1,0 +1,2 @@
+make build -e PLATFORM=all PACKAGES_MODEL=release TAG_VERSION=2.4.136
+make pack -e TAG_VERSION=2.4.138

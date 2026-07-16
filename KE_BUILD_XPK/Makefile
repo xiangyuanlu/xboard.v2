@@ -1,5 +1,5 @@
 # 服务信息
-include $(RUNTIME_ROOTFS)/etc/xbrother.env
+-include $(RUNTIME_ROOTFS)/etc/xbrother.env
 SERVICE = xboard
 SERVICE_PLATFORM = amd64 arm32 arm64
 SERVICE_HARDWARE = general lightning_a rainbow_b rainbow_c rainbow_c02pro
@@ -44,12 +44,43 @@ code_path=$(shell pwd)/..
 
 
 #编译器路径
-amd64_c_compiler_path="/usr/bin/x86_64-linux-gnu-gcc"
-amd64_cxx_compiler_path="/usr/bin/x86_64-linux-gnu-g++"
-arm32_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc"
-arm32_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
-arm64_c_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc"
-arm64_cxx_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++"
+amd64_c_compiler_path ?= /usr/bin/x86_64-linux-gnu-gcc
+amd64_cxx_compiler_path ?= /usr/bin/x86_64-linux-gnu-g++
+arm32_c_compiler_path ?= /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc
+arm32_cxx_compiler_path ?= /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++
+arm64_c_compiler_path ?= /opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc
+arm64_cxx_compiler_path ?= /opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++
+
+define prepare_zlib_for_platform
+	@destdir="$(ROOT_PATH)/.build-deps/$(1)"; \
+	cc="$($(1)_c_compiler_path)"; \
+	if [ ! -x "$$cc" ]; then \
+		echo "compiler not found for platform $(1): $$cc"; exit 1; \
+	fi; \
+	rm -rf "$$destdir"; \
+	mkdir -p "$$destdir/lib" "$$destdir/include"; \
+	sysroot="$$("$$cc" -print-sysroot 2>/dev/null || true)"; \
+	zlib_lib="$$("$$cc" -print-file-name=libz.so)"; \
+	if [ ! -f "$$zlib_lib" ] || [ "$$zlib_lib" = "libz.so" ]; then \
+		for candidate in "$$sysroot/usr/lib/libz.so" "$$sysroot/lib/libz.so" \
+			$$sysroot/usr/lib/libz.so.* $$sysroot/lib/libz.so.*; do \
+			if [ -e "$$candidate" ]; then zlib_lib="$$candidate"; break; fi; \
+		done; \
+	fi; \
+	if [ ! -f "$$zlib_lib" ] || [ "$$zlib_lib" = "libz.so" ]; then \
+		echo "libz not found for platform $(1)"; exit 1; \
+	fi; \
+	cp -LP "$$zlib_lib" "$$destdir/lib/libz.so"; \
+	zlib_h=""; \
+	for candidate in "$$sysroot/usr/include/zlib.h" "$$sysroot/include/zlib.h" /usr/include/zlib.h; do \
+		if [ -f "$$candidate" ]; then zlib_h="$$candidate"; break; fi; \
+	done; \
+	if [ -z "$$zlib_h" ]; then echo "zlib.h not found for platform $(1)"; exit 1; fi; \
+	cp -f "$$zlib_h" "$$destdir/include/zlib.h"; \
+	zconf_h="$$(dirname "$$zlib_h")/zconf.h"; \
+	if [ ! -f "$$zconf_h" ]; then echo "zconf.h not found for platform $(1)"; exit 1; fi; \
+	cp -f "$$zconf_h" "$$destdir/include/zconf.h"
+endef
 #-----------------------------------------------------------------
 
 define env_exchange
@@ -63,10 +94,14 @@ endef
 #编译arm32\arm64\amd64平台，把编译结果考到相应目录
 define compile_by_platform
 	##按平台编译
+	$(call prepare_zlib_for_platform,$(1))
 	/bin/cmake --no-warn-unused-cli -DCMAKE_EXPORT_COMPILE_COMMANDS:BOOL=TRUE \
 	-DCMAKE_BUILD_TYPE:STRING=$(PACKAGES_MODEL) \
 	-DCMAKE_C_COMPILER:FILEPATH=$($(1)_c_compiler_path) \
 	-DCMAKE_CXX_COMPILER:FILEPATH=$($(1)_cxx_compiler_path) \
+	-Dprotobuf_WITH_ZLIB:BOOL=OFF \
+	-DZLIB_LIBRARY:FILEPATH=$(ROOT_PATH)/.build-deps/$(1)/lib/libz.so \
+	-DZLIB_INCLUDE_DIR:PATH=$(ROOT_PATH)/.build-deps/$(1)/include \
 	-H$(code_path) -B$(code_path)/build -G "Unix Makefiles"
 	cd $(code_path)/build;make clean;make -j8
 
@@ -153,28 +188,16 @@ build:
 
 
 	##编译arm64
-	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
-		sudo rm -rf /usr/local/lib/libz.*; \
-	fi
-	sudo cp -P /opt/aarch64--glibc--stable-2020.08-1/aarch64-buildroot-linux-gnu/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm64)
 	cd $(code_path)/build;make clean;
 
 	##编译arm32
-	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
-		sudo rm -rf /usr/local/lib/libz.*; \
-	fi
-	sudo cp -P /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm32)
 	cd $(code_path)/build;make clean;
 
 	##编译x86
-	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
-		sudo rm -rf /usr/local/lib/libz.*; \
-	fi
-	sudo cp -P /usr/lib/x86_64-linux-gnu/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,amd64)
 
@@ -316,6 +339,10 @@ restore:
 
 arm32:
 	$(call compile_by_platform,arm32)
+	cd $(code_path)/build;make clean;
+
+arm64:
+	$(call compile_by_platform,arm64)
 	cd $(code_path)/build;make clean;
 
 x86:

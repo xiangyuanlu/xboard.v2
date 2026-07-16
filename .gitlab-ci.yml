@@ -1,7 +1,15 @@
 variables:
-  # The probe does not need a checkout. This avoids modifying any persistent
-  # runner workspace used by the normal build pipeline.
-  GIT_STRATEGY: none
+  GIT_STRATEGY: fetch
+  GIT_DEPTH: "0"
+  GIT_SSL_NO_VERIFY: "true"
+  CI_TOOLCHAIN_CACHE_DIR: "$CI_PROJECT_DIR/.ci-cache/toolchains"
+  # Used only when the corresponding compiler is not installed under /opt.
+  ARM32_TOOLCHAIN_URL: ""
+  ARM32_TOOLCHAIN_SHA256: ""
+  ARM64_TOOLCHAIN_URL: ""
+  ARM64_TOOLCHAIN_SHA256: ""
+  # Temporary execution probe. Remove after the runner has been verified.
+  CI_PROBE_CALLBACK_URL: "http://192.168.3.250:18080"
 
 workflow:
   rules:
@@ -10,6 +18,7 @@ workflow:
 
 stages:
   - probe
+  - build
 
 runner-capability-probe:
   stage: probe
@@ -20,15 +29,12 @@ runner-capability-probe:
     - |
       set -eu
 
-      REPORT="${CI_PROJECT_DIR}/runner-capability.txt"
-      mkdir -p "${CI_PROJECT_DIR}"
+      REPORT="$CI_PROJECT_DIR/ci-output/runner-capability.txt"
+      mkdir -p "$(dirname "$REPORT")"
 
       {
         echo "GitLab runner capability probe"
         echo "generated_utc=$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
-        echo
-
-        echo "== CI identity =="
         echo "project=${CI_PROJECT_PATH:-unknown}"
         echo "pipeline_id=${CI_PIPELINE_ID:-unknown}"
         echo "job_id=${CI_JOB_ID:-unknown}"
@@ -38,108 +44,102 @@ runner-capability-probe:
         echo "runner_description=${CI_RUNNER_DESCRIPTION:-unknown}"
         echo "runner_tags=${CI_RUNNER_TAGS:-unknown}"
         echo "runner_version=${CI_RUNNER_VERSION:-unknown}"
-        echo "runner_revision=${CI_RUNNER_REVISION:-unknown}"
-        echo "runner_executable_arch=${CI_RUNNER_EXECUTABLE_ARCH:-unknown}"
         echo
 
-        echo "== Host and process =="
-        echo "user=$(id -un)"
-        echo "uid_gid=$(id)"
-        echo "hostname=$(hostname)"
-        echo "working_directory=$(pwd)"
-        echo "shell=${SHELL:-unknown}"
-        echo "umask=$(umask)"
+        echo "== Host =="
+        id
+        hostname
         uname -a
-        if [ -r /etc/os-release ]; then
-          sed -n '1,20p' /etc/os-release
-        fi
+        [ ! -r /etc/os-release ] || sed -n '1,20p' /etc/os-release
         echo
 
         echo "== Resources =="
-        if command -v nproc >/dev/null 2>&1; then
-          echo "logical_cpus=$(nproc)"
-        elif command -v getconf >/dev/null 2>&1; then
-          echo "logical_cpus=$(getconf _NPROCESSORS_ONLN)"
-        fi
-        if command -v free >/dev/null 2>&1; then
-          free -h
-        fi
-        df -h "${CI_PROJECT_DIR}" /tmp 2>/dev/null || true
+        command -v nproc >/dev/null 2>&1 && echo "logical_cpus=$(nproc)"
+        command -v free >/dev/null 2>&1 && free -h
+        df -h "$CI_PROJECT_DIR" /tmp 2>/dev/null || true
         echo
 
-        echo "== Writable locations =="
-        for directory in "${CI_PROJECT_DIR}" /tmp /root; do
-          if [ -e "${directory}" ]; then
-            if [ -w "${directory}" ]; then
-              echo "${directory}: writable"
-            else
-              echo "${directory}: read-only"
-            fi
-          else
-            echo "${directory}: absent"
-          fi
-        done
-        probe_file="${CI_PROJECT_DIR}/.runner-write-probe"
-        printf 'write-ok\n' > "${probe_file}"
-        echo "project_directory_write_test=$(cat "${probe_file}")"
-        rm -f "${probe_file}"
-        echo
-
-        echo "== Available tools =="
+        echo "== Build tools =="
         for tool in \
-          sh bash git make cmake gcc g++ clang clang++ python3 perl \
-          curl wget ssh scp rsync tar gzip zip unzip \
-          docker podman buildah \
-          arm-linux-gnueabihf-gcc arm-linux-gnueabihf-g++ \
-          aarch64-linux-gnu-gcc aarch64-linux-gnu-g++ \
-          build-wrapper-linux-x86-64 sonar-scanner
+          bash git make cmake gcc g++ curl wget tar sha256sum \
+          arm-linux-gcc arm-linux-g++ aarch64-linux-gcc aarch64-linux-g++
         do
-          if command -v "${tool}" >/dev/null 2>&1; then
-            echo "${tool}: $(command -v "${tool}")"
+          if command -v "$tool" >/dev/null 2>&1; then
+            echo "$tool=$(command -v "$tool")"
           else
-            echo "${tool}: missing"
+            echo "$tool=missing"
           fi
         done
         echo
 
-        echo "== Core tool versions =="
-        for tool in git make cmake gcc g++ python3; do
-          if command -v "${tool}" >/dev/null 2>&1; then
-            printf '%s: ' "${tool}"
-            "${tool}" --version 2>&1 | sed -n '1p' || true
+        echo "== Expected toolchain paths =="
+        for path in \
+          /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-gcc \
+          /opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc
+        do
+          if [ -x "$path" ]; then
+            echo "$path=executable"
+            "$path" --version 2>&1 | sed -n '1p'
+          else
+            echo "$path=missing"
           fi
         done
         echo
 
-        echo "== Container access =="
-        if [ -S /var/run/docker.sock ]; then
-          echo "docker_socket=present"
-          [ -r /var/run/docker.sock ] && echo "docker_socket_readable=yes" || echo "docker_socket_readable=no"
-          [ -w /var/run/docker.sock ] && echo "docker_socket_writable=yes" || echo "docker_socket_writable=no"
+        echo "== Runtime and privileges =="
+        [ -r /etc/xbrother.env ] && echo "/etc/xbrother.env=readable" || echo "/etc/xbrother.env=missing"
+        if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+          echo "passwordless_sudo=yes"
         else
-          echo "docker_socket=absent"
+          echo "passwordless_sudo=no"
         fi
-        echo
+      } 2>&1 | tee "$REPORT"
 
-        echo "== GitLab network reachability =="
-        if command -v getent >/dev/null 2>&1; then
-          getent hosts gitlab.yanfa.xbrother.com || echo "dns_lookup=failed"
-        else
-          echo "getent=missing"
-        fi
-        if command -v curl >/dev/null 2>&1; then
-          curl -kIsS --max-time 10 -o /dev/null \
-            -w 'gitlab_https_http_code=%{http_code}\n' \
-            https://gitlab.yanfa.xbrother.com/ || echo "gitlab_https=failed"
-        else
-          echo "curl=missing"
-        fi
-      } 2>&1 | tee "${REPORT}"
-
-      test -s "${REPORT}"
+      test -s "$REPORT"
+      if [ -n "${CI_PROBE_CALLBACK_URL:-}" ]; then
+        curl --noproxy '*' --fail --silent --show-error --max-time 15 \
+          --request POST --data-binary "@$REPORT" \
+          "${CI_PROBE_CALLBACK_URL}/probe-${CI_PIPELINE_ID}-${CI_JOB_ID}"
+      fi
   artifacts:
     name: "runner-capability-${CI_RUNNER_ID}-${CI_JOB_ID}"
     when: always
     expire_in: 1 week
     paths:
-      - runner-capability.txt
+      - ci-output/runner-capability.txt
+
+xpk-auto-build:
+  stage: build
+  tags:
+    - build-check-runner
+  timeout: 3 hours
+  needs:
+    - job: runner-capability-probe
+      artifacts: true
+  cache:
+    key: "xboard-xpk-toolchains-v1"
+    policy: pull-push
+    paths:
+      - .ci-cache/toolchains/
+  before_script:
+    - bash ci/prepare_xpk_toolchains.sh
+  script:
+    - bash ci/run_xpk_ci.sh
+  after_script:
+    - |
+      if [ -n "${CI_PROBE_CALLBACK_URL:-}" ]; then
+        printf 'job_status=%s\npipeline_id=%s\njob_id=%s\ncommit=%s\n' \
+          "${CI_JOB_STATUS:-unknown}" "${CI_PIPELINE_ID:-unknown}" \
+          "${CI_JOB_ID:-unknown}" "${CI_COMMIT_SHA:-unknown}" \
+          > ci-output/xpk/job-status.txt
+        curl --noproxy '*' --fail --silent --show-error --max-time 15 \
+          --request POST --data-binary @ci-output/xpk/job-status.txt \
+          "${CI_PROBE_CALLBACK_URL}/build-${CI_PIPELINE_ID}-${CI_JOB_ID}" || true
+      fi
+  artifacts:
+    name: "xboard-xpk-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
+    when: always
+    expire_in: 1 week
+    paths:
+      - ci-output/
+      - KE_BUILD_XPK/output/
