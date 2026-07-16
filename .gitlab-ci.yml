@@ -1,57 +1,145 @@
 variables:
+  # The probe does not need a checkout. This avoids modifying any persistent
+  # runner workspace used by the normal build pipeline.
   GIT_STRATEGY: none
 
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_runner_capability_test"'
+    - when: never
+
 stages:
-  - build
-  - analysis
-  
-build-job:
-  stage: build
+  - probe
+
+runner-capability-probe:
+  stage: probe
   tags:
     - build-check-runner
+  timeout: 5 minutes
   script:
-    - echo "build code....."
-    - echo "current branch is ${CI_COMMIT_REF_NAME}"
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd /root/xboard.v2
-    - else
-    -    git clone --no-verify-ssl git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd /root/xboard.v2
-    - fi
-    - git checkout .
-    - git checkout master
-    - git pull origin
-    - git checkout $CI_COMMIT_REF_NAME
-    - git pull origin $CI_COMMIT_REF_NAME
-    - cd KE_BUILD
-    - make clean && make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
-    
-analysis-job:
-  stage: analysis
-  tags:
-    - build-check-runner
-  script:
-    - echo "analysis code....."
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd /root/xboard.v2
-    - else
-    -    git clone --no-verify-ssl git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git --quiet
-    -    cd /root/xboard.v2
-    - fi
-    - git checkout .
-    - git pull origin
-    - if [ $CI_COMMIT_REF_NAME == "master" ];then
-    -    echo "scan code on $CI_COMMIT_REF_NAME"
-    -    rm -f ./doc/doc/*.docx
-    -    rm -f ./syswatch/doc/*.docx
-    -    rm -f ./doc/doc/*md
-    -    rm -rf ./north/*.md
-    -    git checkout $CI_COMMIT_REF_NAME
-    -    git pull origin $CI_COMMIT_REF_NAME
-    -    cd KE_BUILD
-    -    make clean && build-wrapper-linux-x86-64 --out-dir bw-outputs make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
-    -    cd ..
-    -    sonar-scanner
-    - fi
+    - |
+      set -eu
+
+      REPORT="${CI_PROJECT_DIR}/runner-capability.txt"
+      mkdir -p "${CI_PROJECT_DIR}"
+
+      {
+        echo "GitLab runner capability probe"
+        echo "generated_utc=$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+        echo
+
+        echo "== CI identity =="
+        echo "project=${CI_PROJECT_PATH:-unknown}"
+        echo "pipeline_id=${CI_PIPELINE_ID:-unknown}"
+        echo "job_id=${CI_JOB_ID:-unknown}"
+        echo "ref=${CI_COMMIT_REF_NAME:-unknown}"
+        echo "commit=${CI_COMMIT_SHA:-unknown}"
+        echo "runner_id=${CI_RUNNER_ID:-unknown}"
+        echo "runner_description=${CI_RUNNER_DESCRIPTION:-unknown}"
+        echo "runner_tags=${CI_RUNNER_TAGS:-unknown}"
+        echo "runner_version=${CI_RUNNER_VERSION:-unknown}"
+        echo "runner_revision=${CI_RUNNER_REVISION:-unknown}"
+        echo "runner_executable_arch=${CI_RUNNER_EXECUTABLE_ARCH:-unknown}"
+        echo
+
+        echo "== Host and process =="
+        echo "user=$(id -un)"
+        echo "uid_gid=$(id)"
+        echo "hostname=$(hostname)"
+        echo "working_directory=$(pwd)"
+        echo "shell=${SHELL:-unknown}"
+        echo "umask=$(umask)"
+        uname -a
+        if [ -r /etc/os-release ]; then
+          sed -n '1,20p' /etc/os-release
+        fi
+        echo
+
+        echo "== Resources =="
+        if command -v nproc >/dev/null 2>&1; then
+          echo "logical_cpus=$(nproc)"
+        elif command -v getconf >/dev/null 2>&1; then
+          echo "logical_cpus=$(getconf _NPROCESSORS_ONLN)"
+        fi
+        if command -v free >/dev/null 2>&1; then
+          free -h
+        fi
+        df -h "${CI_PROJECT_DIR}" /tmp 2>/dev/null || true
+        echo
+
+        echo "== Writable locations =="
+        for directory in "${CI_PROJECT_DIR}" /tmp /root; do
+          if [ -e "${directory}" ]; then
+            if [ -w "${directory}" ]; then
+              echo "${directory}: writable"
+            else
+              echo "${directory}: read-only"
+            fi
+          else
+            echo "${directory}: absent"
+          fi
+        done
+        probe_file="${CI_PROJECT_DIR}/.runner-write-probe"
+        printf 'write-ok\n' > "${probe_file}"
+        echo "project_directory_write_test=$(cat "${probe_file}")"
+        rm -f "${probe_file}"
+        echo
+
+        echo "== Available tools =="
+        for tool in \
+          sh bash git make cmake gcc g++ clang clang++ python3 perl \
+          curl wget ssh scp rsync tar gzip zip unzip \
+          docker podman buildah \
+          arm-linux-gnueabihf-gcc arm-linux-gnueabihf-g++ \
+          aarch64-linux-gnu-gcc aarch64-linux-gnu-g++ \
+          build-wrapper-linux-x86-64 sonar-scanner
+        do
+          if command -v "${tool}" >/dev/null 2>&1; then
+            echo "${tool}: $(command -v "${tool}")"
+          else
+            echo "${tool}: missing"
+          fi
+        done
+        echo
+
+        echo "== Core tool versions =="
+        for tool in git make cmake gcc g++ python3; do
+          if command -v "${tool}" >/dev/null 2>&1; then
+            printf '%s: ' "${tool}"
+            "${tool}" --version 2>&1 | sed -n '1p' || true
+          fi
+        done
+        echo
+
+        echo "== Container access =="
+        if [ -S /var/run/docker.sock ]; then
+          echo "docker_socket=present"
+          [ -r /var/run/docker.sock ] && echo "docker_socket_readable=yes" || echo "docker_socket_readable=no"
+          [ -w /var/run/docker.sock ] && echo "docker_socket_writable=yes" || echo "docker_socket_writable=no"
+        else
+          echo "docker_socket=absent"
+        fi
+        echo
+
+        echo "== GitLab network reachability =="
+        if command -v getent >/dev/null 2>&1; then
+          getent hosts gitlab.yanfa.xbrother.com || echo "dns_lookup=failed"
+        else
+          echo "getent=missing"
+        fi
+        if command -v curl >/dev/null 2>&1; then
+          curl -kIsS --max-time 10 -o /dev/null \
+            -w 'gitlab_https_http_code=%{http_code}\n' \
+            https://gitlab.yanfa.xbrother.com/ || echo "gitlab_https=failed"
+        else
+          echo "curl=missing"
+        fi
+      } 2>&1 | tee "${REPORT}"
+
+      test -s "${REPORT}"
+  artifacts:
+    name: "runner-capability-${CI_RUNNER_ID}-${CI_JOB_ID}"
+    when: always
+    expire_in: 1 week
+    paths:
+      - runner-capability.txt
