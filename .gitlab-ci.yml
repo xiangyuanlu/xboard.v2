@@ -106,9 +106,6 @@ xpk-auto-build:
   tags:
     - build-check-runner
   timeout: 3 hours
-  needs:
-    - job: runner-capability-probe
-      artifacts: true
   before_script:
     - bash ci/prepare_xpk_toolchains.sh
   script:
