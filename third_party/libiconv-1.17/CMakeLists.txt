@@ -18,5 +18,12 @@ else()
     message( "CMAKE_CPU_ARCHITECTURES:${output_var}")
 endif()
 
-execute_process(COMMAND bash build.sh ${ICONV_ARCH} ${CMAKE_CURRENT_LIST_DIR} 
-                WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}  )
+execute_process(
+    COMMAND bash build.sh ${ICONV_ARCH} ${CMAKE_CURRENT_LIST_DIR} ${CMAKE_C_COMPILER}
+    WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+    RESULT_VARIABLE ICONV_BUILD_RESULT
+)
+
+if(NOT ICONV_BUILD_RESULT EQUAL 0)
+    message(FATAL_ERROR "libiconv build failed with exit code ${ICONV_BUILD_RESULT}")
+endif()
