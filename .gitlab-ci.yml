@@ -131,12 +131,6 @@ runner-capability-probe:
           curl -kIsS --max-time 10 -o /dev/null \
             -w 'gitlab_https_http_code=%{http_code}\n' \
             https://gitlab.yanfa.xbrother.com/ || echo "gitlab_https=failed"
-          callback_path="/runner-executed-${CI_PIPELINE_ID:-unknown}-${CI_JOB_ID:-unknown}-${CI_RUNNER_ID:-unknown}-${CI_COMMIT_SHORT_SHA:-unknown}"
-          if curl --noproxy '*' -sS --max-time 10 -o /dev/null "http://192.168.3.250:18080${callback_path}"; then
-            echo "execution_callback=sent"
-          else
-            echo "execution_callback=failed"
-          fi
         else
           echo "curl=missing"
         fi
