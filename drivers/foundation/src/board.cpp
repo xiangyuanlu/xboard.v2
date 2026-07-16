@@ -126,7 +126,6 @@ std::string Board::StartTrace(const std::string& param) {
     if (idx >= read_commands_.size()) continue;
     auto cmd = std::dynamic_pointer_cast<Command>(read_commands_[idx]);
     if (cmd != nullptr) {
-      cmd->id_ = idx;
       cmd->inTrace = true;
     }
   }

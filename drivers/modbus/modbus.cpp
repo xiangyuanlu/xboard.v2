@@ -78,6 +78,12 @@ MODBUS_EXPORT int GetValue(const std::vector<std::string> &ids, std::vector<Spot
   return 0;
 }
 
+MODBUS_EXPORT int GetMetrics(const std::string &id, BoardMetric &boardMetric,
+                             std::vector<OrderMetric> &ordeMetric) {
+  MetricManager::Instance().GetMetric(id, boardMetric, ordeMetric);
+  return 0;
+}
+
 // 设置测点值,
 // TODO:这个写测点是个异步接口，同步接口没超时参数的传入
 
@@ -171,13 +177,21 @@ MODBUS_EXPORT int AdvancedRPC(const std::string &board_id, const std::string &ur
 }
 
 MODBUS_EXPORT int InitAddBoard(const BoardInfo &boardInfo) {
-  Info("Init Add board:{}", boardInfo.resource_id);
+  Info("Init Add board:{} type:{}", boardInfo.resource_id, boardInfo.board_type);
   std::shared_ptr<Board> board;
   auto res =
       BoardManager::Instance().AddBoard<ModbusCommandBuilder>(boardInfo, board);
-  if (res < 0) return res;
-  return AgentManager::Instance()
+  if (res < 0) {
+    Error("Init Add board:{} BoardManager::AddBoard failed:{}", boardInfo.resource_id, res);
+    return res;
+  }
+  Info("Init Add board:{} BoardManager::AddBoard success", boardInfo.resource_id);
+  res = AgentManager::Instance()
       .InitAddBoard<AbstractAgent, PingpongCommandExecutor>(board);
+  if (res < 0) {
+    Error("Init Add board:{} AgentManager::InitAddBoard failed:{}", boardInfo.resource_id, res);
+  }
+  return res;
 }
 
 MODBUS_EXPORT int StartCollectAfterInit() {

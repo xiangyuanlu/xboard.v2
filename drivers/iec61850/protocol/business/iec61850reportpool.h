@@ -22,12 +22,16 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   bool run = false;
   std::mutex runMutex;
   uint32_t interval_ms = 1000;
+  uint32_t gi_interval_ms = 1000;
+  int64_t lastGiTime = 0;  //上一次执行总召的时间；
+  
   int GiErrCount = 0;  //总召失败计数器，超过5次失败重新使能
   std::unordered_map<std::string, std::shared_ptr<ReportController>> Pool;
   int64_t lastTime = 0;  //上一次执行总召的时间；
   std::string instance;
   std::string timezone;
   bool createDefaultRCB;
+  bool toBeRestore = false;
 
   IEC61850reportpool(std::shared_ptr<IEC61850Model> model);
   ~IEC61850reportpool();
@@ -41,6 +45,7 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   //当通信中断时发送中断测点数据
   void PushCommunicationError(enum XbrotherStatus status);
   void PushCommunicationError(const std::string& report, enum XbrotherStatus status);
+  void PushCommunicationNormal(enum XbrotherStatus status);
   static int64_t getMillisecondTimeNow();
   //设置所有报告控制块的使能状态
   void setEnableStatus(bool status);

@@ -97,12 +97,23 @@ int LecsResponsePacket::unpack() {
   int ver = (translate(buf[1]) << 4) | translate(buf[2]);
   int addr = (translate(buf[3]) << 4) | translate(buf[4]);
   int RTN = (translate(buf[7]) << 4) | translate(buf[8]);
-  int msgLen = (translate(buf[10]) << 8) |
-               (translate(buf[11] << 4) | translate(buf[12]));
   if (buf[0] != 0x7E) {
     errMsg_ = "HEAD_ERR|" + std::to_string(0x7E) + "|" + std::to_string(buf[0]);
     return -1;
   }
+
+  // 从LENID字段解析实际数据长度，更新totalLen_
+  if (size >= 13) {
+    int n1 = translate(buf[9]);
+    int n2 = translate(buf[10]);
+    int n3 = translate(buf[11]);
+    int n4 = translate(buf[12]);
+    int dataLen = (n2 << 8) | (n3 << 4) | n4;
+    if (dataLen > 0) {
+      totalLen_ = 18 + dataLen;  // 固定头(13) + 数据(dataLen) + 校验(4) + 结尾(1)
+    }
+  }
+
   if (buf[size - 1] != 0x0D) {
     //可能还没有收包完全
     errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[size - 1]);
@@ -120,14 +131,10 @@ int LecsResponsePacket::unpack() {
     errMsg_ = "RTN_RETURN_ERR|" + std::to_string(RTN);
     return -1;
   }
-  if (size < totalLen_ + msgLen) {
-    errMsg_ = "LENGTH_ERR|" + std::to_string(totalLen_ + msgLen) + "|" +
-              std::to_string(size);
+  if (size < totalLen_) {
+    errMsg_ =
+        "LENGTH_ERR|" + std::to_string(totalLen_) + "|" + std::to_string(size);
     return 0;
-  }
-  if (buf[totalLen_ + msgLen - 1] != 0x0D) {
-    errMsg_ = "TAIL_ERR|" + std::to_string(0x0D) + "|" + std::to_string(buf[totalLen_ - 1]);
-    return -1;
   }
   return totalLen_;
 }
@@ -135,6 +142,7 @@ int LecsResponsePacket::unpack() {
 LecsResponsePacket::LecsResponsePacket(int addr, int ver) {
   addr_ = addr;
   ver_ = ver;
+  totalLen_ = 18;
 }
 
 inline static void LecsLen(const int& length, uint8_t* buf) {

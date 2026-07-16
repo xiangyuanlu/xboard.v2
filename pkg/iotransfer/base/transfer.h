@@ -16,8 +16,13 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <atomic>
 
 BEGIN_TRANSFER_NAMESPACE
+
+// Send/Recv 共用的特殊返回码：socket 在调用过程中被 Close（或调用前已关闭），
+// 上层应据此清空"基于该连接的累计重试次数"等连接级状态
+static constexpr int kTransferSendClosed = -3;
 
 // ITransfer，所有通信类的接口类，工厂方法返回
 class ITransfer {
@@ -45,7 +50,9 @@ class ITransfer {
    * @param buf：待发送的缓冲区指针
    * @param len：待发送的数据长度
    *
-   * @return: >0成功，-1 网络错误，-2超时，对于连接错误，程序内部会自动重连
+   * @return: >0成功，-1 网络错误，-2超时，
+   *         kTransferSendClosed(-3) socket 已被关闭（需重连，连接级计数应清零），
+   *         对于连接错误，程序内部会自动重连
    */
   virtual int Send(const char* buf, size_t len) = 0;
 

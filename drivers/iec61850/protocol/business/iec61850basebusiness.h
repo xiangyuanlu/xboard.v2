@@ -12,4 +12,5 @@ class IEC61850baseBusiness : public iec61850::IBusiness {
   virtual bool exit() override { return true; }
   virtual bool collect() override { return true; }
   XbrotherStatus getBoardStatus();
+  bool IsBoardInMaintenance();
 };

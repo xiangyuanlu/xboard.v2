@@ -121,16 +121,25 @@ int NorthApp::Init(IAppContext* context) {
 
 int NorthApp::Start() {
   int ret = 0;
-  if (!isStarted) {
-    //创建所有的北向代理，启动北向连接
-    ret = createNorths();
-    if (ret != SUCCESS_X) {
-      Error("createNorths failed");
-      return ret;
-    }
+  try
+  {
+    if (!isStarted) {
+      //创建所有的北向代理，启动北向连接
+      ret = createNorths();
+      if (ret != SUCCESS_X) {
+        Error("createNorths failed");
+        return ret;
+      }
 
-    Info("north app started success");
-    isStarted = true;
+      Info("north app started success");
+      isStarted = true;
+    }
+  } catch(const std::exception& e) {
+    Error("createNorths failed:{}", e.what());
+    return UNKNOW_ERROR;
+  } catch (...) {
+    Error("createNorths failed");
+    return UNKNOW_ERROR;
   }
 
   return SUCCESS_X;
@@ -416,7 +425,8 @@ int NorthApp::Open(BlobInfo& info) {
   string param = "Key=" + info.Key + "&Mime=" + info.Mime + "&pParam=" + info.prvParam;
 
   string result = "";
-
+  bool hasFail = false;
+  int failRet = 0;
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
@@ -432,9 +442,13 @@ int NorthApp::Open(BlobInfo& info) {
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
         Error("Open north option id:{} of northor:{} result{} error code:{}", it.id(), conf->name, result.c_str(), rc);
-        return rc;
+        hasFail = true;
+        failRet = rc;
       }
     }
+  }
+  if (hasFail) {
+    return failRet;
   }
   if (listOptions.size() == 0) {
     Info("NorthApp Open failed,no northOptions  key:{} mime:{}", info.Key, info.Mime);
@@ -457,6 +471,8 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
 
   string param = string((char*)buf, len);
 
+  bool hasFail = false;
+  int failRet = 0;
   for (auto& it : listOptions) {
     NorthorConf* conf = pluginMgr_->GetNorthorConfByProtocolName(it.protocol());
     if (conf == nullptr) {
@@ -472,9 +488,13 @@ int NorthApp::Write(BlobInfo& info, void* buf, int len) {
       int rc = northor->AdvanceRPCNorth(it, url, param, result);
       if (rc != 0) {
         Info("Close north option id:{} of northor:{} result{} error code:{}", it.id(), conf->name, result.c_str(), rc);
-        return rc;
+        hasFail = true;
+        failRet = rc;
       }
     }
+  }
+  if (hasFail) {
+    return failRet;
   }
   Info("NorthApp Write success, key:{} mime:{}", info.Key, info.Mime);
   return SUCCESS_X;
@@ -619,6 +639,7 @@ int NorthApp::PostXnorth(const XnorthConfig* request, XnorthConfig* response) {
     std::shared_lock<std::shared_mutex> lock(idToOptionLock_);
     idToNorthOption_[response->id()] = response->payload();
   }
+  
   if (ret != SUCCESS_X) {
     Error("update north option id:{} to optionDB failed:{}", response->id(), getErrMsg(ret));
     return ret;

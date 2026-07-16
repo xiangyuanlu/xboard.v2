@@ -25,6 +25,8 @@ int IEC61850Agent::Match(std::string params) { return 0; }
 
 int IEC61850Agent::DelBoard(std::string resource_id) {
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
+    // 进入维护期：业务 collect/虚拟中断逻辑都跳过，避免删除窗口期推送"通信中断"
+    brd->second->status_.SetMaintenance(true);
     auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(brd->second);
 
     iec61850_board->model->exitModel();
@@ -249,14 +251,24 @@ int IEC61850Agent::UpdateBoard(std::shared_ptr<Board> board) {
     // delete board
     if (auto brd = boards_by_id_.find(board->board_info_->resource_id);
         brd != boards_by_id_.end()) {
+      // 旧 board 进入维护期：阻断业务线程在 exitModel/连接断开窗口期推送"通信中断"
+      brd->second->status_.SetMaintenance(true);
+      auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(brd->second);
+      if (iec61850_board && iec61850_board->model) {
+        iec61850_board->model->exitModel();
+      }
       brd->second->Deleted = true;
       boards_.remove(brd->second);
       boards_by_id_.erase(brd);
     }
   }
 
-    // add board
+  // 新 board 在 AddBoard 期间也保持维护期：避免新连接尚未稳定时业务线程
+  // 抢先一轮采集失败而推送"通信中断"，窗口期与旧 board 重复
+  board->status_.SetMaintenance(true);
+  // add board
   AddBoard(board);
+  board->status_.SetMaintenance(false);
   return 0;
 }
 int IEC61850Agent ::ResetAgent() {

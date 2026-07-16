@@ -1,12 +1,9 @@
 {
-    "groups": [
-        {
-            "dialogs": [
-                {
+    "groups": [{
+            "dialogs": [{
                     "group": "",
                     "id": "modbus",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "modbus",
                             "encrypt": "false",
                             "key": "protocol",
@@ -38,8 +35,7 @@
                 {
                     "group": "",
                     "id": "modbusRTU",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "modbusRTU",
                             "encrypt": "false",
                             "key": "protocol",
@@ -71,8 +67,7 @@
                 {
                     "group": "",
                     "id": "modbusRTU_PDU",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "modbusRTU_PDU",
                             "encrypt": "false",
                             "key": "protocol",
@@ -104,8 +99,7 @@
                 {
                     "group": "",
                     "id": "modbusRTU_HALF",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "modbusRTU_HALF",
                             "encrypt": "false",
                             "key": "protocol",
@@ -137,8 +131,7 @@
                 {
                     "group": "",
                     "id": "modbusTCP",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "modbusTCP",
                             "encrypt": "false",
                             "key": "protocol",
@@ -163,6 +156,19 @@
                             "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
                             "value": "1",
                             "value_type": "edit"
+                        },
+                        {
+                            "default": "1",
+                            "encrypt": "false",
+                            "key": "concurrency",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u5E76\u53D1\u91C7\u96C6\u6570\u91CF\uFF0C\u9700\u8981\u786E\u8BA4\u667A\u80FD\u8BBE\u5907\u662F\u5426\u652F\u6301\u5E76\u53D1\u91C7\u96C6\u53CA\u6700\u5927\u5E76\u53D1\u6570\u4E0D\u8D85\u8FC7CPU\u6838\u6570*2",
+                            "title": "\u5e76\u53d1\u6570",
+                            "validate": "^([1-9]$|^[1-5][0-9]$|^6[0-4])$",
+                            "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u6574\u6570\uff0c\u4e14\u57281~64\u4e4b\u95f4",
+                            "value": "",
+                            "value_type": "edit"
                         }
                     ],
                     "title": "modbus TCP"
@@ -170,8 +176,7 @@
                 {
                     "group": "",
                     "id": "modbusASCII",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "modbusASCII",
                             "encrypt": "false",
                             "key": "protocol",
@@ -203,8 +208,7 @@
                 {
                     "group": "",
                     "id": "lecs",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "lecs",
                             "encrypt": "false",
                             "key": "protocol",
@@ -236,8 +240,7 @@
                 {
                     "group": "",
                     "id": "lecsExtend",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "lecsExtend",
                             "encrypt": "false",
                             "key": "protocol",
@@ -269,8 +272,7 @@
                 {
                     "group": "",
                     "id": "lecshex",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "lecshex",
                             "encrypt": "false",
                             "key": "protocol",
@@ -302,8 +304,7 @@
                 {
                     "group": "",
                     "id": "santak",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "santak",
                             "encrypt": "false",
                             "key": "protocol",
@@ -335,8 +336,7 @@
                 {
                     "group": "",
                     "id": "snmp",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "snmp",
                             "encrypt": "false",
                             "key": "protocol",
@@ -368,7 +368,7 @@
                             "key": "community",
                             "mandatory": "true",
                             "public": "true",
-                            "tip": "\u56e2\u4f53\u540d",
+                            "tip": "\u8BFB\u5199\u56E2\u4F53\u540D\u4E00\u6837\uFF0C\u53EA\u5199\u4E00\u4E2A\uFF0C\u5982\uFF1Apublic\uFF0C\u8BFB\u5199\u56E2\u4F53\u540D\u4E0D\u4E00\u6837\u521A\u5207\u5199\uFF0C\u7528|\u5206\u9694\uFF0C\u8BFB\u5728\u524D\u5199\u5728\u540E\uFF0C\u5982\uFF1Apublic|private",
                             "title": "\u56e2\u4f53\u540d",
                             "validate": "",
                             "validate_info": "",
@@ -381,7 +381,7 @@
                             "key": "concurrency",
                             "mandatory": "true",
                             "public": "true",
-                            "tip": "\u5e76\u53d1\u91c7\u96c6\u7ebf\u7a0b\u6570",
+                            "tip": "\u5E76\u53D1\u91C7\u96C6\u6570\u91CF\uFF0C\u9700\u8981\u786E\u8BA4\u667A\u80FD\u8BBE\u5907\u662F\u5426\u652F\u6301\u5E76\u53D1\u91C7\u96C6\u53CA\u6700\u5927\u5E76\u53D1\u6570\u4E0D\u8D85\u8FC7CPU\u6838\u6570*2",
                             "title": "\u5e76\u53d1\u6570",
                             "validate": "^([1-9]$|^[1-5][0-9]$|^6[0-4])$",
                             "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u6574\u6570\uff0c\u4e14\u57281~64\u4e4b\u95f4",
@@ -394,8 +394,7 @@
                 {
                     "group": "",
                     "id": "snmpServer",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "snmpServer",
                             "encrypt": "false",
                             "key": "protocol",
@@ -427,7 +426,7 @@
                             "key": "community",
                             "mandatory": "true",
                             "public": "true",
-                            "tip": "\u56e2\u4f53\u540d",
+                            "tip": "\u8BFB\u5199\u56E2\u4F53\u540D\u4E00\u6837\uFF0C\u53EA\u5199\u4E00\u4E2A\uFF0C\u5982\uFF1Apublic\uFF0C\u8BFB\u5199\u56E2\u4F53\u540D\u4E0D\u4E00\u6837\u521A\u5207\u5199\uFF0C\u7528|\u5206\u9694\uFF0C\u8BFB\u5728\u524D\u5199\u5728\u540E\uFF0C\u5982\uFF1Apublic|private",
                             "title": "\u56e2\u4f53\u540d",
                             "validate": "",
                             "validate_info": "",
@@ -466,7 +465,7 @@
                             "key": "concurrency",
                             "mandatory": "true",
                             "public": "true",
-                            "tip": "\u5e76\u53d1\u91c7\u96c6\u7ebf\u7a0b\u6570",
+                            "tip": "\u5E76\u53D1\u91C7\u96C6\u6570\u91CF\uFF0C\u9700\u8981\u786E\u8BA4\u667A\u80FD\u8BBE\u5907\u662F\u5426\u652F\u6301\u5E76\u53D1\u91C7\u96C6\u53CA\u6700\u5927\u5E76\u53D1\u6570\u4E0D\u8D85\u8FC7CPU\u6838\u6570*2",
                             "title": "\u5e76\u53d1\u6570",
                             "validate": "^([1-9]$|^[1-5][0-9]$|^6[0-4])$",
                             "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u6574\u6570\uff0c\u4e14\u57281~64\u4e4b\u95f4",
@@ -479,8 +478,7 @@
                 {
                     "group": "",
                     "id": "iec61850",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "iec61850",
                             "encrypt": "false",
                             "key": "protocol",
@@ -601,121 +599,119 @@
                     "title": "iec61850"
                 },
                 {
-		     "group": "",
-		     "id": "iec104",
-		     "params": [
-		      {
-		       "default": "iec104",
-		       "encrypt": "false",
-		       "key": "protocol",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "",
-		       "title": "\u534f\u8bae\u7c7b\u578b",
-		       "validate": "",
-		       "validate_info": "",
-		       "value": "iec104:iec104",
-		       "value_type": "map"
-		      },
-		      {
-		       "default": "12",
-		       "encrypt": "false",
-		       "key": "k",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u5728\u6536\u5230\u4ece\u7ad9\u786e\u8ba4\u524d\uff0c\u672c\u7ad9\u6700\u591a\u53d1\u9001\u7684I\u5e27\u4e2a\u6570",
-		       "title": "k\u503c",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "8",
-		       "encrypt": "false",
-		       "key": "w",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u6700\u591a\u63a5\u6536w\u4e2aI\u683c\u5f0f\u62a5\u6587\u540e\u518d\u53d1\u786e\u8ba4\u62a5\u6587",
-		       "title": "w\u503c",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "10",
-		       "encrypt": "false",
-		       "key": "t0",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u5efa\u7acb\u8fde\u63a5\u7684\u8d85\u65f6\u65f6\u95f4",
-		       "title": "\u8fde\u63a5\u8d85\u65f6(t0 s)",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "15",
-		       "encrypt": "false",
-		       "key": "t1",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u53d1\u9001\u6216\u6d4b\u8bd5apdu\u7684\u8d85\u65f6\u65f6\u95f4",
-		       "title": "\u62a5\u6587\u8d85\u65f6(t1 s)",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "10",
-		       "encrypt": "false",
-		       "key": "t2",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u9650\u65f6\u5bf9I\u5e27\u4f5c\u51fa\u5355\u72ec\u786e\u8ba4\u7684\u8d85\u65f6\u65f6\u95f4",
-		       "title": "\u786e\u8ba4\u8d85\u65f6(t2 s)",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "10",
-		       "encrypt": "false",
-		       "key": "t3",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u9650\u65f6\u542f\u52a8\u6d4b\u8bd5\u8d85\u65f6\u5b9a\u65f6\u5668,\u8d85\u65f6\u540e\u542f\u52a8\u6d4b\u8bd5",
-		       "title": "\u6d4b\u8bd5\u5e27\u8d85\u65f6(t3 s)",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "2",
-		       "encrypt": "false",
-		       "key": "sizeOfIOA",
-		       "mandatory": "false",
-		       "public": "true",
-		       "tip": "\u6570\u636e\u4fe1\u606f\u5730\u5740\u7684\u5b57\u8282\u957f\u5ea6",
-		       "title": "\u4fe1\u606f\u5730\u5740\u957f\u5ea6",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
-		       "value": "",
-		       "value_type": "edit"
-		      }
-		     ],
-		     "title": "iec104"
-		},
+                    "group": "",
+                    "id": "iec104",
+                    "params": [{
+                            "default": "iec104",
+                            "encrypt": "false",
+                            "key": "protocol",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "",
+                            "title": "\u534f\u8bae\u7c7b\u578b",
+                            "validate": "",
+                            "validate_info": "",
+                            "value": "iec104:iec104",
+                            "value_type": "map"
+                        },
+                        {
+                            "default": "12",
+                            "encrypt": "false",
+                            "key": "k",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u5728\u6536\u5230\u4ece\u7ad9\u786e\u8ba4\u524d\uff0c\u672c\u7ad9\u6700\u591a\u53d1\u9001\u7684I\u5e27\u4e2a\u6570",
+                            "title": "k\u503c",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "8",
+                            "encrypt": "false",
+                            "key": "w",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u6700\u591a\u63a5\u6536w\u4e2aI\u683c\u5f0f\u62a5\u6587\u540e\u518d\u53d1\u786e\u8ba4\u62a5\u6587",
+                            "title": "w\u503c",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "10",
+                            "encrypt": "false",
+                            "key": "t0",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u5efa\u7acb\u8fde\u63a5\u7684\u8d85\u65f6\u65f6\u95f4",
+                            "title": "\u8fde\u63a5\u8d85\u65f6(t0 s)",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "15",
+                            "encrypt": "false",
+                            "key": "t1",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u53d1\u9001\u6216\u6d4b\u8bd5apdu\u7684\u8d85\u65f6\u65f6\u95f4",
+                            "title": "\u62a5\u6587\u8d85\u65f6(t1 s)",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "10",
+                            "encrypt": "false",
+                            "key": "t2",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u9650\u65f6\u5bf9I\u5e27\u4f5c\u51fa\u5355\u72ec\u786e\u8ba4\u7684\u8d85\u65f6\u65f6\u95f4",
+                            "title": "\u786e\u8ba4\u8d85\u65f6(t2 s)",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "10",
+                            "encrypt": "false",
+                            "key": "t3",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u9650\u65f6\u542f\u52a8\u6d4b\u8bd5\u8d85\u65f6\u5b9a\u65f6\u5668,\u8d85\u65f6\u540e\u542f\u52a8\u6d4b\u8bd5",
+                            "title": "\u6d4b\u8bd5\u5e27\u8d85\u65f6(t3 s)",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "2",
+                            "encrypt": "false",
+                            "key": "sizeOfIOA",
+                            "mandatory": "false",
+                            "public": "true",
+                            "tip": "\u6570\u636e\u4fe1\u606f\u5730\u5740\u7684\u5b57\u8282\u957f\u5ea6",
+                            "title": "\u4fe1\u606f\u5730\u5740\u957f\u5ea6",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "\u5fc5\u987b\u4e3a10\u8fdb\u5236\u683c\u5f0f\u7684\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        }
+                    ],
+                    "title": "iec104"
+                },
                 {
                     "group": "",
                     "id": "asset",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "asset",
                             "encrypt": "false",
                             "key": "protocol",
@@ -747,8 +743,7 @@
                 {
                     "group": "",
                     "id": "XtdPower",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "XtdPower",
                             "encrypt": "false",
                             "key": "protocol",
@@ -780,8 +775,7 @@
                 {
                     "group": "",
                     "id": "adam7052",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "adam7052",
                             "encrypt": "false",
                             "key": "protocol",
@@ -813,8 +807,7 @@
                 {
                     "group": "",
                     "id": "BMU007-12",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "BMU007-12",
                             "encrypt": "false",
                             "key": "protocol",
@@ -859,8 +852,7 @@
                 {
                     "group": "",
                     "id": "modbusc7000",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "modbusc7000",
                             "encrypt": "false",
                             "key": "protocol",
@@ -892,8 +884,7 @@
                 {
                     "group": "",
                     "id": "c5000",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "c5000",
                             "encrypt": "false",
                             "key": "protocol",
@@ -925,8 +916,7 @@
                 {
                     "group": "",
                     "id": "modbusSingle",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "modbusSingle",
                             "encrypt": "false",
                             "key": "protocol",
@@ -958,8 +948,7 @@
                 {
                     "group": "",
                     "id": "modbuscut",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "modbuscut",
                             "encrypt": "false",
                             "key": "protocol",
@@ -991,8 +980,7 @@
                 {
                     "group": "",
                     "id": "MEC2X",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "MEC2X",
                             "encrypt": "false",
                             "key": "protocol",
@@ -1024,8 +1012,7 @@
                 {
                     "group": "",
                     "id": "WMLCKZX",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "WMLCKZX",
                             "encrypt": "false",
                             "key": "protocol",
@@ -1057,8 +1044,7 @@
                 {
                     "group": "",
                     "id": "DS-TE01",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "DS-TE01",
                             "encrypt": "false",
                             "key": "protocol",
@@ -1092,32 +1078,28 @@
             "title": "\u534f\u8bae\u4fe1\u606f"
         },
         {
-            "dialogs": [
-                {
+            "dialogs": [{
                     "group": "",
                     "id": "DefaultTransfer",
-                    "params": [
-                        {
-                            "default": "DefaultTransfer",
-                            "encrypt": "false",
-                            "key": "transfer",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "",
-                            "title": "\u901a\u4fe1\u5668",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "DefaultTransfer",
-                            "value_type": "const"
-                        }
-                    ],
+                    "params": [{
+                        "default": "DefaultTransfer",
+                        "encrypt": "false",
+                        "key": "transfer",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "",
+                        "title": "\u901a\u4fe1\u5668",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "DefaultTransfer",
+                        "value_type": "const"
+                    }],
                     "title": "\u677f\u8f7dIO"
                 },
                 {
                     "group": "com",
                     "id": "ComTransfer",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "ComTransfer",
                             "encrypt": "false",
                             "key": "transfer",
@@ -1227,8 +1209,7 @@
                 {
                     "group": "com",
                     "id": "ComUnitTransfer",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "ComUnitTransfer",
                             "encrypt": "false",
                             "key": "transfer",
@@ -1338,8 +1319,7 @@
                 {
                     "group": "ip,port",
                     "id": "TcpTransfer",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "TcpTransfer",
                             "encrypt": "false",
                             "key": "transfer",
@@ -1397,8 +1377,7 @@
                 {
                     "group": "ip,port",
                     "id": "DoubleTcpTransfer",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "DoubleTcpTransfer",
                             "encrypt": "false",
                             "key": "transfer",
@@ -1454,187 +1433,10 @@
                     "title": "\u53cc\u7f51TCP\u5ba2\u6237\u7aef"
                 },
                 {
-		     "group": "ip,port",
-		     "id": "IEC104Transfer",
-		     "params": [
-		      {
-		       "default": "TcpTransfer",
-		       "encrypt": "false",
-		       "key": "transfer",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "",
-		       "title": "\u901a\u4fe1\u5668",
-		       "validate": "",
-		       "validate_info": "",
-		       "value": "TcpTransfer",
-		       "value_type": "const"
-		      },
-		      {
-		       "default": "",
-		       "encrypt": "false",
-		       "key": "ip1",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907IP\u5730\u5740",
-		       "title": "IP1\u5730\u5740",
-		       "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
-		       "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "2404",
-		       "encrypt": "false",
-		       "key": "port1",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907\u7aef\u53e3",
-		       "title": "\u7aef\u53e31",
-		       "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
-		       "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "1",
-		       "encrypt": "false",
-		       "key": "addr1",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907\u5730\u5740",
-		       "title": "\u8bbe\u59071\u5730\u5740",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u6570",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "",
-		       "encrypt": "false",
-		       "key": "ip2",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907IP\u5730\u5740",
-		       "title": "IP2\u5730\u5740",
-		       "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
-		       "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "2404",
-		       "encrypt": "false",
-		       "key": "port2",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907\u7aef\u53e3",
-		       "title": "\u7aef\u53e32",
-		       "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
-		       "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "1",
-		       "encrypt": "false",
-		       "key": "addr2",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907\u5730\u5740",
-		       "title": "\u8bbe\u59072\u5730\u5740",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u6570",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "",
-		       "encrypt": "false",
-		       "key": "ip3",
-		       "mandatory": "false",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907IP\u5730\u5740",
-		       "title": "IP3\u5730\u5740",
-		       "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
-		       "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "2404",
-		       "encrypt": "false",
-		       "key": "port3",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907\u7aef\u53e3",
-		       "title": "\u7aef\u53e33",
-		       "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
-		       "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "1",
-		       "encrypt": "false",
-		       "key": "addr3",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907\u5730\u5740",
-		       "title": "\u8bbe\u59073\u5730\u5740",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u6570",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "",
-		       "encrypt": "false",
-		       "key": "ip4",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907IP\u5730\u5740",
-		       "title": "IP4\u5730\u5740",
-		       "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
-		       "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "2404",
-		       "encrypt": "false",
-		       "key": "port4",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907\u7aef\u53e3",
-		       "title": "\u7aef\u53e34",
-		       "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
-		       "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
-		       "value": "",
-		       "value_type": "edit"
-		      },
-		      {
-		       "default": "1",
-		       "encrypt": "false",
-		       "key": "addr4",
-		       "mandatory": "true",
-		       "public": "true",
-		       "tip": "\u8bbe\u5907\u5730\u5740",
-		       "title": "\u8bbe\u59074\u5730\u5740",
-		       "validate": "^[0-9]{1,}$",
-		       "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u6570",
-		       "value": "",
-		       "value_type": "edit"
-		      }
-		     ],
-		     "title": "\u5197\u4f59\u7ec4TCP\u5ba2\u6237\u7aef"
-		 },
-                {
-                    "group": "transfer",
-                    "id": "VirtualTransfer",
-                    "params": [
-                        {
-                            "default": "VirtualTransfer",
+                    "group": "ip,port",
+                    "id": "IEC104Transfer",
+                    "params": [{
+                            "default": "TcpTransfer",
                             "encrypt": "false",
                             "key": "transfer",
                             "mandatory": "true",
@@ -1643,17 +1445,190 @@
                             "title": "\u901a\u4fe1\u5668",
                             "validate": "",
                             "validate_info": "",
-                            "value": "VirtualTransfer",
+                            "value": "TcpTransfer",
                             "value_type": "const"
+                        },
+                        {
+                            "default": "",
+                            "encrypt": "false",
+                            "key": "ip1",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907IP\u5730\u5740",
+                            "title": "IP1\u5730\u5740",
+                            "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
+                            "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "2404",
+                            "encrypt": "false",
+                            "key": "port1",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907\u7aef\u53e3",
+                            "title": "\u7aef\u53e31",
+                            "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
+                            "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "1",
+                            "encrypt": "false",
+                            "key": "addr1",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907\u5730\u5740",
+                            "title": "\u8bbe\u59071\u5730\u5740",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "",
+                            "encrypt": "false",
+                            "key": "ip2",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907IP\u5730\u5740",
+                            "title": "IP2\u5730\u5740",
+                            "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
+                            "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "2404",
+                            "encrypt": "false",
+                            "key": "port2",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907\u7aef\u53e3",
+                            "title": "\u7aef\u53e32",
+                            "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
+                            "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "1",
+                            "encrypt": "false",
+                            "key": "addr2",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907\u5730\u5740",
+                            "title": "\u8bbe\u59072\u5730\u5740",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "",
+                            "encrypt": "false",
+                            "key": "ip3",
+                            "mandatory": "false",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907IP\u5730\u5740",
+                            "title": "IP3\u5730\u5740",
+                            "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
+                            "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "2404",
+                            "encrypt": "false",
+                            "key": "port3",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907\u7aef\u53e3",
+                            "title": "\u7aef\u53e33",
+                            "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
+                            "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "1",
+                            "encrypt": "false",
+                            "key": "addr3",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907\u5730\u5740",
+                            "title": "\u8bbe\u59073\u5730\u5740",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "",
+                            "encrypt": "false",
+                            "key": "ip4",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907IP\u5730\u5740",
+                            "title": "IP4\u5730\u5740",
+                            "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
+                            "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "2404",
+                            "encrypt": "false",
+                            "key": "port4",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907\u7aef\u53e3",
+                            "title": "\u7aef\u53e34",
+                            "validate": "^([1-5]\\d{0,4}|[7-9]\\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$",
+                            "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "1",
+                            "encrypt": "false",
+                            "key": "addr4",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907\u5730\u5740",
+                            "title": "\u8bbe\u59074\u5730\u5740",
+                            "validate": "^[0-9]{1,}$",
+                            "validate_info": "\u8bbe\u5907\u5730\u5740\u5fc5\u987b\u4e3a10\u8fdb\u5236\u6570",
+                            "value": "",
+                            "value_type": "edit"
                         }
                     ],
+                    "title": "\u5197\u4f59\u7ec4TCP\u5ba2\u6237\u7aef"
+                },
+                {
+                    "group": "transfer",
+                    "id": "VirtualTransfer",
+                    "params": [{
+                        "default": "VirtualTransfer",
+                        "encrypt": "false",
+                        "key": "transfer",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "",
+                        "title": "\u901a\u4fe1\u5668",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "VirtualTransfer",
+                        "value_type": "const"
+                    }],
                     "title": "\u865a\u62df\u5ba2\u6237\u7aef"
                 },
                 {
                     "group": "ip,port",
                     "id": "UdpTransfer",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "UdpTransfer",
                             "encrypt": "false",
                             "key": "transfer",
@@ -1711,8 +1686,7 @@
                 {
                     "group": "ip,port",
                     "id": "UdpServerTransfer",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "UdpServerTransfer",
                             "encrypt": "false",
                             "key": "transfer",
@@ -1759,12 +1733,10 @@
             "title": "\u901a\u4fe1\u53c2\u6570"
         },
         {
-            "dialogs": [
-                {
+            "dialogs": [{
                     "group": "",
                     "id": "DefFilter",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "DefFilter",
                             "encrypt": "false",
                             "key": "filter",
@@ -1822,8 +1794,7 @@
                 {
                     "group": "",
                     "id": "AssociateFilter",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "AssociateFilter",
                             "encrypt": "false",
                             "key": "filter",
@@ -1870,493 +1841,473 @@
             "title": "\u8fc7\u6ee4\u8bbe\u7f6e"
         },
         {
-            "dialogs": [
-                {
-                    "group": "",
-                    "id": "DefMapper",
-                    "params": [
-                        {
-                            "default": "\u5426",
-                            "encrypt": "false",
-                            "key": "0",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u6620\u5c04\u540e\u5c55\u793a\u503c",
-                            "title": "0",
-                            "validate": "^([\\u4E00-\\u9FA5]|\\w)*$",
-                            "validate_info": "\u4e0d\u80fd\u5305\u542b\u7279\u6b8a\u5b57\u7b26",
-                            "value": "",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": "\u662f",
-                            "encrypt": "false",
-                            "key": "1",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u6620\u5c04\u540e\u5c55\u793a\u503c",
-                            "title": "1",
-                            "validate": "^([\\u4E00-\\u9FA5]|\\w)*$",
-                            "validate_info": "\u4e0d\u80fd\u5305\u542b\u7279\u6b8a\u5b57\u7b26",
-                            "value": "",
-                            "value_type": "edit"
-                        }
-                    ],
-                    "title": "\u9ed8\u8ba4\u8fc7\u6ee4\u65b9\u5f0f"
-                }
-            ],
+            "dialogs": [{
+                "group": "",
+                "id": "DefMapper",
+                "params": [{
+                        "default": "\u5426",
+                        "encrypt": "false",
+                        "key": "0",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u6620\u5c04\u540e\u5c55\u793a\u503c",
+                        "title": "0",
+                        "validate": "^([\\u4E00-\\u9FA5]|\\w)*$",
+                        "validate_info": "\u4e0d\u80fd\u5305\u542b\u7279\u6b8a\u5b57\u7b26",
+                        "value": "",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": "\u662f",
+                        "encrypt": "false",
+                        "key": "1",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u6620\u5c04\u540e\u5c55\u793a\u503c",
+                        "title": "1",
+                        "validate": "^([\\u4E00-\\u9FA5]|\\w)*$",
+                        "validate_info": "\u4e0d\u80fd\u5305\u542b\u7279\u6b8a\u5b57\u7b26",
+                        "value": "",
+                        "value_type": "edit"
+                    }
+                ],
+                "title": "\u9ed8\u8ba4\u8fc7\u6ee4\u65b9\u5f0f"
+            }],
             "id": "mapper",
             "title": "\u6620\u5c04\u8bbe\u7f6e"
         },
         {
-            "dialogs": [
-                {
-                    "group": "",
-                    "id": "DefCompressor",
-                    "params": [
-                        {
-                            "default": "DefCompressor",
-                            "encrypt": "false",
-                            "key": "compressor",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u9ed8\u8ba4\u538b\u7f29\u5668\uff0c\u538b\u7f29\u4e00\u5b9a\u65f6\u95f4\u4e0d\u53d8\u5316\u7684\u503c",
-                            "title": "\u538b\u7f29\u5668\u7c7b\u578b",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "DefCompressor",
-                            "value_type": "const"
-                        },
-                        {
-                            "default": "rate",
-                            "encrypt": "false",
-                            "key": "type",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u538b\u7f29\u5668\u7c7b\u578b",
-                            "title": "\u7c7b\u578b",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "rate:\u6309\u53d8\u5316\u7387\u538b\u7f29,value:\u6309\u53d8\u5316\u5927\u5c0f\u538b\u7f29",
-                            "value_type": "map"
-                        },
-                        {
-                            "default": "\u662f",
-                            "encrypt": "false",
-                            "key": "param",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u5927\u5c0f\u538b\u7f29\u4e3a\u53d8\u5316\u5927\u5c0f\uff0c\u53d8\u5316\u7387\u538b\u7f29\u4e3a\u767e\u5206\u6bd4(%)",
-                            "title": "\u53c2\u6570\u503c",
-                            "validate": "^(\\d+\\.{0,1}){0,1}\\d+$",
-                            "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u5b9e\u6570",
-                            "value": "0.5",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": "\u662f",
-                            "encrypt": "false",
-                            "key": "interval",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u6570\u503c\u63a8\u9001\u7684\u6700\u5927\u95f4\u9694\u65f6\u95f4(\u79d2)",
-                            "title": "\u6700\u5927\u95f4\u9694",
-                            "validate": "^[6-9][0-9]$|^[1-9][0-9][0-9]{1,}$",
-                            "validate_info": "\u5927\u4e8e\u7b49\u4e8e60\u7684\u6574\u6570",
-                            "value": "60",
-                            "value_type": "edit"
-                        }
-                    ],
-                    "title": "\u9ed8\u8ba4\u538b\u7f29\u65b9\u5f0f"
-                }
-            ],
+            "dialogs": [{
+                "group": "",
+                "id": "DefCompressor",
+                "params": [{
+                        "default": "DefCompressor",
+                        "encrypt": "false",
+                        "key": "compressor",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u9ed8\u8ba4\u538b\u7f29\u5668\uff0c\u538b\u7f29\u4e00\u5b9a\u65f6\u95f4\u4e0d\u53d8\u5316\u7684\u503c",
+                        "title": "\u538b\u7f29\u5668\u7c7b\u578b",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "DefCompressor",
+                        "value_type": "const"
+                    },
+                    {
+                        "default": "rate",
+                        "encrypt": "false",
+                        "key": "type",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u538b\u7f29\u5668\u7c7b\u578b",
+                        "title": "\u7c7b\u578b",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "rate:\u6309\u53d8\u5316\u7387\u538b\u7f29,value:\u6309\u53d8\u5316\u5927\u5c0f\u538b\u7f29",
+                        "value_type": "map"
+                    },
+                    {
+                        "default": "\u662f",
+                        "encrypt": "false",
+                        "key": "param",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u5927\u5c0f\u538b\u7f29\u4e3a\u53d8\u5316\u5927\u5c0f\uff0c\u53d8\u5316\u7387\u538b\u7f29\u4e3a\u767e\u5206\u6bd4(%)",
+                        "title": "\u53c2\u6570\u503c",
+                        "validate": "^(\\d+\\.{0,1}){0,1}\\d+$",
+                        "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u5b9e\u6570",
+                        "value": "0.5",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": "\u662f",
+                        "encrypt": "false",
+                        "key": "interval",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u6570\u503c\u63a8\u9001\u7684\u6700\u5927\u95f4\u9694\u65f6\u95f4(\u79d2)",
+                        "title": "\u6700\u5927\u95f4\u9694",
+                        "validate": "^[6-9][0-9]$|^[1-9][0-9][0-9]{1,}$",
+                        "validate_info": "\u5927\u4e8e\u7b49\u4e8e60\u7684\u6574\u6570",
+                        "value": "60",
+                        "value_type": "edit"
+                    }
+                ],
+                "title": "\u9ed8\u8ba4\u538b\u7f29\u65b9\u5f0f"
+            }],
             "id": "compressor",
             "title": "\u538b\u7f29\u8bbe\u7f6e"
         },
         {
-            "dialogs": [
-                {
-                    "group": "",
-                    "id": "LineConverter",
-                    "params": [
-                        {
-                            "default": "LineConverter",
-                            "encrypt": "false",
-                            "key": "converter",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u7ebf\u6027\u8f6c\u6362\u5668\uff0c\u6839\u636e\u7ebf\u6027\u659c\u7387\u8fdb\u884c\u8f6c\u6362",
-                            "title": "\u8f6c\u6362\u5668\u7c7b\u578b",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "LineConverter",
-                            "value_type": "const"
-                        },
-                        {
-                            "default": "1",
-                            "encrypt": "false",
-                            "key": "slope",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u7ebf\u6027\u53d8\u6362\u659c\u7387)",
-                            "title": "\u659c\u7387",
-                            "validate": "^-{0,1}(\\d+\\.{0,1}){0,1}\\d+$",
-                            "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u5b9e\u6570",
-                            "value": "1",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": "0",
-                            "encrypt": "false",
-                            "key": "intercept",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u7ebf\u6027\u53d8\u6362\u622a\u8ddd",
-                            "title": "\u622a\u8ddd",
-                            "validate": "^-{0,1}(\\d+\\.{0,1}){0,1}\\d+$",
-                            "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u5b9e\u6570",
-                            "value": "0",
-                            "value_type": "edit"
-                        }
-                    ],
-                    "title": "\u7ebf\u6027\u8f6c\u6362\u65b9\u5f0f"
-                }
-            ],
+            "dialogs": [{
+                "group": "",
+                "id": "LineConverter",
+                "params": [{
+                        "default": "LineConverter",
+                        "encrypt": "false",
+                        "key": "converter",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u7ebf\u6027\u8f6c\u6362\u5668\uff0c\u6839\u636e\u7ebf\u6027\u659c\u7387\u8fdb\u884c\u8f6c\u6362",
+                        "title": "\u8f6c\u6362\u5668\u7c7b\u578b",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "LineConverter",
+                        "value_type": "const"
+                    },
+                    {
+                        "default": "1",
+                        "encrypt": "false",
+                        "key": "slope",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u7ebf\u6027\u53d8\u6362\u659c\u7387)",
+                        "title": "\u659c\u7387",
+                        "validate": "^-{0,1}(\\d+\\.{0,1}){0,1}\\d+$",
+                        "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u5b9e\u6570",
+                        "value": "1",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": "0",
+                        "encrypt": "false",
+                        "key": "intercept",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u7ebf\u6027\u53d8\u6362\u622a\u8ddd",
+                        "title": "\u622a\u8ddd",
+                        "validate": "^-{0,1}(\\d+\\.{0,1}){0,1}\\d+$",
+                        "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u5b9e\u6570",
+                        "value": "0",
+                        "value_type": "edit"
+                    }
+                ],
+                "title": "\u7ebf\u6027\u8f6c\u6362\u65b9\u5f0f"
+            }],
             "id": "converter",
             "title": "\u8f6c\u6362\u8bbe\u7f6e"
         },
         {
-            "dialogs": [
-                {
-                    "group": "",
-                    "id": "DefStorage",
-                    "params": [
-                        {
-                            "default": "DefStorage",
-                            "encrypt": "false",
-                            "key": "storage",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u9ed8\u8ba4\u5b58\u50a8\u5668\uff0c\u503c\u53d8\u5316\u624d\u9700\u8981\u5b9e\u65f6\u5b58\u50a8",
-                            "title": "\u5b58\u50a8\u5668\u7c7b\u578b",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "DefStorage",
-                            "value_type": "const"
-                        },
-                        {
-                            "default": "value",
-                            "encrypt": "false",
-                            "key": "type",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u5b58\u50a8\u5668\u7c7b\u578b",
-                            "title": "\u7c7b\u578b",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "value:\u6309\u503c\u53d8\u5316",
-                            "value_type": "map"
-                        },
-                        {
-                            "default": "\u662f",
-                            "encrypt": "false",
-                            "key": "param",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u5f53\u6d4b\u70b9\u503c\u53d1\u751f\u53d8\u5316\u7684\u7edd\u5bf9\u503c\u8d85\u8fc7\u6b64\u503c\uff0c\u5219\u9700\u8981\u5b58\u50a8",
-                            "title": "\u7edd\u5bf9\u503c",
-                            "validate": "^(\\d+\\.{0,1}){0,1}\\d+$",
-                            "validate_info": "\u4e0d\u80fd\u4e3a\u8d1f\u6570",
-                            "value": "1.0",
-                            "value_type": "edit"
-                        }
-                    ],
-                    "title": "\u9ed8\u8ba4\u5b58\u50a8\u65b9\u5f0f"
-                }
-            ],
+            "dialogs": [{
+                "group": "",
+                "id": "DefStorage",
+                "params": [{
+                        "default": "DefStorage",
+                        "encrypt": "false",
+                        "key": "storage",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u9ed8\u8ba4\u5b58\u50a8\u5668\uff0c\u503c\u53d8\u5316\u624d\u9700\u8981\u5b9e\u65f6\u5b58\u50a8",
+                        "title": "\u5b58\u50a8\u5668\u7c7b\u578b",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "DefStorage",
+                        "value_type": "const"
+                    },
+                    {
+                        "default": "value",
+                        "encrypt": "false",
+                        "key": "type",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u5b58\u50a8\u5668\u7c7b\u578b",
+                        "title": "\u7c7b\u578b",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "value:\u6309\u503c\u53d8\u5316",
+                        "value_type": "map"
+                    },
+                    {
+                        "default": "\u662f",
+                        "encrypt": "false",
+                        "key": "param",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u5f53\u6d4b\u70b9\u503c\u53d1\u751f\u53d8\u5316\u7684\u7edd\u5bf9\u503c\u8d85\u8fc7\u6b64\u503c\uff0c\u5219\u9700\u8981\u5b58\u50a8",
+                        "title": "\u7edd\u5bf9\u503c",
+                        "validate": "^(\\d+\\.{0,1}){0,1}\\d+$",
+                        "validate_info": "\u4e0d\u80fd\u4e3a\u8d1f\u6570",
+                        "value": "1.0",
+                        "value_type": "edit"
+                    }
+                ],
+                "title": "\u9ed8\u8ba4\u5b58\u50a8\u65b9\u5f0f"
+            }],
             "id": "storage",
             "title": "\u5b58\u50a8\u8bbe\u7f6e"
         },
         {
-            "dialogs": [
-                {
-                    "group": "",
-                    "id": "spotInfo",
-                    "params": [
-                        {
-                            "default": "",
-                            "encrypt": "false",
-                            "key": "name",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u6d4b\u70b9\u540d\u79f0",
-                            "title": "\u6d4b\u70b9\u540d\u79f0",
-                            "validate": "^[^~`!@$\\^*=+{}\\[\\]:;'\"<>,\\?|\\/\\\\]{1,128}$",
-                            "validate_info": "\u4e0d\u5f97\u5305\u542b~`!@$^*=+{}[]:;'\"<>,?|/\\]{1,128}\u7b49\u7279\u6b8a\u5b57\u7b26\u4e14\u957f\u5ea6\u4e0d\u80fd\u5927\u4e8e128",
-                            "value": "",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": "float",
-                            "encrypt": "false",
-                            "key": "value_type",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u6d4b\u70b9\u503c\u7c7b\u578b",
-                            "title": "\u503c\u7c7b\u578b",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "float:\u6d6e\u70b9\u578b,int:\u6574\u578b,string:\u5b57\u7b26\u578b",
-                            "value_type": "map"
-                        },
-                        {
-                            "default": "1",
-                            "encrypt": "false",
-                            "key": "spot_type",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u6d4b\u70b9\u7c7b\u578b",
-                            "title": "\u6d4b\u70b9\u7c7b\u578b",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "1:\u53c2\u6570,2:\u72b6\u6001,3:\u63a7\u5236,5:\u914d\u7f6e",
-                            "value_type": "map"
-                        },
-                        {
-                            "default": " ",
-                            "encrypt": "false",
-                            "key": "unit",
-                            "mandatory": "false",
-                            "public": "true",
-                            "tip": "\u6d4b\u70b9\u5355\u4f4d",
-                            "title": "\u5355\u4f4d",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": " ,\u2103,%RH,V,A,Hz,W,kW,var,kvar,VA,kVA,kWh,m\u03a9,Ah,m,cm,mm,kg,%",
-                            "value_type": "list,edit"
-                        },
-                        {
-                            "default": "2",
-                            "encrypt": "false",
-                            "key": "precision",
-                            "mandatory": "false",
-                            "public": "true",
-                            "tip": "\u6570\u636e\u7cbe\u5ea6\u503c",
-                            "title": "\u6570\u636e\u7cbe\u5ea6",
-                            "validate": "^([0-4])?$",
-                            "validate_info": "\u6570\u636e\u7cbe\u5ea6\u503c\u53ef\u4ee5\u4e3a\u7a7a\uff0c\u4e5f\u53ef\u4ee5\u4e3a0~4\u4e4b\u95f4",
-                            "value": ",0,1,2,3,4",
-                            "value_type": "list,edit"
-                        },
-                        {
-                            "default": "",
-                            "encrypt": "false",
-                            "key": "codecex",
-                            "mandatory": "false",
-                            "public": "true",
-                            "tip": "",
-                            "title": "\u81ea\u5b9a\u4e49\u7f16\u7801",
-                            "validate": "^.{1,20}$",
-                            "validate_info": "\u957f\u5ea6\u4e0d\u80fd\u5927\u4e8e20",
-                            "value": "",
-                            "value_type": "edit"
-                        }
-                    ],
-                    "title": "\u6d4b\u70b9\u57fa\u672c\u4fe1\u606f"
-                }
-            ],
+            "dialogs": [{
+                "group": "",
+                "id": "spotInfo",
+                "params": [{
+                        "default": "",
+                        "encrypt": "false",
+                        "key": "name",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u6d4b\u70b9\u540d\u79f0",
+                        "title": "\u6d4b\u70b9\u540d\u79f0",
+                        "validate": "^[^~`!@$\\^*=+{}\\[\\]:;'\"<>,\\?|\\/\\\\]{1,128}$",
+                        "validate_info": "\u4e0d\u5f97\u5305\u542b~`!@$^*=+{}[]:;'\"<>,?|/\\]{1,128}\u7b49\u7279\u6b8a\u5b57\u7b26\u4e14\u957f\u5ea6\u4e0d\u80fd\u5927\u4e8e128",
+                        "value": "",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": "float",
+                        "encrypt": "false",
+                        "key": "value_type",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u6d4b\u70b9\u503c\u7c7b\u578b",
+                        "title": "\u503c\u7c7b\u578b",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "float:\u6d6e\u70b9\u578b,int:\u6574\u578b,string:\u5b57\u7b26\u578b",
+                        "value_type": "map"
+                    },
+                    {
+                        "default": "1",
+                        "encrypt": "false",
+                        "key": "spot_type",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u6d4b\u70b9\u7c7b\u578b",
+                        "title": "\u6d4b\u70b9\u7c7b\u578b",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "1:\u53c2\u6570,2:\u72b6\u6001,3:\u63a7\u5236,5:\u914d\u7f6e",
+                        "value_type": "map"
+                    },
+                    {
+                        "default": " ",
+                        "encrypt": "false",
+                        "key": "unit",
+                        "mandatory": "false",
+                        "public": "true",
+                        "tip": "\u6d4b\u70b9\u5355\u4f4d",
+                        "title": "\u5355\u4f4d",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": " ,\u2103,%RH,V,A,Hz,W,kW,var,kvar,VA,kVA,kWh,m\u03a9,Ah,m,cm,mm,kg,%",
+                        "value_type": "list,edit"
+                    },
+                    {
+                        "default": "2",
+                        "encrypt": "false",
+                        "key": "precision",
+                        "mandatory": "false",
+                        "public": "true",
+                        "tip": "\u6570\u636e\u7cbe\u5ea6\u503c",
+                        "title": "\u6570\u636e\u7cbe\u5ea6",
+                        "validate": "^([0-4])?$",
+                        "validate_info": "\u6570\u636e\u7cbe\u5ea6\u503c\u53ef\u4ee5\u4e3a\u7a7a\uff0c\u4e5f\u53ef\u4ee5\u4e3a0~4\u4e4b\u95f4",
+                        "value": ",0,1,2,3,4",
+                        "value_type": "list,edit"
+                    },
+                    {
+                        "default": "",
+                        "encrypt": "false",
+                        "key": "codecex",
+                        "mandatory": "false",
+                        "public": "true",
+                        "tip": "",
+                        "title": "\u81ea\u5b9a\u4e49\u7f16\u7801",
+                        "validate": "^.{1,20}$",
+                        "validate_info": "\u957f\u5ea6\u4e0d\u80fd\u5927\u4e8e20",
+                        "value": "",
+                        "value_type": "edit"
+                    }
+                ],
+                "title": "\u6d4b\u70b9\u57fa\u672c\u4fe1\u606f"
+            }],
             "id": "spotInfo",
             "title": "\u6d4b\u70b9\u57fa\u672c\u4fe1\u606f"
         },
         {
-            "dialogs": [
-                {
-                    "group": "",
-                    "id": "DefEventGenerator",
-                    "params": [
-                        {
-                            "default": "DefEventGenerator",
-                            "encrypt": "false",
-                            "key": "event_generator",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u9608\u503c\u7b97\u6cd5",
-                            "title": "\u544a\u8b66\u7b97\u6cd5",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "DefEventGenerator:\u9608\u503c\u7b97\u6cd5",
-                            "value_type": "map"
-                        },
-                        {
-                            "default": "0",
-                            "encrypt": "false",
-                            "key": "twinkle_time",
-                            "mandatory": "false",
-                            "public": "true",
-                            "tip": "\u95ea\u70c1\u8fc7\u6ee4\u65f6\u95f4,\u5355\u4f4d \u79d2",
-                            "title": "\u95ea\u70c1\u8fc7\u6ee4\u65f6\u95f4(s)",
-                            "validate": "^\\d+$",
-                            "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u6574\u6570",
-                            "value": "",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": ">",
-                            "encrypt": "false",
-                            "key": "operator",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u544a\u8b66\u8fd0\u7b97\u7b26",
-                            "title": "\u544a\u8b66\u8fd0\u7b97\u7b26",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": ">:\u5927\u4e8e,<:\u5c0f\u4e8e,==:\u7b49\u4e8e,>=:\u5927\u4e8e\u7b49\u4e8e,<=:\u5c0f\u4e8e\u7b49\u4e8e,!=:\u4e0d\u7b49\u4e8e",
-                            "value_type": "map"
-                        },
-                        {
-                            "default": "0",
-                            "encrypt": "false",
-                            "key": "continuous_time",
-                            "mandatory": "false",
-                            "public": "true",
-                            "tip": "\u6301\u7eed\u8d85\u9650\u65f6\u95f4,\u5355\u4f4d \u79d2",
-                            "title": "\u6301\u7eed\u8d85\u9650\u65f6\u95f4(s)",
-                            "validate": "^\\d+$",
-                            "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u6574\u6570",
-                            "value": "",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": "",
-                            "encrypt": "false",
-                            "key": "operand",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u544a\u8b66\u8fd0\u7b97\u503c",
-                            "title": "\u544a\u8b66\u8fd0\u7b97\u503c",
-                            "validate": "^-{0,1}(\\d+\\.{0,1}){0,1}\\d+$",
-                            "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u5b9e\u6570",
-                            "value": "",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": "",
-                            "encrypt": "false",
-                            "key": "codecex",
-                            "mandatory": "false",
-                            "public": "true",
-                            "tip": "",
-                            "title": "\u81ea\u5b9a\u4e49\u7f16\u7801",
-                            "validate": "^.{1,20}$",
-                            "validate_info": "\u957f\u5ea6\u4e0d\u80fd\u5927\u4e8e20",
-                            "value": "",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": "<",
-                            "encrypt": "false",
-                            "key": "restore_operator",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u6062\u590d\u8fd0\u7b97\u7b26",
-                            "title": "\u6062\u590d\u8fd0\u7b97\u7b26",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": ">:\u5927\u4e8e,<:\u5c0f\u4e8e,==:\u7b49\u4e8e,>=:\u5927\u4e8e\u7b49\u4e8e,<=:\u5c0f\u4e8e\u7b49\u4e8e,!=:\u4e0d\u7b49\u4e8e",
-                            "value_type": "map"
-                        },
-                        {
-                            "default": " ",
-                            "encrypt": "false",
-                            "key": "content",
-                            "mandatory": "false",
-                            "public": "true",
-                            "tip": "\u544a\u8b66\u5185\u5bb9",
-                            "title": "\u544a\u8b66\u5185\u5bb9",
-                            "validate": "^[^~`!@$%\\^&*=+{}\\[\\]:;'\"<>,\\?|\\/\\\\]{1,200}$",
-                            "validate_info": "\u4e0d\u5305\u542b\u7279\u6b8a\u5b57\u7b26\uff0c\u957f\u5ea6\u4e0d\u8d85\u8fc7200",
-                            "value": "",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": "",
-                            "encrypt": "false",
-                            "key": "restore_operand",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u6062\u590d\u8fd0\u7b97\u503c",
-                            "title": "\u6062\u590d\u8fd0\u7b97\u503c",
-                            "validate": "^-{0,1}(\\d+\\.{0,1}){0,1}\\d+$",
-                            "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u5b9e\u6570",
-                            "value": "",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": " ",
-                            "encrypt": "false",
-                            "key": "suggest",
-                            "mandatory": "false",
-                            "public": "true",
-                            "tip": "\u5904\u7406\u5efa\u8bae",
-                            "title": "\u5904\u7406\u5efa\u8bae",
-                            "validate": "^[^~`!@$%\\^&*=+{}\\[\\]:;'\"<>,\\?|\\/\\\\]{1,200}$",
-                            "validate_info": "\u4e0d\u5305\u542b\u7279\u6b8a\u5b57\u7b26\uff0c\u957f\u5ea6\u4e0d\u8d85\u8fc7200",
-                            "value": "",
-                            "value_type": "edit"
-                        },
-                        {
-                            "default": "2",
-                            "encrypt": "false",
-                            "key": "alarm_type",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u544a\u8b66\u7c7b\u578b",
-                            "title": "\u544a\u8b66\u7c7b\u578b",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "0:\u901a\u4fe1\u9519\u8bef,2:\u8fc7\u9ad8\u62a5\u8b66,3:\u4e0d\u6b63\u5e38\u503c,4:\u8fc7\u4f4e\u62a5\u8b66,5:\u9519\u8bef\u6570\u636e",
-                            "value_type": "map"
-                        },
-                        {
-                            "default": "",
-                            "encrypt": "false",
-                            "key": "disabled",
-                            "mandatory": "false",
-                            "public": "true",
-                            "tip": "",
-                            "title": "\u7981\u7528",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "",
-                            "value_type": "checkbox"
-                        },
-                        {
-                            "default": "3",
-                            "encrypt": "false",
-                            "key": "level",
-                            "mandatory": "true",
-                            "public": "true",
-                            "tip": "\u544a\u8b66\u7b49\u7ea7",
-                            "title": "\u544a\u8b66\u7b49\u7ea7",
-                            "validate": "",
-                            "validate_info": "",
-                            "value": "1:\u7d27\u6025\u544a\u8b66,2:\u4e25\u91cd\u544a\u8b66,3:\u91cd\u8981\u544a\u8b66,4:\u6b21\u8981\u544a\u8b66,5:\u9884\u8b66,6:\u6269\u5c55\u4e00,7:\u6269\u5c55\u4e8c,8:\u6269\u5c55\u4e09,9:\u6269\u5c55\u56db,10:\u6269\u5c55\u4e94",
-                            "value_type": "map"
-                        }
-                    ],
-                    "title": "\u9ed8\u8ba4\u544a\u8b66\u4e8b\u4ef6\u89c4\u5219"
-                }
-            ],
+            "dialogs": [{
+                "group": "",
+                "id": "DefEventGenerator",
+                "params": [{
+                        "default": "DefEventGenerator",
+                        "encrypt": "false",
+                        "key": "event_generator",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u9608\u503c\u7b97\u6cd5",
+                        "title": "\u544a\u8b66\u7b97\u6cd5",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "DefEventGenerator:\u9608\u503c\u7b97\u6cd5",
+                        "value_type": "map"
+                    },
+                    {
+                        "default": "0",
+                        "encrypt": "false",
+                        "key": "twinkle_time",
+                        "mandatory": "false",
+                        "public": "true",
+                        "tip": "\u95ea\u70c1\u8fc7\u6ee4\u65f6\u95f4,\u5355\u4f4d \u79d2",
+                        "title": "\u95ea\u70c1\u8fc7\u6ee4\u65f6\u95f4(s)",
+                        "validate": "^\\d+$",
+                        "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u6574\u6570",
+                        "value": "",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": ">",
+                        "encrypt": "false",
+                        "key": "operator",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u544a\u8b66\u8fd0\u7b97\u7b26",
+                        "title": "\u544a\u8b66\u8fd0\u7b97\u7b26",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": ">:\u5927\u4e8e,<:\u5c0f\u4e8e,==:\u7b49\u4e8e,>=:\u5927\u4e8e\u7b49\u4e8e,<=:\u5c0f\u4e8e\u7b49\u4e8e,!=:\u4e0d\u7b49\u4e8e",
+                        "value_type": "map"
+                    },
+                    {
+                        "default": "0",
+                        "encrypt": "false",
+                        "key": "continuous_time",
+                        "mandatory": "false",
+                        "public": "true",
+                        "tip": "\u6301\u7eed\u8d85\u9650\u65f6\u95f4,\u5355\u4f4d \u79d2",
+                        "title": "\u6301\u7eed\u8d85\u9650\u65f6\u95f4(s)",
+                        "validate": "^\\d+$",
+                        "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u6574\u6570",
+                        "value": "",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": "",
+                        "encrypt": "false",
+                        "key": "operand",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u544a\u8b66\u8fd0\u7b97\u503c",
+                        "title": "\u544a\u8b66\u8fd0\u7b97\u503c",
+                        "validate": "^-{0,1}(\\d+\\.{0,1}){0,1}\\d+$",
+                        "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u5b9e\u6570",
+                        "value": "",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": "",
+                        "encrypt": "false",
+                        "key": "codecex",
+                        "mandatory": "false",
+                        "public": "true",
+                        "tip": "",
+                        "title": "\u81ea\u5b9a\u4e49\u7f16\u7801",
+                        "validate": "^.{1,20}$",
+                        "validate_info": "\u957f\u5ea6\u4e0d\u80fd\u5927\u4e8e20",
+                        "value": "",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": "<",
+                        "encrypt": "false",
+                        "key": "restore_operator",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u6062\u590d\u8fd0\u7b97\u7b26",
+                        "title": "\u6062\u590d\u8fd0\u7b97\u7b26",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": ">:\u5927\u4e8e,<:\u5c0f\u4e8e,==:\u7b49\u4e8e,>=:\u5927\u4e8e\u7b49\u4e8e,<=:\u5c0f\u4e8e\u7b49\u4e8e,!=:\u4e0d\u7b49\u4e8e",
+                        "value_type": "map"
+                    },
+                    {
+                        "default": " ",
+                        "encrypt": "false",
+                        "key": "content",
+                        "mandatory": "false",
+                        "public": "true",
+                        "tip": "\u544a\u8b66\u5185\u5bb9",
+                        "title": "\u544a\u8b66\u5185\u5bb9",
+                        "validate": "^[^~`!@$%\\^&*=+{}\\[\\]:;'\"<>,\\?|\\/\\\\]{1,200}$",
+                        "validate_info": "\u4e0d\u5305\u542b\u7279\u6b8a\u5b57\u7b26\uff0c\u957f\u5ea6\u4e0d\u8d85\u8fc7200",
+                        "value": "",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": "",
+                        "encrypt": "false",
+                        "key": "restore_operand",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u6062\u590d\u8fd0\u7b97\u503c",
+                        "title": "\u6062\u590d\u8fd0\u7b97\u503c",
+                        "validate": "^-{0,1}(\\d+\\.{0,1}){0,1}\\d+$",
+                        "validate_info": "\u5fc5\u987b\u4e3a\u4e00\u4e2a\u5b9e\u6570",
+                        "value": "",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": " ",
+                        "encrypt": "false",
+                        "key": "suggest",
+                        "mandatory": "false",
+                        "public": "true",
+                        "tip": "\u5904\u7406\u5efa\u8bae",
+                        "title": "\u5904\u7406\u5efa\u8bae",
+                        "validate": "^[^~`!@$%\\^&*=+{}\\[\\]:;'\"<>,\\?|\\/\\\\]{1,200}$",
+                        "validate_info": "\u4e0d\u5305\u542b\u7279\u6b8a\u5b57\u7b26\uff0c\u957f\u5ea6\u4e0d\u8d85\u8fc7200",
+                        "value": "",
+                        "value_type": "edit"
+                    },
+                    {
+                        "default": "2",
+                        "encrypt": "false",
+                        "key": "alarm_type",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u544a\u8b66\u7c7b\u578b",
+                        "title": "\u544a\u8b66\u7c7b\u578b",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "0:\u901a\u4fe1\u9519\u8bef,2:\u8fc7\u9ad8\u62a5\u8b66,3:\u4e0d\u6b63\u5e38\u503c,4:\u8fc7\u4f4e\u62a5\u8b66,5:\u9519\u8bef\u6570\u636e",
+                        "value_type": "map"
+                    },
+                    {
+                        "default": "",
+                        "encrypt": "false",
+                        "key": "disabled",
+                        "mandatory": "false",
+                        "public": "true",
+                        "tip": "",
+                        "title": "\u7981\u7528",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "",
+                        "value_type": "checkbox"
+                    },
+                    {
+                        "default": "3",
+                        "encrypt": "false",
+                        "key": "level",
+                        "mandatory": "true",
+                        "public": "true",
+                        "tip": "\u544a\u8b66\u7b49\u7ea7",
+                        "title": "\u544a\u8b66\u7b49\u7ea7",
+                        "validate": "",
+                        "validate_info": "",
+                        "value": "1:\u7d27\u6025\u544a\u8b66,2:\u4e25\u91cd\u544a\u8b66,3:\u91cd\u8981\u544a\u8b66,4:\u6b21\u8981\u544a\u8b66,5:\u9884\u8b66,6:\u6269\u5c55\u4e00,7:\u6269\u5c55\u4e8c,8:\u6269\u5c55\u4e09,9:\u6269\u5c55\u56db,10:\u6269\u5c55\u4e94",
+                        "value_type": "map"
+                    }
+                ],
+                "title": "\u9ed8\u8ba4\u544a\u8b66\u4e8b\u4ef6\u89c4\u5219"
+            }],
             "id": "event_rules",
             "title": "\u6d4b\u70b9\u544a\u8b66\u4e8b\u4ef6\u89c4\u5219"
         },
         {
-            "dialogs": [
-                {
+            "dialogs": [{
                     "group": "",
                     "id": "1",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "1",
                             "encrypt": "false",
                             "key": "status_rule",
@@ -2388,8 +2339,7 @@
                 {
                     "group": "",
                     "id": "2",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "2",
                             "encrypt": "false",
                             "key": "status_rule",
@@ -2421,8 +2371,7 @@
                 {
                     "group": "",
                     "id": "3",
-                    "params": [
-                        {
+                    "params": [{
                             "default": "3",
                             "encrypt": "false",
                             "key": "status_rule",

@@ -1,8 +1,17 @@
 #include "modbus_packet.h"
 
-uint8_t ModbusRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
-ModbusRequestPacket::ModbusRequestPacket(CommandType mode, const std::string& protocol, int addr, int code, int regBegin, int regNum)
-    : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum), protocol_(protocol) {
+uint8_t ModbusRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5',
+                                         '6', '7', '8', '9', 'A', 'B',
+                                         'C', 'D', 'E', 'F'};
+ModbusRequestPacket::ModbusRequestPacket(CommandType mode,
+                                         const std::string& protocol, int addr,
+                                         int code, int regBegin, int regNum)
+    : mode_(mode),
+      addr_(addr),
+      code_(code),
+      regBegin_(regBegin),
+      regNum_(regNum),
+      protocol_(protocol) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
     check_ = CheckManager::GetInstance().GetCheckFunc("crc");
@@ -24,7 +33,7 @@ int ModbusRequestPacket::pack() {
       if (mode_ == CommandType::WriteCommand) {
         int argLen = args.size();
         int payloadLen = argLen + 4;
-        if (regNum_ > 1) {
+        if (regNum_ > 1 || (code_ & 0xff) == 0x10) {
           payloadLen += 3;
         }
         buf.resize(1 + payloadLen * 2 + 2 + 2);
@@ -33,7 +42,7 @@ int ModbusRequestPacket::pack() {
         buf[2] = code_ & 0xff;
         buf[3] = (regBegin_ >> 8) & 0xff;
         buf[4] = (regBegin_ >> 0) & 0xff;
-        if (regNum_ > 1) {
+        if (regNum_ > 1 || buf[2] == 0x10) {
           buf[5] = (regNum_ >> 8) & 0xff;
           buf[6] = (regNum_ >> 0) & 0xff;
           buf[7] = args.size();
@@ -59,7 +68,8 @@ int ModbusRequestPacket::pack() {
         }
         buf[0] = ':';
       } else {
-        buf.resize(1 + 7 * 2 + 2);  //=17 header 0x3A ':'+ data (7*2) +tail (0x0d 0x0a)
+        buf.resize(1 + 7 * 2 +
+                   2);  //=17 header 0x3A ':'+ data (7*2) +tail (0x0d 0x0a)
         buf[0] = addr_;
         buf[1] = code_ & 0xff;
         buf[2] = (regBegin_ >> 8) & 0xff;
@@ -84,24 +94,27 @@ int ModbusRequestPacket::pack() {
     case ModbusType::kModbusTCP: {
       if (mode_ == CommandType::WriteCommand) {
         int argLen = args.size();
-        buf.resize(((regNum_ > 1) ? 9 : 6) + argLen + 6 - 2);
+        buf.resize((((regNum_ > 1) || ((code_ & 0xff) == 0x10)) ? 9 : 6) + argLen + 6 -
+                   2);
         buf[0] = 0;  //可以任意
         buf[1] = 0;
         buf[2] = 0;  //必须为 0000,代表 Modbus协议
         buf[3] = 0;
 
         buf[4] = 0;
-        buf[5] = 4 + (regNum_ > 1 ? (3 + args.size()) : args.size());  //固定是6
+        buf[5] =
+            4 + (((regNum_ > 1) || ((code_ & 0xff) == 0x10)) ? (3 + args.size())
+                                                     : args.size());  //固定是6
         buf[6] = addr_;
         buf[7] = code_ & 0xff;
         buf[8] = (regBegin_ >> 8) & 0xff;
         buf[9] = (regBegin_ >> 0) & 0xff;
-        if (regNum_ > 1) {
+        if (regNum_ > 1 || buf[7] == 0x10) {
           buf[10] = (regNum_ >> 8) & 0xff;
           buf[11] = (regNum_ >> 0) & 0xff;
           buf[12] = args.size();
         }
-        int argsOffset = (regNum_ > 1) ? 13 : 10;
+        int argsOffset = (regNum_ > 1 || buf[7] == 0x10) ? 13 : 10;
         for (int i = 0; i < args.size(); i++) {
           buf[argsOffset + i] = args[i];
         }
@@ -144,17 +157,17 @@ int ModbusRequestPacket::pack() {
     default: {
       if (mode_ == CommandType::WriteCommand) {  //写模式
         int argLen = args.size();
-        buf.resize(((regNum_ > 1) ? 9 : 6) + argLen);
+        buf.resize((((regNum_ > 1) || ((code_ & 0xff) == 0x10)) ? 9 : 6) + argLen);
         buf[0] = addr_;
         buf[1] = code_ & 0xff;
         buf[2] = (regBegin_ >> 8) & 0xff;
         buf[3] = (regBegin_ >> 0) & 0xff;
-        if (regNum_ > 1) {
+        if (regNum_ > 1 || buf[1] == 0x10) {
           buf[4] = (regNum_ >> 8) & 0xff;
           buf[5] = (regNum_ >> 0) & 0xff;
           buf[6] = args.size();
         }
-        int argsOffset = (regNum_ > 1) ? 7 : 4;
+        int argsOffset = (regNum_ > 1 || buf[1] == 0x10) ? 7 : 4;
         for (int i = 0; i < args.size(); i++) {
           buf[argsOffset + i] = args[i];
         }
@@ -203,8 +216,15 @@ bool ModbusRequestPacket::Merge(uint regBegin, uint regEnd) {
   return true;
 }
 
-ModbusResponsePacket::ModbusResponsePacket(CommandType mode, const std::string& protocol, int addr, int code, int regBegin, int regNum)
-    : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum) {
+ModbusResponsePacket::ModbusResponsePacket(CommandType mode,
+                                           const std::string& protocol,
+                                           int addr, int code, int regBegin,
+                                           int regNum)
+    : mode_(mode),
+      addr_(addr),
+      code_(code),
+      regBegin_(regBegin),
+      regNum_(regNum) {
   if (protocol == "modbusRTU_PDU") {
     type_ = ModbusType::kModbusRTU_PDU;
     check_ = CheckManager::GetInstance().GetCheckFunc("crc");
@@ -232,27 +252,42 @@ int ModbusResponsePacket::unpack() {
       if (size > headerSize_ + 2) {
         //校验功能码
         if (buf[0] != addr_ & 0xff) {
-          errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[0]);
+          errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" +
+                    std::to_string(buf[0]);
           return -1;
         } else if (buf[1] != (code_ & 0xff)) {
-          errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[1]);
-          return -1;
+          errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" +
+                    std::to_string(buf[1]);
+          return -2;
         }
         //读指令校验字节数量
         if (mode_ == CommandType::ReadCommand) {
-          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
+          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0
+                                   ? regNum_ * GetRegisterBitNum() / 8
+                                   : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
           if (buf[2] != expectByteNums) {
-            errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
+            errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" +
+                      std::to_string(buf[2]);
             // 校验失败要返回错误，否则可能会一直重复读
-            return -1;
+            return -3;
           }
         }
         //计算CRC
-        // TODO::有的数据包可能尾部多些字节，现在的写法会导致计算CRC失败 ，接收超时
+        // TODO::有的数据包可能尾部多些字节，现在的写法会导致计算CRC失败
+        // ，接收超时
         std::vector<uint8_t> crc;
         check_(buf.data(), size - 2, false, crc);
 
         if ((crc[0] == buf[size - 2]) && (crc[1] == buf[size - 1])) {
+          if (mode_ == CommandType::ReadCommand) {
+            if (size < (3 + buf[2] + 2)) {
+              return 0;
+            }
+            // 加强一个长度校验
+            if (size > (3 + buf[2] + 2)) {
+              return -4;
+            }
+          }
           return size;  // CRC OK,存在一个数据包
         }
 
@@ -268,11 +303,12 @@ int ModbusResponsePacket::unpack() {
         uint16_t payloadLen = (buf[4] << 8) | buf[5];
         //校验功能码
         if (buf[6] != addr_) {
-          errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[6]);
+          errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" +
+                    std::to_string(buf[6]);
           return -1;
         } else if (buf[7] != (code_ & 0xff)) {
           errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[7]);
-          return -1;
+          return -2;
         }
         if (mode_ == CommandType::ReadCommand) {
           //读指令校验len
@@ -282,9 +318,10 @@ int ModbusResponsePacket::unpack() {
                   : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
           // 校验数据包的设置的长度是否符合协议规范
           if ((buf[8] != expectByteNums)) {
-            errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[8]);
+            errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" +
+                      std::to_string(buf[8]);
             // 校验失败要返回错误，否则可能会一直重复读
-            return -1;
+            return -3;
           }
         }
         if ((payloadLen + mdbsHeaderSize_) <= size) {
@@ -298,7 +335,8 @@ int ModbusResponsePacket::unpack() {
       if (size > 2) {
         //校验起始符
         if (buf[0] != 0x3A) {
-          errMsg_ = "HEAD_ERR|" + std::to_string(0x3A) + "|" + std::to_string(buf[0]);
+          errMsg_ =
+              "HEAD_ERR|" + std::to_string(0x3A) + "|" + std::to_string(buf[0]);
           return -1;
         }
 
@@ -328,19 +366,25 @@ int ModbusResponsePacket::unpack() {
           }
           //校验功能码
           if (buf[0] != addr_) {
-            errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[0]);
+            errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" +
+                      std::to_string(buf[0]);
             return -1;
           } else if (buf[1] != (code_ & 0xff)) {
-            errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[1]);
+            errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" +
+                      std::to_string(buf[1]);
             return -1;
           }
 
           if (mode_ == CommandType::ReadCommand) {
             //读指令校验len
-            int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
+            int expectByteNums =
+                (regNum_ * GetRegisterBitNum()) % 8 == 0
+                    ? regNum_ * GetRegisterBitNum() / 8
+                    : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
             if (buf[2] != expectByteNums) {
               //字节数量校验
-              errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
+              errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" +
+                        std::to_string(buf[2]);
               return -1;
             }
           }
@@ -357,11 +401,12 @@ int ModbusResponsePacket::unpack() {
       }
     } break;
   }
-
   return 0;
 };
 
-int ModbusResponsePacket::GetRegisterBitOffset(uint32_t regBegin) { return headerSize_ * 8 + GetRegisterBitNum() * (regBegin - regBegin_); }
+int ModbusResponsePacket::GetRegisterBitOffset(uint32_t regBegin) {
+  return headerSize_ * 8 + GetRegisterBitNum() * (regBegin - regBegin_);
+}
 
 int ModbusResponsePacket::GetRegisterBitNum() {
   int regBits = (code_ >> 8) & 0xff;
@@ -392,7 +437,8 @@ bool ModbusResponsePacket::Merge(uint regBegin, uint regEnd) {
   if (regEnd < regBegin_ || regBegin > (regBegin_ + regNum_)) return false;
   //返回的数据长度过长 返回false
 
-  int maxSize = 252;                      // MOdbus RTU 数据包的总长度为256 (-addr:1 -crc:2-code:1)=252
+  int maxSize =
+      252;  // MOdbus RTU 数据包的总长度为256 (-addr:1 -crc:2-code:1)=252
   if (type_ == ModbusType::kModbusTCP) {  // MOdbus TCP 数据包的总长度为65535
     maxSize = 65000;
   }

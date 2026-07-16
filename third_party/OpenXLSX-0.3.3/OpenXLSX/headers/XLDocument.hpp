@@ -52,11 +52,13 @@ YM      M9  MM    MM MM       MM    MM   d'  `MM.    MM            MM   d'  `MM.
 
 // ===== External Includes ===== //
 #include <algorithm>
+#include <cstdint>
 #include <fstream>
 #include <iostream>
 #include <list>
 #include <map>
 #include <string>
+#include <vector>
 
 // ===== OpenXLSX Includes ===== //
 #include "OpenXLSX-Exports.hpp"
@@ -165,6 +167,18 @@ namespace OpenXLSX
         void open(const std::string& fileName);
 
         /**
+         * @brief Open the .xlsx payload from a stream.
+         * @param stream The stream containing the .xlsx payload.
+         */
+        void open(std::istream& stream);
+
+        /**
+         * @brief Open the .xlsx payload from memory.
+         * @param data The .xlsx payload.
+         */
+        void open(const std::vector<std::uint8_t>& data);
+
+        /**
          * @brief Create a new .xlsx file with the given name.
          * @param fileName The path of the new .xlsx file.
          */
@@ -258,6 +272,11 @@ namespace OpenXLSX
         //----------------------------------------------------------------------------------------------------------------------
 
     protected:
+        /**
+         * @brief Initialize workbook state after the archive has been opened.
+         */
+        void openArchive();
+
         /**
          * @brief Get an XML file from the .xlsx archive.
          * @param path The relative path of the file.

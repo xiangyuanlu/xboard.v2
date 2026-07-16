@@ -33,11 +33,9 @@ ConnectionManager::~ConnectionManager() {
   }
   mCondition.notify_one();
 
-  if (connectionsSentry.joinable())
-    connectionsSentry.join();
+  if (connectionsSentry.joinable()) connectionsSentry.join();
 
-  if (reactorThread.joinable())
-    reactorThread.join();
+  if (reactorThread.joinable()) reactorThread.join();
 
   //清除连接
   failedConnections.clear();
@@ -99,18 +97,24 @@ void ConnectionManager::stopCollect() {
   std::cout << "stop collect" << std::endl;
 }
 
-int ConnectionManager::controlValue(const std::string& spot_id, const std::variant<int64_t, double, std::string>& value) {
+int ConnectionManager::controlValue(
+    const std::string& spot_id,
+    const std::variant<int64_t, double, std::string>& value) {
   if (activeConnection != -1) {
     return connections[activeConnection]->control(spot_id, value);
   } else {
-    Info("board {} control failed,communicate error", mboard.lock()->board_info_->resource_id);
+    Info("board {} control failed,communicate error",
+         mboard.lock()->board_info_->resource_id);
     return -1;
   }
 }
 
-void ConnectionManager::addConnection(std::shared_ptr<Board> board, const std::string& host, int tcpPort, int addr,
-                                      std::shared_ptr<CS104_APCIParameters> parameters, std::shared_ptr<CS101_AppLayerParameters> appLayerParameters) {
-  connections.push_back(std::make_unique<IEC104Model>(board, host, tcpPort, addr, parameters, appLayerParameters));
+void ConnectionManager::addConnection(
+    std::shared_ptr<Board> board, const std::string& host, int tcpPort,
+    int addr, std::shared_ptr<CS104_APCIParameters> parameters,
+    std::shared_ptr<CS101_AppLayerParameters> appLayerParameters) {
+  connections.push_back(std::make_unique<IEC104Model>(
+      board, host, tcpPort, addr, parameters, appLayerParameters));
   connectParams.emplace_back(host, tcpPort);
 }
 
@@ -120,6 +124,14 @@ void ConnectionManager::workHandler() {
   bool loopRunning = true;
   while (loopRunning) {
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    BoardMetric boardMetric;
+    auto temBoard = mboard.lock();
+    boardMetric.resource_id_ = temBoard->board_info_->resource_id;
+    OrderMetric orderMetric;
+    orderMetric.id_ = -1;
+    MetricManager::Instance().GetMetric(
+        boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
+    auto begin_timestamp = std::chrono::system_clock::now();
     Handleset_reset(handleSet);
 
     //将跑起来的连接的对象纳入监管
@@ -135,18 +147,20 @@ void ConnectionManager::workHandler() {
     if (Handleset_waitReady_withfds(handleSet, 200, fds.data(), &num)) {
       fds.resize(num);
       for (uint i = 0; i < connections.size(); i++) {
-        if (std::find(fds.begin(), fds.end(), Socket_getFd(connections[i]->getSocket())) != fds.end())
+        if (std::find(fds.begin(), fds.end(),
+                      Socket_getFd(connections[i]->getSocket())) != fds.end())
           connections[i]->connectionListen();
       }
     }
     for (uint i = 0; i < connections.size(); i++) {
-      if (connections[i]->isRunning())
-        connections[i]->connectionCheck();
+      if (connections[i]->isRunning()) connections[i]->connectionCheck();
       if (activeConnection == (int)i && connections[i]->isRunning()) {
         auto timeNow = IEC104Model::getTimeMsNow();
         if (timeNow > nextGITime) {
-          connections[i]->sendInterrogationCommand(CS101_COT_ACTIVATION, connections[i]->addr, IEC60870_QOI_STATION);
-          connections[i]->sendCounterInterrogationCommand(CS101_COT_ACTIVATION, connections[i]->addr, 0x5);
+          connections[i]->sendInterrogationCommand(
+              CS101_COT_ACTIVATION, connections[i]->addr, IEC60870_QOI_STATION);
+          connections[i]->sendCounterInterrogationCommand(
+              CS101_COT_ACTIVATION, connections[i]->addr, 0x5);
           nextGITime = timeNow + limitInterval;
         }
 
@@ -194,7 +208,18 @@ void ConnectionManager::workHandler() {
     if (connections.empty() && IEC104Model::getTimeMsNow() > nextGITime) {
       pushInvalidValue(XbrotherStatus::CommunicationError);
       nextGITime = IEC104Model::getTimeMsNow() + limitInterval;
+      boardMetric.other_error_count_++;
     }
+    auto end_timestamp = std::chrono::system_clock::now();
+    uint64_t send_interval =
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            end_timestamp.time_since_epoch())
+            .count() -
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            begin_timestamp.time_since_epoch())
+            .count();
+    boardMetric.sum_count_++;
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
   }
   Handleset_destroy(handleSet);
   handleSet = nullptr;
@@ -204,13 +229,13 @@ void ConnectionManager::recover() {
   while (true) {
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
     std::unique_lock<std::mutex> lock(failedConnectionsMutex);
-    mCondition.wait(lock, [&]() { return ((this->isRunning() < 1) || (!this->failedConnections.empty())); });
-    if (isRunning() < 1)
-      break;
+    mCondition.wait(lock, [&]() {
+      return ((this->isRunning() < 1) || (!this->failedConnections.empty()));
+    });
+    if (isRunning() < 1) break;
     for (int i = 0; i < (int)failedConnections.size(); i++) {
       //主动关闭则退出，异常关闭则重新连接
-      if (failedConnections[i]->isClose())
-        return;
+      if (failedConnections[i]->isClose()) return;
       failedConnections[i]->connectionStart();
       if (failedConnections[i]->isRunning()) {
         //重联成功move到正常连接池让reator线程监听
@@ -243,7 +268,9 @@ void ConnectionManager::pushInvalidValue(XbrotherStatus status) {
     std::vector<SpotValue> spotValues;
 
     auto now = std::chrono::system_clock::now();
-    auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
+    auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now)
+                      .time_since_epoch()
+                      .count();
 
     for (auto& par : readSpots) {
       std::variant<int64_t, double, std::string> result;
@@ -275,8 +302,10 @@ void ConnectionManager::pushInvalidValue(XbrotherStatus status) {
           break;
       }
 
-      spotValues.emplace_back(quality, par.second->spot_type, NoLable, par.second->data_ms / 1000, par.second->data_ms, static_cast<uint64_t>(now_ms), par.second->id, status, par.second->resource_id,
-                              par.second->standard_id, valTxt);
+      spotValues.emplace_back(
+          quality, par.second->spot_type, NoLable, par.second->data_ms / 1000,
+          par.second->data_ms, static_cast<uint64_t>(now_ms), par.second->id,
+          status, par.second->resource_id, par.second->standard_id, valTxt);
     }
 
     SpotValue brdVal;
@@ -289,17 +318,15 @@ void ConnectionManager::pushInvalidValue(XbrotherStatus status) {
   }
 }
 
-void ConnectionManager::setlimitInterval(int value) {
-  limitInterval = value;
-}
+void ConnectionManager::setlimitInterval(int value) { limitInterval = value; }
 
 bool ConnectionManager::tesetConnect() {
-  if (connections.empty())
-    return -1;
+  if (connections.empty()) return -1;
 
   bool flag = false;
   for (auto& param : connectParams) {
-    auto tcpconnect = std::make_shared<xbrother::transfer::TcpTransfer>(param.ip.c_str(), param.port, 1000);
+    auto tcpconnect = std::make_shared<xbrother::transfer::TcpTransfer>(
+        param.ip.c_str(), param.port, 1000);
     if (tcpconnect->Connect() == 0) {
       flag = true;
       break;

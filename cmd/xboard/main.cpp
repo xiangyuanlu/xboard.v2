@@ -34,6 +34,7 @@ int main(int argc, char *argv[]) {
     std::cout << "GitDate       :" << xbrother::xboard::Version::kGitDate << std::endl;
     std::cout << "GitBranch     :" << xbrother::xboard::Version::kGitBranch << std::endl;
     std::cout << "CommitSubject :" << xbrother::xboard::Version::KGitCommitSubject << std::endl;
+    return 0;
   }
 
   //初始化环境配置
@@ -51,7 +52,7 @@ int main(int argc, char *argv[]) {
 
   //初始化日志
   logLevel = cfg->logger.level;
-  xbrother::log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug, cfg->logger.count, cfg->logger.size, cfg->logger.unit,
+  xbrother::log::getLog().installLog(cfg->logger.dir, cfg->logger.run, cfg->logger.debug, cfg->logger.info, cfg->logger.error, cfg->logger.count, cfg->logger.size, cfg->logger.unit,
                                      cfg->logger.level, cfg->logger.flushInterval, xbrother::xboard::Version::kName);
 
   Info("{} : begin", xbrother::xboard::Version::kName);

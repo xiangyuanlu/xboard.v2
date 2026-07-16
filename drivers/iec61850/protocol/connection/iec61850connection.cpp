@@ -84,6 +84,11 @@ bool IEC61850connection::exit() {
 //   }
 // }
 
+bool IEC61850connection::netOk() {
+  std::unique_lock<std::mutex> lock(this->statMu);
+  return netstate;
+}
+
 void IEC61850connection::ConnectionListen() {
   bool flag;
   IedClientError err;
@@ -102,6 +107,28 @@ void IEC61850connection::ConnectionListen() {
     while (available() == true &&
            IedConnection_getState(this->GetConnection()) ==
                IED_STATE_CONNECTED) {
+      // 测试
+      {
+        IedClientError err1;
+        IedConnection conna;
+        conna = IedConnection_create();
+        IedConnection_setConnectTimeout(conna, 500);
+
+        IedConnection_connect(conna, &err1, netParam->IPA.c_str(), netParam->port);
+
+        IedConnection_close(conna);
+        IedConnection_destroy(conna);
+        conna = nullptr;
+        if (err1 != IedClientError::IED_ERROR_OK) {
+          Debug("test failed host {}", netParam->IPA);
+          std::unique_lock<std::mutex> lock(this->statMu);
+          netstate = false;
+        } else {
+          Debug("test success host {}", netParam->IPA);
+          std::unique_lock<std::mutex> lock(this->statMu);
+          netstate = true;
+        }
+      }
       auto iter = temModel->businessPool.find("reportPool");
       if (iter != temModel->businessPool.end()) {
         auto reportpool =
@@ -111,14 +138,14 @@ void IEC61850connection::ConnectionListen() {
           reportpool->restart();
           Info("report restart");
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
       }
 
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      std::this_thread::sleep_for(std::chrono::milliseconds(300));
 
       int64_t timeNow = getMillisecondTimeNow();
       MmsError mmsError;
-      if (timeNow - lastTime > 50000) {
+      if (timeNow - lastTime > 100) {
         MmsConnection_getDomainNames(IedConnection_getMmsConnection(ConnA),
                                      &mmsError);
         if (IedConnection_getState(this->ConnA) != IED_STATE_CONNECTED ||
@@ -144,6 +171,11 @@ void IEC61850connection::ConnectionListen() {
       if (this->is_close == 1) return;
     }
 
+    {
+      std::unique_lock<std::mutex> lock(this->statMu);
+      netstate = false;
+    }
+
     if (this->is_close == 1) return;
 
     // 此时已经出现原网络不可用的情况
@@ -167,7 +199,7 @@ void IEC61850connection::ConnectionListen() {
     {
       std::unique_lock<std::mutex> lock(this->mu);
       while (1) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(400));
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
         if (this->terminalflag == 0) {
           return;
         }
@@ -190,6 +222,11 @@ void IEC61850connection::ConnectionListen() {
           flag = 1;
           break;
         }
+      }
+      
+      {
+        std::unique_lock<std::mutex> lock(this->statMu);
+        netstate = true;
       }
 
       // 设置running的网络
@@ -241,13 +278,16 @@ IedClientError IEC61850connection::Connect() {
       Error("board connect failed!");
     return err1;
   }
-
+  {
+    std::unique_lock<std::mutex> lock(this->statMu);
+    netstate = true;
+  }
   return IED_ERROR_OK;
 }
 
 bool IEC61850connection::available() {
   if (this->GetRunningConn() == nullptr) return false;
-  if (IedConnection_getState(this->GetRunningConn()) != IED_STATE_CONNECTED)
+  if (!netOk())
     return false;
   return true;
 }

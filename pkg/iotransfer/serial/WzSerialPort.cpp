@@ -20,9 +20,11 @@
 
 #include <poll.h>
 #include <sys/ioctl.h>
+#include <sys/eventfd.h>
 
 #include <string>
-
+#include <thread>
+#include <chrono>
 using namespace xbrother;
 using namespace std;
 namespace xbrother {
@@ -52,11 +54,24 @@ int WzSerialPort::openOnly() {
   string portName = commName_;
   Debug("openOnly com:{} ", portName);
   pHandle = -1;
+  if (portName == "dummyCom") {
+    dummyComLogCnt_++;
+    //首次必打，之后每 1000 次再打一条，避免采集线程把 log 刷爆；
+    //配上 addr/baudrate 作为指纹，便于反查是哪台设备 com 字段缺失
+    if (dummyComLogCnt_ == 1 || dummyComLogCnt_ % 10000 == 0) {
+      Error("transfer lack of com! addr:{} baudrate:{} count:{}", addr_, baudrate_, dummyComLogCnt_);
+    }
+    return -1;
+  }
   //已无阻塞方式打開
   pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
   if (pHandle == -1) {
     Error("{} open failed , may be you need 'sudo' permission.", portName);
     return pHandle;
+  }
+  eventfd_ = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+  if (eventfd_ == -1) {
+    Error("Failed to create eventfd: {}", strerror(errno));
   }
   return pHandle;
 }
@@ -64,10 +79,19 @@ int WzSerialPort::open(char synchronizeflag) {
   string portName = commName_;
   Debug("open com:{}", portName);
   pHandle = -1;
+  if (portName == "dummyCom") {
+    dummyComLogCnt_++;
+    //首次必打，之后每 1000 次再打一条，避免采集线程把 log 刷爆；
+    //配上 addr/baudrate 作为指纹，便于反查是哪台设备 com 字段缺失
+    if (dummyComLogCnt_ == 1 || dummyComLogCnt_ % 10000 == 0) {
+      Error("transfer lack of com! addr:{} baudrate:{} count:{}", addr_, baudrate_, dummyComLogCnt_);
+    }
+    return -1;
+  }
   //已无阻塞方式打開
   pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
   if (pHandle == -1) {
-    Error("{} open failed , may be you need 'sudo' permission.", portName);
+    // Error("{} open failed , may be you need 'sudo' permission.", portName);
     return pHandle;
   }
   struct termios options;  // The options for the file descriptor
@@ -75,6 +99,12 @@ int WzSerialPort::open(char synchronizeflag) {
     close();
     return -1;
   }
+
+  eventfd_ = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+  if (eventfd_ == -1) {
+    Error("Failed to create eventfd: {}", strerror(errno));
+  }
+
   // set up raw mode / no echo / binary
   cfmakeraw(&options); /*see man page */
   // TODO
@@ -478,6 +508,10 @@ void WzSerialPort::close() {
     ::close(pHandle);
     pHandle = -1;
   }
+  if (eventfd_ != -1) {
+    ::close(eventfd_);
+    eventfd_ = -1;
+  }
 }
 bool WzSerialPort::poll(int timeout, int mode) {
   pollfd pollBuf;
@@ -486,11 +520,9 @@ bool WzSerialPort::poll(int timeout, int mode) {
   if (mode & WzSerialPort::SELECT_READ) pollBuf.events |= POLLIN;
   if (mode & WzSerialPort::SELECT_WRITE) pollBuf.events |= POLLOUT;
   int rc;
-  int retryNum = 100;
   do {
     rc = ::poll(&pollBuf, 1, timeout);
-    --retryNum;
-  } while ((rc < 0) && (errno == EINTR) && (retryNum > 0));
+  } while ((rc < 0) && (errno == EINTR));
   if (rc == 0) {
     if (mode & WzSerialPort::SELECT_READ) {
       Debug("########## read poll time out :{}", timeout_);
@@ -498,11 +530,18 @@ bool WzSerialPort::poll(int timeout, int mode) {
       Debug("########## write poll time out :{}", timeout_);
     }
   }
-  if (retryNum <= 0) {
-    Error("ComTransfer poll retryTimes limiout, errno {}", strerror(errno));
-  }
   return rc > 0;
 }
+
+int WzSerialPort::pollv1(int timeout, int mode) {
+  pollfd pollBuf;
+  memset(&pollBuf, 0, sizeof(pollfd));
+  pollBuf.fd = pHandle;
+  if (mode & WzSerialPort::SELECT_READ) pollBuf.events |= POLLIN;
+  if (mode & WzSerialPort::SELECT_WRITE) pollBuf.events |= POLLOUT;
+  return ::poll(&pollBuf, 1, timeout);
+}
+
 //刷新读的缓冲区
 bool WzSerialPort::flushRreadBuffer() {
   char buf[128];
@@ -540,6 +579,9 @@ bool WzSerialPort::setRts(unsigned int dataSize) {
 //超时读
 int WzSerialPort::send(const void *buf, int len) {
   int sendCount = 0;
+  if(0 == len){
+    return sendCount;
+  }
   //重新连接
   if (!reconnection()) {
     return -1;
@@ -555,7 +597,7 @@ int WzSerialPort::send(const void *buf, int len) {
   ssize_t writeN = write(pHandle, buffer, length);
   if (writeN > 0) {
     if (writeN == len) {
-      Debug("write send size:{}", writeN);
+      // Debug("write send size:{}", writeN);
       return writeN;
     }
     buffer += writeN;
@@ -563,9 +605,7 @@ int WzSerialPort::send(const void *buf, int len) {
   }
   //没有写满长度在通过timeout一次
   ssize_t tmp;
-  int retryNum = 100;
-  while ((length > 0) && poll(timeout_, WzSerialPort::SELECT_WRITE) &&
-         (retryNum > 0)) {
+  while ((length > 0) && poll(timeout_, WzSerialPort::SELECT_WRITE)) {
     if ((tmp = write(pHandle, buffer, length)) <= 0) {
       if (tmp < 0 && errno == EINTR) {
         tmp = 0;
@@ -573,10 +613,6 @@ int WzSerialPort::send(const void *buf, int len) {
     }
     length -= tmp;
     buffer += tmp;
-    --retryNum;
-  }
-  if (retryNum <= 0) {
-    Error("ComTransfer write retryTimes limiout, errno {}", strerror(errno));
   }
   sendCount = len - length;
   Debug("write byte size:{}", sendCount);
@@ -620,8 +656,7 @@ int WzSerialPort::receive(void *buf, int maxlen) {
     tmpBuf += readN;
     nRead += readN;
   }
-  int retryNum = 100;
-  while (len && poll(timeout_, WzSerialPort::SELECT_READ) && (retryNum > 0)) {
+  while (len && poll(timeout_, WzSerialPort::SELECT_READ)) {
     ssize_t receiveCount = read(pHandle, tmpBuf, len);
     Debug("read data state:{}", receiveCount);
     if (receiveCount <= 0) {
@@ -634,38 +669,88 @@ int WzSerialPort::receive(void *buf, int maxlen) {
     len -= receiveCount;
     nRead += receiveCount;
     tmpBuf += receiveCount;
-    --retryNum;
-  }
-  if (retryNum <= 0) {
-    Error("ComTransfer receive retryTimes limiout. errno {}", strerror(errno));
   }
   Debug("read byte size:{}", nRead);
   return nRead;
 }
-
+// <=0 break
 int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
+  if(nullptr == buf){
+    struct pollfd pfds[1];
+    int nfds = 1;
+    int rc = 0;
+    // Defensive sanity check on tmo_ms: callers can pass a garbage value
+    // (e.g. a uint64_t elapsed interval that underflowed and was truncated
+    // to a large negative int after a wall-clock jump). Such values used
+    // to make `::poll(.., .., timeout_ - tmo_ms)` block for ~15 days and
+    // permanently freeze the owning collect thread. Clamp to [0, timeout_].
+    if (tmo_ms < 0) tmo_ms = 0;
+    if (tmo_ms > timeout_) tmo_ms = timeout_;
+    int remain_ms = timeout_ - tmo_ms;
+
+    // 监听 eventfd (用于中断)
+    if (remain_ms > 0 && eventfd_ != -1) {
+      pfds[0].fd = eventfd_;
+      pfds[0].events = POLLIN;
+      pfds[0].revents = 0;
+      nfds = 1;
+      rc = ::poll(pfds, nfds, remain_ms);
+      Error("WzSerialPort recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
+    }
+    return rc;
+  }
+
   if (!reconnection()) {
     return -1;
   }
-  // step 1先读一次， 读到数据就返回
+
+  int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
+  int pret = pollv1(tmo_effect, WzSerialPort::SELECT_READ);
+  if(pret <= 0){
+    // Error("read data com:{}  poll ret:{} tmo_effect:{} timeout_:{}", commName_, pret, tmo_effect, timeout_);
+    return pret;
+  }
+
   ssize_t readN = read(pHandle, buf, buf_len);
   if (readN > 0) {
-    Debugf("read data state:%X", readN);
+    // Debug("read data com:{}  readlen:{}", commName_, readN);
     return readN;
   }
-  int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
-  //无数据，poll等待超时
-  int poll_ret = poll(tmo_effect, WzSerialPort::SELECT_READ);
-  //如果poll出错
-  if (-1 == poll_ret) {
-    return -1;
+
+  if(-1 == readN && (ETIME == errno|| EAGAIN == errno || EWOULDBLOCK == errno || EINTR == errno)){
+    Debug("read data may timeout com:{}  readlen:{}  errno:{}", commName_, readN, errno);
+    return 0;
   }
-  //超时
-  if (0 == poll_ret) {
-    return -2;
-  }
-  // timeout过期前有数据到来，或者超时结束，再读一次
-  return readN = read(pHandle, buf, buf_len);
+
+  Error("read data com:{}  readlen:{}  errno:{} will close", commName_, readN, errno);
+  close();
+
+  return -1;
 }
+
+// int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
+//   if (!reconnection()) {
+//     return -1;
+//   }
+//   // step 1先读一次， 读到数据就返回
+//   ssize_t readN = read(pHandle, buf, buf_len);
+//   if (readN > 0) {
+//     Debugf("read data state:%X", readN);
+//     return readN;
+//   }
+//   int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
+//   //无数据，poll等待超时
+//   int poll_ret = poll(tmo_effect, WzSerialPort::SELECT_READ);
+//   //如果poll出错
+//   if (-1 == poll_ret) {
+//     return -1;
+//   }
+//   //超时
+//   if (0 == poll_ret) {
+//     return -2;
+//   }
+//   // timeout过期前有数据到来，或者超时结束，再读一次
+//   return readN = read(pHandle, buf, buf_len);
+// }
 }  // namespace transfer
 }  // namespace xbrother

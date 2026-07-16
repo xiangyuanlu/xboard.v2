@@ -1,0 +1,47 @@
+{
+    "port": 5020,
+    "client_count": 5,
+    "enabled": 0,
+    "connected_ips": [],
+    "data": [{
+            "name": "DI1",
+            "modbus_address": 0
+        },
+        {
+            "name": "DI2",
+            "modbus_address": 0
+        },
+        {
+            "name": "DI3",
+            "modbus_address": 0
+        },
+        {
+            "name": "DI4",
+            "modbus_address": 0
+        },
+        {
+            "name": "DI5",
+            "modbus_address": 0
+        },
+        {
+            "name": "DI6",
+            "modbus_address": 0
+        },
+        {
+            "name": "DI7",
+            "modbus_address": 0
+        },
+        {
+            "name": "DI8",
+            "modbus_address": 0
+        },
+        {
+            "name": "DO1",
+            "modbus_address": 1
+        },
+        {
+            "name": "DO2",
+            "modbus_address": 2
+        }
+    ]
+}

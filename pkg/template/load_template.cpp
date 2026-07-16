@@ -5,13 +5,37 @@
 #include <unistd.h>
 
 #include <OpenXLSX.hpp>
+#include <cstdint>
 #include <sstream>
+#include <chrono>
+#include <thread>
+#include <vector>
 
 #include "internal/pkg/env/env.h"
 #include "label.h"
 #include "log/log.h"
+#include "xlsx_decode.h"
 using namespace std;
 using namespace xbrother;
+
+namespace {
+bool ResolveTemplateFile(const std::string &template_dir, const std::string &board_type, std::string &file_path) {
+  const std::string enc_path = template_dir + board_type + ".enc";
+  if (access(enc_path.c_str(), F_OK) == 0) {
+    file_path = enc_path;
+    return true;
+  }
+
+  const std::string xlsx_path = template_dir + board_type + ".xlsx";
+  if (access(xlsx_path.c_str(), F_OK) == 0) {
+    file_path = xlsx_path;
+    return true;
+  }
+
+  return false;
+}
+
+}  // namespace
 
 string LoadManager::templateDir_ = "";
 
@@ -31,34 +55,52 @@ int LoadManager::LoadFromExcel(const std::string &brdTypeTxt, std::shared_ptr<Bo
   std::string board_type = absl::StrReplaceAll(brdTypeTxt, {{".", "_"}});
   if (templateDir_ == "") {
     templateDir_ = "/xbrother/app/xtemplate/drivers/";
-    filePath = templateDir_ + board_type + ".xlsx";
-    if (access(filePath.c_str(), F_OK) != 0) {
+    if (!ResolveTemplateFile(templateDir_, board_type, filePath)) {
       std::string rootfsPath = xbrother::EnvVar::GetInstance()->GetEnvString("RT_ROOT_PATH");
       templateDir_ = rootfsPath + "/opt/data/glusterfsdata/mount/xtemplate.v2/drivers/";
-      filePath = templateDir_ + board_type + ".xlsx";
-      if (access(filePath.c_str(), F_OK) != 0) {
-        templateDir_ = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/drivers/";
-        filePath = templateDir_ + board_type + ".xlsx";
-        if (access(filePath.c_str(), F_OK) != 0) {
-          //第一个点表文件丢失情况下点表路径就会被设置成debug路径，之后的点表就都找不到了
-          Info("do not found template : {}.xlsx", board_type);
-          templateDir_ = "";
-          return -1;
+      if (!ResolveTemplateFile(templateDir_, board_type, filePath)) {
+        int retryInterval = 4;
+        bool mounted = false;
+        for (int i = 0; i < 4; i++) {
+          Info("template {} not accessible, retry {}/4 after {}s", templateDir_ + board_type, i + 1, retryInterval);
+          std::this_thread::sleep_for(std::chrono::seconds(retryInterval));
+          if (ResolveTemplateFile(templateDir_, board_type, filePath)) {
+            mounted = true;
+            break;
+          }
+          retryInterval *= 2;
+        }
+        if (!mounted) {
+          Error("template {} not accessible after 4 retries, mount may have failed", templateDir_ + board_type);
+          templateDir_ = "/home/xbrother/projects/au02/X86_DEBUG/xtemplate/drivers/";
+          if (!ResolveTemplateFile(templateDir_, board_type, filePath)) {
+            Info("do not found template : {}(.enc|.xlsx)", board_type);
+            templateDir_ = "";
+            return -1;
+          }
         }
       }
     }
   } else {
-    filePath = templateDir_ + board_type + ".xlsx";
-    if (access(filePath.c_str(), F_OK) != 0) {
+    if (!ResolveTemplateFile(templateDir_, board_type, filePath)) {
       //每次找不到点表后要重置路径，不能沿用之前设置的
-      Info("do not found template : {}", filePath);
+      Info("do not found template : {}{}(.enc|.xlsx)", templateDir_, board_type);
       templateDir_ = "";
       return -1;
     }
   }
   try {
     OpenXLSX::XLDocument doc;
-    doc.open(filePath);
+    if (filePath.size() >= 4 && filePath.substr(filePath.size() - 4) == ".enc") {
+      std::vector<std::uint8_t> decrypted_data;
+      if (!LoadEncryptedTemplateToMemory(filePath, decrypted_data)) {
+        Error("load encrypted template {} failed", filePath);
+        return -1;
+      }
+      doc.open(decrypted_data);
+    } else {
+      doc.open(filePath);
+    }
     if (doc.workbook().sheetExists(label::Label_SHEET_DEVICE_INFO)) {  // 读取模板表基本信息
       auto sheet = doc.workbook().worksheet(label::Label_SHEET_DEVICE_INFO);
       std::cout << "sheet " << board_type << " rows:" << sheet.rows().rowCount() << std::endl;

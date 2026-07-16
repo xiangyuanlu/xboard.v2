@@ -12,19 +12,15 @@ echo "SERVICE_HOSTS=$SERVICE_HOSTS"
 echo "WORKSPACE=$WORKSPACE"
 
 
-if [ $RUNTIME_ROOTLESS ]; then
-    if [ "$RUNTIME_ROOTLESS" = "true" ]; then
-        if [ "$PLATFORM" = "arm64" ]; then
-            patchelf --set-interpreter $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/libsystem_arm64/ld-linux-aarch64.so.1  $WORKSPACE/../../bin/xboard.v2
-            patchelf --set-rpath $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/libsystem_arm64 $WORKSPACE/../../bin/xboard.v2
-        elif [ "$PLATFORM" = "centos" ]; then 
-            patchelf --set-interpreter $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/libsystem_centos/ld-linux-x86-64.so.2  $WORKSPACE/../../bin/xboard.v2
-            patchelf --set-rpath $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/libsystem_centos $WORKSPACE/../../bin/xboard.v2
-        else
-            patchelf --set-interpreter $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/libsystem_embedded/ld-linux-armhf.so.3  $WORKSPACE/../../bin/xboard.v2
-            patchelf --set-rpath $RUNTIME_ROOTFS/opt/data/glusterfsdata/mount/xboard/libsystem_embedded $WORKSPACE/../../bin/xboard.v2
-        fi
-    fi
+if [ "$PLATFORM" = "arm64" ]; then
+    patchelf --set-interpreter $RUNTIME_ROOTFS/opt/xbrother/xboard/lib/linux_arm64/libsystem_arm64/ld-linux-aarch64.so.1  $WORKSPACE/../../bin/xboard.v2
+    patchelf --set-rpath $RUNTIME_ROOTFS/opt/xbrother/xboard/lib/linux_arm64/libsystem_arm64 $WORKSPACE/../../bin/xboard.v2
+elif [ "$PLATFORM" = "centos" ]; then 
+    patchelf --set-interpreter $RUNTIME_ROOTFS/opt/xbrother/xboard/lib/linux_amd64/libsystem_centos/ld-linux-x86-64.so.2  $WORKSPACE/../../bin/xboard.v2
+    patchelf --set-rpath $RUNTIME_ROOTFS/opt/xbrother/xboard/lib/linux_amd64/libsystem_centos $WORKSPACE/../../bin/xboard.v2
+else
+    patchelf --set-interpreter $RUNTIME_ROOTFS/opt/xbrother/xboard/lib/linux_arm32/libsystem_embedded/ld-linux-armhf.so.3  $WORKSPACE/../../bin/xboard.v2
+    patchelf --set-rpath $RUNTIME_ROOTFS/opt/xbrother/xboard/lib/linux_arm32/libsystem_embedded $WORKSPACE/../../bin/xboard.v2
 fi
 
 

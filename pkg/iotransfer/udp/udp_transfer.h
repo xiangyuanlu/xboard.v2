@@ -43,6 +43,7 @@ class UdpTransfer : public ITransfer {
 
   // socket文件句柄
   int udp_socket_fd_;
+  int eventfd_;
 };
 
 END_TRANSFER_NAMESPACE

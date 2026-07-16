@@ -26,6 +26,7 @@ enum CommandStatus
   kStatusResponseErr = 0x12,  //回包错误
 
   kStatusLimitOut = 0x0100,  //执行超限
+  kStatusCancel = 0x120,        //cancel
 };
 
 /**
@@ -36,9 +37,9 @@ enum CommandStatus
  * @return false
  */
 inline bool CommandFinished(int sts) {
-  if (((sts & 0xf0) == 0x10) && ((sts & 0x0100) == 0)) {  //执行出错 ，但是次数没超限
-    return false;
-  }
+  // if (((sts & 0xf0) == 0x10) && ((sts & 0x0100) == 0)) {  //执行出错 ，但是次数没超限
+  //   return false;
+  // }
   if (sts == CommandStatus::kStatusSchedOut) {  //被控制指令抢占也不算完成
     return false;
   }
@@ -109,8 +110,10 @@ class Command : public ICommand {
   virtual int DO(int sts);
   XbrotherStatus xSts_ = XbrotherStatus::UnKown;
   XbrotherStatus xStsPrev_ = XbrotherStatus::UnKown;
+  uint8_t reason_ = XbrotherComReason::OK;
+  std::map<std::string, std::string> spotidToUnit_;
 
-  private:
+ private:
   int cmdSts_ = -1;  //命令执行状态
   std::mutex mtxWait_;
   std::condition_variable condWait_;

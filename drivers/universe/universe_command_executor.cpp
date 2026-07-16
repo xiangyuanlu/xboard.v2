@@ -18,7 +18,9 @@
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
 UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) {
-  runtime.LoadFile(luaFile);
+  luafile_ = luaFile;
+  runtime = new RuntimeLua;
+  runtime->LoadFile(luaFile);
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
   periodCommandHandler_->RegisterCmdFunc([this](Command& command, XbrotherStatus sts) -> int {
     return PushValue(command, sts);
@@ -45,7 +47,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
   auto now = std::chrono::system_clock::now();
   auto now_ms = std::chrono::time_point_cast<std::chrono::milliseconds>(now).time_since_epoch().count();
   auto collect_time = now_ms;
-
+  uint8_t reason = command.reason_;
   for (auto& spot : spotList) {
     bool pushSpot = true;
     if (sts == XbrotherStatus::Normal) {
@@ -141,6 +143,13 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
 
         if( sts == XbrotherStatus::StopCollect) {
           collect_time = spot->last_collect_time;
+        } else if (ver != "new") {
+          spot->last_collect_time = collect_time;
+        }
+        if (ver == "new") {
+          spot->data_ms = spot->last_collect_time;
+        } else {
+          spot->data_ms = static_cast<uint64_t>(now_ms);
         }
       } else {
         spot->lastValue_ = result;
@@ -157,8 +166,14 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
           valTxt = std::get<2>(result);
           break;
       }
-      valList.emplace_back(valueQuality, spot->spot_type, valueLable, spot->data_ms/1000, spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts, spot->resource_id,
-                           spot->standard_id, valTxt);
+      if (command.spotidToUnit_.find(spot->resource_id) != command.spotidToUnit_.end()) {
+        SpotValueManager::Instance().SetResourceIdToUnit(spot->resource_id, command.spotidToUnit_[spot->resource_id]);
+      }
+      auto timestamp = static_cast<uint64_t>(now_ms);
+      valList.emplace_back(
+          valueQuality, spot->spot_type, valueLable, timestamp / 1000,
+          spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
+          spot->resource_id, spot->standard_id, valTxt, reason);
     }
   }
   if (valList.size() > 0) {
@@ -170,7 +185,9 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
       brdVal.time_ms = brdVal.timestamp * 1000;
-      SpotValueManager::Instance().AddValue(brdVal, valList);
+      brdVal.reserve1 = reason;
+      SpotValueManager::Instance().AddValue(brdVal, valList,
+                                            !brd->status_.IsEnableValueRule());
     }
   }
 
@@ -180,12 +197,48 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
 int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
-  int cmdSts = Do(cmd, transfer);
-  if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
-    cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+  int cmdSts;
+  try
+  {
+    cmdSts = Do(cmd, transfer);
+    brd->last_command_id_ = command.id_;
+    if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
+      cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
+    }
+  } catch(const std::exception& e) {
+    if (runtime != nullptr) {
+      delete runtime;
+      runtime = new RuntimeLua;
+      runtime->LoadFile(luafile_);
+    }
+    Error("exec cath exception {}, board {}, cmd {}", e.what(), brd->board_info_->resource_id, command.id_);
+    cmdSts = cmdSts | CommandStatus::kStatusSendFail;
+    if (command.retryNum_ >= brd->retry_times_) {
+    command.retryNum_ = 0;
+    }
+    if (command.retryNum_ < 0) {
+      command.retryNum_ = 0;
+    }
+    command.retryNum_++;
+  } catch (...) {
+    if (runtime != nullptr) {
+      delete runtime;
+      runtime = new RuntimeLua;
+      runtime->LoadFile(luafile_);
+    }
+    Error("exec cath exception, board {}, cmd {}", brd->board_info_->resource_id, command.id_);
+    cmdSts = cmdSts | CommandStatus::kStatusSendFail;
+    if (command.retryNum_ >= brd->retry_times_) {
+      command.retryNum_ = 0;
+    }
+    if (command.retryNum_ < 0) {
+      command.retryNum_ = 0;
+    }
+    command.retryNum_++;
   }
   if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
+      command.reason_ = XbrotherComReason::OK;
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
@@ -194,8 +247,10 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
               brd->retry_times_);
       }
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        command.reason_ = XbrotherComReason::CheckError;
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
+        command.reason_ = XbrotherComReason::NoResponse;
         PushValue(command,
                   XbrotherStatus::CommunicationError);  //无回包或者发送失败
       }
@@ -214,6 +269,9 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      if (command.xSts_ == XbrotherStatus::CommunicationError) {
+        command.reason_ = XbrotherComReason::NoResponse;
+      }
       PushValue(command, command.xSts_);
       periodCommandHandler_->AddPeriodCommand(command);
     }
@@ -232,6 +290,7 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     brd->capture_.Capture(command);
     brd->status_.SetCommandState(brd->board_info_->resource_id, command);
   }
+  std::this_thread::sleep_for(std::chrono::milliseconds(200));
   return cmdSts;
 }
 
@@ -324,23 +383,48 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.retryNum_++;
 
   //执行LUA
-  runtime.SetTransfer(&transfer);
-  runtime.SetWriteCallback([&](std::string res) -> int {
-    command.request_->buf.resize(res.size());
-    std::memcpy(&command.request_->buf[0], res.data(), res.size());
+  runtime->SetTransfer(&transfer);
+  runtime->SetWriteCallback([&](std::string res) -> int {
+    command.request_->buf.clear();
+    if (res.size() > 0) {
+      command.request_->buf.resize(res.size());
+      std::memcpy(&command.request_->buf[0], res.data(), res.size());
+    }
     return 0;
   });
   auto& flows = command.Flows();
   int msgLen = 0;
-
+  BoardMetric boardMetric;
+  boardMetric.resource_id_ = board->board_info_->resource_id;
+  OrderMetric orderMetric;
+  orderMetric.id_ = command.id_;
+  MetricManager::Instance().GetMetric(
+      boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
+  auto begin_timestamp = std::chrono::system_clock::now();
+  if (board->send_collect_num_ == 0){
+    auto board_begin_timestamp = std::chrono::system_clock::now();
+    boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
+  }
   for (auto& flow : flows) {
     try {
       command.request_->timestamp = std::chrono::system_clock::now();
-      command.retArgs = flow->DO(runtime);
+      command.retArgs = flow->DO(*runtime);
       command.response_->timestamp = std::chrono::system_clock::now();
-    } catch (const char* e) {
-      Error("board:{}:{}", command.board_.lock()->board_info_->resource_id, e);
+    } catch (const std::exception& e) {
+      if (runtime != nullptr) {
+        delete runtime;
+        runtime = new RuntimeLua;
+        runtime->LoadFile(luafile_);
+      }
+      Error("flow catch exptr board:{}:{}", command.board_.lock()->board_info_->resource_id, e.what());
       break;
+    } catch (...) {
+      if (runtime != nullptr) {
+        delete runtime;
+        runtime = new RuntimeLua;
+        runtime->LoadFile(luafile_);
+      }
+      Error("flow catch exptr board:{}", command.board_.lock()->board_info_->resource_id);
     }
 
     if (command.retArgs.has_value()) {
@@ -349,11 +433,61 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       if (sts == 0) continue;
       msgLen = sts;
       std::string rsp = command.retArgs->get_or<std::string>("rsp", "");
-      command.response_->buf.resize(rsp.size());
-      std::memcpy(&command.response_->buf[0], rsp.data(), rsp.size());
+      command.response_->buf.clear();
+      if (rsp.size() > 0) {
+        command.response_->buf.resize(rsp.size());
+        std::memcpy(&command.response_->buf[0], rsp.data(), rsp.size());
+      }
     }
     break;
   }
+  if (board->last_command_id_ != command.id_ || board->read_commands_.size() == 1) {
+    if (board->send_collect_num_ == 0) {
+      board->begin_command_id_ = command.id_;
+    }
+    board->send_collect_num_++;
+  }
+  if (((board->send_collect_num_ >= board->read_commands_.size() && board->read_commands_.size() > 1) || (board->send_collect_num_ > board->read_commands_.size() && board->read_commands_.size() == 1)) 
+          && (board->begin_command_id_ == command.id_)) {
+    board->send_collect_num_ = 0;
+    board->begin_command_id_ = command.id_;
+    boardMetric.colloct_whole_times_++;
+    auto board_end_timestamp = std::chrono::system_clock::now();
+    uint64_t internal_one_whole = std::chrono::duration_cast<std::chrono::milliseconds>(board_end_timestamp.time_since_epoch()).count() - boardMetric.board_collect_begin_;
+    boardMetric.colloct_whole_interval_sum_ += internal_one_whole;
+    boardMetric.average_collect_interval_ = boardMetric.colloct_whole_interval_sum_ /  boardMetric.colloct_whole_times_;
+    if (internal_one_whole > boardMetric.max_collect_interval_ ||  boardMetric.max_collect_interval_ == 0) {
+      boardMetric.max_collect_interval_ = internal_one_whole;
+    }
+    if (internal_one_whole < boardMetric.min_collect_interval_ || boardMetric.min_collect_interval_ == 0) {
+      boardMetric.min_collect_interval_ = internal_one_whole;
+    }
+  }
+  auto end_timestamp = std::chrono::system_clock::now();
+  uint64_t send_interval =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          end_timestamp.time_since_epoch())
+          .count() -
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          begin_timestamp.time_since_epoch())
+          .count();
+  orderMetric.sum_send_interval_ += send_interval;
+  if (orderMetric.max_send_interval_ < send_interval) {
+    orderMetric.max_send_interval_ = send_interval;
+  }
+  if (orderMetric.min_send_interval_ == 0 ||
+      send_interval < orderMetric.min_send_interval_) {
+    orderMetric.min_send_interval_ = send_interval;
+  }
+  boardMetric.sum_count_++;
+  orderMetric.sum_count_++;
+
+  orderMetric.average_send_interval_ =
+      (orderMetric.max_send_interval_ + orderMetric.min_send_interval_) / 2;
+  orderMetric.last_collect_time_ =
+      std::chrono::duration_cast<std::chrono::seconds>(
+          command.request_->timestamp.time_since_epoch())
+          .count();
   //msgLen=0  等价sts=0 不推送任何值
   if (msgLen < 0) {
     if (command.retryNum_ >= board->retry_times_) {  //重试次数超限,推送这批数据的状态
@@ -366,11 +500,17 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
     }
 
     if (command.response_->buf.size() > 0) {
+      boardMetric.check_error_count_++;
+      orderMetric.check_error_count_++;
+      MetricManager::Instance().AddMetric(boardMetric, orderMetric);
       return CommandStatus::kStatusResponseErr;  //回包错误
     }
-
+    boardMetric.no_response_count_++;
+    orderMetric.no_response_count_++;
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
+  MetricManager::Instance().AddMetric(boardMetric, orderMetric);
   //解析测点
   return CommandStatus::kStatusOK;
 }

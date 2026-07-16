@@ -31,6 +31,13 @@ struct Iecconfig {
   XPACK(O(xlsxPath, cfgPath, logPath, temXlsxPath, temCfgPath, TCPport));
 };
 
+enum HTTP_METHOD {
+  HTTP_GET,
+  HTTP_POST,
+  HTTP_DELETE,
+  HTTP_PUT
+};
+
 struct ExcelLabel {
  public:
   constexpr static const char *Sheet_YC = "YC";

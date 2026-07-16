@@ -40,6 +40,7 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
   std::string ver;
   CollectConfig::Instance().ConfigGet("collect_rule", ver);
   auto sts_publish = sts;
+  uint8_t reason = command.reason_;
   for (auto& spot : spotList) {
     int valueQuality = XbrotherValueQuality::Good;
     int valueLable = XbrotherValueLable::NoLable;
@@ -102,7 +103,8 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
         valTxt = std::get<2>(result);
         break;
     }
-    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt, sts, std::time(nullptr));
+    valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, valTxt,
+                         sts, std::time(nullptr), reason);
   }
   if (valList.size() > 0) {
     auto brd = command.board_.lock();
@@ -112,7 +114,9 @@ int HttpCommandExecutor::PushValue(Command& command, XbrotherStatus sts) {
       brdVal.status = brd->status_.Value();
       brdVal.value = std::to_string((int)brdVal.status);
       brdVal.timestamp = std::time(nullptr);
-      SpotValueManager::Instance().AddValue(brdVal, valList);
+      brdVal.reserve1 = command.reason_;
+      SpotValueManager::Instance().AddValue(brdVal, valList,
+                                            !brd->status_.IsEnableValueRule());
     }
   }
   if (parseFailed) {
@@ -132,6 +136,7 @@ int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   }
   if (brd->status_.Value() != XbrotherStatus::StopCollect) {
     if (cmdSts == CommandStatus::kStatusOK) {
+      command.reason_ = XbrotherComReason::OK;
       command.retryNum_ = 0;
       PushValue(command, XbrotherStatus::Normal);                      //正常数据
     } else if ((cmdSts & 0xff00) == CommandStatus::kStatusLimitOut) {  //重试超限
@@ -140,8 +145,10 @@ int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
               brd->retry_times_);
       }
       if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        command.reason_ = XbrotherComReason::CheckError;
         PushValue(command, XbrotherStatus::ErrorData);  //回包错误
       } else {
+        command.reason_ = XbrotherComReason::NoResponse;
         PushValue(command, XbrotherStatus::CommunicationError);  //无回包或者发送失败
       }
     }
@@ -159,12 +166,18 @@ int HttpCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   if (command.xSts_ != command.xStsPrev_) {
     command.xStsPrev_ = command.xSts_;
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      if (command.xSts_ == XbrotherStatus::CommunicationError) {
+        command.reason_ = XbrotherComReason::NoResponse;
+      }
       PushValue(command, command.xSts_);
       periodCommandHandler_->AddPeriodCommand(command);
     }
   } else {
     // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
     if ((command.xSts_ == XbrotherStatus::StopCollect) || (command.xSts_ == XbrotherStatus::CommunicationError)) {
+      if (command.xSts_ == XbrotherStatus::CommunicationError) {
+        command.reason_ = XbrotherComReason::NoResponse;
+      }
       periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
     }
   }
@@ -264,7 +277,14 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   req.assign(command.request_->buf.begin(), command.request_->buf.end());
 
   // 判断是否req是否超时  resq是否有效
+  BoardMetric boardMetric;
+  boardMetric.resource_id_ = board->board_info_->resource_id;
+  OrderMetric orderMetric;
+  orderMetric.id_ = command.id_;
+  MetricManager::Instance().GetMetric(
+      boardMetric.resource_id_, orderMetric.id_, boardMetric, orderMetric);
 
+  auto begin_timestamp = std::chrono::system_clock::now();
   cinatra::response_data resp;
   if (command.command_type_ == ReadCommand) {
     resp = cli->get(req, 30);
@@ -277,14 +297,41 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       resp = cli->post(req, requst->body_, 30);
     }
   }
-
+  auto end_timestamp = std::chrono::system_clock::now();
+  uint64_t send_interval =
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          end_timestamp.time_since_epoch())
+          .count() -
+      std::chrono::duration_cast<std::chrono::milliseconds>(
+          begin_timestamp.time_since_epoch())
+          .count();
+  orderMetric.sum_send_interval_ += send_interval;
+  if (orderMetric.max_send_interval_ < send_interval) {
+    orderMetric.max_send_interval_ = send_interval;
+  }
+  if (orderMetric.min_send_interval_ == 0 ||
+      send_interval < orderMetric.min_send_interval_) {
+    orderMetric.min_send_interval_ = send_interval;
+  }
+  boardMetric.sum_count_++;
+  orderMetric.sum_count_++;
+  orderMetric.last_collect_time_ =
+      std::chrono::duration_cast<std::chrono::seconds>(
+          command.request_->timestamp.time_since_epoch())
+          .count();
   if (resp.status != 200) {
     Debug("Http request: %s\nresp.status: %d", req, resp.status);
     cli->close();
+    boardMetric.no_response_count_++;
+    orderMetric.no_response_count_++;
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusNoResponse;
   } else if (resp.resp_body.size() == 0) {
     Debug("Http request(no resp): %s", req);
     cli->close();
+    boardMetric.no_response_count_++;
+    orderMetric.no_response_count_++;
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
     return CommandStatus::kStatusResponseErr;
   }
 
@@ -296,9 +343,15 @@ CommandStatus HttpCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
   //解析测点
   int parseResult = command.response_->unpack();
-  if (parseResult < 0) return CommandStatus::kStatusResponseErr;
+  if (parseResult < 0) {
+    boardMetric.other_error_count_++;
+    orderMetric.other_error_count_++;
+    MetricManager::Instance().AddMetric(boardMetric, orderMetric);
+    return CommandStatus::kStatusResponseErr;
+  }
 
   PushValue(command, XbrotherStatus::Normal);
   cli->close();
+  MetricManager::Instance().AddMetric(boardMetric, orderMetric);
   return CommandStatus::kStatusOK;
 }

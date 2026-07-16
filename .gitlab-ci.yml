@@ -1,57 +1,246 @@
 variables:
-  GIT_STRATEGY: none
+  GIT_STRATEGY: fetch
+  GIT_DEPTH: "0"
+  # Temporary workaround for the shell runner not trusting the GitLab HTTPS certificate.
+  # Prefer installing the internal CA certificate on the runner and removing this later.
+  GIT_SSL_NO_VERIFY: "true"
+
+  # Branches allowed to run CI are declared in workflow.rules below.
+  # Add new branches there when the pipeline should be enabled for them.
+
+  PRODUCT_CODE: AU02
+  TARGET_ARCH: arm32
+  XPK_BUILD_ARCHES: "arm32 arm64 x86"
+  PACKAGE_MODEL: release
+  RUN_SONAR: "true"
+  SONAR_HOST_URL: "http://192.168.33.179:9000"
+  BUILD_WRAPPER_CMD: "build-wrapper-linux-x86-64"
+
+  # Downstream AU02 product build project.
+  AU02_PROJECT: cpp/au02
+  AU02_REF: feature/V3R4/collect_main_tmp
+  PUBLISH_DIR: /Modules/xboard/
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
+    - if: '$CI_COMMIT_TAG =~ /^au02-xboard-v/'
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main"'
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_workflow_test"'
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main_tmp"'
+    - when: never
 
 stages:
   - build
+  - publish
+  - trigger
   - analysis
-  
-build-job:
+
+.tag_version_setup:
+  before_script:
+    - set -euo pipefail
+    - git fetch --tags --force
+    - |
+      if [ -n "${CI_COMMIT_TAG:-}" ]; then
+        export RAW_TAG="${CI_COMMIT_TAG}"
+        export TAG_VERSION="$(bash ci/resolve_tag_version.sh "${CI_COMMIT_TAG}")"
+      else
+        export RAW_TAG=""
+        export TAG_VERSION="$(git describe --tags --always)"
+      fi
+      echo "Build ref: ${CI_COMMIT_REF_NAME}"
+      echo "Raw tag: ${RAW_TAG:-none}"
+      echo "Package version: ${TAG_VERSION}"
+
+.branch_or_xboard_tag:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main"'
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_workflow_test"'
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main_tmp"'
+    - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
+    - when: never
+
+.xpk_build_arch_template:
   stage: build
+  extends:
+    - .tag_version_setup
+    - .branch_or_xboard_tag
   tags:
     - build-check-runner
   script:
-    - echo "build code....."
-    - echo "current branch is ${CI_COMMIT_REF_NAME}"
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd /root/xboard.v2
-    - else
-    -    git clone --no-verify-ssl git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd /root/xboard.v2
-    - fi
-    - git checkout .
-    - git checkout master
-    - git pull origin
-    - git checkout $CI_COMMIT_REF_NAME
-    - git pull origin $CI_COMMIT_REF_NAME
-    - cd KE_BUILD
-    - make clean && make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
-    
-analysis-job:
+    - mkdir -p ci-output/xpk
+    - cd KE_BUILD_XPK
+    - make clean
+    - |
+      build_cmd=(make "${MAKE_TARGET}" -e PACKAGES_MODEL="${PACKAGE_MODEL}" TAG_VERSION="${TAG_VERSION}")
+      if [ "${RUN_SONAR}" = "true" ] && [ "${SONAR_CAPTURE:-false}" = "true" ]; then
+        rm -rf ../KE_BUILD/bw-outputs
+        command -v "${BUILD_WRAPPER_CMD}"
+        build_cmd=("${BUILD_WRAPPER_CMD}" --out-dir ../KE_BUILD/bw-outputs "${build_cmd[@]}")
+      fi
+      if ! "${build_cmd[@]}" > "../ci-output/xpk/build-${XPK_ARCH}.log" 2>&1; then
+        echo "XPK ${XPK_ARCH} build failed. First error context:"
+        awk '
+          /fatal error:|error:|undefined reference|collect2:|ld returned|No such file or directory|file in wrong format/ {
+            start = NR - 15
+            if (start < 1) start = 1
+            end = NR + 15
+          }
+          NR >= start && NR <= end {
+            printf "%d:%s\n", NR, $0
+          }
+          NR > end && end > 0 {
+            exit
+          }
+        ' "../ci-output/xpk/build-${XPK_ARCH}.log" || true
+        echo "XPK ${XPK_ARCH} build failed. Last 200 lines:"
+        tail -n 200 "../ci-output/xpk/build-${XPK_ARCH}.log"
+        exit 1
+      fi
+    - mkdir -p "../ci-output/xpk/bin/${LINUX_DIR}" "../ci-output/xpk/lib/${LINUX_DIR}"
+    - cp -a "bin/${LINUX_DIR}/." "../ci-output/xpk/bin/${LINUX_DIR}/"
+    - cp -a "lib/${LINUX_DIR}/." "../ci-output/xpk/lib/${LINUX_DIR}/"
+    - ls -lh "../ci-output/xpk/bin/${LINUX_DIR}/xboard.v2"
+  artifacts:
+    name: "xboard-xpk-${XPK_ARCH}-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
+    expire_in: 1 week
+    when: always
+    paths:
+      - ci-output/xpk/bin/${LINUX_DIR}/
+      - ci-output/xpk/lib/${LINUX_DIR}/
+      - ci-output/xpk/build-${XPK_ARCH}.log
+      - KE_BUILD/bw-outputs/
+
+xpk_build_arm32:
+  extends: .xpk_build_arch_template
+  variables:
+    XPK_ARCH: arm32
+    MAKE_TARGET: arm32
+    LINUX_DIR: linux_arm32
+    SONAR_CAPTURE: "true"
+
+xpk_build_arm64:
+  extends: .xpk_build_arch_template
+  variables:
+    XPK_ARCH: arm64
+    MAKE_TARGET: arm64
+    LINUX_DIR: linux_arm64
+
+xpk_build_amd64:
+  extends: .xpk_build_arch_template
+  variables:
+    XPK_ARCH: amd64
+    MAKE_TARGET: x86
+    LINUX_DIR: linux_amd64
+
+xpk_package:
+  stage: build
+  extends:
+    - .tag_version_setup
+    - .branch_or_xboard_tag
+  tags:
+    - build-check-runner
+  needs:
+    - job: xpk_build_arm32
+      artifacts: true
+    - job: xpk_build_arm64
+      artifacts: true
+    - job: xpk_build_amd64
+      artifacts: true
+  script:
+    - mkdir -p ci-output/xpk
+    - rm -rf KE_BUILD_XPK/bin/linux_arm32 KE_BUILD_XPK/bin/linux_arm64 KE_BUILD_XPK/bin/linux_amd64
+    - rm -rf KE_BUILD_XPK/lib/linux_arm32 KE_BUILD_XPK/lib/linux_arm64 KE_BUILD_XPK/lib/linux_amd64
+    - mkdir -p KE_BUILD_XPK/bin KE_BUILD_XPK/lib
+    - cp -a ci-output/xpk/bin/linux_arm32 KE_BUILD_XPK/bin/
+    - cp -a ci-output/xpk/bin/linux_arm64 KE_BUILD_XPK/bin/
+    - cp -a ci-output/xpk/bin/linux_amd64 KE_BUILD_XPK/bin/
+    - cp -a ci-output/xpk/lib/linux_arm32 KE_BUILD_XPK/lib/
+    - cp -a ci-output/xpk/lib/linux_arm64 KE_BUILD_XPK/lib/
+    - cp -a ci-output/xpk/lib/linux_amd64 KE_BUILD_XPK/lib/
+    - cd KE_BUILD_XPK
+    - make prepare_pack -e TAG_VERSION="${TAG_VERSION}"
+    - |
+      if ! make pack -e TAG_VERSION="${TAG_VERSION}" > ../ci-output/xpk/build.log 2>&1; then
+        echo "XPK pack failed. First error context:"
+        awk '
+          /fatal error:|error:|undefined reference|collect2:|ld returned|No such file or directory|file in wrong format/ {
+            start = NR - 15
+            if (start < 1) start = 1
+            end = NR + 15
+          }
+          NR >= start && NR <= end {
+            printf "%d:%s\n", NR, $0
+          }
+          NR > end && end > 0 {
+            exit
+          }
+        ' ../ci-output/xpk/build.log || true
+        echo "XPK pack failed. Last 200 lines:"
+        tail -n 200 ../ci-output/xpk/build.log
+        exit 1
+      fi
+    - cp output/*.tgz output/*.md5 ../ci-output/xpk/
+    - ls -lh ../ci-output/xpk/*.tgz ../ci-output/xpk/*.md5
+  artifacts:
+    name: "xboard-xpk-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
+    expire_in: 1 week
+    when: always
+    paths:
+      - ci-output/xpk/*.tgz
+      - ci-output/xpk/*.md5
+      - ci-output/xpk/build.log
+
+publish_xpk:
+  stage: publish
+  extends: .tag_version_setup
+  tags:
+    - build-check-runner
+  needs:
+    - job: xpk_package
+      artifacts: true
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
+    - when: never
+  script:
+    - bash ci/publish_xpk.sh ci-output/xpk
+
+trigger_au02_product:
+  stage: trigger
+  extends: .tag_version_setup
+  tags:
+    - build-check-runner
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^au02-xboard-v/'
+    - when: never
+  script:
+    - bash ci/trigger_au02_rchestration.sh
+
+sonar_scan:
   stage: analysis
   tags:
     - build-check-runner
+  needs:
+    - job: xpk_build_arm32
+      optional: true
+  rules:
+    - if: '$RUN_SONAR == "false"'
+      when: never
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main"'
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/ci_workflow_test"'
+    - if: '$CI_COMMIT_BRANCH == "feature/V3R4/collect_main_tmp"'
+    - if: '$CI_COMMIT_TAG =~ /^xboard-v/'
+    - when: never
   script:
-    - echo "analysis code....."
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd /root/xboard.v2
-    - else
-    -    git clone --no-verify-ssl git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git --quiet
-    -    cd /root/xboard.v2
-    - fi
-    - git checkout .
-    - git pull origin
-    - if [ $CI_COMMIT_REF_NAME == "master" ];then
-    -    echo "scan code on $CI_COMMIT_REF_NAME"
-    -    rm -f ./doc/doc/*.docx
-    -    rm -f ./syswatch/doc/*.docx
-    -    rm -f ./doc/doc/*md
-    -    rm -rf ./north/*.md
-    -    git checkout $CI_COMMIT_REF_NAME
-    -    git pull origin $CI_COMMIT_REF_NAME
-    -    cd KE_BUILD
-    -    make clean && build-wrapper-linux-x86-64 --out-dir bw-outputs make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
-    -    cd ..
-    -    sonar-scanner
-    - fi
+    - set -euo pipefail
+    - export LANG="${LANG:-en_US.UTF-8}"
+    - export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+    - command -v sonar-scanner
+    - |
+      if [ -f KE_BUILD/bw-outputs/build-wrapper-dump.json ]; then
+        sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' KE_BUILD/bw-outputs/build-wrapper-dump.json | sort -u | while IFS= read -r captured_cwd; do
+          [ -n "${captured_cwd}" ] && mkdir -p "${captured_cwd}"
+        done
+      fi
+    - echo "Sonar scan is enabled"
+    - sonar-scanner -Dsonar.host.url="${SONAR_HOST_URL}"

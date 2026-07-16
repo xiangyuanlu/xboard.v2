@@ -20,7 +20,7 @@ class LuaEngine : public CalcEngine {
   int AddExpression(const std::string& func) override;
   int Compile() override;
   std::tuple<double, int> Compute(const std::string& expr, std::function<std::variant<int64_t, double, std::string>(int)> vals) override;
-
+  std::tuple<std::variant<int64_t, double,std::string>, int> ComputeLUA(const std::string& expr, std::function<std::variant<int64_t, double, std::string>(int)> vals);
  private:
   std::mutex mtxLua;
   sol::state lua;

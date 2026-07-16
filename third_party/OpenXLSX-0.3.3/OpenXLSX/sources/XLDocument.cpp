@@ -446,8 +446,36 @@ void XLDocument::open(const std::string& fileName)
     if (m_archive.isOpen()) close();
     m_filePath = fileName;
     m_archive.open(m_filePath);
+    openArchive();
+}
 
-    // ===== Add and open the Relationships and [Content_Types] files for the document level.
+/**
+ * @details Open the .xlsx payload from a stream.
+ */
+void XLDocument::open(std::istream& stream)
+{
+    if (m_archive.isOpen()) close();
+    m_filePath.clear();
+    m_archive.open(stream);
+    openArchive();
+}
+
+/**
+ * @details Open the .xlsx payload from memory.
+ */
+void XLDocument::open(const std::vector<std::uint8_t>& data)
+{
+    if (m_archive.isOpen()) close();
+    m_filePath.clear();
+    m_archive.open(data);
+    openArchive();
+}
+
+/**
+ * @details Initialize workbook state after the zip archive is open.
+ */
+void XLDocument::openArchive()
+{
     m_data.emplace_back(this, "[Content_Types].xml");
     m_data.emplace_back(this, "_rels/.rels");
     m_data.emplace_back(this, "xl/_rels/workbook.xml.rels");
@@ -459,7 +487,6 @@ void XLDocument::open(const std::string& fileName)
     if (!m_archive.hasEntry("xl/sharedStrings.xml"))
         execCommand(XLCommand(XLCommandType::AddSharedStrings));
 
-    // ===== Add remaining spreadsheet elements to the vector of XLXmlData objects.
     for (auto& item : m_contentTypes.getContentItems()) {
         if (item.path().substr(0, 4) == "/xl/" && !(item.path() == "/xl/workbook.xml"))
             m_data.emplace_back(/* parentDoc */ this,
@@ -474,7 +501,7 @@ void XLDocument::open(const std::string& fileName)
                                 /* xmlType   */ item.type());
     }
 
-    for (const auto& node : getXmlData("xl/sharedStrings.xml")->getXmlDocument()->document_element().children()){
+    for (const auto& node : getXmlData("xl/sharedStrings.xml")->getXmlDocument()->document_element().children()) {
         if (std::string(node.first_child().name()) == "r") {
             std::string result;
             for (const auto& elem : node.children())
@@ -484,12 +511,8 @@ void XLDocument::open(const std::string& fileName)
 
         else
             m_sharedStringCache.emplace_back(node.first_child().text().get());
-
     }
 
-
-    // ===== Open the workbook and document property items
-    // TODO: If property data doesn't exist, consider creating them, instead of ignoring it.
     m_coreProperties = (hasXmlData("docProps/core.xml") ? XLProperties(getXmlData("docProps/core.xml")) : XLProperties());
     m_appProperties  = (hasXmlData("docProps/app.xml") ? XLAppProperties(getXmlData("docProps/app.xml")) : XLAppProperties());
     m_sharedStrings  = XLSharedStrings(getXmlData("xl/sharedStrings.xml"), &m_sharedStringCache);
@@ -520,6 +543,7 @@ void XLDocument::close()
     if (m_archive) m_archive.close();
     m_filePath.clear();
     m_data.clear();
+    m_sharedStringCache.clear();
 
     m_wbkRelationships = XLRelationships();
     m_docRelationships = XLRelationships();
@@ -534,6 +558,7 @@ void XLDocument::close()
  */
 void XLDocument::save()
 {
+    if (m_filePath.empty()) throw XLInputError("The document was opened from memory; use saveAs() with a target path.");
     saveAs(m_filePath);
 }
 

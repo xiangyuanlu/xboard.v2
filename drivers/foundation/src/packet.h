@@ -18,6 +18,7 @@ class PacketBase {
   decltype(std::chrono::system_clock::now()) timestamp;
 
   bool is_variable_len;
+  int totalLen_ = 0;  // 预期总包长，由unpack解析LENGTH字段后更新
 
   PacketBase(){};
   virtual ~PacketBase(){};

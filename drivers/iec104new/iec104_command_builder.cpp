@@ -7,7 +7,10 @@
 
 #include "iec104_spotParser.h"
 #include "pkg/util/log/log.h"
+#include "pkg/util/strings/x_split.h"
 #include "spot_build.h"
+#include "util/util.h"
+using namespace xbrother;
 
 IEC104CommandBuilder::IEC104CommandBuilder() {
   iec104TyMap = {
@@ -114,6 +117,7 @@ int IEC104CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     std::string addr = templateinfo->GetReadSpotPropertyValue(i, xbrother::label::Label_CMDINFO);
     std::string rateTxt = templateinfo->GetReadSpotPropertyValue(i, xbrother::label::Label_Transform);            // 变比
     std::string transformFunc = templateinfo->GetReadSpotPropertyValue(i, xbrother::label::Label_TransformFunc);  // 转换函数
+    std::string unitStr = templateinfo->GetReadSpotPropertyValue(i, xbrother::label::Label_Units);
 
     double rate = 1;
     if (absl::SimpleAtod(rateTxt, &rate) == false) {
@@ -132,6 +136,7 @@ int IEC104CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
     //添加<addr-spot>
     iec104Board->addReadSpot(ioa, spot);
     board->spotByIdx_[spot->id] = spot;
+    iec104Board->spotidToUnit_[spot->id] = unitStr;
   }
 
   //读写测点
@@ -176,6 +181,44 @@ int IEC104CommandBuilder::BuildSpotsCommands(std::shared_ptr<BoardTemplate> temp
 bool IEC104CommandBuilder::buildBoardBaseInfo(std::shared_ptr<BoardTemplate> templateinfo, std::shared_ptr<Board> board) {
   board->retry_times_ = 3;
   board->is_capture_packet_ = false;
+
+  // 解析参数到MAP
+  std::unordered_map<std::string, std::string> maps;
+  util::SplitStringToMap(board->board_info_->transfer_param, ";", "=", maps);
+  int retryCntParm = 1;
+  if (maps.find("retry_times") == maps.end()) {
+    retryCntParm = 0;
+  } else {
+    if (!absl::SimpleAtoi(maps["retry_times"], &retryCntParm)) {
+      retryCntParm = 0;
+    }
+  }
+
+  //重试次数最大127
+  if (auto kv = templateinfo->baseInfo_.find("retry_times");
+      kv != templateinfo->baseInfo_.end()) {
+    int retryCnt = 1;
+    if (absl::SimpleAtoi(kv->second, &retryCnt)) {
+      if (retryCnt > retryCntParm) {
+        board->retry_times_ = retryCnt & Board::MaxTryNum;
+      } else {
+        board->retry_times_ = retryCntParm & Board::MaxTryNum;
+      }
+    } else {
+      if (retryCntParm != 0) {
+        board->retry_times_ = retryCntParm;
+      } else {
+        board->retry_times_ = 3;
+      }
+    }
+  } else {
+    if (retryCntParm != 0) {
+      board->retry_times_ = retryCntParm;
+    } else {
+      board->retry_times_ = 3;
+    }
+  }
+  Info("retry_times: {}", board->retry_times_);
 
   return true;
 }

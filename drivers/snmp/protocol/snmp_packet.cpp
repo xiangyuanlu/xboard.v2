@@ -5,8 +5,33 @@
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 
+#include <set>
 #include <string_view>
-#include "log/log.h"
+#include "pkg/util/log/log.h"
+
+// Convert regex OID to normal OID.
+// e.g. "1\.3\.6\.1\.4\.1\.59326\.2\.1\.15\.6" -> "1.3.6.1.4.1.59326.2.1.15.6"
+// If the OID contains real regex chars (not just escaped dots), extract the
+// numeric prefix up to the first unrecognized pattern.
+
+static std::string regexOidToOid(const std::string &oid_regex) {
+  std::string result;
+  for (size_t i = 0; i < oid_regex.size(); i++) {
+    char c = oid_regex[i];
+    if (c == '\\' && i + 1 < oid_regex.size() && oid_regex[i + 1] == '.') {
+      result += '.';
+      i++;
+    } else if (std::isdigit(c) || c == '.') {
+      result += c;
+    } else {
+      break;
+    }
+  }
+  while (!result.empty() && result.back() == '.') {
+    result.pop_back();
+  }
+  return result;
+}
 
 const long MIN_RID = 1000;
 const long MAX_RID = 32767;
@@ -29,33 +54,57 @@ int SnmpRequestPacket::pack() {
   Pdu pdu;  // construct a Pdu object
   Vb vb;
   int ver_enum = 1;
-  try {
-    ver_enum = std::stoi(ver_);
-  } catch (const std::exception& e) {
-    Error("version format is wrong ver:{},use defalut v2c", ver_);
+  // if(std::string::npos != ver_.find("0") || std::string::npos != ver_.find("v1") || std::string::npos != ver_.find("V1")){
+  if(std::string::npos != ver_.find("0") || std::string::npos != ver_.find("1")){
+    ver_enum = 0;
   }
+  // try {
+  //   ver_enum = std::stoi(ver_);
+  // } catch (const std::exception& e) {
+  //   Error("version format is wrong ver:{},use defalut v2c", ver_);
+  // }
 
   snmp_version version = snmp_version(ver_enum);
   //comminuty=public|ver=3|level=2
   int pos = comm_.find("|");
-  std::string true_com = "public";
+  std::string true_com = comm_;
+  std::string write_com = true_com;
   if(std::string::npos != pos){
     true_com = comm_.substr(0, pos);
+    write_com = true_com;
+    if ((pos + 1) < comm_.size()) {
+      if (comm_.substr(pos + 1) != "") {
+        write_com = comm_.substr(pos + 1);
+      }
+    }
   }
   OctetStr community(true_com.c_str());
   //读命令
+  std::set<std::string> addedOids;
   if (CommandType::ReadCommand == mode_) {
     for (auto&& oid_str : oidList_) {
-      Oid oid(oid_str.c_str());  // default is sysDescr
+      Oid oid(oid_str.c_str());
       if (oid.valid()) {
-        vb.set_oid(oid);  // set the Oid portion of the Vb
+        vb.set_oid(oid);
         pdu += vb;
       } else {
-        continue;
+        std::string converted = regexOidToOid(oid_str);
+        Debug("pack regex oid: {} -> {}", oid_str, converted);
+        if (!converted.empty() && addedOids.find(converted) == addedOids.end()) {
+          Oid cvtOid(converted.c_str());
+          if (cvtOid.valid()) {
+            vb.set_oid(cvtOid);
+            pdu += vb;
+            addedOids.insert(converted);
+          } else {
+            Error("pack regex oid converted invalid: {}", converted);
+          }
+        }
       }
     }
     pdu.set_type(sNMP_PDU_GET);
   } else if (CommandType::WriteCommand == mode_) {
+    community = write_com.c_str();
     switch (val_type_) {
       case SVInt: {
         if (0 == args.index()) {

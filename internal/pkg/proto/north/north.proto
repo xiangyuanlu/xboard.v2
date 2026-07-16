@@ -100,6 +100,7 @@ message RegisterResponse {
   string system_id = 2; //上层的子系统ID
   string compress = 3;  //数据压缩方式
   string version = 4; //上层KE的版本，用于选择resourceid的组成方式
+  string feature = 5; // 特性标识
 }
 
 
@@ -186,9 +187,9 @@ message Valpkg4Nats {
     // the value of label should format by fmt.Sprintf("%q", VALUE)
     map<string,string> labels           = 15;
 
-    bool            val_is_nan          = 9; // for json only
-    double          val                 = 5;
-    bool            is_str              = 10;
+    optional bool            val_is_nan          = 9; // for json only
+    optional double          val                 = 5;
+    optional bool            is_str              = 10;
     string          str                 = 6;
     ResourceStatus  status              = 3;
     int32           quality             = 8;

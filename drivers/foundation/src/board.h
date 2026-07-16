@@ -11,11 +11,14 @@
 #include "board_info.h"
 #include "board_state.h"
 #include "calc/calc_engine.h"
+#include "calc/lua/lua_engine.h"
 #include "command.h"
 #include "command_log.h"
 #include "error_code.h"
 #include "package_capture.h"
 using drivers::foundation::cal::CalcEngine;
+using drivers::foundation::cal::LuaEngine;
+
 class AbstractAgent;
 class Board {
  public:
@@ -48,6 +51,9 @@ class Board {
   //每个线程完成一次采集后，去检查write_commands_，有没有新的控制指令去执行
   std::list<std::shared_ptr<ICommand>> write_commands_;
   std::vector<std::shared_ptr<ICommand>> soe_read_commands_;
+  uint32_t send_collect_num_ = 0;
+  int last_command_id_ = -1;
+  int begin_command_id_ = -1;
   std::pair<int, std::string> AddTransFunc(const std::string& funcTxt, int id);
   void CompileFunc();
 

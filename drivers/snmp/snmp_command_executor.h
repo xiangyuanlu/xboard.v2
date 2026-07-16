@@ -4,6 +4,7 @@
 #include <command.h>
 #include <command_executor.h>
 
+#include <chrono>
 #include <mutex>
 #include <queue>
 
@@ -23,4 +24,6 @@ class SnmpPingpongCommandExecutor : public CommandExecutor {
   std::mutex mtxWaits_;
   std::queue<int> waitQ_;
   std::unique_ptr<PeriodCommandHandler> periodCommandHandler_;
+  std::chrono::steady_clock::time_point last_log_time_;
+  bool isFisrt_;
 };

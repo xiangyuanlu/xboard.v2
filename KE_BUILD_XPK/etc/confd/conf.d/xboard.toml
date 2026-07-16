@@ -8,5 +8,6 @@ keys = [
     "/rabbitmq",
     "/xanole",
     "/xbroker.v2",
+    "/deployment",
 ]
-reload_cmd = "kill -9 $(ps -ef | grep xboard/xboard | grep -v grep | awk '{print $2}') | monit start xboard"
+reload_cmd = "monit restart xboard"
