@@ -13,6 +13,7 @@
 #include "command_log.h"
 #include "log/log.h"
 #include "protocol/snmp_command.h"
+#include "snmp_value_parser.h"
 #include "snmp_pp/auth_priv.h"
 #include "snmp_pp/collect.h"
 #include "snmp_pp/notifyqueue.h"
@@ -187,10 +188,19 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         auto val_type = spot->value_type;
         std::variant<int64_t, double, std::string> result = val_str;
         std::string tmp_val = val_str;
+        bool value_valid = true;
         if(false == tmp_val.empty()){
         switch (val_type) {
-          case XbrotherValueType::VInt:
-            result = (int64_t)std::atoll(val_str);
+          case XbrotherValueType::VInt: {
+            int64_t int_value = 0;
+            if (ParseSnmpIntegerValue(tmp_val, int_value)) {
+              result = int_value;
+            } else {
+              value_valid = false;
+              spot_status = XbrotherStatus::CommunicationError;
+              Error("snmp integer parse failed, oid:{} value:{}", oid, tmp_val);
+            }
+          }
             break;
           case XbrotherValueType::VFloat:
             if(is_valid_time(tmp_val)){
@@ -209,7 +219,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
 
         unsigned char dummy_buf[6];
         memcpy((void*)dummy_buf, "dummy", 5);
-        if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
+        if (value_valid && spot->spot_parser_->Parse(dummy_buf, 6, result)) {
           std::lock_guard<std::mutex> lock(spot->mtxVal_);
           spot->lastValue_ = result;
           spot->data_ms = static_cast<uint64_t>(now_ms);

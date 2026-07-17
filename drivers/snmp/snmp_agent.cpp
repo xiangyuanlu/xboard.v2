@@ -1,5 +1,6 @@
 
 #include "snmp_agent.h"
+#include "snmp_value_parser.h"
 
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
@@ -283,10 +284,20 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
 
     auto fillingSpot = [&](std::shared_ptr<Spot> spot, std::string val_str, int pos) {
       auto val_type = spot->value_type;
+      auto spot_status = XbrotherStatus::Normal;
       std::variant<int64_t, double, std::string> result = val_str;
+      bool value_valid = true;
       switch (val_type) {
-        case XbrotherValueType::VInt:
-          result = (int64_t)std::atoll(val_str.c_str());
+        case XbrotherValueType::VInt: {
+          int64_t int_value = 0;
+          if (ParseSnmpIntegerValue(val_str, int_value)) {
+            result = int_value;
+          } else {
+            value_valid = false;
+            spot_status = XbrotherStatus::CommunicationError;
+            Error("snmp trap integer parse failed, value:{}", val_str);
+          }
+        }
           break;
         case XbrotherValueType::VFloat:
           result = std::atof(val_str.c_str());
@@ -297,27 +308,31 @@ void SnmpAgent::callback(int reason, Snmp *snmp, Pdu &pdu, SnmpTarget &target, v
       }
       unsigned char dummy_buf[6];
       memcpy((void*)dummy_buf, "dummy", 5);
-      auto ret = spot->spot_parser_->Parse(dummy_buf, 6, result);
-      {
+      auto ret = value_valid && spot->spot_parser_->Parse(dummy_buf, 6, result);
+      if (ret) {
         std::lock_guard<std::mutex> lock(spot->mtxVal_);
         spot->lastValue_ = result;
+      } else {
+        std::lock_guard<std::mutex> lock(spot->mtxVal_);
+        result = spot->lastValue_;
       }
       Debug("02 snmp trap spots parse id:{} standard_id:{}  val_type:{}  rst_idx:{}", 
             spot->id,spot->standard_id,val_type, result.index());
-      if(1 == result.index()){
+      if (result.index() == 0) {
+        val_str = std::to_string(std::get<0>(result));
+      } else if (result.index() == 1) {
         float rst_tmp = std::get<1>(result);
-        if(std::isnan(rst_tmp)){
+        if (std::isnan(rst_tmp)) {
           return;
-        }else{
-          if (spot->value_type == XbrotherValueType::VInt) {
-            	val_str = std::to_string((int)rst_tmp);
-          } else {
-            	val_str = std::to_string(rst_tmp);
-          }
-          Debug("snmp trap trigger spots id:{0} standard_id:{1}  val:{2}  pos:{3}", spot->id,spot->standard_id,val_str, pos);
         }
+        val_str = std::to_string(rst_tmp);
+      } else {
+        val_str = std::get<2>(result);
       }
-      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id, val_str, XbrotherStatus::Normal, std::time(nullptr));
+      Debug("snmp trap trigger spots id:{0} standard_id:{1}  val:{2}  pos:{3}",
+            spot->id, spot->standard_id, val_str, pos);
+      valList.emplace_back(spot->standard_id, spot->id, spot->resource_id,
+                           val_str, spot_status, std::time(nullptr));
     };
 
     for (int i=0; i<pdu.get_vb_count(); i++)
