@@ -32,7 +32,8 @@ MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) 
   m_isConnect = false;
   m_run = false;
   localBreakCache = false;
-  m_isNeedPushDev.store(true);
+  m_isNotifyWebDev.store(false);
+  m_isNeedPushDev.store(false);
   m_PushDev.store(false);
   
   // 初始化字符串成员变量
@@ -139,6 +140,7 @@ bool MqttClient::Connect() {
 
 bool MqttClient::ReConnect() {
   SetNotifyWebDev(false);
+  SetNeedPushDev(false);
   SetConnect(false);
   SetReg(false, "");
   m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
@@ -354,6 +356,7 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
       // Already registered: execute post-registration operations
       Info("OnConnect [REGISTERED] Token reconnect success, executing post-ops, m_token:'{}', client_id:{}", 
            mqtt->m_token, mqtt->GetOption()->sId);
+      mqtt->SetNeedPushDev(true);
       
       //通知推送全量测点信息
       if (!mqtt->IsPushedDev()) {
@@ -413,6 +416,7 @@ void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code
   Error("==>OnDisConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
         mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
+  mqtt->SetNeedPushDev(false);
   mqtt->SetNotifyWebDev(false);
   
   // ========== 修改：断开连接后清除注册状态，重新走注册流程 ==========
@@ -475,8 +479,9 @@ void MqttClient::Monitor() {
           {
             std::lock_guard<std::mutex> guard(m_muResource);
             while (!m_queueResource.empty()) {
-              m_queueResource.pop();
+              m_queueResource.pop_front();
             }
+            m_resourceSize = 0;
           }
           SetNeedPushDev(true);
           MqttCenter::GetInstance().NotifyXwebPushResource(this);
@@ -607,7 +612,9 @@ void MqttClient::DoRegister() {
 void MqttClient::UnStandardStep() {
   SetReg(true, m_option->sGuid.c_str());
   SetNeedPushDev(true);
-  MqttCenter::GetInstance().NotifyXwebPushResource(this);
+  if (!IsPushedDev()) {
+    MqttCenter::GetInstance().NotifyXwebPushResource(this);
+  }
   DoSubscribe();
   //注册成功也加载一次缓存
   LoadBreakCache();
@@ -1118,9 +1125,9 @@ std::string MqttClient::GetThreadIdStr() {
   return id_str;
 }
 
-void MqttClient::PushResource(const std::string& resource) {
+void MqttClient::PushResource(const std::string& resource, bool isFullResource) {
   std::lock_guard<std::mutex> lock(m_muResource);
-  m_queueResource.emplace(resource);
+  m_queueResource.push_back({resource, isFullResource});
   m_resourceSize += resource.size();
 }
 
@@ -1197,44 +1204,47 @@ bool MqttClient::Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<
 }
 
 void MqttClient::ProccessResource() {
+  if (!IsNeedPushDev() || !IsConnect() || !IsReg()) {
+    return;
+  }
+
   // 防止在推送设备时被插入设备导致缓存结构变化
   std::lock_guard<std::mutex> guard(m_muResource);
-  while (!m_queueResource.empty() && IsNeedPushDev()) {
+  while (!m_queueResource.empty() && IsNeedPushDev() && IsConnect() && IsReg()) {
     bool isEOF = false;
+    bool isFullResource = m_queueResource.front().isFullResource;
     int devNum = 0;
+    int totalLen = 0;
+    int payloadLen = 0;
+    int resourceCount = 0;
     std::string sPayload = "";
-    {
-      while (!m_queueResource.empty() && IsNeedPushDev()) {
-        string msg = m_queueResource.front();
-        m_queueResource.pop();
-        int len = msg.size();
-        m_resourceSize -= len;
-        auto index = msg.find("@EOF");
-        if (index != string::npos) {
-          Info("catch ResourceEOF, client id:{}", m_option->sId);
-          //如果遇到表示结束的Resource节点，则完成前面节点发送后向上发送结束标志
-          int totalLen = atoi(msg.substr(4).c_str());
-          isEOF = true;
-          if (m_allResourceSize != totalLen) {
-            Error(
-                "client id:{}, IP:{} Send resource len:{} Recv resource "
-                "len:{}, devices {}",
-                m_option->sId, m_option->sIp, totalLen, m_allResourceSize,
-                devNum);
-          }
-          break;
-        }
-        m_allResourceSize += len;
-        sPayload += msg;
-        ++devNum;
-        if (sPayload.size() >= (5 * 1024 * 1024)) {
-          Error("devices mem is to big: {} M",
-                (sPayload.size()) / (1024 * 1024));
-          break;
-        }
+
+    for (const auto& resource : m_queueResource) {
+      if (resource.isFullResource != isFullResource) {
+        break;
+      }
+
+      const std::string& msg = resource.payload;
+      auto index = msg.find("@EOF");
+      if (index != string::npos) {
+        Info("catch ResourceEOF, client id:{}", m_option->sId);
+        totalLen = atoi(msg.substr(4).c_str());
+        isEOF = true;
+        break;
+      }
+
+      int len = msg.size();
+      payloadLen += len;
+      sPayload += msg;
+      ++resourceCount;
+      ++devNum;
+      if (sPayload.size() >= (5 * 1024 * 1024)) {
+        Error("devices mem is to big: {} M",
+              (sPayload.size()) / (1024 * 1024));
+        break;
       }
     }
-    bool hasPushed = true;
+
     if (sPayload != "") {
       bool ret = false;
       int retry = 3;
@@ -1248,17 +1258,33 @@ void MqttClient::ProccessResource() {
         }
         --retry;
       } while (!ret && retry > 0);
-      sPayload.clear();
       if (!ret) {
-        //推送失败，需要重新推
-        SetNotifyWebDev(false);
-        SetNeedPushDev(false);
-        hasPushed = false;
+        // Only remove resource changes after a successful publish.
+        if (!IsConnect() || !IsReg()) {
+          SetNeedPushDev(false);
+        }
+        return;
+      }
+
+      for (int i = 0; i < resourceCount; ++i) {
+        m_resourceSize -= m_queueResource.front().payload.size();
+        m_queueResource.pop_front();
+      }
+      if (isFullResource) {
+        m_allResourceSize += payloadLen;
       }
     }
 
     //发送Resource结束标志
     if (isEOF) {
+      if (isFullResource && m_allResourceSize != totalLen) {
+        Error(
+            "client id:{}, IP:{} Send resource len:{} Recv resource "
+            "len:{}, devices {}",
+            m_option->sId, m_option->sIp, totalLen, m_allResourceSize,
+            devNum);
+      }
+
       string sEOFTopic = m_topicPubResource + "/EOF";
       bool ret = false;
       int retry = 3;
@@ -1267,7 +1293,7 @@ void MqttClient::ProccessResource() {
         if (ret) {
           Info("==>push resource end, client id:{}, topic:{}, devices {}",
                m_option->sId, sEOFTopic, devNum);
-          if (hasPushed) {
+          if (isFullResource) {
             SetPushedDev(true);
           }
         } else {
@@ -1278,6 +1304,16 @@ void MqttClient::ProccessResource() {
         }
         --retry;
       } while (!ret && retry > 0);
+
+      if (!ret) {
+        if (!IsConnect() || !IsReg()) {
+          SetNeedPushDev(false);
+        }
+        return;
+      }
+
+      m_resourceSize -= m_queueResource.front().payload.size();
+      m_queueResource.pop_front();
     }
   }
 }
@@ -1384,8 +1420,9 @@ void MqttClient::ClearResource() {
   Info("begin clearing resource in loacal and north");
   // 清理北向设备前，把本地缓存清理，确保本地与北向一致
   while (!m_queueResource.empty()) {
-    m_queueResource.pop();
+    m_queueResource.pop_front();
   }
+  m_resourceSize = 0;
   m_allResourceSize = 0;
   std::string sClearTopic = m_topicPubResource + "/Xdr-Resource-Full-Dose";
   Info("client id:{}, ClearResource push topic:{}", m_option->sId, sClearTopic.c_str());
@@ -1416,11 +1453,10 @@ void MqttClient::AdjustCacheSize() {
   if (m_resourceSize > MQTT_MAX_RESOURCE_LIST_SIZE && m_queueResource.size() > 100) {
     std::lock_guard<std::mutex> guard(m_muResource);
     Error("AdjustCacheSize resource  queue is full!, client id:{}, size:{}", m_option->sId, m_resourceSize);
-    while (m_resourceSize > MQTT_MAX_RESOURCE_LIST_SIZE * 0.8) {
-      m_resourceSize -= m_queueResource.front().size();
-      if (!m_queueResource.empty()) {
-        m_queueResource.pop();
-      }
+    while (!m_queueResource.empty() &&
+           m_resourceSize > MQTT_MAX_RESOURCE_LIST_SIZE * 0.8) {
+      m_resourceSize -= m_queueResource.front().payload.size();
+      m_queueResource.pop_front();
     }
   }
 
