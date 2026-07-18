@@ -209,7 +209,13 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
             }
             result = std::atof(tmp_val.c_str());
             break;
-          case XbrotherValueType::VString:
+          case XbrotherValueType::VString: {
+            std::string local_date;
+            if (ParseSnmpTimestampToLocalDate(tmp_val, local_date)) {
+              result = local_date;
+            }
+            break;
+          }
           default:
             break;
         }}else if (value_is_null) {

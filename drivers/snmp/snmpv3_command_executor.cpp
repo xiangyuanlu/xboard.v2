@@ -115,7 +115,13 @@ int SnmpV3PingpongCommandExecutor::PushValue(Command& command, XbrotherStatus st
         case XbrotherValueType::VFloat:
           result = std::atof(val_str);
           break;
-        case XbrotherValueType::VString:
+        case XbrotherValueType::VString: {
+          std::string local_date;
+          if (ParseSnmpTimestampToLocalDate(val_str, local_date)) {
+            result = local_date;
+          }
+          break;
+        }
         default:
           break;
       }
