@@ -13,6 +13,7 @@
 #include "command_log.h"
 #include "log/log.h"
 #include "protocol/snmp_command.h"
+#include "snmp_value_parser.h"
 #include "snmp_pp/auth_priv.h"
 #include "snmp_pp/collect.h"
 #include "snmp_pp/notifyqueue.h"
@@ -110,6 +111,10 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
     //如果snmp协议解析失败，就属于通信错误，此时无法从buf中解析出测点的值
     if (XbrotherStatus::Normal == sts) sts = XbrotherStatus::CommunicationError;
     auto brd = command.board_.lock();
+    if (brd == nullptr) {
+      Error("snmp PushValue failed, board expired cmd:{} sts:{}", command.id_, sts);
+      return 0;
+    }
     for (auto& spot : spotList) {
       std::lock_guard<std::mutex> lock(spot->mtxVal_);
 
@@ -166,6 +171,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
     for (int i = 0; i < pdu.get_vb_count(); i++) {
       pdu.get_vb(vb, i);
       auto val_str = vb.get_printable_value();
+      const bool value_is_null = (vb.get_syntax() == sNMP_SYNTAX_NULL);
       Oid oid_rsp;
       vb.get_oid(oid_rsp);
       auto oid = oid_rsp.get_printable();
@@ -177,14 +183,24 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         return 0;
       }
       auto fillingSpot = [&](std::shared_ptr<Spot> spot,bool reg_spot) {
+        auto spot_status = sts;
         spot->last_collect_time = collect_time;
         auto val_type = spot->value_type;
         std::variant<int64_t, double, std::string> result = val_str;
         std::string tmp_val = val_str;
+        bool value_valid = true;
         if(false == tmp_val.empty()){
         switch (val_type) {
-          case XbrotherValueType::VInt:
-            result = (int64_t)std::atoll(val_str);
+          case XbrotherValueType::VInt: {
+            int64_t int_value = 0;
+            if (ParseSnmpIntegerValue(tmp_val, int_value)) {
+              result = int_value;
+            } else {
+              value_valid = false;
+              spot_status = XbrotherStatus::CommunicationError;
+              Error("snmp integer parse failed, oid:{} value:{}", oid, tmp_val);
+            }
+          }
             break;
           case XbrotherValueType::VFloat:
             if(is_valid_time(tmp_val)){
@@ -193,17 +209,23 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
             }
             result = std::atof(tmp_val.c_str());
             break;
-          case XbrotherValueType::VString:
+          case XbrotherValueType::VString: {
+            std::string local_date;
+            if (ParseSnmpTimestampToLocalDate(tmp_val, local_date)) {
+              result = local_date;
+            }
+            break;
+          }
           default:
             break;
-        }}else{
+        }}else if (value_is_null) {
           result = "-";
-          sts = XbrotherStatus::CommunicationError;
+          spot_status = XbrotherStatus::CommunicationError;
         }
 
         unsigned char dummy_buf[6];
         memcpy((void*)dummy_buf, "dummy", 5);
-        if (spot->spot_parser_->Parse(dummy_buf, 6, result)) {
+        if (value_valid && spot->spot_parser_->Parse(dummy_buf, 6, result)) {
           std::lock_guard<std::mutex> lock(spot->mtxVal_);
           spot->lastValue_ = result;
           spot->data_ms = static_cast<uint64_t>(now_ms);
@@ -241,7 +263,7 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
         }
         valList.emplace_back(
             valueQuality, spot->spot_type, valueLable, spot->data_ms / 1000,
-            spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, sts,
+            spot->data_ms, static_cast<uint64_t>(collect_time), spot->id, spot_status,
             spot->resource_id, spot->standard_id, valTxt, reason, val_type);
         };
 
@@ -249,21 +271,32 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
       {
         auto cmd_brd = command.board_.lock();
         if (cmd_brd != nullptr) {
-        std::shared_ptr<SnmpCommand> cmd_regex = std::dynamic_pointer_cast<SnmpCommand>(cmd_brd->read_commands_[1]);
-        if (nullptr == cmd_regex) {
-          Error("snmp cmd reges is nullptr");
-          return 0;
+        std::shared_ptr<SnmpCommand> cmd_regex = nullptr;
+        if (cmd_brd->read_commands_.size() > 1) {
+          cmd_regex = std::dynamic_pointer_cast<SnmpCommand>(cmd_brd->read_commands_[1]);
+        } else {
+          Debug("snmp PushValue board:{} has no regex command, read_cmds:{} cmd:{}",
+                cmd_brd->board_info_ ? cmd_brd->board_info_->resource_id : "",
+                cmd_brd->read_commands_.size(), command.id_);
         }
-        if(!cmd_regex->spotsRegex_.empty()){
-          for(auto &kv:cmd_regex->spotsRegex_){
-            //Debug("snmp read command regexspots key:{}",kv.first);
-            std::regex oid_pattern (kv.first);
-            if(std::regex_match(oid,oid_pattern )){
-                for(auto &spot:kv.second){
-                  if(nullptr != spot){
-                    fillingSpot(spot,true);
+        if (nullptr == cmd_regex) {
+          if (cmd_brd->read_commands_.size() > 1) {
+            Error("snmp cmd regex is nullptr board:{} read_cmds:{} cmd:{}",
+                  cmd_brd->board_info_ ? cmd_brd->board_info_->resource_id : "",
+                  cmd_brd->read_commands_.size(), command.id_);
+          }
+        } else {
+          if(!cmd_regex->spotsRegex_.empty()){
+            for(auto &kv:cmd_regex->spotsRegex_){
+              //Debug("snmp read command regexspots key:{}",kv.first);
+              std::regex oid_pattern (kv.first);
+              if(std::regex_match(oid,oid_pattern )){
+                  for(auto &spot:kv.second){
+                    if(nullptr != spot){
+                      fillingSpot(spot,true);
+                    }
                   }
-                }
+              }
             }
           }
         }
@@ -328,13 +361,16 @@ int SnmpPingpongCommandExecutor::PushValue(Command& command,
     auto brd = command.board_.lock();
     if (brd != nullptr) {
       int tnow = std::time(0);
-      spc += valList.size();
-      if (tnow - tbe > 10) {
-        std::cout << "------v2 val list snmp throughput 10s spot cout:" << spc
-                  << std::endl;
-        tbe = tnow;
-        spc = 0;
-        /* code */
+      {
+        std::lock_guard<std::mutex> lock(mtxLog_);
+        spc += valList.size();
+        if (tnow - tbe > 10) {
+          std::cout << "------v2 val list snmp throughput 10s spot cout:" << spc
+                    << std::endl;
+          tbe = tnow;
+          spc = 0;
+          /* code */
+        }
       }
 
       SpotValue brdVal;
@@ -474,17 +510,20 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
                           command.request_->buf.size());
 
   if (rcs <= 0) {
-    auto current_time = std::chrono::steady_clock::now();
-    auto time_elapsed = current_time - last_log_time_;
-    if (isFisrt_ || time_elapsed >= std::chrono::hours(1)) {
-      if (isFisrt_) {
-        isFisrt_ = false;
+    {
+      std::lock_guard<std::mutex> lock(mtxLog_);
+      auto current_time = std::chrono::steady_clock::now();
+      auto time_elapsed = current_time - last_log_time_;
+      if (isFisrt_ || time_elapsed >= std::chrono::hours(1)) {
+        if (isFisrt_) {
+          isFisrt_ = false;
+        }
+        last_log_time_ = std::chrono::steady_clock::now();
+        std::string pkgTxtReq =
+            fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
+        ComError("brd:{} cmd:{} Send:{} failed", board->board_info_->resource_id,
+                 command.id_, pkgTxtReq);
       }
-      last_log_time_ = std::chrono::steady_clock::now();
-      std::string pkgTxtReq =
-          fmt::format("{:02X}", fmt::join(command.request_->buf, " "));
-      ComError("brd:{} cmd:{} Send:{} failed", board->board_info_->resource_id,
-               command.id_, pkgTxtReq);
     }
     boardMetric.other_error_count_++;
     orderMetric.other_error_count_++;
@@ -629,16 +668,19 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
           command.request_->timestamp.time_since_epoch())
           .count();
   if (!done) {
-    auto current_time = std::chrono::steady_clock::now();
-    auto time_elapsed = current_time - last_log_time_;
-    if (isFisrt_ || time_elapsed >= std::chrono::hours(1)) {
-      if (isFisrt_) {
-        isFisrt_ = false;
+    {
+      std::lock_guard<std::mutex> lock(mtxLog_);
+      auto current_time = std::chrono::steady_clock::now();
+      auto time_elapsed = current_time - last_log_time_;
+      if (isFisrt_ || time_elapsed >= std::chrono::hours(1)) {
+        if (isFisrt_) {
+          isFisrt_ = false;
+        }
+        last_log_time_ = std::chrono::steady_clock::now();
+        ComError("brd:{} cmdID:{}  Send: {} \n brd:{} cmdID:{}  Recv:{}",
+                 board->board_info_->resource_id, command.id_, pkgTxtReq,
+                 board->board_info_->resource_id, command.id_, pkgTxtResp);
       }
-      last_log_time_ = std::chrono::steady_clock::now();
-      ComError("brd:{} cmdID:{}  Send: {} \n brd:{} cmdID:{}  Recv:{}",
-               board->board_info_->resource_id, command.id_, pkgTxtReq,
-               board->board_info_->resource_id, command.id_, pkgTxtResp);
     }
     if (command.response_->buf.size() > 0) {
       if (parseResult == 0) {
@@ -657,13 +699,20 @@ CommandStatus SnmpPingpongCommandExecutor::Do(ICommand& cmd,
     return CommandStatus::kStatusNoResponse;  //没有回包
   }
   MetricManager::Instance().AddMetric(boardMetric, orderMetric);
-  isFisrt_ = true;
+  {
+    std::lock_guard<std::mutex> lock(mtxLog_);
+    isFisrt_ = true;
+  }
   return CommandStatus::kStatusOK;
 }
 
 int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
+  if (brd == nullptr) {
+    Error("snmp Exec failed, board expired cmd:{}", command.id_);
+    return CommandStatus::kStatusNoBoard;
+  }
   int cmdSts;
   int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
   for (int i = 0; i < retry_times; ++i) {
@@ -693,7 +742,7 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
               brd->retry_times_);
         }
 
-        if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        if ((cmdSts & 0xf0) == CommandStatus::kStatusResponseErr) {
           command.reason_ = XbrotherComReason::CheckError;
           PushValue(command, XbrotherStatus::ErrorData);  //回包错误
         } else {
@@ -732,7 +781,10 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         command.reason_ = XbrotherComReason::NoResponse;
       }
       PushValue(command, command.xSts_);
-      periodCommandHandler_->AddPeriodCommand(command);
+      {
+        std::lock_guard<std::mutex> lock(mtxPeriod_);
+        periodCommandHandler_->AddPeriodCommand(command);
+      }
     }
   } else {
     // 一次性数据需要一个周期处理过程，防止单次失败丢失数据
@@ -741,7 +793,10 @@ int SnmpPingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       if (command.xSts_ == XbrotherStatus::CommunicationError) {
         command.reason_ = XbrotherComReason::NoResponse;
       }
-      periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
+      {
+        std::lock_guard<std::mutex> lock(mtxPeriod_);
+        periodCommandHandler_->ProcPeriodCommand(command, command.xSts_);
+      }
     }
   }
 

@@ -4,6 +4,7 @@
 #include <collect_config.h>
 
 #include <iostream>
+#include <cstring>
 #include <tuple>
 
 #include "check.h"
@@ -40,6 +41,11 @@ int RuntimeLua::LoadFile(std::string file) {
                    [&](std::map<std::string, std::string> param)
                        -> std::tuple<int, std::string> {
                      return this->ReadWithParam(param);
+                   });
+  lua.set_function("XudpRead",
+                   [&](std::map<std::string, std::string> param)
+                       -> std::tuple<int, std::string, std::string, int> {
+                     return this->UdpRead(param);
                    });
   lua.set_function(
       "XwriteWithParam",
@@ -158,6 +164,37 @@ std::tuple<int, std::string> RuntimeLua::ReadWithParam(
   }
 
   return {size, ""};
+}
+
+std::tuple<int, std::string, std::string, int> RuntimeLua::UdpRead(
+    const std::map<std::string, std::string> &param) {
+  if (transfer_ == nullptr) {
+    return {-1, "", "", 0};
+  }
+
+  std::map<std::string, std::string> read_param = param;
+  read_param["with_source"] = "1";
+
+  std::vector<uint8_t> buffer;
+  int size = transfer_->RecvWithParam(buffer, read_param, -1);
+  if (size <= 0) {
+    return {size, "", "", 0};
+  }
+
+  if (size < 6) {
+    return {size, std::string(reinterpret_cast<char *>(buffer.data()), size), "", 0};
+  }
+
+  uint8_t *raw = buffer.data();
+  std::string source_ip = std::to_string(raw[0]) + "." +
+                          std::to_string(raw[1]) + "." +
+                          std::to_string(raw[2]) + "." +
+                          std::to_string(raw[3]);
+  int source_port = (static_cast<int>(raw[4]) << 8) | static_cast<int>(raw[5]);
+
+  return {size - 6,
+          std::string(reinterpret_cast<char *>(buffer.data() + 6), size - 6),
+          source_ip, source_port};
 }
 
 int RuntimeLua::WriteWithParam(

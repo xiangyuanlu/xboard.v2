@@ -548,17 +548,17 @@ void MqttCenter::PushResource(const std::string& resource, const std::string& re
     std::lock_guard<std::mutex> lock(m_mutex);
     for (auto client : m_clientMgr->GetAllClient()) {
       if (client.second->IsNewVersionKE())
-        client.second->PushResource(resource);
+        client.second->PushResource(resource, false);
       else
-        client.second->PushResource(resource_transform);
+        client.second->PushResource(resource_transform, false);
     }
   } else {
     auto client = m_clientMgr->GetClient(id);
     if (client != nullptr) {
       if (client->IsNewVersionKE())
-        client->PushResource(resource);
+        client->PushResource(resource, true);
       else
-        client->PushResource(resource_transform);
+        client->PushResource(resource_transform, true);
     } else {
       Error("{} unknow client id:{}", __FUNCTION__, id);
     }

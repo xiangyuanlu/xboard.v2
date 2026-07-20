@@ -95,20 +95,21 @@ IedClientError IEC61850reportpool::GIALL() {
     return IED_ERROR_UNKNOWN;
   }
   for (auto iter = this->Pool.begin(); iter != this->Pool.end(); iter++) {
-     // 重试3次
-     int retryCount = 0;
-     do {
-       error = iter->second->GI();
-       if (error == IED_ERROR_OK) {
-         break; // 成功，退出重试循环
-       }
-       
-       retryCount++;
-       if (retryCount < 3) {
-         // 等待一小段时间后重试
-         std::this_thread::sleep_for(std::chrono::milliseconds(100));
-       }
-     } while (retryCount < 3);
+    // 重试3次
+    int retryCount = 0;
+    do {
+      error = iter->second->GI();
+      if (error == IED_ERROR_OK) {
+        break; // 成功，退出重试循环
+      }
+      
+      retryCount++;
+      if (retryCount < 3) {
+        // 等待一小段时间后重试
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+      }
+    } while (retryCount < 3);
+
     if (error != IED_ERROR_OK) {
       std::cout << "gi err = " << error << std::endl;
       Error("IEC61850:Board {}   report {} GI err  {}", temBoard->board_info_->resource_id, iter->second->ref, error);
@@ -515,7 +516,6 @@ bool IEC61850reportpool::collect() {
     //总召
     this->GIALL();
   }
-  toBeRestore = true;
   return true;
 }
 
@@ -575,6 +575,10 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
   //  reportpool->interval_ms = intGiInterval;
   // else
     reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
+  //若有总召间隔参数则用总召间隔，否则使用采集间隔
+  if (absl::SimpleAtoi(giInterval, &intGiInterval))
+    reportpool->gi_interval_ms = intGiInterval;
+
 
   if (iec61850Board->model->conn->available() == false) {
     return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(

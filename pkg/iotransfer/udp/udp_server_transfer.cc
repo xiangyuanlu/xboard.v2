@@ -5,12 +5,17 @@
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <string.h>
+#include <sys/eventfd.h>
 #include <sys/poll.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
 
+#include <chrono>
+#include <cerrno>
+#include <cstdlib>
 #include <iostream>
+#include <unordered_map>
 
 #ifdef CAKE_INCLUDE_IOTRANSFER
 #include "strings/x_split.h"
@@ -19,54 +24,90 @@
 #include "pkg/iotransfer/udp/udp_server_transfer.h"
 #include "pkg/util/strings/x_split.h"
 #endif
-#include <sys/eventfd.h>
 #include "log/log.h"
 
 BEGIN_TRANSFER_NAMESPACE
+
+namespace {
+
+constexpr size_t kMaxUdpPacketSize = 65535;
+constexpr size_t kSourcePrefixSize = 6;
+constexpr size_t kMaxPendingPackets = 1000;
+
+bool ParsePort(const std::string &text, uint16_t *port) {
+  if (port == nullptr || text.empty()) {
+    return false;
+  }
+  char *end = nullptr;
+  long val = std::strtol(text.c_str(), &end, 10);
+  if (end == text.c_str() || *end != '\0' || val < 0 || val > 65535) {
+    return false;
+  }
+  *port = static_cast<uint16_t>(val);
+  return true;
+}
+
+}  // namespace
+
 UdpServerTransfer::UdpServerTransfer(uint16_t port, int timeout) {
   memset(addr_, 0, MAX_NAME);
   port_ = port;
   timeout_ = timeout;
   udp_socket_fd_ = -1;
   server_fd_ = -1;
-  // 创建 eventfd 用于中断 poll (非阻塞 + 执行时关闭)
-  eventfd_ = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
-  if (eventfd_ == -1) {
-    Error("Failed to create eventfd: {}", strerror(errno));
-  }
+  eventfd_ = -1;
+  EnsureEventFd();
 }
 
 UdpServerTransfer::~UdpServerTransfer() { Close(); }
 
-int UdpServerTransfer::Flush() {
-  if (!IsConnected()) {
-    Connect();
+int UdpServerTransfer::EnsureEventFd() {
+  if (eventfd_ != -1) {
+    return 0;
   }
-
-  char buf[1024];
-  int len = 1024;
-  struct sockaddr_in client_addr;
-  socklen_t socklen = sizeof(client_addr);
-
-  int ret_recv = recvfrom(udp_socket_fd_, buf, len, MSG_DONTWAIT, (struct sockaddr *)&client_addr, &socklen);
-  while (ret_recv > 0) {
-    ret_recv = recvfrom(udp_socket_fd_, buf, len, MSG_DONTWAIT, (struct sockaddr *)&client_addr, &socklen);
+  eventfd_ = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+  if (eventfd_ == -1) {
+    Error("UdpServerTransfer failed to create eventfd: {}", strerror(errno));
+    return -1;
   }
-
   return 0;
 }
 
-int UdpServerTransfer::Connect() {
-  if (udp_socket_fd_ != -1) {
+int UdpServerTransfer::EnsureServerSocket() {
+  if (server_fd_ != -1) {
     return 0;
   }
-  udp_socket_fd_ = socket(AF_INET, SOCK_DGRAM, 0);
-  if (udp_socket_fd_ == -1) {
+
+  server_fd_ = socket(AF_INET, SOCK_DGRAM, 0);
+  if (server_fd_ == -1) {
+    Error("UdpServerTransfer socket failed: {}", strerror(errno));
+    return -1;
+  }
+
+  int reuse = 1;
+  setsockopt(server_fd_, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+
+  struct sockaddr_in server_addr;
+  memset(&server_addr, 0, sizeof(server_addr));
+  server_addr.sin_family = AF_INET;
+  server_addr.sin_addr.s_addr = htonl(INADDR_ANY);
+  server_addr.sin_port = htons(port_);
+  if (bind(server_fd_, reinterpret_cast<struct sockaddr *>(&server_addr),
+           sizeof(server_addr)) < 0) {
+    Error("UdpServerTransfer bind port:{} failed: {}", port_, strerror(errno));
+    close(server_fd_);
+    server_fd_ = -1;
     return -1;
   }
 
   return 0;
 }
+
+int UdpServerTransfer::Flush() {
+  return EnsureServerSocket();
+}
+
+int UdpServerTransfer::Connect() { return EnsureServerSocket(); }
 
 int UdpServerTransfer::Close() {
   if (udp_socket_fd_ != -1) {
@@ -84,318 +125,335 @@ int UdpServerTransfer::Close() {
     eventfd_ = -1;
   }
 
+  {
+    std::lock_guard<std::mutex> lock(pending_mutex_);
+    pending_packets_.clear();
+  }
+
   return 0;
 }
 
 int UdpServerTransfer::Send(const char *buf, size_t len) {
-  if (0 == len) {
-    // 写入 eventfd 来立即中断正在进行的 poll
-    if (eventfd_ != -1) {
+  if (len == 0) {
+    if (EnsureEventFd() == 0) {
       uint64_t value = 1;
-      Info("TcpTransfer write event fd");
       ssize_t ret = write(eventfd_, &value, sizeof(value));
       if (ret != sizeof(value)) {
-        Error("Failed to write eventfd: {}", strerror(errno));
+        Error("UdpServerTransfer failed to write eventfd: {}", strerror(errno));
       }
     }
-    return 0;  // 返回 0 表示中断通知已发送
+    return 0;
   }
-  //从buf中获取addr port
-  uint8_t *buf1 = (uint8_t *)buf;
+
+  if (buf == nullptr || len <= kSourcePrefixSize) {
+    return -1;
+  }
+
+  const uint8_t *buf1 = reinterpret_cast<const uint8_t *>(buf);
+  struct sockaddr_in remote_addr;
+  memset(&remote_addr, 0, sizeof(remote_addr));
+  remote_addr.sin_family = AF_INET;
+
+  size_t payload_offset = kSourcePrefixSize;
+  if (len >= 12 && strncmp(buf, "server", 6) == 0) {
+    payload_offset = 12;
+    remote_addr.sin_addr.s_addr =
+        htonl((static_cast<uint32_t>(buf1[6]) << 24) |
+              (static_cast<uint32_t>(buf1[7]) << 16) |
+              (static_cast<uint32_t>(buf1[8]) << 8) |
+              static_cast<uint32_t>(buf1[9]));
+    remote_addr.sin_port =
+        htons(static_cast<uint16_t>((buf1[10] << 8) | buf1[11]));
+  } else {
+    remote_addr.sin_addr.s_addr =
+        htonl((static_cast<uint32_t>(buf1[0]) << 24) |
+              (static_cast<uint32_t>(buf1[1]) << 16) |
+              (static_cast<uint32_t>(buf1[2]) << 8) |
+              static_cast<uint32_t>(buf1[3]));
+    remote_addr.sin_port =
+        htons(static_cast<uint16_t>((buf1[4] << 8) | buf1[5]));
+  }
+
+  if (EnsureServerSocket() != 0) {
+    return -1;
+  }
+
+  return sendto(server_fd_, buf + payload_offset, len - payload_offset, 0,
+                reinterpret_cast<struct sockaddr *>(&remote_addr),
+                sizeof(remote_addr));
+}
+
+int UdpServerTransfer::SendWithParam(
+    const std::vector<uint8_t>& buf,
+    const std::map<std::string, std::string>& param) {
+  auto ip = param.find("ip");
+  if (ip == param.end() || ip->second.empty()) {
+    return -1;
+  }
+
+  uint16_t port = 0;
+  auto port_it = param.find("port");
+  if (port_it == param.end() || !ParsePort(port_it->second, &port)) {
+    return -1;
+  }
+
+  if (EnsureServerSocket() != 0) {
+    return -1;
+  }
 
   struct sockaddr_in remote_addr;
-  socklen_t socklen = sizeof(remote_addr);
+  memset(&remote_addr, 0, sizeof(remote_addr));
   remote_addr.sin_family = AF_INET;
-  // buf->port
-
-  //部分类型trap信息也需要回复，因此如果是trap调用send，在buf最前面填充 6个0
-  if (0 == strncmp(buf, "server", 6)) {
-    if (-1 != server_fd_) {
-      remote_addr.sin_addr.s_addr = (in_addr_t)((buf1[6] << 24) | (buf1[7] << 16) | (buf1[8] << 8) | (buf1[9]));
-      remote_addr.sin_port = htons((uint16_t)(buf1[10] << 8) | (buf1[11]));
-      return sendto(server_fd_, buf + 12, len - 12, 0, (struct sockaddr *)&remote_addr, socklen);
-    } else {
-      return -1002;
-    }
-  } else {
-    remote_addr.sin_addr.s_addr = (in_addr_t)((buf1[0] << 24) | (buf1[1] << 16) | (buf1[2] << 8) | (buf1[3]));
-    remote_addr.sin_port = htons((uint16_t)(buf1[4] << 8) | (buf1[5]));
-    return sendto(udp_socket_fd_, buf + 6, len - 6, 0, (struct sockaddr *)&remote_addr, socklen);
+  remote_addr.sin_port = htons(port);
+  if (inet_pton(AF_INET, ip->second.c_str(), &remote_addr.sin_addr) != 1) {
+    return -1;
   }
+
+  return sendto(server_fd_, buf.data(), buf.size(), 0,
+                reinterpret_cast<struct sockaddr *>(&remote_addr),
+                sizeof(remote_addr));
 }
 
 int UdpServerTransfer::Recv(char *buf, size_t len) {
-  struct sockaddr_in client_addr;
-  socklen_t socklen;
-  socklen = sizeof(client_addr);
+  return Recv(buf, len, timeout_);
+}
 
-  struct pollfd pfd;
-  pfd.fd = udp_socket_fd_;
-  pfd.events = POLLIN;
-
-  int pollVal = poll(&pfd, 1, timeout_);
-
-  if (pollVal == -1) {
-    return -1;
+bool UdpServerTransfer::DatagramMatches(
+    const UdpDatagram &packet,
+    const std::map<std::string, std::string> *param) const {
+  if (param == nullptr) {
+    return true;
   }
-  if (pollVal) {
-    if (pfd.revents & POLLIN) {
-      return recvfrom(udp_socket_fd_, buf, len, 0, (struct sockaddr *)&client_addr, &socklen);
+
+  auto ip = param->find("ip");
+  if (ip != param->end() && !ip->second.empty() && packet.source_ip != ip->second) {
+    return false;
+  }
+
+  auto port = param->find("source_port");
+  if (port == param->end()) {
+    port = param->find("remote_port");
+  }
+  if (port == param->end()) {
+    port = param->find("src_port");
+  }
+  if (port != param->end() && !port->second.empty()) {
+    uint16_t want_port = 0;
+    if (!ParsePort(port->second, &want_port) || packet.source_port != want_port) {
+      return false;
     }
   }
 
-  return -1;
+  return true;
+}
+
+bool UdpServerTransfer::PopPendingDatagram(
+    UdpDatagram &packet,
+    const std::map<std::string, std::string> *param) {
+  std::lock_guard<std::mutex> lock(pending_mutex_);
+  for (auto it = pending_packets_.begin(); it != pending_packets_.end(); ++it) {
+    if (DatagramMatches(*it, param)) {
+      packet = std::move(*it);
+      pending_packets_.erase(it);
+      return true;
+    }
+  }
+  return false;
+}
+
+int UdpServerTransfer::RecvDatagram(UdpDatagram &packet, int tmo_ms) {
+  if (EnsureServerSocket() != 0) {
+    return -1;
+  }
+  EnsureEventFd();
+
+  const int timeout = (tmo_ms < 0) ? timeout_ : tmo_ms;
+  struct pollfd pfds[2];
+  int nfds = 1;
+
+  pfds[0].fd = server_fd_;
+  pfds[0].events = POLLIN;
+  pfds[0].revents = 0;
+
+  if (eventfd_ != -1) {
+    pfds[1].fd = eventfd_;
+    pfds[1].events = POLLIN;
+    pfds[1].revents = 0;
+    nfds = 2;
+  }
+
+  int rc = poll(pfds, nfds, timeout);
+  if (rc == 0) {
+    errno = ETIME;
+    return -1;
+  }
+  if (rc < 0) {
+    return -1;
+  }
+  if (nfds == 2 && (pfds[1].revents & POLLIN)) {
+    uint64_t value = 0;
+    read(eventfd_, &value, sizeof(value));
+    errno = EINTR;
+    return -2;
+  }
+  if (pfds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) {
+    return -3;
+  }
+  if (!(pfds[0].revents & POLLIN)) {
+    return -1;
+  }
+
+  std::vector<uint8_t> recv_buf(kMaxUdpPacketSize);
+  struct sockaddr_in client_addr;
+  socklen_t socklen = sizeof(client_addr);
+  int recv_l = recvfrom(server_fd_, recv_buf.data(), recv_buf.size(), 0,
+                        reinterpret_cast<struct sockaddr *>(&client_addr),
+                        &socklen);
+  if (recv_l <= 0) {
+    return recv_l;
+  }
+
+  packet.payload.assign(recv_buf.begin(), recv_buf.begin() + recv_l);
+  char ip_buf[INET_ADDRSTRLEN] = {0};
+  if (inet_ntop(AF_INET, &client_addr.sin_addr, ip_buf, sizeof(ip_buf)) != nullptr) {
+    packet.source_ip = ip_buf;
+  }
+  packet.source_port = ntohs(client_addr.sin_port);
+  return recv_l;
+}
+
+int UdpServerTransfer::CopyDatagramToBuffer(
+    const UdpDatagram &packet, char *buf, size_t buf_len, bool with_source) const {
+  const size_t prefix = with_source ? kSourcePrefixSize : 0;
+  if (buf == nullptr || buf_len < packet.payload.size() + prefix) {
+    return -1;
+  }
+
+  if (with_source) {
+    struct in_addr addr;
+    if (inet_pton(AF_INET, packet.source_ip.c_str(), &addr) != 1) {
+      return -1;
+    }
+    const uint32_t ip_host = ntohl(addr.s_addr);
+    buf[0] = static_cast<char>((ip_host >> 24) & 0xff);
+    buf[1] = static_cast<char>((ip_host >> 16) & 0xff);
+    buf[2] = static_cast<char>((ip_host >> 8) & 0xff);
+    buf[3] = static_cast<char>(ip_host & 0xff);
+    buf[4] = static_cast<char>((packet.source_port >> 8) & 0xff);
+    buf[5] = static_cast<char>(packet.source_port & 0xff);
+  }
+
+  if (!packet.payload.empty()) {
+    std::memcpy(buf + prefix, packet.payload.data(), packet.payload.size());
+  }
+  return static_cast<int>(packet.payload.size() + prefix);
+}
+
+int UdpServerTransfer::CopyDatagramToVector(
+    const UdpDatagram &packet, std::vector<uint8_t> &buf, bool with_source) const {
+  const size_t prefix = with_source ? kSourcePrefixSize : 0;
+  buf.assign(prefix + packet.payload.size(), 0);
+  int ret = CopyDatagramToBuffer(packet, reinterpret_cast<char *>(buf.data()),
+                                 buf.size(), with_source);
+  if (ret < 0) {
+    buf.clear();
+  }
+  return ret;
 }
 
 int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
-  if(nullptr == buf){
-    struct pollfd pfds[1];
-    int nfds = 1;
-    int rc = 0;
-
-    // 监听 eventfd (用于中断)
-    if (timeout_ > tmo_ms && eventfd_ != -1) {
-      pfds[0].fd = eventfd_;
-      pfds[0].events = POLLIN;
-      pfds[0].revents = 0;
-      nfds = 1;
-      rc = poll(pfds, nfds, timeout_- tmo_ms);
-      Error("UdpServerTransfer recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
+  if (buf == nullptr) {
+    if (EnsureEventFd() != 0 || eventfd_ == -1 || tmo_ms <= 0) {
+      return 0;
+    }
+    struct pollfd pfd;
+    pfd.fd = eventfd_;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    int rc = poll(&pfd, 1, tmo_ms);
+    if (rc > 0 && (pfd.revents & POLLIN)) {
+      uint64_t value = 0;
+      read(eventfd_, &value, sizeof(value));
     }
     return rc;
   }
 
-  struct sockaddr_in client_addr;
-  socklen_t socklen;
-  socklen = sizeof(client_addr);
-  int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
-
-  if (0 == strncmp(buf, "server", 6)) {
-    //判断server socket是否创建并绑定端口
-    if (-1 == server_fd_) {
-      server_fd_ = socket(AF_INET, SOCK_DGRAM, 0);
-      if (server_fd_ == -1) {
-        return -1000;
-      }
-
-      struct sockaddr_in server_addr_;
-      memset(&server_addr_, 0, sizeof(server_addr_));
-      server_addr_.sin_family = AF_INET;
-      server_addr_.sin_addr.s_addr = INADDR_ANY;
-      server_addr_.sin_port = htons(port_);
-      if (bind(server_fd_, (const struct sockaddr *)&server_addr_, sizeof(server_addr_)) < 0) {
-        std::cout << "bind error port:" << port_ << std::endl;
-        return -1001;
-      }
-    }
-
-    // struct pollfd pfd;
-    // pfd.fd = udp_socket_fd_;
-    // pfd.events = POLLIN;
-    // int s_ret = poll(&pfd, 1, tmo_effect);
-    // // select error
-    // if (s_ret == -1) {
-    //   return -1;
-    // }
-    // //超时
-    // if (0 == s_ret) {
-    //   return -2;
-    // }
-
-  struct pollfd pfds[2];
-  int nfds = 1;
-
-  // 监听 socket fd
-  pfds[0].fd = udp_socket_fd_;
-  pfds[0].events =  POLLIN ;
-  pfds[0].revents = 0;
-
-  // 监听 eventfd (用于中断)
-  if (eventfd_ != -1) {
-    pfds[1].fd = eventfd_;
-    pfds[1].events = POLLIN;
-    pfds[1].revents = 0;
-    nfds = 2;
+  UdpDatagram packet;
+  if (PopPendingDatagram(packet, nullptr)) {
+    return CopyDatagramToBuffer(packet, buf, buf_len, false);
   }
 
-  int rc = poll(pfds, nfds, tmo_effect);
-
-  if (rc == 0) {
-    // 超时
-    errno = ETIME;
-    return -1;
-  } else if (rc > 0) {
-    // 检查是否是 eventfd 被触发（中断信号）
-    if (nfds == 2 && (pfds[1].revents & POLLIN)) {
-      // 读取并清除 eventfd
-      Info("UdpServer recv exit signl from eventfd");
-      uint64_t value;
-      read(eventfd_, &value, sizeof(value));
-      errno = EINTR;
-      return -2;
-    }
-    // 错误事件
-    if (pfds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) {
-      return -3;
-    }
+  int ret = RecvDatagram(packet, tmo_ms);
+  if (ret <= 0) {
+    return ret;
   }
-
-    if (pfds[0].revents & POLLIN) {
-      int recv_l = recvfrom(server_fd_, buf + 6, buf_len - 6, 0, (struct sockaddr *)&client_addr, &socklen);
-      //返回数据包来源，出参不用初始化
-      uint32_t c_ip = client_addr.sin_addr.s_addr;  // NOSONAR
-      buf[0] = (c_ip >> 24) & 0xff;
-      buf[1] = (c_ip >> 16) & 0xff;
-      buf[2] = (c_ip >> 8) & 0xff;
-      buf[3] = (c_ip >> 0) & 0xff;
-      uint16_t c_port = ntohs(client_addr.sin_port);
-      buf[4] = (c_port >> 8) & 0xff;
-      buf[5] = (c_port >> 0) & 0xff;
-
-      return recv_l + 6;
-    }
-  } else {
-    // struct pollfd pfd;
-    // pfd.fd = udp_socket_fd_;
-    // pfd.events = POLLIN;
-    // int s_ret = poll(&pfd, 1, tmo_effect);
-    // // select error
-    // if (s_ret == -1) {
-    //   return -1;
-    // }
-    // //超时
-    // if (0 == s_ret) {
-    //   return -2;
-    // }
-  struct pollfd pfds[2];
-  int nfds = 1;
-
-  // 监听 socket fd
-  pfds[0].fd = udp_socket_fd_;
-  pfds[0].events =  POLLIN ;
-  pfds[0].revents = 0;
-
-  // 监听 eventfd (用于中断)
-  if (eventfd_ != -1) {
-    pfds[1].fd = eventfd_;
-    pfds[1].events = POLLIN;
-    pfds[1].revents = 0;
-    nfds = 2;
-  }
-
-  int rc = poll(pfds, nfds, tmo_ms);
-
-  if (rc == 0) {
-    // 超时
-    errno = ETIME;
-    return -1;
-  } else if (rc > 0) {
-    // 检查是否是 eventfd 被触发（中断信号）
-    if (nfds == 2 && (pfds[1].revents & POLLIN)) {
-      // 读取并清除 eventfd
-      Info("UdpServer recv exit signl from eventfd");
-      uint64_t value;
-      read(eventfd_, &value, sizeof(value));
-      errno = EINTR;
-      return -2;
-    }
-    // 错误事件
-    if (pfds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) {
-      return -3;
-    }
-  }
-    if (pfds[0].revents & POLLIN) {
-      return recvfrom(udp_socket_fd_, buf, buf_len, 0, (struct sockaddr *)&client_addr, &socklen);
-    }
-  }
-
-  return -1;
+  return CopyDatagramToBuffer(packet, buf, buf_len, false);
 }
 
-// int UdpServerTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
-//   struct sockaddr_in client_addr;
-//   socklen_t socklen;
-//   socklen = sizeof(client_addr);
-//   int tmo_effect = (-1 == tmo_ms) ? timeout_ : tmo_ms;
+int UdpServerTransfer::RecvWithParam(
+    std::vector<uint8_t>& buf,
+    const std::map<std::string, std::string>& param,
+    int tmo_ms) {
+  const bool with_source =
+      (param.find("with_source") != param.end() &&
+       (param.at("with_source") == "1" || param.at("with_source") == "true"));
 
-//   if (0 == strncmp(buf, "server", 6)) {
-//     //判断server socket是否创建并绑定端口
-//     if (-1 == server_fd_) {
-//       server_fd_ = socket(AF_INET, SOCK_DGRAM, 0);
-//       if (server_fd_ == -1) {
-//         return -1000;
-//       }
+  UdpDatagram packet;
+  if (PopPendingDatagram(packet, &param)) {
+    return CopyDatagramToVector(packet, buf, with_source);
+  }
 
-//       struct sockaddr_in server_addr_;
-//       memset(&server_addr_, 0, sizeof(server_addr_));
-//       server_addr_.sin_family = AF_INET;
-//       server_addr_.sin_addr.s_addr = INADDR_ANY;
-//       server_addr_.sin_port = htons(port_);
-//       if (bind(server_fd_, (const struct sockaddr *)&server_addr_, sizeof(server_addr_)) < 0) {
-//         std::cout << "bind error port:" << port_ << std::endl;
-//         return -1001;
-//       }
-//     }
+  const int timeout = (tmo_ms <= 0) ? timeout_ : tmo_ms;
+  const auto deadline = std::chrono::steady_clock::now() +
+                        std::chrono::milliseconds(timeout);
+  for (;;) {
+    int wait_ms = timeout;
+    if (timeout > 0) {
+      const auto now = std::chrono::steady_clock::now();
+      if (now >= deadline) {
+        return 0;
+      }
+      wait_ms = static_cast<int>(
+          std::chrono::duration_cast<std::chrono::milliseconds>(deadline - now)
+              .count());
+      if (wait_ms <= 0) {
+        return 0;
+      }
+    }
 
-//     struct pollfd pfd;
-//     pfd.fd = udp_socket_fd_;
-//     pfd.events = POLLIN;
-//     int s_ret = poll(&pfd, 1, tmo_effect);
-//     // select error
-//     if (s_ret == -1) {
-//       return -1;
-//     }
-//     //超时
-//     if (0 == s_ret) {
-//       return -2;
-//     }
+    int ret = RecvDatagram(packet, wait_ms);
+    if (ret <= 0) {
+      return ret;
+    }
+    if (DatagramMatches(packet, &param)) {
+      return CopyDatagramToVector(packet, buf, with_source);
+    }
 
-//     if (pfd.revents & POLLIN) {
-//       int recv_l = recvfrom(server_fd_, buf + 6, buf_len - 6, 0, (struct sockaddr *)&client_addr, &socklen);
-//       //返回数据包来源，出参不用初始化
-//       uint32_t c_ip = client_addr.sin_addr.s_addr;  // NOSONAR
-//       buf[0] = (c_ip >> 24) & 0xff;
-//       buf[1] = (c_ip >> 16) & 0xff;
-//       buf[2] = (c_ip >> 8) & 0xff;
-//       buf[3] = (c_ip >> 0) & 0xff;
-//       uint16_t c_port = ntohs(client_addr.sin_port);
-//       buf[4] = (c_port >> 8) & 0xff;
-//       buf[5] = (c_port >> 0) & 0xff;
-
-//       return recv_l + 6;
-//     }
-//   } else {
-//     struct pollfd pfd;
-//     pfd.fd = udp_socket_fd_;
-//     pfd.events = POLLIN;
-//     int s_ret = poll(&pfd, 1, tmo_effect);
-//     // select error
-//     if (s_ret == -1) {
-//       return -1;
-//     }
-//     //超时
-//     if (0 == s_ret) {
-//       return -2;
-//     }
-//     if (pfd.revents & POLLIN) {
-//       return recvfrom(udp_socket_fd_, buf, buf_len, 0, (struct sockaddr *)&client_addr, &socklen);
-//     }
-//   }
-
-//   return -1;
-// }
+    std::lock_guard<std::mutex> lock(pending_mutex_);
+    if (pending_packets_.size() >= kMaxPendingPackets) {
+      pending_packets_.pop_front();
+    }
+    pending_packets_.push_back(std::move(packet));
+  }
+}
 
 void UdpServerTransfer::Reset(const std::string &param) {
-  if("cancel" == param || "active" == param){
+  if ("cancel" == param || "active" == param) {
     return;
   }
+
   std::unordered_map<std::string, std::string> maps;
   util::SplitStringToMap(param, ";", "=", maps);
 
-  port_ = atoi(maps["port"].c_str());
-  timeout_ = atoi(maps["timeout"].c_str());
+  uint16_t new_port = 0;
+  if (ParsePort(maps["port"], &new_port)) {
+    port_ = new_port;
+  }
+  if (!maps["timeout"].empty()) {
+    timeout_ = atoi(maps["timeout"].c_str());
+  }
 }
 
-bool UdpServerTransfer::IsConnected() { return udp_socket_fd_ != -1; }
+bool UdpServerTransfer::IsConnected() { return server_fd_ != -1; }
 
 END_TRANSFER_NAMESPACE

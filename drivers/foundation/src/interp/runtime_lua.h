@@ -44,6 +44,8 @@ class RuntimeLua {
   std::string Check(std::string name, std::string buffer, int start, int end);
   //带参数读
   std::tuple<int, std::string> ReadWithParam(const std::map<std::string, std::string> &param);
+  // UDP主动上报读：返回 payload 和来源地址
+  std::tuple<int, std::string, std::string, int> UdpRead(const std::map<std::string, std::string> &param);
   //带参数写
   int WriteWithParam(std::string &buffer, const std::map<std::string, std::string> &param);
 };

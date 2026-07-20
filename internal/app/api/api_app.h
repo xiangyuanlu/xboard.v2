@@ -3,6 +3,8 @@
 #include <prometheus/registry.h>
 
 #include <atomic>
+#include <mutex>
+#include <unordered_map>
 
 #include "internal/app/app.h"
 #include "internal/app/collect/collect_app.h"
@@ -135,6 +137,12 @@ class ApiApp : public IApp {
   void PostEnableSubtitute(const handy::HttpConnPtr &conn);
   void PostDisableSubtitute(const handy::HttpConnPtr &conn);
 
+  // HA主备同步接口
+  void PostSyncSpots(const handy::HttpConnPtr &conn);
+  void GetSyncLatestTimestamp(const handy::HttpConnPtr &conn);
+  void GetHaCurrentMode(const handy::HttpConnPtr &conn);
+  void PostHaSwitchMode(const handy::HttpConnPtr &conn);
+
   //系统接口
   void PostSystemExit(const handy::HttpConnPtr &conn);
 
@@ -152,6 +160,11 @@ class ApiApp : public IApp {
   std::unique_ptr<handy::MultiBase> api_base_;     // api事件管理器
   std::unique_ptr<handy::HttpServer> api_server_;  // api服务实例
   std::thread api_main_thread_;                    // api服务主线程
+
+  // HA同步补全状态：key=resource_id, value={last_value, last_timestamp}
+  std::unordered_map<std::string, std::pair<std::string, uint64_t>> lastSyncState_;
+  std::mutex lastSyncStateLock_;
+  std::atomic<uint64_t> latestReceivedTs_{0};  // 备机收到的最新同步时间戳
                                                    //=================================================================
   // std::shared_ptr<prometheus::Registry> registry_;  //参数指标注册器
   // std::unordered_map<std::string, std::shared_ptr<prometheus::Counter>> counter_map_;

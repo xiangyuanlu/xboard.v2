@@ -523,12 +523,19 @@ int TcpTransfer::Recv(char* buf, size_t buf_len, int tmo_ms) {
     int rc = 0;
 
     // 监听 eventfd (用于中断)
-    if (timeout_ > tmo_ms && eventfd_ != -1) {
+    if (eventfd_ != -1) {
+      int wait_ms = timeout_;
+      if (tmo_ms > 0) {
+        if (tmo_ms >= timeout_) {
+          return 0;
+        }
+        wait_ms = timeout_ - tmo_ms;
+      }
       pfds[0].fd = eventfd_;
       pfds[0].events = POLLIN;
       pfds[0].revents = 0;
       nfds = 1;
-      rc = poll(pfds, nfds, timeout_- tmo_ms);
+      rc = poll(pfds, nfds, wait_ms);
       // Error("TcpTransfer recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
     }
     return rc;
@@ -641,6 +648,18 @@ int TcpTransfer::HandleReady(int fd, int timeout, int read_ready, int write_read
     
     // 错误事件
     if (pfds[0].revents & (POLLERR | POLLHUP | POLLNVAL)) {
+      int socket_error = 0;
+      socklen_t optlen = sizeof(socket_error);
+      if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &socket_error, &optlen) == 0 &&
+          socket_error != 0) {
+        errno = socket_error;
+      } else if (pfds[0].revents & POLLNVAL) {
+        errno = EBADF;
+      } else if (pfds[0].revents & POLLHUP) {
+        errno = ECONNRESET;
+      } else {
+        errno = EIO;
+      }
       return -1;
     }
   }

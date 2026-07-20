@@ -6,10 +6,12 @@
 
 #include <atomic>
 #include <chrono>
+#include <deque>
 #include <list>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <queue>
 #include <string>
 #include <thread>
 #include <tuple>
@@ -84,7 +86,7 @@ class MqttClient {
   // 预处理，定时推送过滤，预处理成功则推送，反之不推
   bool Preprocess(std::shared_ptr<SpotValue>& header, std::shared_ptr<std::vector<SpotValue>>& body);
   //推送测点信息
-  void PushResource(const std::string& resource);
+  void PushResource(const std::string& resource, bool isFullResource);
   //订阅下行数据
   void DoSubscribe();
   //初始化业务接口
@@ -228,12 +230,17 @@ class MqttClient {
   std::string m_topicPubBatchUpdateSubstitutes;
 
  private:
+  struct ResourceMessage {
+    std::string payload;
+    bool isFullResource;
+  };
+
   //测点信息缓存
   std::queue<std::string> m_queueSpotValue;
   //事件信息缓存
   std::queue<std::string> m_queueEvent;
   //测点值缓存
-  std::queue<std::string> m_queueResource;
+  std::deque<ResourceMessage> m_queueResource;
   //设置测点值和请求测点信息缓存响应
   std::queue<std::string> m_queueRespTopic;
   //测点值字节大小

@@ -32,6 +32,7 @@ class ComTransfer : public ITransfer {
   void Reset(const std::string &param);
 
   private:
+  int CloseWithReason(const char *reason);
   WzSerialPort port_;
   bool is_params_complete = true;
 };

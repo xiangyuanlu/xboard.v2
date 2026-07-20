@@ -8,6 +8,8 @@
 #include <time.h>
 #include <cstring>
 #include <functional>
+#include <limits>
+#include <string>
 
 #include "command_log.h"
 #include "log/log.h"
@@ -15,19 +17,24 @@
 using defer = std::shared_ptr<void>;
 
 namespace {
-  // std::this_thread::sleep_for in this toolchain's libstdc++ ends up calling
-  // clock_nanosleep(CLOCK_REALTIME, 0=relative, ...), which means any wall-clock
-  // jump (e.g. cron-driven `ntpdate -b`) can stretch the requested sleep into
-  // minutes or days and freeze the calling collect thread. Use CLOCK_MONOTONIC.
-  inline void monotonic_sleep_ms(int ms) {
-    if (ms <= 0) return;
-    struct timespec ts;
-    ts.tv_sec  = ms / 1000;
-    ts.tv_nsec = (ms % 1000) * 1000000L;
-    while (clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, &ts) == EINTR) {}
+// std::this_thread::sleep_for in this toolchain's libstdc++ ends up calling
+// clock_nanosleep(CLOCK_REALTIME, 0=relative, ...), which means any wall-clock
+// jump (e.g. cron-driven `ntpdate -b`) can stretch the requested sleep into
+// minutes or days and freeze the calling collect thread. Use CLOCK_MONOTONIC.
+inline void monotonic_sleep_ms(int ms) {
+  if (ms <= 0) return;
+  struct timespec ts;
+  ts.tv_sec = ms / 1000;
+  ts.tv_nsec = (ms % 1000) * 1000000L;
+  while (clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, &ts) == EINTR) {
   }
+}
+
+bool IsComTransfer(const std::string& transferParam) {
+  return transferParam.find("transfer=ComTransfer") != std::string::npos;
+}
 }  // namespace
-  
+
 PeriodCommandHandler::PeriodCommandHandler() : repeatPushInterval_(60){
   std::string valStr;
   CollectConfig::Instance().ConfigGet("repeat_push_interval", valStr);
@@ -315,16 +322,9 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
   command.request_->pack();
   command.response_->buf.clear();
-  int flushRc = transfer.Flush();
-  //Flush 中若发生 Close（如 read 到 EOF），socket 已被销毁，连接级累计计数应清零，
-  //避免把上个连接的累计算进新连接的 LimitOut 判断
-  if (flushRc == xbrother::transfer::kTransferSendClosed) {
-    command.retryNum_ = 0;
-  }
-  // Use steady_clock for elapsed-time math: system_clock is NOT monotonic and
-  // a wall-clock jump (e.g. cron-driven `ntpdate -b`) can otherwise make
-  // begin/end deltas underflow and propagate huge timeouts downstream.
+  transfer.Flush();
   auto begin_timestamp = std::chrono::steady_clock::now();
+  auto send_timestamp = std::chrono::system_clock::now();
   if (board->send_collect_num_ == 0){
     auto board_begin_timestamp = std::chrono::steady_clock::now();
     boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
@@ -339,8 +339,9 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
 
   command.request_->timestamp = std::chrono::system_clock::now();
   if (rc <= 0) {
-    //Send 显式告知 socket 已被 Close，连接级累计计数应该清零
-    if (rc == xbrother::transfer::kTransferSendClosed) command.retryNum_ = 0;
+    // Keep command.retryNum_: it is the per-command failure counter used to
+    // decide when this command reaches LimitOut and pushes its own spots as
+    // CommunicationError. Clearing it here can hide repeated SendClosed errors.
     auto current_time = std::chrono::steady_clock::now();
     auto time_elapsed = current_time - last_log_time_;
     if (isFisrt_ || time_elapsed >= std::chrono::hours(1)) {
@@ -472,10 +473,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   auto end_timestamp = std::chrono::steady_clock::now();
   uint64_t send_interval =
       std::chrono::duration_cast<std::chrono::milliseconds>(
-          end_timestamp.time_since_epoch())
-          .count() -
-      std::chrono::duration_cast<std::chrono::milliseconds>(
-          begin_timestamp.time_since_epoch())
+          end_timestamp - begin_timestamp)
           .count();
   orderMetric.sum_send_interval_ += send_interval;
   if (orderMetric.max_send_interval_ < static_cast<uint64_t>(send_interval)) {
@@ -513,12 +511,14 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
                board->board_info_->resource_id, command.id_, pkgTxtReq,
                board->board_info_->resource_id, command.id_, pkgTxtResp);
     }
-    // send_interval has been clamped to >=0 above; cap to INT_MAX for the
-    // (size_t)len + (int)tmo_ms ABI of ITransfer::Recv.
-    int tmo_ms_cap = static_cast<int>(
-      std::min<int64_t>(send_interval, static_cast<int64_t>(INT_MAX)));
-    int sz = transfer.Recv(nullptr, 2048, send_interval);
-    auto time = std::chrono::round<std::chrono::milliseconds>(command.request_->timestamp);
+    int elapsed_ms = 0;
+    if (send_interval > static_cast<uint64_t>(std::numeric_limits<int>::max())) {
+      elapsed_ms = std::numeric_limits<int>::max();
+    } else {
+      elapsed_ms = static_cast<int>(send_interval);
+    }
+    int sz = transfer.Recv(nullptr, 2048, elapsed_ms);
+    auto time = std::chrono::round<std::chrono::milliseconds>(send_timestamp);
     auto milli = (time.time_since_epoch() % std::chrono::seconds(1)).count();
     std::string timestamp_str = fmt::format("{:%H:%M:%S}.{:03}", time, milli);
 
@@ -561,8 +561,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
   int cmdSts;
-  // int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
-  int retry_times = (brd->status_.CfgNum_ <= 0) ? 1 : brd->status_.CfgNum_;
+  int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
   for (int i = 0; (i < retry_times) && (brd->write_commands_.size() == 0 || i == 0); ++i) {
     auto timeStart1 = std::chrono::system_clock::now();
     try
@@ -574,8 +573,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
         break;
       }
       brd->last_command_id_ = command.id_;
-      // if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
-      if (command.retryNum_ >= retry_times && ((cmdSts & 0xf0) == 0x10)) {
+      if (command.retryNum_ >= brd->retry_times_ && ((cmdSts & 0xf0) == 0x10)) {
         cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
       }
     } catch (const std::exception& e) {
@@ -598,17 +596,20 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
                  CommandStatus::kStatusLimitOut) {  //重试超限
         // if (brd->retry_times_ > 1) {
         if (retry_times > 1) {
-          transfer.Close();
+          bool isComTransfer = IsComTransfer(brd->board_info_->transfer_param);
+          if (!isComTransfer) {
+            transfer.Close();
+          }
           if (command.xStsPrev_ == XbrotherStatus::Normal || command.xStsPrev_ == XbrotherStatus::UnKown) {
             Error(
-                "brd:{} cmd:{} try:{} out limit cmdSts:{} close <->",
+                "brd:{} cmd:{} try:{} out limit cmdSts:{} close:{} <->",
                 brd->board_info_->resource_id, command.id_,
-                retry_times, cmdSts);
+                retry_times, cmdSts, !isComTransfer);
           }
           command.retryNum_ = 0;
         }
 
-        if (cmdSts & 0xf0 == CommandStatus::kStatusResponseErr) {
+        if ((cmdSts & 0xff) == CommandStatus::kStatusResponseErr) {
           command.reason_ = XbrotherComReason::CheckError;
           PushValue(command, XbrotherStatus::ErrorData);  //回包错误
         } else {

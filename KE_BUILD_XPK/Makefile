@@ -182,7 +182,8 @@ define create_ect
 	cp -f ./ctl_xboard.yaml etc/control
 	cp -f ./xboard.toml etc/confd/conf.d
 	##旧的刷配置方式
-	cp -f ./collect_ke.json.tmpl etc/confd/templates
+	mkdir -p etc/confd/templates/xboard
+	cp -f ./collect_ke.json.tmpl etc/confd/templates/xboard
 	##新的刷配置方式
 	cp -f ./collect_ke_new.json.tmpl etc/chart/templates/config
 	mv etc/chart/templates/config/collect_ke_new.json.tmpl etc/chart/templates/config/collect_ke.json
@@ -372,10 +373,10 @@ install: deploy_env
 	
 	##模板文件
 	mkdir -p $(RUNTIME_ROOTFS)/etc/confd/conf.d
-	mkdir -p $(RUNTIME_ROOTFS)/etc/confd/templates
+	mkdir -p $(RUNTIME_ROOTFS)/etc/confd/templates/xboard
 	## sed -i 's#@RUNTIME_ROOTFS@#$(RUNTIME_ROOTFS)#g'  ./config/collect_ke.json
-	cp -rf ./config/collect_ke.json $(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json
-	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json)
+	cp -rf ./config/collect_ke.json.tmpl $(RUNTIME_ROOTFS)/etc/confd/templates/xboard/collect_ke.json.tmpl
+	$(call env_exchange,$(RUNTIME_ROOTFS)/etc/confd/templates/xboard/collect_ke.json.tmpl)
 
 	##Server Node
 	if [ $(PROFILE_PATH) ] && [ "$(PROFILE_PATH)" != "" ]; then \
@@ -411,7 +412,7 @@ uninstall: deploy_env
 	-rm -rf $(INSTALL_PATH)/$(SERVICE)
 	rm -rf $(RUNTIME_ROOTFS)/opt/data/glusterfsdata/mount/xboard
 	rm -rf $(RUNTIME_ROOTFS)/opt/xbrother/xboard
-	rm -f $(RUNTIME_ROOTFS)/etc/confd/templates/collect_ke.json.tmpl
+	rm -f $(RUNTIME_ROOTFS)/etc/confd/templates/xboard/collect_ke.json.tmpl
 
 tests:
 	##测试服务相关状态
@@ -461,5 +462,3 @@ clean:
 	-rm ${ROOT_PATH}/lib/* -rf
 	-rm ${ROOT_PATH}/bin/* -rf
 	-rm ${ROOT_PATH}/output/* -rf
-
-	

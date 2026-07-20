@@ -14,5 +14,12 @@
     "app_manager": {
         "apps": "@RUNPATH@/config/apps.json",
         "plugin_path": "@RUNPATH@/libs"
+    },
+    "ha": {
+        "self_ha_addr": "0.0.0.0:4200",
+        "ha_addr": "127.0.0.1:8898",
+        "backup_port": 6100,
+        "sync_interval_ms": 60000,
+        "sync_auth_key": "HA_SYNC_SECRET_KEY_CHANGE_ME_IN_PRODUCTION"
     }
 }

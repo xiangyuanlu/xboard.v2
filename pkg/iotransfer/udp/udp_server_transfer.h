@@ -8,6 +8,12 @@
 #include "pkg/iotransfer/macro.h"
 #endif
 
+#include <deque>
+#include <map>
+#include <mutex>
+#include <string>
+#include <vector>
+
 BEGIN_TRANSFER_NAMESPACE
 
 class UdpServerTransfer : public ITransfer {
@@ -23,15 +29,31 @@ class UdpServerTransfer : public ITransfer {
   int Close() override;
 
   int Send(const char *buf, size_t len) override;
+  int SendWithParam(const std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param) override;
 
   int Recv(char *buf, size_t len) override;
   int Recv(char *buf, size_t buf_len, int tmo_ms);
+  int RecvWithParam(std::vector<uint8_t>& buf, const std::map<std::string, std::string>& param, int tmo_ms = 0) override;
 
   void Reset(const std::string &param) override;
 
   bool IsConnected() override;
 
   private:
+  struct UdpDatagram {
+    std::vector<uint8_t> payload;
+    std::string source_ip;
+    uint16_t source_port{0};
+  };
+
+  int EnsureServerSocket();
+  int EnsureEventFd();
+  int RecvDatagram(UdpDatagram &packet, int tmo_ms);
+  bool PopPendingDatagram(UdpDatagram &packet, const std::map<std::string, std::string> *param);
+  bool DatagramMatches(const UdpDatagram &packet, const std::map<std::string, std::string> *param) const;
+  int CopyDatagramToBuffer(const UdpDatagram &packet, char *buf, size_t buf_len, bool with_source) const;
+  int CopyDatagramToVector(const UdpDatagram &packet, std::vector<uint8_t> &buf, bool with_source) const;
+
   // TCP服务器的IP地址，暂不支持域名
   char addr_[MAX_NAME];
 
@@ -47,6 +69,8 @@ class UdpServerTransfer : public ITransfer {
   int server_fd_;
 
   int eventfd_;
+  std::deque<UdpDatagram> pending_packets_;
+  std::mutex pending_mutex_;
 };
 
 END_TRANSFER_NAMESPACE

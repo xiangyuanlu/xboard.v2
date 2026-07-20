@@ -30,6 +30,7 @@ include(prometheus)
 target_link_libraries(${TARGET_NAME} PUBLIC
 xlib::cmdbapi 
 appmgr
+ha_pkg
 nlohmann_json
 prometheus-cpp::core
 )

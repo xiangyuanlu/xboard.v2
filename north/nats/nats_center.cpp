@@ -406,6 +406,7 @@ void NatsCenter::AppendSpot(std::shared_ptr<SpotValue> header, std::shared_ptr<s
     // auto sp = valbd.add_spots();
     auto sp = m_vecVal[index].add_spots();
     sp->set_resource_id(spot.resource_id);
+    sp->set_data_timestamp_ms(spot.time_ms);
 
     if (spot.status == XbrotherStatus::Normal) {
       sp->set_val_is_nan(false);

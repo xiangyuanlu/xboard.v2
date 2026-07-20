@@ -75,6 +75,17 @@ int WzSerialPort::openOnly() {
   }
   return pHandle;
 }
+
+void WzSerialPort::clearLastReceiveError() {
+  last_receive_errno_ = 0;
+  last_receive_fatal_ = false;
+}
+
+void WzSerialPort::setLastReceiveError(int err) {
+  last_receive_errno_ = err;
+  last_receive_fatal_ = (err == EIO || err == ENODEV || err == EBADF);
+}
+
 int WzSerialPort::open(char synchronizeflag) {
   string portName = commName_;
   Debug("open com:{}", portName);
@@ -91,12 +102,13 @@ int WzSerialPort::open(char synchronizeflag) {
   //已无阻塞方式打開
   pHandle = ::open(portName.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
   if (pHandle == -1) {
-    // Error("{} open failed , may be you need 'sudo' permission.", portName);
+    Error("WzSerialPort::open failed com:{} errno:{} {}", portName, errno, strerror(errno));
     return pHandle;
   }
   struct termios options;  // The options for the file descriptor
   if (tcgetattr(pHandle, &options) == -1) {
-    close();
+    Error("WzSerialPort::open tcgetattr failed com:{} fd:{} errno:{} {}", portName, pHandle, errno, strerror(errno));
+    close("open tcgetattr failed");
     return -1;
   }
 
@@ -318,7 +330,7 @@ int WzSerialPort::open(char synchronizeflag) {
       struct serial_struct ser;
 
       if (-1 == ioctl(pHandle, TIOCGSERIAL, &ser)) {
-        close();
+        close("open TIOCGSERIAL failed");
         return -1;
       }
 
@@ -329,7 +341,7 @@ int WzSerialPort::open(char synchronizeflag) {
       ser.flags |= ASYNC_SPD_CUST;
 
       if (-1 == ioctl(pHandle, TIOCSSERIAL, &ser)) {
-        close();
+        close("open TIOCSSERIAL failed");
         return -1;
       }
   }
@@ -349,7 +361,7 @@ int WzSerialPort::open(char synchronizeflag) {
   else if (databit_ == fivebits)
     options.c_cflag |= CS5;
   else {
-    close();
+    close("open invalid databit");
     Error("param databit invalid stop bit value:{}", databit_);
     return -1;
   }
@@ -362,7 +374,7 @@ int WzSerialPort::open(char synchronizeflag) {
   else if (stopbit_ == stopbits_two)
     options.c_cflag |= (CSTOPB);
   else {
-    close();
+    close("open invalid stopbits");
     Error("param stopbits invalid value:{}", stopbit_);
     return -1;
   }
@@ -391,7 +403,7 @@ int WzSerialPort::open(char synchronizeflag) {
   }
 #endif  // ifdef CMSPAR
   else {
-    close();
+    close("open invalid parity");
     Error("param parity invalid value:{}", parity_);
     return -1;
   }
@@ -442,7 +454,7 @@ int WzSerialPort::open(char synchronizeflag) {
   options.c_cc[VTIME] = 0;
 
   tcflush(pHandle, TCIFLUSH);
-  tcsetattr(pHandle, TCSADRAIN, &options);
+  tcsetattr(pHandle, TCSANOW, &options);  // avoid TCSADRAIN D-state hang on USB-serial
   // activate settings
   // TODO
   //::tcsetattr (pHandle, TCSANOW, &options);
@@ -469,7 +481,7 @@ int WzSerialPort::open(char synchronizeflag) {
       rs485conf_bak;  // NOSONAR
 #endif
   if (ioctl(pHandle, TIOCGRS485, &rs485conf) < 0) {
-    close();
+    close("open TIOCGRS485 failed before set");
     return -1;
   }
   // rs485conf.delay_rts_after_send = 10; //10;
@@ -482,11 +494,11 @@ int WzSerialPort::open(char synchronizeflag) {
   rs485conf.delay_rts_after_send = 0;  // 10;
   rs485conf.delay_rts_before_send = 0;
   if (ioctl(pHandle, TIOCSRS485, &rs485conf) < 0) {
-    close();
+    close("open TIOCSRS485 failed");
     return -1;
   }
   if (ioctl(pHandle, TIOCGRS485, &rs485conf_bak) < 0) {
-    close();
+    close("open TIOCGRS485 failed after set");
     return -1;
   }
   Debug("{} open sucess", portName);
@@ -498,14 +510,28 @@ bool WzSerialPort::reconnection() {
     return true;
   }
   if (open() == -1) {
+    Error("WzSerialPort::reconnection failed com:{}", commName_);
     return false;
   }
   return true;
 }
 
-void WzSerialPort::close() {
+void WzSerialPort::close(const char *reason) {
   if (pHandle >= 0) {
-    ::close(pHandle);
+    Error("WzSerialPort::close reason:{} com:{} fd:{} eventfd:{}", reason, commName_, pHandle, eventfd_);
+    pHandle = -1;  // detach fd; ::close() can hang in CH9344 driver D-state
+  } else if (eventfd_ != -1) {
+    Error("WzSerialPort::close reason:{} com:{} fd:{} eventfd:{}", reason, commName_, pHandle, eventfd_);
+  }
+  if (eventfd_ != -1) {
+    ::close(eventfd_);
+    eventfd_ = -1;
+  }
+}
+
+void WzSerialPort::detachDeviceHandle() {
+  if (pHandle >= 0) {
+    Error("detach serial handle without close, com:{} fd:{}", commName_, pHandle);
     pHandle = -1;
   }
   if (eventfd_ != -1) {
@@ -595,6 +621,12 @@ int WzSerialPort::send(const void *buf, int len) {
   }
 #endif
   ssize_t writeN = write(pHandle, buffer, length);
+  if (writeN < 0 && errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK && errno != ETIME) {
+    int writeErrno = errno;
+    Error("write data com:{} writelen:{} errno:{} close serial", commName_, writeN, writeErrno);
+    close("send first write fatal");
+    return -1;
+  }
   if (writeN > 0) {
     if (writeN == len) {
       // Debug("write send size:{}", writeN);
@@ -607,8 +639,13 @@ int WzSerialPort::send(const void *buf, int len) {
   ssize_t tmp;
   while ((length > 0) && poll(timeout_, WzSerialPort::SELECT_WRITE)) {
     if ((tmp = write(pHandle, buffer, length)) <= 0) {
-      if (tmp < 0 && errno == EINTR) {
+      if (tmp < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIME)) {
         tmp = 0;
+      } else if (tmp < 0) {
+        int writeErrno = errno;
+        Error("write data com:{} writelen:{} errno:{} close serial", commName_, tmp, writeErrno);
+        close("send retry write fatal");
+        return -1;
       }
     }
     length -= tmp;
@@ -629,7 +666,7 @@ void WzSerialPort::reset(std::string commName, int baudrate, int parity, std::st
   stopbit_ = stopbit;
   flow_control_ = flow_control;
   if (pHandle != -1) {
-    close();
+    close("reset reopen");
     open();
     return;
   }
@@ -639,7 +676,9 @@ void WzSerialPort::reset(std::string commName, int baudrate, int parity, std::st
 }
 
 int WzSerialPort::receive(void *buf, int maxlen) {
+  clearLastReceiveError();
   if (!reconnection()) {
+    setLastReceiveError(errno);
     return -1;
   }
   char *tmpBuf = (char *)buf;
@@ -647,6 +686,14 @@ int WzSerialPort::receive(void *buf, int maxlen) {
   // step 1先读一次
   ssize_t readN = read(pHandle, tmpBuf, len);
   int nRead = 0;
+  if (readN < 0) {
+    if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIME) {
+      readN = 0;
+    } else {
+      setLastReceiveError(errno);
+      return -1;
+    }
+  }
   if (readN > 0) {
     Debug("read data state:{}", readN);
     if (maxlen == readN) {
@@ -660,9 +707,13 @@ int WzSerialPort::receive(void *buf, int maxlen) {
     ssize_t receiveCount = read(pHandle, tmpBuf, len);
     Debug("read data state:{}", receiveCount);
     if (receiveCount <= 0) {
-      if (receiveCount < 0 && errno == EINTR) {
+      if (receiveCount < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIME)) {
         receiveCount = 0;
       } else {
+        if (receiveCount < 0) {
+          setLastReceiveError(errno);
+          return -1;
+        }
         return nRead;
       }
     }
@@ -675,6 +726,7 @@ int WzSerialPort::receive(void *buf, int maxlen) {
 }
 // <=0 break
 int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
+  clearLastReceiveError();
   if(nullptr == buf){
     struct pollfd pfds[1];
     int nfds = 1;
@@ -701,6 +753,7 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
   }
 
   if (!reconnection()) {
+    setLastReceiveError(errno);
     return -1;
   }
 
@@ -722,8 +775,8 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
     return 0;
   }
 
-  Error("read data com:{}  readlen:{}  errno:{} will close", commName_, readN, errno);
-  close();
+  setLastReceiveError(errno);
+  Error("read data com:{}  readlen:{}  errno:{} fatal:{}", commName_, readN, errno, last_receive_fatal_);
 
   return -1;
 }

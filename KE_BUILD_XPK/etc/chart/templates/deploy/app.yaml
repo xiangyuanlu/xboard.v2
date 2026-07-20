@@ -11,7 +11,7 @@ spec:
   # 启动环境要求，如加载私有的LD_LIBRARY_PATH，v2会追加到console里面
   env:
     - name: LD_LIBRARY_PATH
-      value: $WORKSPACE/libs:$WORKSPACE/lib/linux_arm64/libsystem_arm64:$WORKSPACE/lib/linux_arm32/libsystem_embedded:$WORKSPACE/lib/linux_amd64/libsystem_centos:$LD_LIBRARY_PATH
+      value: $WORKSPACE/libs:$WORKSPACE/lib/linux_arm64/libsystem_arm64:$WORKSPACE/lib/linux_arm32/libsystem_embedded:$LD_LIBRARY_PATH
   # 只用于声明服务本身的端口的用途，
   # 默认生成到values.yaml里面，默认让服务的端口是可以被修改的，
   # 同时，服务自身的端口监听配置文件也应引用values.yaml中指定的端口值。

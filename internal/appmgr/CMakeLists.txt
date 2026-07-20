@@ -16,10 +16,10 @@ target_sources(${TARGET_NAME} PRIVATE
 
 # 不使用armv5的编译器编译时，公共资源(来自xweb)无效，链接shared_resource只是为了能编译通过
 target_link_libraries(${TARGET_NAME} PUBLIC
+  ha_pkg
   xlib::shared_resource
   xlib::error
 )
 
 
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
-
