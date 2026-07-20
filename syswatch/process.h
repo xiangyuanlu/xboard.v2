@@ -70,6 +70,7 @@ struct configItem {
   Args args_;
   int limitMem_;  //配置的内存设置大小0为不限制
   std::string keep_alive_url;
+  std::string requiredPath_;
 };
 
 typedef std::map<std::string, configItem> configs;
