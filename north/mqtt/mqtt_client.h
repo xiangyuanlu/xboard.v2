@@ -90,7 +90,7 @@ class MqttClient {
   //初始化业务接口
   void InitTopic(const std::string& sn);
   //注册
-  void DoRegister();
+  bool DoRegister();
   //处理测点信息缓存
   void ProccessResource();
   //处理测点值缓存
@@ -162,6 +162,16 @@ class MqttClient {
   static void OnMessage(struct mosquitto* mosq, void* obj, const struct mosquitto_message* msg);
 
  private:
+  bool PrepareRegisterCredentials(bool refreshLocalIp);
+  bool ReconnectForRegister(const std::string& reason);
+  bool ReconnectWithToken(const std::string& token);
+  void HandleRegisteredConnect();
+  bool BeginRegisterAttempt();
+  bool FinishRegisterAttempt();
+  bool IsRegisterTimedOut();
+  void ResetRegisterAttempt();
+
+ private:
   //配置
   std::shared_ptr<TNorthOption> m_option;
   //用于打印
@@ -170,6 +180,12 @@ class MqttClient {
   bool m_isConnect;
   //注册标识
   bool m_isRegister;
+  //注册请求已发出，正在等待响应
+  std::atomic<bool> m_registerPending;
+  //连接或重连请求已发出
+  std::atomic<bool> m_reconnectPending;
+  //注册响应超时时间点，steady_clock毫秒
+  std::atomic<int64_t> m_registerDeadlineMs;
 
   //上层版本
   std::string m_version;
