@@ -23,6 +23,8 @@ PACKAGE_MODEL = $(PACKAGES_MODEL)
 PACKAGE_MODEL_LIST = release debug
 PACKAGE_BUILD = `date +%FT%T%z`
 PACKAGE_COMMIT_SHA1 = `git rev-parse HEAD`
+XPK_BIN ?=
+XPK_URL ?= http://pub.yanfa.xbrother.com:8000/Tools/xpk
 
 # 升级脚本列表
 UPGRADE_SCRIPT_LIST = $(wildcard ./etc/upgrade/*)
@@ -128,10 +130,15 @@ define pack_from_xpk
 	##删除旧的文件和打包工具，下载最新的工具
 	echo "version=$(1)"
 	rm -rf ./output
-	rm -f ./xpk
-	wget pub.yanfa.xbrother.com:8000/Tools/xpk
-	chmod +x ./xpk
-	./xpk pack -m manifest.yaml -t=$(1)
+	if [ -n "$(XPK_BIN)" ]; then \
+		test -x "$(XPK_BIN)"; \
+		"$(XPK_BIN)" pack -m manifest.yaml -t=$(1); \
+	else \
+		rm -f ./xpk; \
+		wget -O ./xpk "$(XPK_URL)"; \
+		chmod +x ./xpk; \
+		./xpk pack -m manifest.yaml -t=$(1); \
+	fi
 endef
 
 

@@ -1,0 +1,2 @@
+# CI supplies PLATFORM, PACKAGES_MODEL, TAG_VERSION and the verified xpk path.
+make build -e

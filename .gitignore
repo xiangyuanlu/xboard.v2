@@ -66,3 +66,6 @@ KE_BUILD/test/*
 X86_DEBUG
 cmd/xboard/version.cc
 syswatch/Resource/ini/*
+.ci-cache/
+ci-output/
+KE_BUILD_XPK/output/
