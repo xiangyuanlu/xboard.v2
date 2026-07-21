@@ -91,5 +91,37 @@ target_link_libraries(${TARGET_NAME} PRIVATE
        platform_pkg
 )
 
+if(CURL_TARGET_LIBRARY)
+    get_filename_component(CURL_TARGET_LIBRARY_REALPATH
+        "${CURL_TARGET_LIBRARY}" REALPATH)
+else()
+    get_target_property(CURL_TARGET_LIBRARY_REALPATH
+        CURL::libcurl IMPORTED_LOCATION)
+endif()
+
+if(NOT CURL_TARGET_LIBRARY_REALPATH
+        OR NOT EXISTS "${CURL_TARGET_LIBRARY_REALPATH}")
+    message(FATAL_ERROR
+        "Unable to locate the target libcurl runtime library")
+endif()
+
+set(XBOARD_RUNTIME_LIB_DIR
+    "${CMAKE_CURRENT_LIST_DIR}/../../dist/libs")
+
+set_target_properties(${TARGET_NAME} PROPERTIES
+    BUILD_WITH_INSTALL_RPATH TRUE
+    INSTALL_RPATH
+        "\$ORIGIN/../libs;\$ORIGIN/../../xboard.v2/libs"
+)
+
+add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+        "${XBOARD_RUNTIME_LIB_DIR}"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CURL_TARGET_LIBRARY_REALPATH}"
+        "${XBOARD_RUNTIME_LIB_DIR}/libcurl.so.4"
+    COMMENT "Copying target libcurl runtime library"
+)
+
 set(LIBRARY_OUTPUT_PATH "${CMAKE_CURRENT_LIST_DIR}/../../dist/plugins")
 
