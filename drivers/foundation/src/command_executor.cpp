@@ -323,8 +323,9 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   command.request_->pack();
   command.response_->buf.clear();
   transfer.Flush();
-  auto begin_timestamp = std::chrono::steady_clock::now();
-  auto send_timestamp = std::chrono::system_clock::now();
+  auto begin_timestamp = std::chrono::system_clock::now();
+  auto steady_begin_timestamp = std::chrono::steady_clock::now();
+  auto send_timestamp = begin_timestamp;
   if (board->send_collect_num_ == 0){
     auto board_begin_timestamp = std::chrono::steady_clock::now();
     boardMetric.board_collect_begin_ = std::chrono::duration_cast<std::chrono::milliseconds>(board_begin_timestamp.time_since_epoch()).count();
@@ -379,13 +380,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
         boardMetric.min_collect_interval_ = internal_one_whole;
       }
     }
-    auto end_timestamp = std::chrono::steady_clock::now();
+    auto steady_end_timestamp = std::chrono::steady_clock::now();
     uint64_t send_interval =
         std::chrono::duration_cast<std::chrono::milliseconds>(
-            end_timestamp.time_since_epoch())
-            .count() -
-        std::chrono::duration_cast<std::chrono::milliseconds>(
-            begin_timestamp.time_since_epoch())
+            steady_end_timestamp - steady_begin_timestamp)
             .count();
     orderMetric.sum_send_interval_ += send_interval;
     if (orderMetric.max_send_interval_ < static_cast<uint64_t>(send_interval)) {
@@ -414,7 +412,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   int parseResult = 0;
   //收包不全时的重试次数,防止死循环
   // Use steady_clock; wall-clock jumps must NOT corrupt this elapsed-time math.
-  begin_timestamp = std::chrono::steady_clock::now();
+  steady_begin_timestamp = std::chrono::steady_clock::now();
   for (;;) {
     //第一次接收超时按照Transfer设置的Timeout，收到数据后根据剩余数据量动态调整超时(兼容大包协议如LECS)
     int tmo = -1;
@@ -470,10 +468,10 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       boardMetric.min_collect_interval_ = internal_one_whole;
     }
   }
-  auto end_timestamp = std::chrono::steady_clock::now();
+  auto steady_end_timestamp = std::chrono::steady_clock::now();
   uint64_t send_interval =
       std::chrono::duration_cast<std::chrono::milliseconds>(
-          end_timestamp - begin_timestamp)
+        steady_end_timestamp - steady_begin_timestamp)
           .count();
   orderMetric.sum_send_interval_ += send_interval;
   if (orderMetric.max_send_interval_ < static_cast<uint64_t>(send_interval)) {

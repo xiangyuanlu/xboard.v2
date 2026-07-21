@@ -25,11 +25,25 @@ using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 
 namespace xbrother {
 namespace xboard {
+namespace {
+constexpr int64_t kRegisterResponseTimeoutMs = 5000;
+constexpr unsigned int kReconnectDelaySeconds = 5;
+constexpr unsigned int kReconnectDelayMaxSeconds = 60;
+
+int64_t SteadyNowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+}  // namespace
 
 MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) {
   m_pubCount = 0;
   m_isRegister = false;
   m_isConnect = false;
+  m_registerPending.store(false);
+  m_reconnectPending.store(false);
+  m_registerDeadlineMs.store(0);
   m_run = false;
   localBreakCache = false;
   m_isNotifyWebDev.store(false);
@@ -87,11 +101,19 @@ bool MqttClient::Init() {
   // mosquitto_subscribe_callback_set(m_mosq, &MqttClient::OnSubscribe);
   mosquitto_message_callback_set(m_mosq, &MqttClient::OnMessage);
   // mosquitto_log_callback_set(m_mosq, &MqttClient::OnLog);  // ← 调试用，生产环境注释掉
-
-  //启动
-  int rc = mosquitto_loop_start(m_mosq);
+  int rc = mosquitto_reconnect_delay_set(m_mosq, kReconnectDelaySeconds, kReconnectDelayMaxSeconds, true);
   if (rc != MOSQ_ERR_SUCCESS) {
     mosquitto_destroy(m_mosq);
+    m_mosq = nullptr;
+    Error("mosquitto_reconnect_delay_set error, errorinfo:{}", mosquitto_strerror(rc));
+    return false;
+  }
+
+  //启动
+  rc = mosquitto_loop_start(m_mosq);
+  if (rc != MOSQ_ERR_SUCCESS) {
+    mosquitto_destroy(m_mosq);
+    m_mosq = nullptr;
     Error("mosquitto_loop_start error, errorinfo:{}", mosquitto_strerror(rc));
     return false;
   }
@@ -104,6 +126,7 @@ bool MqttClient::Init() {
 bool MqttClient::Connect() {
   if (IsConnect()) return true;
   SetNotifyWebDev(false);
+  ResetRegisterAttempt();
   m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
   if (m_localIp == "") {
     m_localIp = NorthUtil::getLocalIp();
@@ -129,8 +152,10 @@ bool MqttClient::Connect() {
   }
 
   //连接
+  m_reconnectPending.store(true);
   int rc = mosquitto_connect_async(m_mosq, m_option->sIp.c_str(), m_option->port, m_option->keepAlive);
   if (rc != MOSQ_ERR_SUCCESS) {
+    m_reconnectPending.store(false);
     Error("Connect mosquitto_connect_async error, erroinfo:{}", mosquitto_strerror(rc));
     return false;
   }
@@ -138,43 +163,80 @@ bool MqttClient::Connect() {
   return true;
 }
 
-bool MqttClient::ReConnect() {
-  SetNotifyWebDev(false);
-  SetNeedPushDev(false);
-  SetConnect(false);
-  SetReg(false, "");
-  m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
-  if (m_localIp == "") {
-    m_localIp = NorthUtil::getLocalIp();
+bool MqttClient::PrepareRegisterCredentials(bool refreshLocalIp) {
+  if (refreshLocalIp || m_localIp.empty()) {
+    m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
+    if (m_localIp.empty()) {
+      m_localIp = NorthUtil::getLocalIp();
+    }
   }
-  //得到密码
   m_option->sPassword = StringForRegister(m_localIp);
 
-  std::string userName = "";
-  if (!IsReg()) {
-    userName = "register";
-  } else {
-    userName = m_token;
-  }
-
-  // ========== Auth Debug Logs ==========
-  Info("ReConnect [AUTH] username:'{}', password_len:{}, IsReg:{}, m_token:'{}', client_id:{}", 
-       userName, m_option->sPassword.length(), IsReg(), m_token, m_option->sId);
-
-  if (mosquitto_username_pw_set(m_mosq, userName.c_str(), m_option->sPassword.c_str()) != MOSQ_ERR_SUCCESS) {
-    Error("ReConnect mosquitto_username_pw_set failed, clientOption", m_option->ToString());
-    return false;
-  }
-
-  //连接
-  int rc = mosquitto_reconnect_async(m_mosq);
+  int rc = mosquitto_username_pw_set(m_mosq, "register", m_option->sPassword.c_str());
   if (rc != MOSQ_ERR_SUCCESS) {
-    Error("ReConnect mosquitto_reconnect_async error, error_info:{}", mosquitto_strerror(rc));
+    Error("PrepareRegisterCredentials failed, info:{}, clientOption:{}", mosquitto_strerror(rc),
+          m_option->ToString());
     return false;
   }
-  Info("ReConnect success, clientOption:{}", m_option->ToString());
   return true;
 }
+
+bool MqttClient::ReconnectForRegister(const std::string& reason) {
+  bool expected = false;
+  if (!m_reconnectPending.compare_exchange_strong(expected, true)) {
+    Info("ReconnectForRegister skipped, reconnect already pending, reason:{}, client id:{}", reason, m_option->sId);
+    return true;
+  }
+
+  ResetRegisterAttempt();
+  SetNotifyWebDev(false);
+  SetConnect(false);
+  SetReg(false, "");
+  if (!PrepareRegisterCredentials(true)) {
+    m_reconnectPending.store(false);
+    return false;
+  }
+
+  int rc = mosquitto_reconnect_async(m_mosq);
+  if (rc != MOSQ_ERR_SUCCESS) {
+    m_reconnectPending.store(false);
+    Error("ReconnectForRegister error, reason:{}, error_info:{}, clientOption:{}", reason, mosquitto_strerror(rc),
+          m_option->ToString());
+    return false;
+  }
+  Info("ReconnectForRegister begin, reason:{}, clientOption:{}", reason, m_option->ToString());
+  return true;
+}
+
+bool MqttClient::ReconnectWithToken(const std::string& token) {
+  bool expected = false;
+  if (!m_reconnectPending.compare_exchange_strong(expected, true)) {
+    Info("ReconnectWithToken skipped, reconnect already pending, client id:{}", m_option->sId);
+    return true;
+  }
+
+  SetNotifyWebDev(false);
+  SetConnect(false);
+  int rc = mosquitto_username_pw_set(m_mosq, token.c_str(), m_option->sPassword.c_str());
+  if (rc != MOSQ_ERR_SUCCESS) {
+    m_reconnectPending.store(false);
+    Error("ReconnectWithToken mosquitto_username_pw_set failed, info:{}, clientOption:{}", mosquitto_strerror(rc),
+          m_option->ToString());
+    return false;
+  }
+
+  rc = mosquitto_reconnect_async(m_mosq);
+  if (rc != MOSQ_ERR_SUCCESS) {
+    m_reconnectPending.store(false);
+    Error("ReconnectWithToken mosquitto_reconnect_async failed, info:{}, clientOption:{}", mosquitto_strerror(rc),
+          m_option->ToString());
+    return false;
+  }
+  Info("ReconnectWithToken begin, client id:{}", m_option->sId);
+  return true;
+}
+
+bool MqttClient::ReConnect() { return ReconnectForRegister("explicit reconnect"); }
 
 bool MqttClient::DisConnect() {
   Info("{} clientOption:{}", __FUNCTION__, m_option->ToString());
@@ -342,61 +404,83 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
   Info("==>OnConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
        mosquitto_connack_string(reason_code));
   if (reason_code == 0) {
-    //正常重连成功
+    mqtt->m_reconnectPending.store(false);
     mqtt->SetConnect(true);
-    
+
     if (!mqtt->IsReg()) {
-      // Not registered: start registration
       Info("OnConnect [NOT_REG] Starting registration, client_id:{}", mqtt->GetOption()->sId);
-      mqtt->DoRegister();
-      
-      // IMPORTANT: Do NOT call LoadBreakCache here, wait for token reconnection
-      // 重要：这里不调用 LoadBreakCache，等待 token 重连成功后再调用
-    } else {
-      // Already registered: execute post-registration operations
-      Info("OnConnect [REGISTERED] Token reconnect success, executing post-ops, m_token:'{}', client_id:{}", 
-           mqtt->m_token, mqtt->GetOption()->sId);
-      mqtt->SetNeedPushDev(true);
-      
-      //通知推送全量测点信息
-      if (!mqtt->IsPushedDev()) {
-        mqtt->SetNotifyWebDev(true);
-        mqtt->SetNeedPushDev(true);
-        MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
-        Info("OnConnect [REGISTERED] Notified to push resources, client_id:{}", mqtt->GetOption()->sId);
+      if (!mqtt->DoRegister()) {
+        Error("OnConnect register failed, client id:{}", mqtt->GetOption()->sId);
       }
-      
-      //订阅下行数据
-      mqtt->DoSubscribe();
-      Info("OnConnect [REGISTERED] Subscribed downstream topics, client_id:{}", mqtt->GetOption()->sId);
-      
-      //加载断点续传缓存文件（仅在 token 重连成功后加载）
-      mqtt->LoadBreakCache();
-      Info("OnConnect [SUCCESS] Loading breakpoint cache after token reconnect, client_id:{}", mqtt->GetOption()->sId);
+    } else {
+      mqtt->HandleRegisteredConnect();
     }
-  } else if (reason_code == 4 || reason_code == 5) {
-    // ========== 修改：清除注册状态，重新走注册流程 ==========
-    //
-    // 用户反馈："注册成功后，再断开链接，走完全重联的流程（重新开始）"
-    //
-    // 原因：
-    // 1. 服务器的 PUBACK 格式错误 (0x42 应该是 0x40)
-    // 2. 使用 token 重连会持续失败 (reason_code:4 / 5)
-    // 3. 重新注册可以获得新的 token
-    //
-    // 策略：
-    // - 清除注册状态和 token
-    // - 下次重连时重新走注册流程
-    // - 获得新的 token
-    
-    Info("OnConnect [AUTH_FAILED reason_code:{}] IsReg:{}, m_token:'{}', clearing reg status for re-registration, clientOption:{}",
-         reason_code, mqtt->IsReg(), mqtt->m_token, mqtt->m_option->sId);
-    
-    mqtt->SetReg(false, "");  // 清除注册状态和 token
+  } else {
+    mqtt->SetConnect(false);
     mqtt->SetNotifyWebDev(false);
-    
-    // mqtt->Connect();  // Commented: avoid duplicate connection, let Monitor thread handle reconnection
+    mqtt->ResetRegisterAttempt();
+    mqtt->m_reconnectPending.store(true);
+
+    if (reason_code == 4 || reason_code == 5) {
+      Info("OnConnect authentication failed, switch to register credentials and wait reconnect, reason_code:{}, "
+           "client id:{}",
+           reason_code, mqtt->GetOption()->sId);
+      mqtt->SetReg(false, "");
+      if (!mqtt->PrepareRegisterCredentials(false)) {
+        Error("OnConnect prepare register credentials failed, client id:{}", mqtt->GetOption()->sId);
+      }
+    }
   }
+}
+
+void MqttClient::HandleRegisteredConnect() {
+  Info("OnConnect [REGISTERED] Token reconnect success, executing post-ops, m_token:'{}', client_id:{}", m_token,
+       m_option->sId);
+  SetNeedPushDev(true);
+
+  if (!IsPushedDev()) {
+    SetNotifyWebDev(true);
+    SetNeedPushDev(true);
+    MqttCenter::GetInstance().NotifyXwebPushResource(this);
+    Info("OnConnect [REGISTERED] Notified to push resources, client_id:{}", m_option->sId);
+  }
+
+  DoSubscribe();
+  Info("OnConnect [REGISTERED] Subscribed downstream topics, client_id:{}", m_option->sId);
+
+  LoadBreakCache();
+  Info("OnConnect [SUCCESS] Loading breakpoint cache after token reconnect, client_id:{}", m_option->sId);
+}
+
+bool MqttClient::BeginRegisterAttempt() {
+  bool expected = false;
+  if (!m_registerPending.compare_exchange_strong(expected, true)) {
+    return false;
+  }
+  m_registerDeadlineMs.store(SteadyNowMs() + kRegisterResponseTimeoutMs);
+  return true;
+}
+
+bool MqttClient::FinishRegisterAttempt() {
+  bool expected = true;
+  if (!m_registerPending.compare_exchange_strong(expected, false)) {
+    return false;
+  }
+  m_registerDeadlineMs.store(0);
+  return true;
+}
+
+bool MqttClient::IsRegisterTimedOut() {
+  if (!m_registerPending.load()) {
+    return false;
+  }
+  int64_t deadline = m_registerDeadlineMs.load();
+  return deadline > 0 && SteadyNowMs() >= deadline;
+}
+
+void MqttClient::ResetRegisterAttempt() {
+  m_registerPending.store(false);
+  m_registerDeadlineMs.store(0);
 }
 
 void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code) {
@@ -413,40 +497,26 @@ void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code
     return;
   }
   
+  bool tokenReconnectPending = mqtt->m_reconnectPending.load() && mqtt->IsReg();
   Error("==>OnDisConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
         mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
   mqtt->SetNeedPushDev(false);
   mqtt->SetNotifyWebDev(false);
-  
-  // ========== 修改：断开连接后清除注册状态，重新走注册流程 ==========
-  // 用户反馈："注册成功后，再断开链接，走完全重联的流程（重新开始）"
-  // 
-  // 原因：
-  // 1. 服务器的 PUBACK 格式错误 (0x42 应该是 0x40)
-  // 2. 使用 token 重连会持续失败 (reason_code:4)
-  // 3. 重新注册可以获得新的 token
-  // 
-  // 策略：
-  // - 清除注册状态和 token
-  // - 重新设置用户名为 "register"
-  // - 下次重连时重新走注册流程
-  // - 获得新的 token
-  
+  mqtt->ResetRegisterAttempt();
+  mqtt->m_reconnectPending.store(true);
+
+  if (tokenReconnectPending) {
+    Info("OnDisConnect: token reconnect is pending, keep token credentials, client id:{}", mqtt->GetOption()->sId);
+    return;
+  }
+
   Info("OnDisConnect: Clearing registration status, will re-register on next connect, IsReg:{}, m_token:'{}', client_id:{}",
        mqtt->IsReg(), mqtt->m_token, mqtt->GetOption()->sId);
-  
-  mqtt->SetReg(false, "");  // 清除注册状态和 token
-  
-  // ========== 关键修复：重新设置用户名为 "register" ==========
-  // mosquitto 库有自动重连机制，会使用之前设置的用户名和密码
-  // 必须在这里重新设置用户名为 "register"，否则会使用旧的 token
-  mqtt->m_option->sPassword = mqtt->StringForRegister(mqtt->m_localIp);
-  int rc = mosquitto_username_pw_set(mqtt->GetMos(), "register", mqtt->m_option->sPassword.c_str());
-  if (rc == MOSQ_ERR_SUCCESS) {
-    Info("OnDisConnect: Reset username to 'register' for next reconnection, client_id:{}", mqtt->GetOption()->sId);
-  } else {
-    Error("OnDisConnect: Failed to reset username, error:{}, client_id:{}", mosquitto_strerror(rc), mqtt->GetOption()->sId);
+
+  mqtt->SetReg(false, "");
+  if (!mqtt->PrepareRegisterCredentials(false)) {
+    Error("OnDisConnect prepare register credentials failed, client id:{}", mqtt->GetOption()->sId);
   }
 }
 
@@ -455,13 +525,17 @@ void MqttClient::Monitor() {
   while (m_run) {
     std::this_thread::sleep_for(500ms);
     count++;
-    // 1分钟检测一次，如果注册没响应则重新发起
+
+    if (IsConnect() && !IsReg() && IsRegisterTimedOut() && FinishRegisterAttempt()) {
+      Error("Register response timeout, reconnect instead of registering repeatedly, clientOption:{}",
+            m_option->ToString());
+      ReconnectForRegister("register response timeout");
+      continue;
+    }
+
+    //每5秒检测一次资源推送状态
     if (count % 10 == 0) {
-      if (IsConnect() && !IsReg()) {
-        Info("Monitor try DoRegister, clientOption:{}", m_option->ToString());
-        DoRegister();
-      }
-      if (IsConnect() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
+      if (IsConnect() && IsReg() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
         std::this_thread::sleep_for(std::chrono::milliseconds(60000));
         if (IsPushedDev()) {
           Info("devices have been pushed, device number is {}.",
@@ -470,7 +544,7 @@ void MqttClient::Monitor() {
           SetNeedPushDev(true);
           continue;
         }
-        if (IsConnect() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
+        if (IsConnect() && IsReg() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
           Info("had not notified web dev, start clearing resource in local, all resource size {}", GetAllResourceSize());
           SetNotifyWebDev(true);
           SetNeedPushDev(false);
@@ -586,30 +660,42 @@ void MqttClient::RemoveBreakCacheDir() {
   Info("{} clientOption:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->ToString(), rtn, sCmd);
 }
 
-void MqttClient::DoRegister() {
+bool MqttClient::DoRegister() {
+  if (!BeginRegisterAttempt()) {
+    Info("DoRegister skipped, registration already pending, client id:{}", m_option->sId);
+    return true;
+  }
+
   Info("{} client id:{}", __FUNCTION__, m_option->sId);
   int rc = MOSQ_ERR_SUCCESS;
-  
+
   // ========== Auth Debug Logs ==========
-  Info("DoRegister [SUBSCRIBE_REG] IsReg:{}, m_token:'{}', isStandard:{}, client_id:{}", 
+  Info("DoRegister [SUBSCRIBE_REG] IsReg:{}, m_token:'{}', isStandard:{}, client_id:{}",
        IsReg(), m_token, m_option->isStandard, m_option->sId);
-  
+
   // IMPORTANT: DoRegister should NOT call mosquitto_username_pw_set
   // Auth info already set in Connect() with username='register'
   // DoRegister only subscribes to registration response topic
   // Calling mosquitto_username_pw_set here would cause wrong username in subsequent reconnections
-  
+
   if (!m_option->isStandard) {
+    FinishRegisterAttempt();
     UnStandardStep();
+    return true;
   } else {
     rc = mosquitto_subscribe(m_mosq, NULL, m_topicPubReg.c_str(), 1);
     if (rc != MOSQ_ERR_SUCCESS) {
       Error("DoRegister mosquitto_subscribe error, info:{}, clientOption:{}", mosquitto_strerror(rc),
             m_option->ToString());
+      FinishRegisterAttempt();
+      ReconnectForRegister("subscribe register topic failed");
+      return false;
     }
   }
+  return true;
 }
 void MqttClient::UnStandardStep() {
+  ResetRegisterAttempt();
   SetReg(true, m_option->sGuid.c_str());
   SetNeedPushDev(true);
   if (!IsPushedDev()) {
@@ -660,65 +746,30 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
   Info("==>OnMessage, topic:{}, qos:{}, client_id:{}", msg->topic, msg->qos, mqtt->m_option->sId);
   //注册回调
   if (strncmp(msg->topic, mqtt->m_topicPubReg.c_str(), mqtt->m_topicPubReg.size()) == 0) {
+    if (!mqtt->FinishRegisterAttempt()) {
+      Info("Ignore stale or duplicate register response, client id:{}", mqtt->GetOption()->sId);
+      return;
+    }
+
     RegisterResponse reg;
-    reg.ParseFromArray(msg->payload, msg->payloadlen);
+    if (!reg.ParseFromArray(msg->payload, msg->payloadlen) || reg.token().empty()) {
+      Error("Invalid register response, reconnect client id:{}", mqtt->GetOption()->sId);
+      mqtt->ReconnectForRegister("invalid register response");
+      return;
+    }
     std::string token = reg.token();
     mqtt->SetVersion(reg.version());
-    
+
     // 保存 KE 返回的 feature 标识，用于判断是否支持标准 QoS 1
     mqtt->m_feature = reg.feature();
-    Info("OnMessage [REG_SUCCESS] client_id:{}, token:{}, version:{}, feature:'{}'", 
+    Info("OnMessage [REG_SUCCESS] client_id:{}, token:{}, version:{}, feature:'{}'",
          mqtt->m_option->sId, token, reg.version(), mqtt->m_feature);
-    //设置token
     mqtt->SetReg(true, token);
-    
-    // ========== Auth Debug Logs ==========
-    Info("OnMessage [UPDATE_AUTH] Preparing token reconnect, username:'{}', password_len:{}, client_id:{}", 
-         token, mqtt->m_option->sPassword.length(), mqtt->GetOption()->sId);
-    
-    //重设账号密码（使用 RootAttributes）
-    Info("OnMessage [STEP1] Calling mosquitto_username_pw_set, username:'{}', client_id:{}", token, mqtt->GetOption()->sId);
-    int rc_pw = mosquitto_username_pw_set(mqtt->GetMos(), token.c_str(), mqtt->m_option->sPassword.c_str());
-    Info("OnMessage [STEP2] mosquitto_username_pw_set returned, rc_pw:{}, client_id:{}", rc_pw, mqtt->GetOption()->sId);
-    if (rc_pw != MOSQ_ERR_SUCCESS) {
-      Error("OnMessage mosquitto_username_pw_set failed, error:{}, client_id:{}", 
-            mosquitto_strerror(rc_pw), mqtt->GetOption()->sId);
-    } else {
-      Info("OnMessage mosquitto_username_pw_set success, username:'{}', client_id:{}", 
-           token, mqtt->GetOption()->sId);
+
+    if (!mqtt->ReconnectWithToken(token)) {
+      mqtt->SetReg(false, "");
+      mqtt->ReconnectForRegister("token reconnect failed");
     }
-    
-    // ========== CRITICAL FIX: Do NOT call mosquitto_disconnect() ==========
-    // 
-    // Previous code called mosquitto_disconnect() here, which caused:
-    // 1. FIN packet sent to TCP queue
-    // 2. mosquitto_reconnect_async() immediately creates new connection
-    // 3. Old connection's FIN packet may affect new connection
-    // 4. New connection gets closed unexpectedly
-    //
-    // Solution: Let mosquitto library handle connection switching internally
-    // by directly calling reconnect_async() without explicit disconnect.
-    //
-    // Info("OnMessage [STEP3] Preparing to disconnect, client_id:{}", mqtt->GetOption()->sId);
-    // int rc_disc = mosquitto_disconnect(mqtt->GetMos());  // ← REMOVED
-    // Info("OnMessage [STEP4] mosquitto_disconnect returned, rc_disc:{}, client_id:{}", rc_disc, mqtt->GetOption()->sId);
-    // if (rc_disc != MOSQ_ERR_SUCCESS) {
-    //   Error("OnMessage mosquitto_disconnect failed, error:{}, client_id:{}", 
-    //         mosquitto_strerror(rc_disc), mqtt->GetOption()->sId);
-    // }
-    
-    // Reconnect with new credentials - let mosquitto handle connection switching
-    Info("OnMessage [STEP3] Reconnecting with new credentials (no explicit disconnect), client_id:{}", mqtt->GetOption()->sId);
-    int rc = mosquitto_reconnect_async(mqtt->GetMos());
-    Info("OnMessage [STEP4] mosquitto_reconnect_async returned, rc:{}, client_id:{}", rc, mqtt->GetOption()->sId);
-    if (rc != MOSQ_ERR_SUCCESS) {
-      Error("OnMessage mosquitto_reconnect_async error, info:{}", mosquitto_strerror(rc));
-    } else {
-      Info("OnMessage mosquitto_reconnect_async success, waiting for OnConnect callback, client_id:{}", mqtt->GetOption()->sId);
-    }
-    
-    // IMPORTANT: Subsequent operations (DoSubscribe, LoadBreakCache, NotifyXwebPushResource)
-    // moved to OnConnect callback to ensure they execute after connection success
   }
   //下行设置测点值
   else if (strncmp(msg->topic, mqtt->m_topicSubSetSpotValue.c_str(), mqtt->m_topicSubSetSpotValue.size()) == 0) {

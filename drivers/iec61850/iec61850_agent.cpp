@@ -53,8 +53,9 @@ int IEC61850Agent::DelBoard(std::string resource_id) {
     // 进入维护期：业务 collect/虚拟中断逻辑都跳过，避免删除窗口期推送"通信中断"
     brd->second->status_.SetMaintenance(true);
     auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(brd->second);
-
-    iec61850_board->model->exitModel();
+    if (iec61850_board && iec61850_board->model) {
+      iec61850_board->model->exitModel();
+    }
     {
       std::lock_guard<std::mutex> lock(mtx_boards_);
       brd->second->Deleted = true;
