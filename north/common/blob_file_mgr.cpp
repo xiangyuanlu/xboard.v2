@@ -10,6 +10,7 @@ BlobFlieMgr::BlobFlieMgr() {}
 
 BlobFlieMgr::~BlobFlieMgr() {}
 int BlobFlieMgr::open(const std::string& ip, int port, const std::string& guid, const std::string& param) {
+  std::lock_guard<std::mutex> lock(clientsMutex);
   std::string key;
   std::map<std::string, std::string> paramResult;
   int start_pos = 0;
@@ -27,6 +28,17 @@ int BlobFlieMgr::open(const std::string& ip, int port, const std::string& guid, 
   key = paramResult["Key"];
   std::string fileName = key.substr(key.rfind("|") + 1);
   std::string resource_id = key.substr(0, key.find("|"));
+
+  for (auto it = clientsMap.begin(); it != clientsMap.end();) {
+    if (it->second.ip == ip) {
+      Info("close previous blob connection before open, key:{}", it->first);
+      it->second.client->close();
+      it = clientsMap.erase(it);
+    } else {
+      ++it;
+    }
+  }
+
   BlobClientInfo bInfo;
   std::string url = "http://" + ip + ":" + std::to_string(port) + "/buckets/comtrade/objects/" + fileName;
   bInfo.client = c_client_factory::instance().new_client();
@@ -38,16 +50,23 @@ int BlobFlieMgr::open(const std::string& ip, int port, const std::string& guid, 
   bInfo.ip = ip;
 
   if (!bInfo.client->Open(url)) {
+    bInfo.client->close();
     Info("fail to push blob, url {}", url);
     return -1;
   }
   bInfo.resource_id = resource_id;
   key += ip;
-  clientsMap.emplace(key, bInfo);
+  auto result = clientsMap.emplace(key, bInfo);
+  if (!result.second) {
+    bInfo.client->close();
+    Error("save blob connection failed, duplicate key:{}", key);
+    return -1;
+  }
   return 0;
 }
 int BlobFlieMgr::write(const std::string& url, const std::string& param,
                        const std::string& ip) {
+  std::lock_guard<std::mutex> lock(clientsMutex);
   std::string key;
   std::map<std::string, std::string> paramResult;
   int start_pos = 0;
@@ -67,17 +86,21 @@ int BlobFlieMgr::write(const std::string& url, const std::string& param,
   key = paramResult["Key"];
 
   key += ip;
-  if (clientsMap.find(key) == clientsMap.end()) return -1;
-  bool b = clientsMap[key].client->SenChunk(param);
+  auto it = clientsMap.find(key);
+  if (it == clientsMap.end()) return -1;
+  bool b = it->second.client->SenChunk(param);
   if (!b) {
     Error("http send msg to server fail! key:{}", key);
+    it->second.client->close();
+    clientsMap.erase(it);
     return -1;
   }
-  clientsMap[key].md5.upgradeData(param);
+  it->second.md5.upgradeData(param);
   Info("file send successfully!");
   return 0;
 }
 int BlobFlieMgr::close(const std::string& param, const std::string& ip) {
+  std::lock_guard<std::mutex> lock(clientsMutex);
   std::string key;
   std::map<std::string, std::string> paramResult;
   int start_pos = 0;
@@ -95,9 +118,10 @@ int BlobFlieMgr::close(const std::string& param, const std::string& ip) {
   key = paramResult["Key"];
 
   key += ip;
-  if (clientsMap.find(key) != clientsMap.end()) {
-    clientsMap[key].client->close(clientsMap[key].md5.toStr());
-    clientsMap.erase(key);
+  auto it = clientsMap.find(key);
+  if (it != clientsMap.end()) {
+    it->second.client->close(it->second.md5.toStr());
+    clientsMap.erase(it);
   }
 
   return 0;

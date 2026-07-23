@@ -1,5 +1,6 @@
 #pragma once
 
+#include <mutex>
 #include <unordered_map>
 #include <vector>
 
@@ -38,6 +39,7 @@ class BlobFlieMgr {
   int close(const std::string& param, const std::string& ip);
 
  private:
+  std::mutex clientsMutex;
   std::unordered_map<std::string, BlobClientInfo> clientsMap;
 };
 }  // namespace xboard
