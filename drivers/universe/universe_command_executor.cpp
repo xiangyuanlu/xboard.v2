@@ -19,12 +19,16 @@
 using defer = std::shared_ptr<void>;
 UniverseCommandExecutor::UniverseCommandExecutor(const std::string& luaFile) {
   luafile_ = luaFile;
-  runtime = new RuntimeLua;
-  runtime->LoadFile(luaFile);
+  ResetRuntime();
   periodCommandHandler_ = std::make_unique<PeriodCommandHandler>();
   periodCommandHandler_->RegisterCmdFunc([this](Command& command, XbrotherStatus sts) -> int {
     return PushValue(command, sts);
   });
+}
+
+void UniverseCommandExecutor::ResetRuntime() {
+  runtime = std::make_unique<RuntimeLua>();
+  runtime->LoadFile(luafile_);
 }
 
 int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
@@ -197,7 +201,7 @@ int UniverseCommandExecutor::PushValue(Command& cmd, XbrotherStatus sts) {
 int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   Command& command = dynamic_cast<Command&>(cmd);
   auto brd = command.board_.lock();
-  int cmdSts;
+  int cmdSts = CommandStatus::kStatusSendFail;
   try
   {
     cmdSts = Do(cmd, transfer);
@@ -206,11 +210,7 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
       cmdSts = cmdSts | CommandStatus::kStatusLimitOut;
     }
   } catch(const std::exception& e) {
-    if (runtime != nullptr) {
-      delete runtime;
-      runtime = new RuntimeLua;
-      runtime->LoadFile(luafile_);
-    }
+    ResetRuntime();
     Error("exec cath exception {}, board {}, cmd {}", e.what(), brd->board_info_->resource_id, command.id_);
     cmdSts = cmdSts | CommandStatus::kStatusSendFail;
     if (command.retryNum_ >= brd->retry_times_) {
@@ -221,11 +221,7 @@ int UniverseCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
     }
     command.retryNum_++;
   } catch (...) {
-    if (runtime != nullptr) {
-      delete runtime;
-      runtime = new RuntimeLua;
-      runtime->LoadFile(luafile_);
-    }
+    ResetRuntime();
     Error("exec cath exception, board {}, cmd {}", brd->board_info_->resource_id, command.id_);
     cmdSts = cmdSts | CommandStatus::kStatusSendFail;
     if (command.retryNum_ >= brd->retry_times_) {
@@ -411,19 +407,11 @@ CommandStatus UniverseCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
       command.retArgs = flow->DO(*runtime);
       command.response_->timestamp = std::chrono::system_clock::now();
     } catch (const std::exception& e) {
-      if (runtime != nullptr) {
-        delete runtime;
-        runtime = new RuntimeLua;
-        runtime->LoadFile(luafile_);
-      }
+      ResetRuntime();
       Error("flow catch exptr board:{}:{}", command.board_.lock()->board_info_->resource_id, e.what());
       break;
     } catch (...) {
-      if (runtime != nullptr) {
-        delete runtime;
-        runtime = new RuntimeLua;
-        runtime->LoadFile(luafile_);
-      }
+      ResetRuntime();
       Error("flow catch exptr board:{}", command.board_.lock()->board_info_->resource_id);
     }
 

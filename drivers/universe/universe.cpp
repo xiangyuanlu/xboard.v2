@@ -18,6 +18,48 @@ using namespace std;
 
 #define UNIVERSE_EXPORT __attribute__((visibility("default")))
 
+namespace {
+
+bool HasTransferParameter(const std::string &params,
+                          const std::string &key) {
+  const std::string token = key + "=";
+  size_t position = params.find(token);
+  while (position != std::string::npos) {
+    if (position == 0 || params[position - 1] == ';') {
+      return true;
+    }
+    position = params.find(token, position + 1);
+  }
+  return false;
+}
+
+void UseLuaUdpServerTransfer(BoardInfo &board_info) {
+  constexpr char kPublicTransfer[] = "transfer=UdpServerTransfer";
+  constexpr char kLuaTransfer[] = "transfer=LuaUdpServerTransfer";
+
+  if (!HasTransferParameter(board_info.transfer_param, "source_ip") &&
+      !HasTransferParameter(board_info.transfer_param, "source_port")) {
+    return;
+  }
+
+  const size_t position = board_info.transfer_param.find(kPublicTransfer);
+  if (position == std::string::npos ||
+      (position > 0 && board_info.transfer_param[position - 1] != ';')) {
+    return;
+  }
+
+  const size_t token_end = position + sizeof(kPublicTransfer) - 1;
+  if (token_end < board_info.transfer_param.size() &&
+      board_info.transfer_param[token_end] != ';') {
+    return;
+  }
+
+  board_info.transfer_param.replace(
+      position, sizeof(kPublicTransfer) - 1, kLuaTransfer);
+}
+
+}  // namespace
+
 // agent 需要实现的接口
 /******************************************************************************/
 // 初使化采集驱动，加载动态库时会调用一次
@@ -70,8 +112,12 @@ UNIVERSE_EXPORT int AddBoard(const BoardInfo &boardInfo) {
     }
   }
 
+  BoardInfo lua_board_info = boardInfo;
+  UseLuaUdpServerTransfer(lua_board_info);
+
   std::shared_ptr<Board> board;
-  auto res = BoardManager::Instance().AddBoard<UniverseCommandBuilder>(boardInfo, board);
+  auto res = BoardManager::Instance().AddBoard<UniverseCommandBuilder>(
+      lua_board_info, board);
   if (res < 0) {
     Error("Constrcut board failed,pleas check the excel:{} for error", boardInfo.board_type);
     return res;
@@ -232,9 +278,12 @@ UNIVERSE_EXPORT int InitAddBoard(const BoardInfo &boardInfo) {
     }
   }
 
+  BoardInfo lua_board_info = boardInfo;
+  UseLuaUdpServerTransfer(lua_board_info);
+
   std::shared_ptr<Board> board;
   auto res = BoardManager::Instance().AddBoard<UniverseCommandBuilder>(
-      boardInfo, board);
+      lua_board_info, board);
   if (res < 0) {
     Error("Constrcut board failed,pleas check the excel:{} for error",
           boardInfo.board_type);

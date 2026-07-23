@@ -33,7 +33,7 @@ class AbstractAgent : public IAgent, public std::enable_shared_from_this<Abstrac
   void SetCommandExecutor(std::shared_ptr<CommandExecutor> cmdExe) override;
   int InitAddBoard(std::shared_ptr<Board> board) override;
   int StartCollectAfterInit() override;
-  void RemoveConcurrency(std::shared_ptr<Board> board);
+  virtual void RemoveConcurrency(std::shared_ptr<Board> board);
 
   bool HasControlCommand();                       //是否存在控制指令
   std::shared_ptr<ICommand> GetControlCommand();  //获取控制指令
@@ -46,7 +46,10 @@ class AbstractAgent : public IAgent, public std::enable_shared_from_this<Abstrac
    */
   int Match(std::string params) override;
 
-  protected:
+ protected:
+  virtual int AdjustThreadNum(const std::shared_ptr<Board>& board,
+                              int thread_num) const;
+
   int Reset();  //按照设备参数重新组织采集线程
   std::string paramLine_;
   std::map<std::string, std::string> params_;

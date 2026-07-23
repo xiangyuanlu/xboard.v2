@@ -13,6 +13,7 @@ target_sources(${TARGET_NAME} PRIVATE
 "tcp/tcp_server_transfer.cc"
 "udp/udp_transfer.cc"
 "udp/udp_server_transfer.cc"
+"udp/lua_udp_server_transfer.cc"
 "udp/udp_common_server_transfer.cc"
 "virtual/virtual_transfer.cc"
 )
@@ -35,4 +36,14 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 handy_s
 xlib::utils
 
+)
+
+add_executable(lua_udp_server_transfer_test EXCLUDE_FROM_ALL
+  "udp/lua_udp_server_transfer_test.cc"
+)
+
+target_link_libraries(lua_udp_server_transfer_test PRIVATE
+  transfer
+  pthread
+  atomic
 )

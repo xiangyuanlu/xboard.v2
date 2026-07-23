@@ -17,6 +17,7 @@
 #include "tcp/tcp_transfer.h"
 #include "transfer.h"
 #include "udp/udp_common_server_transfer.h"
+#include "udp/lua_udp_server_transfer.h"
 #include "udp/udp_server_transfer.h"
 #include "udp/udp_transfer.h"
 #include "version.h"
@@ -28,6 +29,7 @@
 #include "pkg/iotransfer/tcp/tcp_server_transfer.h"
 #include "pkg/iotransfer/tcp/tcp_transfer.h"
 #include "pkg/iotransfer/udp/udp_common_server_transfer.h"
+#include "pkg/iotransfer/udp/lua_udp_server_transfer.h"
 #include "pkg/iotransfer/udp/udp_server_transfer.h"
 #include "pkg/iotransfer/udp/udp_transfer.h"
 #include "pkg/iotransfer/virtual/virtual_transfer.h"
@@ -157,7 +159,44 @@ ITransfer* CreateTransfer(const char* params) {
         Error("create transfer failed , transfer params are wrong :{}", params);
         return nullptr;
       }
-      ptr = new UdpServerTransfer(atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()));
+      ptr = new UdpServerTransfer(atoi(maps["port"].c_str()),
+                                  atoi(maps["timeout"].c_str()));
+    } else if (pos_transfer->second == "LuaUdpServerTransfer") {
+      Debug("create lua udp server transfer");
+      if (maps["port"].empty() || maps["timeout"].empty()) {
+        Error("create lua udp server transfer failed, invalid params:{}",
+              params);
+        return nullptr;
+      }
+      uint16_t source_port = 0;
+      if (!maps["source_port"].empty()) {
+        size_t parsed = 0;
+        const unsigned long value =
+            std::stoul(maps["source_port"], &parsed);
+        if (parsed != maps["source_port"].size() || value == 0 ||
+            value > 65535) {
+          Error("create lua udp server transfer failed, invalid source_port:{}",
+                maps["source_port"]);
+          return nullptr;
+        }
+        source_port = static_cast<uint16_t>(value);
+      }
+      size_t queue_depth = 1000;
+      if (!maps["queue_depth"].empty()) {
+        size_t parsed = 0;
+        const unsigned long value =
+            std::stoul(maps["queue_depth"], &parsed);
+        if (parsed != maps["queue_depth"].size() || value == 0 ||
+            value > 100000) {
+          Error("create lua udp server transfer failed, invalid queue_depth:{}",
+                maps["queue_depth"]);
+          return nullptr;
+        }
+        queue_depth = static_cast<size_t>(value);
+      }
+      ptr = new LuaUdpServerTransfer(
+          atoi(maps["port"].c_str()), atoi(maps["timeout"].c_str()),
+          maps["source_ip"], source_port, queue_depth);
     } else if (pos_transfer->second == "UdpCommonServerTransfer") {
       Debug("create common udp server transfer");
       if (maps["port"].empty() || maps["timeout"].empty()) {

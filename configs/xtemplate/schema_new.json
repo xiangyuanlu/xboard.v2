@@ -719,6 +719,52 @@
             "title": "UDP服务端",
             "type": "object"
         },
+        "lua_udp_server_schema": {
+            "required": [
+                "source_ip",
+                "port",
+                "timeout"
+            ],
+            "properties": {
+                "transfer": {
+                    "type": "string",
+                    "title": "通信器",
+                    "const": "LuaUdpServerTransfer",
+                    "default": "LuaUdpServerTransfer",
+                    "ui:hidden": true
+                },
+                "source_ip": {
+                    "pattern": "^((2[0-4][0-9]|25[0-5]|[01]?[0-9][0-9]?)\\.){3}(2[0-4][0-9]|25[0-5]|[01]?[0-9][0-9]?)$",
+                    "type": "string",
+                    "title": "发送端源IP地址",
+                    "description": "UDP报文发送端的源IP地址，用于同一监听端口下区分并路由不同设备",
+                    "default": "",
+                    "err:pattern": "非法的IP地址"
+                },
+                "port": {
+                    "pattern": "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$",
+                    "type": "string",
+                    "title": "端口",
+                    "default": "162",
+                    "err:pattern": "必须为1到65535之间的数字",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
+                },
+                "timeout": {
+                    "pattern": "^[1-9][0-9]{1,4}$",
+                    "type": "string",
+                    "title": "超时时间(ms) ",
+                    "default": "5000",
+                    "err:pattern": "超时时间可设置范围为10-99999",
+                    "err:options": {
+                        "required": "不能为空"
+                    }
+                }
+            },
+            "title": "UDP服务端",
+            "type": "object"
+        },
         "iec104_tcp_schema": {
             "required": [
                 "ip1",

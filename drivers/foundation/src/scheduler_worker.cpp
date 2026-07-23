@@ -163,6 +163,9 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   //   transfer->Connect();
   // }
   transfer_ = transfer;
+  const bool is_lua_udp_server =
+      tranferParam.find("transfer=LuaUdpServerTransfer") !=
+      std::string::npos;
   pthread_setname_np(pthread_self(), "collect");
 
   std::vector<std::shared_ptr<ICommand>> commnds;
@@ -176,6 +179,10 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   for (;;) {
     // 备机空转：如果当前节点不是主机，则不执行采集命令，等待角色切换
     if (!xbrother::RoleManager::Instance().IsMaster()) {
+      if (is_lua_udp_server && transfer->IsConnected()) {
+        Info("standby closes Lua UDP listener subscription:{}", tranferParam);
+        transfer->Close();
+      }
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       // 仍需检查销毁和并发退出条件
       if (disposed_.load() || 0 == concurrency_.load() ||
