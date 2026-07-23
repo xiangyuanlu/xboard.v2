@@ -14,8 +14,10 @@
 #include <iostream>
 #include <nlohmann/json.hpp>
 #include <string_view>
+#include <utility>
 
 #include "log/log.h"
+#include "timestamp.h"
 namespace drivers {
 namespace codec {
 
@@ -2178,6 +2180,90 @@ void codecmanager::Init() {
       }
       value = (int64_t)valBuffer[0] << 56 | (int64_t)valBuffer[1] << 48 | (int64_t)valBuffer[2] << 40 | (int64_t)valBuffer[3] << 32 |
               (int64_t)valBuffer[4] << 24 | (int64_t)valBuffer[5] << 16 | (int64_t)valBuffer[6] << 8 | (int64_t)valBuffer[7];
+      return 0;
+    };
+
+    return bf;
+  };
+
+  /**
+   * @brief LocalTime converts a Unix timestamp to local YY-MM-DD HH:MM:SS.
+   * @example LocalTime(UBInt32,s), LocalTime(UBInt64,ms)
+   * @example LocalTime(UBInt64,us), LocalTime(ULInt64,ns)
+   */
+  DecodeFuncMap["LocalTime"] = [this](const std::vector<std::string_view> &args) -> DecodeFunc {
+    std::string decoderName;
+    drivers::util::TimestampUnit unit;
+    bool hasUnit = false;
+
+    for (const auto &arg : args) {
+      if (arg == "pspot" || arg == "LocalTime") continue;
+
+      drivers::util::TimestampUnit parsedUnit;
+      bool isUnit = true;
+      if (arg == "s" || arg == "S") {
+        parsedUnit = drivers::util::TimestampUnit::Seconds;
+      } else if (arg == "ms" || arg == "MS") {
+        parsedUnit = drivers::util::TimestampUnit::Milliseconds;
+      } else if (arg == "us" || arg == "US") {
+        parsedUnit = drivers::util::TimestampUnit::Microseconds;
+      } else if (arg == "ns" || arg == "NS") {
+        parsedUnit = drivers::util::TimestampUnit::Nanoseconds;
+      } else {
+        isUnit = false;
+      }
+
+      if (isUnit) {
+        if (hasUnit) return nullptr;
+        unit = parsedUnit;
+        hasUnit = true;
+      } else {
+        if (!decoderName.empty()) return nullptr;
+        decoderName = std::string(arg);
+      }
+    }
+
+    if (!hasUnit) return nullptr;
+
+    DecodeFunc decoder;
+    if (!decoderName.empty()) {
+      if (decoderName == "LocalTime") return nullptr;
+      decoder = GetDecode(decoderName);
+      if (decoder == nullptr) return nullptr;
+    }
+
+    auto bf = [decoder, unit](const uint8_t *buf, const CodecParam &param,
+                              IntDoubleString &value) -> int {
+      IntDoubleString timestampValue;
+      if (decoder != nullptr) {
+        if (decoder(buf, param, timestampValue) != 0) return -1;
+      } else {
+        if (param.count != 4 && param.count != 8) return -1;
+
+        unsigned long long timestamp = 0;
+        for (int i = 0; i < param.count; ++i) {
+          timestamp = (timestamp << 8) | buf[param.offset + i];
+        }
+        timestampValue = std::to_string(timestamp);
+      }
+
+      std::string timestampText;
+      if (timestampValue.index() == 0) {
+        const int64_t timestamp = std::get<0>(timestampValue);
+        if (timestamp < 0) return -1;
+        timestampText = std::to_string(timestamp);
+      } else if (timestampValue.index() == 2) {
+        timestampText = std::get<2>(timestampValue);
+      } else {
+        return -1;
+      }
+
+      std::string localDate;
+      if (!drivers::util::TimestampToLocalDate(timestampText, unit,
+                                                localDate)) {
+        return -1;
+      }
+      value = std::move(localDate);
       return 0;
     };
 
