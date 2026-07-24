@@ -52,6 +52,8 @@ arm32_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-
 arm32_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
 arm64_c_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc"
 arm64_cxx_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++"
+arm32_sdk_root ?= /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot
+arm64_sdk_root ?= /opt/aarch64--glibc--stable-2020.08-1
 #-----------------------------------------------------------------
 
 define env_exchange
@@ -163,7 +165,7 @@ build:
 	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
 		sudo rm -rf /usr/local/lib/libz.*; \
 	fi
-	sudo cp -P /opt/aarch64--glibc--stable-2020.08-1/aarch64-buildroot-linux-gnu/sysroot/usr/lib/libz.* /usr/local/lib
+	sudo cp -P $(arm64_sdk_root)/aarch64-buildroot-linux-gnu/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm64)
 	cd $(code_path)/build;make clean;
@@ -172,7 +174,7 @@ build:
 	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
 		sudo rm -rf /usr/local/lib/libz.*; \
 	fi
-	sudo cp -P /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/lib/libz.* /usr/local/lib
+	sudo cp -P $(arm32_sdk_root)/arm-buildroot-linux-gnueabihf/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm32)
 	cd $(code_path)/build;make clean;

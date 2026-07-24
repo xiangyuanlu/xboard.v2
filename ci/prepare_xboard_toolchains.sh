@@ -41,6 +41,7 @@ prepare_sdk() {
   local extract_dir="$cache_root/extracted/$name/$expected_sha"
   local compiler=""
   local cxx=""
+  local sdk_root=""
 
   compiler="$(find "$extract_dir" -path "*/bin/$compiler_name" \
     -print -quit 2>/dev/null || true)"
@@ -83,6 +84,8 @@ prepare_sdk() {
     exit 1
   fi
 
+  sdk_root="$(dirname "$(dirname "$compiler")")"
+  printf 'export %s=%q\n' "${name}_sdk_root" "$sdk_root" >>"$env_file"
   printf 'export %s=%q\n' "${name}_c_compiler_path" "$compiler" >>"$env_file"
   printf 'export %s=%q\n' "${name}_cxx_compiler_path" "$cxx" >>"$env_file"
 
@@ -93,7 +96,7 @@ prepare_sdk() {
   rm -f "$test_source" "$test_binary"
 
   {
-    echo "$name.sdk_root=$(dirname "$(dirname "$compiler")")"
+    echo "$name.sdk_root=$sdk_root"
     echo "$name.sha256=$expected_sha"
     "$compiler" --version 2>&1 | sed -n '1p'
     "$cxx" --version 2>&1 | sed -n '1p'
