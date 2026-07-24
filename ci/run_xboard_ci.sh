@@ -57,12 +57,20 @@ if [ "${CI_COMMAND_DRY_RUN:-false}" != "true" ]; then
     exit 1
   fi
 
-  host_zlib_dir="/usr/lib/x86_64-linux-gnu"
-  restore_host_zlib() {
-    if ! compgen -G "$host_zlib_dir/libz.*" >/dev/null; then
-      echo "Host zlib is missing under $host_zlib_dir." >&2
-      return 1
+  host_zlib_dir=""
+  for candidate in /usr/lib/x86_64-linux-gnu /usr/lib64 /lib64; do
+    if compgen -G "$candidate/libz.so*" >/dev/null; then
+      host_zlib_dir="$candidate"
+      break
     fi
+  done
+  if [ -z "$host_zlib_dir" ]; then
+    echo "Host zlib directory was not found." >&2
+    exit 1
+  fi
+  export amd64_zlib_dir="$host_zlib_dir"
+
+  restore_host_zlib() {
     sudo rm -f /usr/local/lib/libz.*
     sudo cp -P "$host_zlib_dir"/libz.* /usr/local/lib
   }

@@ -54,6 +54,7 @@ arm64_c_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g
 arm64_cxx_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++"
 arm32_sdk_root ?= /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot
 arm64_sdk_root ?= /opt/aarch64--glibc--stable-2020.08-1
+amd64_zlib_dir ?= /usr/lib/x86_64-linux-gnu
 #-----------------------------------------------------------------
 
 define env_exchange
@@ -183,7 +184,7 @@ build:
 	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
 		sudo rm -rf /usr/local/lib/libz.*; \
 	fi
-	sudo cp -P /usr/lib/x86_64-linux-gnu/libz.* /usr/local/lib
+	sudo cp -P $(amd64_zlib_dir)/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,amd64)
 
