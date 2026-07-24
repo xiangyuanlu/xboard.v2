@@ -44,9 +44,15 @@ if [ "${CI_COMMAND_DRY_RUN:-false}" != "true" ]; then
     echo "/etc/xbrother.env is required by KE_BUILD_XPK/Makefile." >&2
     exit 1
   fi
-  if command -v sudo >/dev/null 2>&1; then
-    sudo -n true
-  elif [ "$(id -u)" -ne 0 ]; then
+  if [ "$(id -u)" -eq 0 ]; then
+    sudo_shim_dir="$output_dir/ci-bin"
+    mkdir -p "$sudo_shim_dir"
+    printf '%s\n' '#!/usr/bin/env sh' 'exec "$@"' >"$sudo_shim_dir/sudo"
+    chmod +x "$sudo_shim_dir/sudo"
+    export PATH="$sudo_shim_dir:$PATH"
+  elif command -v sudo >/dev/null 2>&1 && sudo -n true; then
+    :
+  else
     echo "The xboard build requires root or passwordless sudo." >&2
     exit 1
   fi
