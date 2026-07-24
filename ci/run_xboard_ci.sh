@@ -56,6 +56,32 @@ if [ "${CI_COMMAND_DRY_RUN:-false}" != "true" ]; then
     echo "The xboard build requires root or passwordless sudo." >&2
     exit 1
   fi
+
+  host_zlib_dir="/usr/lib/x86_64-linux-gnu"
+  restore_host_zlib() {
+    if ! compgen -G "$host_zlib_dir/libz.*" >/dev/null; then
+      echo "Host zlib is missing under $host_zlib_dir." >&2
+      return 1
+    fi
+    sudo rm -f /usr/local/lib/libz.*
+    sudo cp -P "$host_zlib_dir"/libz.* /usr/local/lib
+  }
+  trap 'restore_host_zlib || echo "Failed to restore host zlib." >&2' EXIT
+  restore_host_zlib
+
+  protoc="$repo_root/third_party/grpc/cmake/tools/protoc"
+  if [ ! -x "$protoc" ]; then
+    echo "Building host protoc before cross-compilation."
+    (
+      cd "$repo_root/third_party/grpc"
+      bash "$repo_root/scripts/protoc/protoc.sh"
+    )
+  fi
+  if [ ! -x "$protoc" ]; then
+    echo "Host protoc was not generated: $protoc" >&2
+    exit 1
+  fi
+  "$protoc" --version
 fi
 
 command_count=0
