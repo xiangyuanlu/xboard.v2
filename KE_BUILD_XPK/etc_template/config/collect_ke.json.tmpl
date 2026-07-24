@@ -69,6 +69,10 @@
 		"path":"@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/substitute/substitute.json",
 		"persist":false
 	},
+	"ha": {
+		"ha_mode": "{{ getv "/deployment/haMode" "" }}",
+		"service_host": "{{ getv "/service/serviceHost" "" }}"
+    },
 	"north_nats":{
 		"target": "nats://
                 {{- $haMode := getv "/deployment/haMode" -}}
