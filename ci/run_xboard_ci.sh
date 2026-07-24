@@ -40,6 +40,26 @@ source "$toolchain_env"
 source "$tools_env"
 
 if [ "${CI_COMMAND_DRY_RUN:-false}" != "true" ]; then
+  pack_host="${XBOARD_PACK_HOST:?XBOARD_PACK_HOST is required}"
+  pack_dir="${XBOARD_PACK_DIR:?XBOARD_PACK_DIR is required}"
+  ssh_options=(
+    -o BatchMode=yes
+    -o ConnectTimeout=15
+    -o StrictHostKeyChecking=no
+    -o UserKnownHostsFile=/dev/null
+  )
+
+  if ! command -v ssh >/dev/null 2>&1 ||
+    ! command -v scp >/dev/null 2>&1; then
+    echo "ssh and scp are required for remote XPK packaging." >&2
+    exit 1
+  fi
+  if ! ssh "${ssh_options[@]}" "$pack_host" \
+    "test -d \"$(dirname "$pack_dir")\""; then
+    echo "Passwordless SSH to the XPK pack host is required: $pack_host" >&2
+    exit 1
+  fi
+
   if [ ! -r /etc/xbrother.env ]; then
     echo "/etc/xbrother.env is required by KE_BUILD_XPK/Makefile." >&2
     exit 1
