@@ -43,11 +43,12 @@ make build -e \
   PLATFORM=all \
   PACKAGES_MODEL=release \
   TAG_VERSION="<Tag 版本>" \
-  XPK_BIN="<校验通过的 xpk 路径>"
+  XPK_BIN=/bin/true
 ```
 
-构建 ARM32、ARM64 和 AMD64 三个平台，并生成各平台压缩包、MD5 文件和
-`xboard.xpk`。
+该命令在 Runner 上构建 ARM32、ARM64 和 AMD64 三个平台。编译完成后，CI 将
+`KE_BUILD_XPK` 同步到专用打包环境，使用校验通过的 `xpk` 生成各平台压缩包、
+MD5 文件和 `xboard.xpk`，再将输出拉回 Runner 发布。
 
 ## 3. SDK 和工具来源
 
@@ -89,16 +90,22 @@ Runner 无权写入该目录时，使用：
 1. 根据 Tag 检出 xboard.v2 源码。
 2. 下载或复用 SDK 缓存，并检查编译器。
 3. 下载或复用经过 SHA256 校验的 `xpk` 和 `gopub`。
-4. 执行 `make build -e` 和 XPK 打包。
-5. 使用 `gopub` 发布 `output` 中的 `.tgz`、`.md5` 和 `.xpk` 文件。
-6. 从发布服务检查 MD5 文件内容和其他文件的大小。
-7. 无论 Job 成功或失败，删除 Runner 工作目录中的 `KE_BUILD_XPK/output`。
+4. 在 Runner 上执行 `make build -e`，只完成三平台编译和打包目录准备。
+5. 使用 Runner 持久化的专用 SSH 密钥，把 `KE_BUILD_XPK` 同步到
+   `XBOARD_PACK_HOST:XBOARD_PACK_DIR`。
+6. 在专用打包环境执行 `make pack`，并把 `output` 拉回 Runner。
+7. 使用 `gopub` 发布 `output` 中的 `.tgz`、`.md5` 和 `.xpk` 文件。
+8. 从发布服务检查 MD5 文件内容和其他文件的大小。
+9. 无论 Job 成功或失败，删除 Runner 工作目录中的 `KE_BUILD_XPK/output`。
 
 发布目录由以下变量配置：
 
 ```text
 XBOARD_PUBLISH_DIR
 XBOARD_PUBLISH_URL
+XBOARD_PACK_HOST
+XBOARD_PACK_DIR
+XBOARD_PACK_IDENTITY_FILE
 ```
 
 流水线只保留一周的文本报告：

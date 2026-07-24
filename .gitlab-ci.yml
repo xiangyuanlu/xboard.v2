@@ -13,6 +13,7 @@ variables:
   XBOARD_GOPUB_SHA256: "35e48df80a7a114554a7beb78d200165a73ddc8ae8459b2bc5cdb8dac3f3b6b9"
   XBOARD_PACK_HOST: "root@192.168.33.235"
   XBOARD_PACK_DIR: "/opt/KE_BUILD_XPK"
+  XBOARD_PACK_IDENTITY_FILE: "/etc/gitlab-runner/xboard_pack_key"
   XBOARD_PUBLISH_DIR: "/publish_new/Modules/xboard/"
   XBOARD_PUBLISH_URL: "http://192.168.1.8:8000/Modules/xboard"
 

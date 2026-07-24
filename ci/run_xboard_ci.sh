@@ -42,7 +42,11 @@ source "$tools_env"
 if [ "${CI_COMMAND_DRY_RUN:-false}" != "true" ]; then
   pack_host="${XBOARD_PACK_HOST:?XBOARD_PACK_HOST is required}"
   pack_dir="${XBOARD_PACK_DIR:?XBOARD_PACK_DIR is required}"
+  pack_identity_file="${XBOARD_PACK_IDENTITY_FILE:?XBOARD_PACK_IDENTITY_FILE is required}"
+  pack_stage="${pack_dir}.ci-${CI_JOB_ID:-$$}"
+  pack_backup="${pack_dir}.ci-backup"
   ssh_options=(
+    -i "$pack_identity_file"
     -o BatchMode=yes
     -o ConnectTimeout=15
     -o StrictHostKeyChecking=no
@@ -50,12 +54,19 @@ if [ "${CI_COMMAND_DRY_RUN:-false}" != "true" ]; then
   )
 
   if ! command -v ssh >/dev/null 2>&1 ||
-    ! command -v scp >/dev/null 2>&1; then
-    echo "ssh and scp are required for remote XPK packaging." >&2
+    ! command -v scp >/dev/null 2>&1 ||
+    ! command -v tar >/dev/null 2>&1; then
+    echo "ssh, scp and tar are required for remote XPK packaging." >&2
+    exit 1
+  fi
+  if [ ! -r "$pack_identity_file" ]; then
+    echo "XPK pack host SSH key is missing: $pack_identity_file" >&2
     exit 1
   fi
   if ! ssh "${ssh_options[@]}" "$pack_host" \
-    "test -d \"$(dirname "$pack_dir")\""; then
+    "test -d \"$(dirname "$pack_dir")\" &&
+      command -v tar >/dev/null &&
+      command -v make >/dev/null"; then
     echo "Passwordless SSH to the XPK pack host is required: $pack_host" >&2
     exit 1
   fi
@@ -141,7 +152,7 @@ while IFS= read -r raw_line || [ -n "$raw_line" ]; do
         PLATFORM=all \
         PACKAGES_MODEL=release \
         "TAG_VERSION=$version" \
-        "XPK_BIN=$XBOARD_XPK_BIN"
+        XPK_BIN=/bin/true
     ) 2>&1 | tee -a "$build_log"
   fi
 done <"$command_file"
@@ -153,6 +164,39 @@ fi
 if [ "${CI_COMMAND_DRY_RUN:-false}" = "true" ]; then
   exit 0
 fi
+
+echo "Synchronizing KE_BUILD_XPK to $pack_host:$pack_dir" | tee -a "$build_log"
+ssh "${ssh_options[@]}" "$pack_host" \
+  "rm -rf '$pack_stage' && mkdir -p '$pack_stage'"
+tar \
+  --exclude='./output' \
+  --exclude='./xpk' \
+  --exclude='./xpk.1' \
+  -C "$repo_root/KE_BUILD_XPK" \
+  -cf - . |
+  ssh "${ssh_options[@]}" "$pack_host" \
+    "tar -xf - -C '$pack_stage'"
+scp "${ssh_options[@]}" "$XBOARD_XPK_BIN" \
+  "$pack_host:$pack_stage/xpk"
+
+ssh "${ssh_options[@]}" "$pack_host" "
+  set -e
+  chmod +x '$pack_stage/xpk'
+  rm -rf '$pack_backup'
+  if [ -e '$pack_dir' ]; then
+    mv '$pack_dir' '$pack_backup'
+  fi
+  mv '$pack_stage' '$pack_dir'
+  cd '$pack_dir'
+  make pack -e TAG_VERSION='$version' XPK_BIN=./xpk
+  rm -rf '$pack_backup'
+"
+
+rm -rf "$repo_root/KE_BUILD_XPK/output"
+mkdir -p "$repo_root/KE_BUILD_XPK/output"
+scp "${ssh_options[@]}" -r \
+  "$pack_host:$pack_dir/output/." \
+  "$repo_root/KE_BUILD_XPK/output/"
 
 find "$repo_root/KE_BUILD_XPK/output" -maxdepth 1 -type f \
   \( -name '*.tgz' -o -name '*.md5' -o -name '*.xpk' \) \
