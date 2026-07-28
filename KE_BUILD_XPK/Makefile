@@ -91,6 +91,10 @@ define compile_by_platform
 	elif [ "$(1)" = "amd64" ]; then \
 		echo "amd64 call"; \
 		cp -rf libsystem_centos lib/linux_$(1); \
+		atomic_lib="$$($($(1)_cxx_compiler_path) -print-file-name=libatomic.so.1)"; \
+		test -f "$$atomic_lib"; \
+		cp -Lf "$$atomic_lib" lib/linux_$(1)/libs/libatomic.so.1; \
+		cp -Lf "$$atomic_lib" lib/linux_$(1)/libsystem_centos/libatomic.so.1; \
 	else \
 		echo "arm64 call"; \
 		cp -rf libsystem_arm64 lib/linux_$(1); \
@@ -116,7 +120,9 @@ define create_ect
 	cp -f ./xboard.toml etc/confd/conf.d
 	##旧的刷配置方式
 	mkdir -p etc/confd/templates/xboard
+	cp -f ./collect_ke.json.tmpl etc/confd/templates/collect_ke.json.tmpl
 	cp -f ./collect_ke.json.tmpl etc/confd/templates/xboard
+	cp -f ./collect_ke.json.tmpl etc/config/collect_ke.json.tmpl
 	##新的刷配置方式
 	cp -f ./collect_ke_new.json.tmpl etc/chart/templates/config
 	mv etc/chart/templates/config/collect_ke_new.json.tmpl etc/chart/templates/config/collect_ke.json
@@ -124,9 +130,9 @@ define create_ect
 	cp -f ./xboard.xbrother ./xboard.xbrother.arm64 ./xboard.xbrother.embedded ./etc/monitrc
 
 	##删除不需要的插件
-	rm -rf $(ROOT_PATH)/lib/linux_arm32/libmqtt_northor.so
-	rm -rf $(ROOT_PATH)/lib/linux_arm64/libmqtt_northor.so
-	rm -rf $(ROOT_PATH)/lib/linux_amd64/libmqtt_northor.so
+	rm -f $(ROOT_PATH)/lib/linux_arm32/libs/libmqtt_northor.so
+	rm -f $(ROOT_PATH)/lib/linux_arm64/libs/libmqtt_northor.so
+	rm -f $(ROOT_PATH)/lib/linux_amd64/libs/libmqtt_northor.so
 endef
 
 define pack_from_xpk
