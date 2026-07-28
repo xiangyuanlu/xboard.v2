@@ -212,38 +212,42 @@ int CollectApp::Init(IAppContext* context) {
          xbrother::RoleManager::Instance().GetCurrentMode(),
          xbrother::RoleManager::Instance().IsMaster());
 
-    // 备机 IP 来源：collect_ke.json -> ha.service_host（confd 从 /service/serviceHost 渲染），
-    // 解析出的主机列表用本机网卡 IP 排除自身后剩余的一台即为备机。
-    const auto hosts = deployHa.ServiceHostList();
-    const auto localIps = xbrother::GetLocalIPv4Addresses();
-    const std::string backupIp = xbrother::PickBackupIpFromHosts(hosts, localIps);
-    if (backupIp.empty()) {
-      Warn("HA backup_ip not resolved: service_host='{}', hosts_size={}, "
-           "local_ips_size={}, SyncClient disabled",
-           deployHa.service_host, hosts.size(), localIps.size());
-    } else if (haConf.backup_port <= 0) {
-      Warn("HA backup_port invalid ({}), SyncClient disabled", haConf.backup_port);
+    if (!xbrother::kEnableHaDataSync) {
+      Info("HA inter-xboard data sync is disabled");
     } else {
-      syncClient_ = std::make_shared<xbrother::SyncClient>();
-      syncClient_->Init(backupIp, haConf.backup_port, haConf.sync_interval_ms);
-      Info("HA backup resolved: backup={}:{} (from service_host='{}')",
-           backupIp, haConf.backup_port, deployHa.service_host);
+      // 备机 IP 来源：collect_ke.json -> ha.service_host（confd 从 /service/serviceHost 渲染），
+      // 解析出的主机列表用本机网卡 IP 排除自身后剩余的一台即为备机。
+      const auto hosts = deployHa.ServiceHostList();
+      const auto localIps = xbrother::GetLocalIPv4Addresses();
+      const std::string backupIp = xbrother::PickBackupIpFromHosts(hosts, localIps);
+      if (backupIp.empty()) {
+        Warn("HA backup_ip not resolved: service_host='{}', hosts_size={}, "
+             "local_ips_size={}, SyncClient disabled",
+             deployHa.service_host, hosts.size(), localIps.size());
+      } else if (haConf.backup_port <= 0) {
+        Warn("HA backup_port invalid ({}), SyncClient disabled", haConf.backup_port);
+      } else {
+        syncClient_ = std::make_shared<xbrother::SyncClient>();
+        syncClient_->Init(backupIp, haConf.backup_port, haConf.sync_interval_ms);
+        Info("HA backup resolved: backup={}:{} (from service_host='{}')",
+             backupIp, haConf.backup_port, deployHa.service_host);
 
-      xbrother::RoleManager::Instance().SetRoleChangeCallback(
-          [this](bool isMaster) {
-            if (isMaster) {
-              if (syncClient_) syncClient_->Start();
-              Info("Role changed to MASTER, SyncClient started");
-            } else {
-              if (syncClient_) syncClient_->Stop();
-              Info("Role changed to STANDBY, SyncClient stopped");
-            }
-          });
+        xbrother::RoleManager::Instance().SetRoleChangeCallback(
+            [this](bool isMaster) {
+              if (isMaster) {
+                if (syncClient_) syncClient_->Start();
+                Info("Role changed to MASTER, SyncClient started");
+              } else {
+                if (syncClient_) syncClient_->Stop();
+                Info("Role changed to STANDBY, SyncClient stopped");
+              }
+            });
 
-      if (xbrother::RoleManager::Instance().IsMaster()) {
-        syncClient_->Start();
-        Info("SyncClient started (initial master), backup={}:{}", backupIp,
-             haConf.backup_port);
+        if (xbrother::RoleManager::Instance().IsMaster()) {
+          syncClient_->Start();
+          Info("SyncClient started (initial master), backup={}:{}", backupIp,
+               haConf.backup_port);
+        }
       }
     }
   } else {
@@ -1805,7 +1809,9 @@ int CollectApp::PushValue(const SpotValue& bv, const std::vector<SpotValue>& svs
 #endif
 
   // HA主备同步：主机将变化测点推送到备机
-  if (xbrother::RoleManager::Instance().IsMaster() && syncClient_ && !svsNew.empty()) {
+  if (xbrother::kEnableHaDataSync &&
+      xbrother::RoleManager::Instance().IsMaster() && syncClient_ &&
+      !svsNew.empty()) {
     syncClient_->PushChangedSpots(svsNew);
   }
 

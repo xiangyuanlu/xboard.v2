@@ -10,6 +10,9 @@ namespace xbrother {
 inline constexpr const char* kHaModeDisasterRecoveryHotStandby =
     "disaster-recovery-hot-standby";
 
+// 暂时关闭 xboard 节点间测点同步，保留同步实现供后续启用。
+inline constexpr bool kEnableHaDataSync = false;
+
 // 判定一个 ha_mode 字符串是否为"容灾热备"。
 // 容忍 Unicode 连字符/破折号、大小写差异。
 bool IsDisasterRecoveryHotStandbyMode(const std::string& mode);

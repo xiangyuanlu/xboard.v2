@@ -291,8 +291,10 @@ int ApiApp::Start() {
     api_server_->onRequest("POST", "/batchUpdateSetPoints", std::bind(&ApiApp::BatchUpdateSetPoints, this, std::placeholders::_1));
 
     // HA主备同步接口
-    api_server_->onRequest("POST", "/sync/spots", std::bind(&ApiApp::PostSyncSpots, this, std::placeholders::_1));
-    api_server_->onRequest("GET", "/sync/latest_timestamp", std::bind(&ApiApp::GetSyncLatestTimestamp, this, std::placeholders::_1));
+    if (xbrother::kEnableHaDataSync) {
+      api_server_->onRequest("POST", "/sync/spots", std::bind(&ApiApp::PostSyncSpots, this, std::placeholders::_1));
+      api_server_->onRequest("GET", "/sync/latest_timestamp", std::bind(&ApiApp::GetSyncLatestTimestamp, this, std::placeholders::_1));
+    }
     api_server_->onGet("/api/v1/ha/status", std::bind(&ApiApp::GetHaCurrentMode, this, std::placeholders::_1));
     api_server_->onRequest("POST", "/api/v1/ha/switch", std::bind(&ApiApp::PostHaSwitchMode, this, std::placeholders::_1));
 

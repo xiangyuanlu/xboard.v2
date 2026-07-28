@@ -104,7 +104,7 @@ int RoleManager::SwitchMode(const std::string& mode) {
                  [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   std::string current_mode = GetCurrentMode();
   if (current_mode == m) {
-    Info("SwitchMode: no need switch mode, current mode is {}", current_mode);
+    // Info("SwitchMode: no need switch mode, current mode is {}", current_mode);
     return SUCCESS_X;
   }
   if (m == "active") {
