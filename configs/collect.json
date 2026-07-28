@@ -39,7 +39,11 @@
             "alarm": 1,
             "config": 100
         },
-        "repeat_push_interval": "5"
+        "repeat_push_interval": "5",
+        "collect_thread_watchdog_check_interval_ms": "5000",
+        "collect_thread_watchdog_stall_ms": "30000",
+        "collect_thread_watchdog_restart_cooldown_ms": "60000"
+
     },
     "datatransit": {
         "local": {

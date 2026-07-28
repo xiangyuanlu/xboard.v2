@@ -5,6 +5,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <cstdint>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -529,6 +530,25 @@ void WzSerialPort::close(const char *reason) {
   }
 }
 
+void WzSerialPort::interrupt() {
+  int efd = eventfd_;
+  if (efd == -1) return;
+  uint64_t one = 1;
+  // eventfd 自带计数语义且线程安全，可从看门狗线程安全地唤醒采集线程的 poll。
+  ssize_t n = ::write(efd, &one, sizeof(one));
+  if (n != sizeof(one)) {
+    Debug("WzSerialPort interrupt write eventfd failed, fd:{}, errno:{}", efd, errno);
+  }
+}
+
+// 排空 eventfd 的计数，避免一次中断后续 poll 持续立即返回造成忙循环。
+void WzSerialPort::drainEventfd() {
+  if (eventfd_ == -1) return;
+  uint64_t cnt = 0;
+  while (::read(eventfd_, &cnt, sizeof(cnt)) == static_cast<ssize_t>(sizeof(cnt))) {
+  }
+}
+
 void WzSerialPort::detachDeviceHandle() {
   if (pHandle >= 0) {
     Error("detach serial handle without close, com:{} fd:{}", commName_, pHandle);
@@ -540,15 +560,28 @@ void WzSerialPort::detachDeviceHandle() {
   }
 }
 bool WzSerialPort::poll(int timeout, int mode) {
-  pollfd pollBuf;
-  memset(&pollBuf, 0, sizeof(pollfd));
-  pollBuf.fd = pHandle;
-  if (mode & WzSerialPort::SELECT_READ) pollBuf.events |= POLLIN;
-  if (mode & WzSerialPort::SELECT_WRITE) pollBuf.events |= POLLOUT;
+  pollfd pollBuf[2];
+  memset(pollBuf, 0, sizeof(pollBuf));
+  pollBuf[0].fd = pHandle;
+  if (mode & WzSerialPort::SELECT_READ) pollBuf[0].events |= POLLIN;
+  if (mode & WzSerialPort::SELECT_WRITE) pollBuf[0].events |= POLLOUT;
+  nfds_t nfds = 1;
+  if (eventfd_ != -1) {
+    pollBuf[1].fd = eventfd_;
+    pollBuf[1].events = POLLIN;
+    nfds = 2;
+  }
   int rc;
   do {
-    rc = ::poll(&pollBuf, 1, timeout);
+    rc = ::poll(pollBuf, nfds, timeout);
   } while ((rc < 0) && (errno == EINTR));
+  // 被看门狗中断：排空 eventfd 并按"无数据"返回，使上层尽快退出阻塞。
+  if (rc > 0 && nfds == 2 && (pollBuf[1].revents & POLLIN)) {
+    drainEventfd();
+    Debug("WzSerialPort send poll interrupted by watchdog, com:{}", commName_);
+    return false;
+  }
+
   if (rc == 0) {
     if (mode & WzSerialPort::SELECT_READ) {
       Debug("########## read poll time out :{}", timeout_);
@@ -560,12 +593,27 @@ bool WzSerialPort::poll(int timeout, int mode) {
 }
 
 int WzSerialPort::pollv1(int timeout, int mode) {
-  pollfd pollBuf;
-  memset(&pollBuf, 0, sizeof(pollfd));
-  pollBuf.fd = pHandle;
-  if (mode & WzSerialPort::SELECT_READ) pollBuf.events |= POLLIN;
-  if (mode & WzSerialPort::SELECT_WRITE) pollBuf.events |= POLLOUT;
-  return ::poll(&pollBuf, 1, timeout);
+  pollfd pollBuf[2];
+  memset(pollBuf, 0, sizeof(pollBuf));
+  pollBuf[0].fd = pHandle;
+  if (mode & WzSerialPort::SELECT_READ) pollBuf[0].events |= POLLIN;
+  if (mode & WzSerialPort::SELECT_WRITE) pollBuf[0].events |= POLLOUT;
+  nfds_t nfds = 1;
+  if (eventfd_ != -1) {
+    pollBuf[1].fd = eventfd_;
+    pollBuf[1].events = POLLIN;
+    nfds = 2;
+  }
+  int rc = ::poll(pollBuf, nfds, timeout);
+  // 被看门狗中断：排空 eventfd 并按"无数据"(0)返回，让 receive 尽快返回，
+  // 采集线程回到主循环检查退出/并发标志，从而被唤醒而非永久卡死。
+  if (rc > 0 && nfds == 2 && (pollBuf[1].revents & POLLIN)) {
+    drainEventfd();
+    Debug("WzSerialPort recv poll interrupted by watchdog, com:{}", commName_);
+    return 0;
+  }
+  return rc;
+
 }
 
 //刷新读的缓冲区
@@ -747,7 +795,12 @@ int WzSerialPort::receive(char *buf, size_t buf_len, int tmo_ms) {
       pfds[0].revents = 0;
       nfds = 1;
       rc = ::poll(pfds, nfds, remain_ms);
-      Error("WzSerialPort recv should eclapse all timeout:{} already_to:{} rc:{}", timeout_, tmo_ms, rc);
+      // 被看门狗 interrupt 唤醒：排空计数，避免后续 poll 持续立即返回。
+      if (rc > 0 && (pfds[0].revents & POLLIN)) {
+        drainEventfd();
+        Debug("WzSerialPort inter-cmd wait interrupted by watchdog, com:{}", commName_);
+      }
+
     }
     return rc;
   }

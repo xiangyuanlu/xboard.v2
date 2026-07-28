@@ -77,7 +77,12 @@ int ComTransfer::Recv(char *buf, size_t buf_len, int tmo_ms) {
 
 bool ComTransfer::IsConnected() { return port_.isConnected(); }
 void ComTransfer::Reset(const std::string &param) {
-  if("cancel" == param || "active" == param){
+  if ("cancel" == param) {
+    // 唤醒可能正阻塞在串口 poll 上的采集线程（看门狗/停止采集/缩容场景）。
+    port_.interrupt();
+    return;
+  }
+  if ("active" == param) {
     return;
   }
   std::unordered_map<std::string, std::string> maps;
