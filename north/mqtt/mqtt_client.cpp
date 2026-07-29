@@ -1447,7 +1447,17 @@ void MqttClient::ReadBreakCache() {
       continue;
     }
     int file_size = file.FileSize();
-    if (file_size <= sizeof(uint32_t)) {
+    const int recordHeaderSize = static_cast<int>(sizeof(uint32_t));
+    if (file_size <= recordHeaderSize) {
+      Error("ReadBreakCache discard invalid file, value_dir:{}, file_size:{}, client id:{}",
+            value_dir, file_size, m_option->sId);
+      file.Close();
+      if (!FileTool::RemoveFile(value_dir.c_str())) {
+        Error("ReadBreakCache remove invalid file failed, value_dir:{}, client id:{}",
+              value_dir, m_option->sId);
+      } else if (m_fileOffset.find(value_dir) != m_fileOffset.end()) {
+        m_fileOffset.erase(value_dir);
+      }
       Error("ReadBreakCache file file_size error, file_size:{}, client id:{}", file_size, m_option->sId);
       continue;
     }
@@ -1470,6 +1480,8 @@ void MqttClient::ReadBreakCache() {
     int succDelay = 1000;  // 1s
     int predataSize = -1;
     int ratio = 0;
+    bool discardedCorruptTail = false;
+    int corruptOffset = -1;
     while (true) {
       if (m_run == false || IsConnect() == false || IsReg() == false) {
         Error(
@@ -1483,24 +1495,52 @@ void MqttClient::ReadBreakCache() {
         Info("restore file_offset: {}", file_offset);
         return;
       }
-      if (file_offset >= file_size) {
+      
+      if (file_offset == file_size) {
         Info(
             "ReadBreakCache value_dir:{} read end, file_offset:{}, "
             "file_size:{}, client id:{}",
             value_dir, file_offset, file_size, m_option->sId);
         break;
       }
+      if (file_offset < 0 || file_offset > file_size ||
+            file_size - file_offset < recordHeaderSize) {
+          corruptOffset = file_offset;
+          discardedCorruptTail = true;
+          Error(
+              "ReadBreakCache truncated record header, value_dir:{}, "
+              "file_offset:{}, file_size:{}, remaining:{}, client id:{}",
+              value_dir, file_offset, file_size,
+              file_offset >= 0 && file_offset <= file_size ? file_size - file_offset : -1,
+              m_option->sId);
+          break;
+      }
       int dataSize;
+      int recordOffset = file_offset;
       // Info("{} size int：{} datesize: {}, file_offset: {}, client id:{}",
       // __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sId);
       memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(uint32_t));
       Info(" {} file: {} datesize: {},offset: {}, client id:{}", __FUNCTION__, value_dir, dataSize, file_offset, m_option->sId);
-      file_offset += sizeof(uint32_t);
+      file_offset += recordHeaderSize;
       if (dataSize <= 0 || dataSize > 1048576) {
+        corruptOffset = recordOffset;
+        discardedCorruptTail = true;
         Error(
-            "ReadBreakCache value_dir:{} read error, dataSize:{},file_size:{}, "
+            "ReadBreakCache invalid record size, value_dir:{}, dataSize:{}, "
+            "record_offset:{}, file_size:{}, client id:{}",
+            value_dir, dataSize, recordOffset, file_size, m_option->sId);
+        break;
+      }
+      int remainingPayloadSize = file_size - file_offset;
+      if (dataSize > remainingPayloadSize) {
+        corruptOffset = recordOffset;
+        discardedCorruptTail = true;
+        Error(
+            "ReadBreakCache truncated record payload, value_dir:{}, dataSize:{}, "
+            "record_offset:{}, payload_offset:{}, file_size:{}, remaining:{}, "
             "client id:{}",
-            value_dir, dataSize, file_size, m_option->sId);
+            value_dir, dataSize, recordOffset, file_offset, file_size,
+            remainingPayloadSize, m_option->sId);
         break;
       }
       if (buffLen < dataSize) {
@@ -1547,10 +1587,27 @@ void MqttClient::ReadBreakCache() {
       }
     }
     file.Close();
-    FileTool::RemoveFile(value_dir.c_str());
-    //读完的文件从记录中删掉
-    if (m_fileOffset.find(value_dir) != m_fileOffset.end()) {
-      m_fileOffset.erase(value_dir);
+    bool removed = FileTool::RemoveFile(value_dir.c_str());
+    if (!removed) {
+      Error("ReadBreakCache remove file failed, value_dir:{}, client id:{}",
+            value_dir, m_option->sId);
+    }
+    //读完或发现损坏尾部的文件从记录中删掉；删除失败时避免重复发送完整前缀
+    if (removed) {
+      if (m_fileOffset.find(value_dir) != m_fileOffset.end()) {
+        m_fileOffset.erase(value_dir);
+      }
+    } else {
+      m_fileOffset[value_dir] = discardedCorruptTail ? corruptOffset : file_size;
+    }
+    if (discardedCorruptTail) {
+      Warn(
+          "ReadBreakCache valid prefix processed, corrupt tail discarded, "
+          "value_dir:{}, corrupt_offset:{}, removed:{}, client id:{}",
+          value_dir, corruptOffset, removed, m_option->sId);
+    } else {
+      Info("ReadBreakCache file completed and removed: {}, client id:{}",
+           value_dir, m_option->sId);
     }
   }
 
