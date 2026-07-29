@@ -2,13 +2,18 @@
 
 #include <sched.h>
 #include <stdio.h>
+#include <time.h>
 
+#include <algorithm>
+#include <cstdint>
 #include <iostream>
+#include <unordered_map>
 
 #include <sched.h>
 #include <stdio.h>
 
 #include "abstract_agent.h"
+#include "collect_thread_watchdog.h"
 #include "config/collect_config.h"
 #include "internal/pkg/env/env.h"
 #include "log/log.h"
@@ -16,6 +21,20 @@
 #include "soemodbus/soe_app.h"
 #include "soemodbus/soe_command.h"
 using namespace std;
+
+namespace {
+// std::this_thread::sleep_for in this toolchain's libstdc++ ends up calling
+// clock_nanosleep(CLOCK_REALTIME, 0=relative, ...), which means any wall-clock
+// jump (e.g. cron-driven `ntpdate -b`) can stretch a "1s" sleep into minutes
+// or days and freeze the calling collect thread. Use CLOCK_MONOTONIC instead.
+inline void monotonic_sleep_ms(int ms) {
+  if (ms <= 0) return;
+  struct timespec ts;
+  ts.tv_sec  = ms / 1000;
+  ts.tv_nsec = (ms % 1000) * 1000000L;
+  while (clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, &ts) == EINTR) {}
+}
+}  // namespace
 
 SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {
   cpu_index_.store(0);
@@ -39,45 +58,72 @@ SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {
     num_cpus_av_.store(1);
   }
   num_cpus_av_.store(num_cpus_av_ > 2 ? 2 : 1);
+  watchdog_stall_ms_ = LoadConfigInt("collect_thread_watchdog_stall_ms", 30000);
+  watchdog_restart_cooldown_ms_ = LoadConfigInt(
+      "collect_thread_watchdog_restart_cooldown_ms", 60000);
 }
 
 SchedulerWorker::~SchedulerWorker() {
   disposed_ = true;
+  watchdog_paused_ = true;
+  CloseAllTransfers("worker destructor");
+
+  if (watchdog_registered_.exchange(false)) {
+    CollectThreadWatchdogCenter::Instance().Unregister(this);
+  }
+
   {
     std::lock_guard<std::mutex> lock(mtx_thread_);
-    for (auto& thread : threads_) {
-      if (thread.joinable()) {
-        thread.join();
+    concurrency_.store(0);
+    for (size_t i = 0; i < threads_.size(); ++i) {
+      worker_runtime_[i].normal_stop_requested.store(true);
+      worker_runtime_[i].state.store(WorkerRunState::Stopping);
+      if (threads_[i].joinable()) {
+        threads_[i].join();
       }
+      worker_runtime_[i].state.store(WorkerRunState::Idle);
     }
   }
 }
 
 int SchedulerWorker::Concurrency(int num) {
-  if (num < 0 || num > threads_.size()) return -1;
+  if (num < 0 || num > static_cast<int>(threads_.size())) return -1;
 
   std::lock_guard<std::mutex> lock(mtx_thread_);
   if (num == concurrency_.load()) return 0;
-  int index = concurrency_.load();
-  if(nullptr != transfer_){
-    if(0 == num){
-      Info("Concurrency(0)");
-      transfer_->Reset("cancel");
-      transfer_->Send(nullptr, 0);
-    }else{
-      Info("Concurrency:{}", num);
-      transfer_->Reset("active");
+
+  struct WatchdogPauseGuard {
+    explicit WatchdogPauseGuard(std::atomic<bool>& paused) : paused_(paused) {
+      paused_.store(true);
     }
+    ~WatchdogPauseGuard() { paused_.store(false); }
+    std::atomic<bool>& paused_;
+  } pause_guard(watchdog_paused_);
+
+  int index = concurrency_.load();
+  if (num == 0) {
+    Info("Concurrency(0)");
+    ResetActiveTransfers("cancel");
+  } else {
+    Info("Concurrency:{}", num);
+    ResetActiveTransfers("active");
   }
+
   if (num > index) {  //扩大线程数量
     int processes = num;
-    if (agent_.commnds_.size() < num) {
-      processes = agent_.commnds_.size();
+    if (agent_.commnds_.empty()) {
+      concurrency_.store(0);
+      Info("start 0 threads, command list is empty");
+      return 0;
+    }
+
+    if (agent_.commnds_.size() < static_cast<size_t>(num)) {
+      processes = static_cast<int>(agent_.commnds_.size());
     }
     concurrency_.store(processes);
 
-    int cmdTrdNum = agent_.commnds_.size() / concurrency_.load();
-    for (; index < processes; ++index, ++cpu_index_) {
+    int cmdTrdNum = static_cast<int>(agent_.commnds_.size()) / concurrency_.load();
+    for (; index < processes; ++index) {
       if (threads_[index].joinable()) {
         threads_[index].join();
       }
@@ -85,36 +131,27 @@ int SchedulerWorker::Concurrency(int num) {
       int cmdIdx = index * cmdTrdNum;
       int cmdNum = cmdTrdNum;
       if (index == processes - 1) {
-        cmdNum = agent_.commnds_.size() - cmdIdx;
+        cmdNum = static_cast<int>(agent_.commnds_.size()) - cmdIdx;
       }
-      std::string transParam = agent_.paramLine_;
-      std::thread trd =
-          std::thread([this, id = index, transParam, cmdIdx, cmdNum, cpu_index = cpu_index_ % num_cpus_av_]() {
-            try
-            {
-              bind_thread_to_cpu(pthread_self(), cpu_index);
-              this->Work(id, transParam, cmdIdx, cmdNum);
-            }
-            catch(const std::exception& e)
-            {
-              Error("fail to bind thread to cpu:{}", e.what());
-            }
-            catch(...)
-            {
-              Error("fail to bind thread to cpu");
-            }
-          });
-      threads_[index] = std::move(trd);
-      CollectThreadParm parm(0, cmdIdx, cmdNum);
-      collect_thread_parm_[index] = parm;
+      StartWorkerThread(index, agent_.paramLine_, cmdIdx, cmdNum);
     }
+    EnsureWatchdogRegistered();
     Info("start {} threads", processes);
   } else {  //缩小线程数量
     Info("start join collect thread....");
     concurrency_.store(num);
-    for (; num < index; ++num) {
-      if (threads_[num].joinable()) {
-        threads_[num].join();
+    for (int id = num; id < index; ++id) {
+      worker_runtime_[id].normal_stop_requested.store(true);
+      worker_runtime_[id].state.store(WorkerRunState::Stopping);
+      CloseStalledTransfer(id);
+      if (threads_[id].joinable()) {
+        threads_[id].join();
+      }
+      worker_runtime_[id].state.store(WorkerRunState::Idle);
+      {
+        std::lock_guard<std::mutex> runtime_lock(mtx_runtime_);
+        worker_runtime_[id].transfer.reset();
+        worker_runtime_[id].transfer_param.clear();
       }
     }
     Info("join collect thread success, index {}, num {}", index, num);
@@ -123,6 +160,16 @@ int SchedulerWorker::Concurrency(int num) {
 }
 
 int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum) {
+  struct ThreadExitGuard {
+    SchedulerWorker* worker;
+    int id;
+    ~ThreadExitGuard() { worker->MarkThreadExited(id); }
+  } exit_guard{this, id};
+
+  if (id >= 0 && id < static_cast<int>(worker_runtime_.size())) {
+    worker_runtime_[id].state.store(WorkerRunState::Running);
+  }
+
   if (cmdIdx < 0 || cmdNum < 1) {
     Error("order number is less than threads");
     return -1;
@@ -137,7 +184,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   // if (transfer != nullptr) {
   //   transfer->Connect();
   // }
-  transfer_ = transfer;
+  BindTransfer(id, transfer, tranferParam);
   pthread_setname_np(pthread_self(), "collect");
 
   std::vector<std::shared_ptr<ICommand>> commnds;
@@ -148,7 +195,9 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   Info("{} thread has been started!, order begin {}, num {}", tranferParam,
        cmdIdx, cmdNum);
   collect_thread_parm_[id].execnum_ = 0;
+  MarkThreadHeartbeat(id);
   for (;;) {
+    MarkThreadHeartbeat(id);
     if(0 == concurrency_.load()){
         Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
         return 0;
@@ -166,7 +215,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       return 0;
     }
     if (agent_.commnds_.empty() && agent_.soe_commnds_.empty()) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+      monotonic_sleep_ms(1000);
     }
     int deletedNum = 0;
 
@@ -190,6 +239,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
 
       // 用于标记程序还在运行
       ++collect_thread_parm_[id].execnum_;
+      MarkThreadHeartbeat(id);
 
       auto cmd = commnds[i];
       {
@@ -245,6 +295,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
 
     // 用于标记程序还在运行
     ++collect_thread_parm_[id].execnum_;
+    MarkThreadHeartbeat(id);
 
     //监察是否存在写命令，优先处理写指令,要从整个Agent去看
     std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
@@ -283,6 +334,7 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       for (auto& cmd : agent_.soe_commnds_) {
         // 用于标记程序还在运行
         ++collect_thread_parm_[id].execnum_;
+        MarkThreadHeartbeat(id);
         try {
           if (nullptr != cmd) ins.ProcessSoe(cmd);
         } catch (const std::exception& e) {
@@ -433,4 +485,275 @@ void SchedulerWorker::bind_thread_to_cpu(pthread_t thread, int cpu_id) {
   {
     Error("fail to bind thread to cpu");
   }
+}
+bool SchedulerWorker::IsSerialTransfer() const {
+  std::unordered_map<std::string, std::string> params;
+  xbrother::util::SplitStringToMap(agent_.paramLine_, ";", "=", params);
+  auto it = params.find("transfer");
+  return it != params.end() && it->second == "ComTransfer";
+}
+
+void SchedulerWorker::EnsureWatchdogRegistered() {
+  if (!IsSerialTransfer()) return;
+
+  bool expected = false;
+  if (watchdog_registered_.compare_exchange_strong(expected, true)) {
+    CollectThreadWatchdogCenter::Instance().Register(this);
+  }
+}
+
+void SchedulerWorker::WatchdogScan() {
+  if (!IsSerialTransfer()) return;
+  if (disposed_.load() || watchdog_paused_.load()) return;
+
+  int active = concurrency_.load();
+  int64_t now = NowMs();
+  for (int id = 0; id < active && id < static_cast<int>(worker_runtime_.size()); ++id) {
+    auto& rt = worker_runtime_[id];
+    WorkerRunState state = rt.state.load();
+    if (state == WorkerRunState::Exited) {
+      RestartThread(id, "worker exited");
+      continue;
+    }
+
+    if (state != WorkerRunState::Running && state != WorkerRunState::Starting) {
+      continue;
+    }
+
+    uint curExec = collect_thread_parm_[id].execnum_.load();
+    uint prevExec = rt.last_execnum.load();
+    int64_t lastActive = rt.last_active_ms.load();
+
+    if (curExec != prevExec) {
+      rt.last_execnum.store(curExec);
+      rt.last_active_ms.store(now);
+      rt.interrupt_requested.store(false);
+      continue;
+    }
+
+    int64_t idleMs = now - lastActive;
+    if (idleMs < watchdog_stall_ms_) {
+      continue;
+    }
+
+    std::string transferParam = CopyTransferParam(id);
+    Warn("collect thread watchdog detected stall, worker:{}, id:{}, "
+         "idle_ms:{}, cmd_idx:{}, cmd_num:{}, transfer:{}",
+         static_cast<void*>(this), id, idleMs,
+         collect_thread_parm_[id].cmdindex_.load(),
+         collect_thread_parm_[id].cmdnum_.load(), transferParam);
+
+    if (!rt.interrupt_requested.exchange(true)) {
+      // 首次检测到卡死：唤醒线程（eventfd 中断），给一个停滞周期观察是否恢复。
+      CloseStalledTransfer(id);
+      rt.last_active_ms.store(now);
+      continue;
+    }
+
+    // 仍未恢复：interrupt 是安全且幂等的，按冷却周期持续重发唤醒，而不是放弃。
+    // （线程的串口 fd 为 O_NONBLOCK，唯一阻塞点是 poll，已可被 eventfd 唤醒。）
+    int64_t lastRestart = rt.last_restart_ms.load();
+    if (lastRestart == 0 || now - lastRestart >= watchdog_restart_cooldown_ms_) {
+      Error("collect thread id:{} still stalled after interrupt, re-issue "
+            "interrupt, worker:{}, idle_ms:{}",
+            id, static_cast<void*>(this), idleMs);
+      CloseStalledTransfer(id);
+      rt.last_restart_ms.store(now);
+      rt.last_active_ms.store(now);
+    }
+  }
+}
+
+void SchedulerWorker::StartWorkerThread(int id, const std::string& transferParam,
+                                        int cmdIdx, int cmdNum) {
+  if (id < 0 || id >= static_cast<int>(threads_.size())) return;
+
+  collect_thread_parm_[id] = CollectThreadParm(0, cmdIdx, cmdNum);
+  {
+    std::lock_guard<std::mutex> lock(mtx_runtime_);
+    worker_runtime_[id].transfer_param = transferParam;
+    worker_runtime_[id].transfer.reset();
+  }
+
+  auto& rt = worker_runtime_[id];
+  rt.last_execnum.store(0);
+  rt.last_active_ms.store(NowMs());
+  rt.interrupt_requested.store(false);
+  rt.normal_stop_requested.store(false);
+  rt.state.store(WorkerRunState::Starting);
+
+  int cpuCount = num_cpus_av_.load();
+  if (cpuCount < 1) cpuCount = 1;
+  int cpuId = cpu_index_.fetch_add(1) % cpuCount;
+
+  std::thread trd = std::thread(
+      [this, id, transferParam, cmdIdx, cmdNum, cpuId]() {
+        try {
+          bind_thread_to_cpu(pthread_self(), cpuId);
+          this->Work(id, transferParam, cmdIdx, cmdNum);
+        } catch (const std::exception& e) {
+          Error("fail to bind thread to cpu:{}", e.what());
+        } catch (...) {
+          Error("fail to bind thread to cpu");
+        }
+      });
+  threads_[id] = std::move(trd);
+}
+
+bool SchedulerWorker::RestartThread(int id, const std::string& reason) {
+  if (!IsSerialTransfer()) return false;
+  if (id < 0 || id >= static_cast<int>(threads_.size())) return false;
+  if (disposed_.load() || watchdog_paused_.load()) return false;
+
+  std::lock_guard<std::mutex> lock(mtx_thread_);
+  if (id >= concurrency_.load()) return false;
+
+  auto& rt = worker_runtime_[id];
+  if (rt.state.load() != WorkerRunState::Exited) return false;
+
+  int64_t now = NowMs();
+  int64_t lastRestart = rt.last_restart_ms.load();
+  if (lastRestart != 0 &&
+      now - lastRestart < watchdog_restart_cooldown_ms_) {
+    return false;
+  }
+
+  rt.state.store(WorkerRunState::Restarting);
+  if (threads_[id].joinable()) {
+    threads_[id].join();
+  }
+
+  int cmdIdx = collect_thread_parm_[id].cmdindex_.load();
+  int cmdNum = collect_thread_parm_[id].cmdnum_.load();
+  std::string transferParam = CopyTransferParam(id);
+  if (transferParam.empty()) {
+    transferParam = agent_.paramLine_;
+  }
+
+  rt.last_restart_ms.store(now);
+  rt.restart_count.fetch_add(1);
+  Error("restart collect thread, worker:{}, id:{}, reason:{}, cmd_idx:{}, "
+        "cmd_num:{}, restart_count:{}, transfer:{}",
+        static_cast<void*>(this), id, reason, cmdIdx, cmdNum,
+        rt.restart_count.load(), transferParam);
+
+  StartWorkerThread(id, transferParam, cmdIdx, cmdNum);
+  return true;
+}
+
+void SchedulerWorker::MarkThreadHeartbeat(int id) {
+  if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return;
+  worker_runtime_[id].last_active_ms.store(NowMs());
+  worker_runtime_[id].last_execnum.store(collect_thread_parm_[id].execnum_.load());
+}
+
+void SchedulerWorker::MarkThreadExited(int id) {
+  if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return;
+
+  {
+    std::lock_guard<std::mutex> lock(mtx_runtime_);
+    worker_runtime_[id].transfer.reset();
+  }
+
+  bool shouldRestart = !disposed_.load() &&
+                       !worker_runtime_[id].normal_stop_requested.load() &&
+                       id < concurrency_.load();
+  worker_runtime_[id].state.store(shouldRestart ? WorkerRunState::Exited
+                                                : WorkerRunState::Idle);
+}
+
+void SchedulerWorker::BindTransfer(
+    int id, const std::shared_ptr<xbrother::transfer::ITransfer>& transfer,
+    const std::string& transferParam) {
+  if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return;
+  std::lock_guard<std::mutex> lock(mtx_runtime_);
+  worker_runtime_[id].transfer = transfer;
+  worker_runtime_[id].transfer_param = transferParam;
+}
+
+void SchedulerWorker::CloseStalledTransfer(int id) {
+  if (!IsSerialTransfer()) return;
+  if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return;
+
+  std::shared_ptr<xbrother::transfer::ITransfer> transfer;
+  std::string transferParam;
+  {
+    std::lock_guard<std::mutex> lock(mtx_runtime_);
+    transfer = worker_runtime_[id].transfer.lock();
+    transferParam = worker_runtime_[id].transfer_param;
+  }
+
+  if (transfer == nullptr) {
+    Warn("collect thread watchdog close transfer skipped, worker:{}, id:{}, "
+         "transfer is null, param:{}",
+         static_cast<void*>(this), id, transferParam);
+    return;
+  }
+
+  Warn("collect thread watchdog interrupt transfer, worker:{}, id:{}, transfer:{}",
+       static_cast<void*>(this), id, transferParam);
+  // 通过 eventfd 唤醒阻塞在 poll 上的采集线程，而不是从看门狗线程直接 close()
+  // 同一个 fd：在 Linux 上 close() 无法唤醒另一线程中已阻塞的 poll，且会引入
+  // fd 复用竞态。被唤醒后采集线程会从 receive 返回并回到主循环，execnum 推进，
+  // 看门狗即可观测到恢复；真正的 fd 关闭交由 transfer 析构时完成。
+  transfer->Reset("cancel");
+}
+
+void SchedulerWorker::ResetActiveTransfers(const std::string& state) {
+  int active = concurrency_.load();
+  for (int id = 0; id < active &&
+                   id < static_cast<int>(worker_runtime_.size()); ++id) {
+    std::shared_ptr<xbrother::transfer::ITransfer> transfer;
+    {
+      std::lock_guard<std::mutex> lock(mtx_runtime_);
+      transfer = worker_runtime_[id].transfer.lock();
+    }
+    if (transfer == nullptr) continue;
+    transfer->Reset(state);
+    if (state == "cancel") {
+      transfer->Send(nullptr, 0);
+    }
+  }
+}
+
+void SchedulerWorker::CloseAllTransfers(const std::string& reason) {
+  if (!IsSerialTransfer()) return;
+  int active = concurrency_.load();
+  for (int id = 0; id < active &&
+                   id < static_cast<int>(worker_runtime_.size()); ++id) {
+    Debug("close collect transfer, worker:{}, id:{}, reason:{}",
+          static_cast<void*>(this), id, reason);
+    CloseStalledTransfer(id);
+  }
+}
+
+std::string SchedulerWorker::CopyTransferParam(int id) {
+  if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return "";
+  std::lock_guard<std::mutex> lock(mtx_runtime_);
+  return worker_runtime_[id].transfer_param;
+}
+
+int64_t SchedulerWorker::NowMs() const {
+  auto now = std::chrono::steady_clock::now().time_since_epoch();
+  return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
+}
+
+int SchedulerWorker::LoadConfigInt(const std::string& key,
+                                   int defaultValue) const {
+  std::string value;
+  if (CollectConfig::Instance().ConfigGet(key, value) != 0 || value.empty()) {
+    return defaultValue;
+  }
+
+  try {
+    int parsed = std::stoi(value);
+    return parsed > 0 ? parsed : defaultValue;
+  } catch (const std::exception& e) {
+    Warn("invalid collect watchdog config {}, value:{}, use default:{}", key,
+         value, defaultValue);
+  } catch (...) {
+    Warn("invalid collect watchdog config {}, value:{}, use default:{}", key,
+         value, defaultValue);
+  }
+  return defaultValue;
 }

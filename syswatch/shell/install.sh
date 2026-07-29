@@ -31,6 +31,21 @@ esac
 version="0.1.0"
 hardware="unkown"
 MODULE_PATH=/xbrother/app/xweb
+SYSWATCH_CRON_FILE=/xbrother/app/xtemplate/crond/root
+SYSWATCH_CRON_JOB='0,15,30,45 * * * * /bin/sh /xbrother/app/check_syswatch.sh'
+
+installSyswatchCron(){
+	[ -d /xbrother/app/xtemplate/crond ] || mkdir -p /xbrother/app/xtemplate/crond
+	touch $SYSWATCH_CRON_FILE
+	sed -i '/check_syswatch.sh/d' $SYSWATCH_CRON_FILE
+	echo "$SYSWATCH_CRON_JOB" >> $SYSWATCH_CRON_FILE
+	if [ -f /xbrother/app/check_syswatch.sh ]; then
+		chmod 755 /xbrother/app/check_syswatch.sh
+	fi
+	if [ "$hardware" = "rainbowC02-PRO" ]; then
+		crontab -u root $SYSWATCH_CRON_FILE
+	fi
+}
 
 installXweb(){
 	echo "新建驱动文件上传临时目录..."
@@ -207,6 +222,7 @@ uninstallSyswatchAndXboard(){
 	rm -rf /xbrother/app/xtemplate
 	#rm -rf /xbrother/app/init.sh
 	rm -rf /xbrother/app/install.sh
+	rm -rf /xbrother/app/check_syswatch.sh
 	rm -rf /xbrother/app/export_gpio.sh
 	rm -rf /xbrother/app/init.sh
 	rm -rf /xbrother/app/syswatchService
@@ -237,6 +253,7 @@ install(){
 	proInstallSyswatchAndXboard
 	fi
 	installXweb
+	installSyswatchCron
 	echo "安装完成开机重启倒计时5秒......"
     i=5
     while [ $i -ge 0 ]

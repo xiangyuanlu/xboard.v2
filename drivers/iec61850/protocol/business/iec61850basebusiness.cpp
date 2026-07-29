@@ -10,3 +10,11 @@ XbrotherStatus IEC61850baseBusiness::getBoardStatus() {
   if (!temBoard) return XbrotherStatus::UnKown;
   return temBoard->status_.Value();
 }
+
+bool IEC61850baseBusiness::IsBoardInMaintenance() {
+  auto temModel = model.lock();
+  if (!temModel) return false;
+  auto temBoard = temModel->board.lock();
+  if (!temBoard) return false;
+  return temBoard->status_.IsInMaintenance();
+}

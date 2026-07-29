@@ -26,12 +26,28 @@ using internal::pkg::proto::substitute::BatchUpdateSubstitutesResponse;
 namespace xbrother {
 namespace xboard {
 
+namespace {
+constexpr int64_t kRegisterResponseTimeoutMs = 5000;
+constexpr unsigned int kReconnectDelaySeconds = 5;
+constexpr unsigned int kReconnectDelayMaxSeconds = 60;
+
+int64_t SteadyNowMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+}  // namespace
+
 MqttClient::MqttClient(std::shared_ptr<TNorthOption> option) : m_option(option) {
   m_pubCount = 0;
   m_isRegister = false;
   m_isConnect = false;
+  m_registerPending.store(false);
+  m_reconnectPending.store(false);
+  m_registerDeadlineMs.store(0);
   m_run = false;
   localBreakCache = false;
+  m_isNotifyWebDev.store(false);
   m_isNeedPushDev.store(true);
   m_PushDev.store(false);
   m_breakCacheDir = "/media/mmcblk0p1/breakCache/" + m_option->sId;
@@ -75,10 +91,19 @@ bool MqttClient::Init() {
   // mosquitto_subscribe_callback_set(m_mosq, &MqttClient::OnSubscribe);
   mosquitto_message_callback_set(m_mosq, &MqttClient::OnMessage);
 
-  //启动
-  int rc = mosquitto_loop_start(m_mosq);
+  int rc = mosquitto_reconnect_delay_set(m_mosq, kReconnectDelaySeconds, kReconnectDelayMaxSeconds, true);
   if (rc != MOSQ_ERR_SUCCESS) {
     mosquitto_destroy(m_mosq);
+    m_mosq = nullptr;
+    Error("mosquitto_reconnect_delay_set error, errorinfo:{}", mosquitto_strerror(rc));
+    return false;
+  }
+
+  //启动
+  rc = mosquitto_loop_start(m_mosq);
+  if (rc != MOSQ_ERR_SUCCESS) {
+    mosquitto_destroy(m_mosq);
+    m_mosq = nullptr;
     Error("mosquitto_loop_start error, errorinfo:{}", mosquitto_strerror(rc));
     return false;
   }
@@ -91,6 +116,7 @@ bool MqttClient::Init() {
 bool MqttClient::Connect() {
   if (IsConnect()) return true;
   SetNotifyWebDev(false);
+  ResetRegisterAttempt();
   m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
   if (m_localIp == "") {
     m_localIp = NorthUtil::getLocalIp();
@@ -112,8 +138,10 @@ bool MqttClient::Connect() {
   }
 
   //连接
+  m_reconnectPending.store(true);
   int rc = mosquitto_connect_async(m_mosq, m_option->sIp.c_str(), m_option->port, m_option->keepAlive);
   if (rc != MOSQ_ERR_SUCCESS) {
+    m_reconnectPending.store(false);
     Error("Connect mosquitto_connect_async error, erroinfo:{}", mosquitto_strerror(rc));
     return false;
   }
@@ -121,38 +149,80 @@ bool MqttClient::Connect() {
   return true;
 }
 
-bool MqttClient::ReConnect() {
+bool MqttClient::PrepareRegisterCredentials(bool refreshLocalIp) {
+  if (refreshLocalIp || m_localIp.empty()) {
+    m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
+    if (m_localIp.empty()) {
+      m_localIp = NorthUtil::getLocalIp();
+    }
+  }
+  m_option->sPassword = StringForRegister(m_localIp);
+
+  int rc = mosquitto_username_pw_set(m_mosq, "register", m_option->sPassword.c_str());
+  if (rc != MOSQ_ERR_SUCCESS) {
+    Error("PrepareRegisterCredentials failed, info:{}, clientOption:{}", mosquitto_strerror(rc),
+          m_option->ToString());
+    return false;
+  }
+  return true;
+}
+
+bool MqttClient::ReconnectForRegister(const std::string& reason) {
+  bool expected = false;
+  if (!m_reconnectPending.compare_exchange_strong(expected, true)) {
+    Info("ReconnectForRegister skipped, reconnect already pending, reason:{}, client id:{}", reason, m_option->sId);
+    return true;
+  }
+
+  ResetRegisterAttempt();
   SetNotifyWebDev(false);
   SetConnect(false);
   SetReg(false, "");
-  m_localIp = NorthUtil::getLocalIpBySocket(m_option->sIp, m_option->port);
-  if (m_localIp == "") {
-    m_localIp = NorthUtil::getLocalIp();
-  }
-  //得到密码
-  m_option->sPassword = StringForRegister(m_localIp);
-
-  std::string userName = "";
-  if (!IsReg()) {
-    userName = "register";
-  } else {
-    userName = m_token;
-  }
-
-  if (mosquitto_username_pw_set(m_mosq, userName.c_str(), m_option->sPassword.c_str()) != MOSQ_ERR_SUCCESS) {
-    Error("ReConnect mosquitto_username_pw_set failed, clientOption", m_option->ToString());
+  if (!PrepareRegisterCredentials(true)) {
+    m_reconnectPending.store(false);
     return false;
   }
 
-  //连接
   int rc = mosquitto_reconnect_async(m_mosq);
   if (rc != MOSQ_ERR_SUCCESS) {
-    Error("ReConnect mosquitto_reconnect_async error, error_info:{}", mosquitto_strerror(rc));
+    m_reconnectPending.store(false);
+    Error("ReconnectForRegister error, reason:{}, error_info:{}, clientOption:{}", reason, mosquitto_strerror(rc),
+          m_option->ToString());
     return false;
   }
-  Info("ReConnect success, clientOption:{}", m_option->ToString());
+  Info("ReconnectForRegister begin, reason:{}, clientOption:{}", reason, m_option->ToString());
   return true;
 }
+
+bool MqttClient::ReconnectWithToken(const std::string& token) {
+  bool expected = false;
+  if (!m_reconnectPending.compare_exchange_strong(expected, true)) {
+    Info("ReconnectWithToken skipped, reconnect already pending, client id:{}", m_option->sId);
+    return true;
+  }
+
+  SetNotifyWebDev(false);
+  SetConnect(false);
+  int rc = mosquitto_username_pw_set(m_mosq, token.c_str(), m_option->sPassword.c_str());
+  if (rc != MOSQ_ERR_SUCCESS) {
+    m_reconnectPending.store(false);
+    Error("ReconnectWithToken mosquitto_username_pw_set failed, info:{}, clientOption:{}", mosquitto_strerror(rc),
+          m_option->ToString());
+    return false;
+  }
+
+  rc = mosquitto_reconnect_async(m_mosq);
+  if (rc != MOSQ_ERR_SUCCESS) {
+    m_reconnectPending.store(false);
+    Error("ReconnectWithToken mosquitto_reconnect_async failed, info:{}, clientOption:{}", mosquitto_strerror(rc),
+          m_option->ToString());
+    return false;
+  }
+  Info("ReconnectWithToken begin, client id:{}", m_option->sId);
+  return true;
+}
+
+bool MqttClient::ReConnect() { return ReconnectForRegister("explicit reconnect"); }
 
 bool MqttClient::DisConnect() {
   Info("{} clientOption:{}", __FUNCTION__, m_option->ToString());
@@ -308,26 +378,72 @@ void MqttClient::OnConnect(struct mosquitto* mosq, void* obj, int reason_code) {
   Info("==>OnConnect, clientOption:{}, reason_code:{}, info:{}", mqtt->m_option->ToString(), reason_code,
        mosquitto_connack_string(reason_code));
   if (reason_code == 0) {
-    //正常重连成功
+    mqtt->m_reconnectPending.store(false);
     mqtt->SetConnect(true);
     if (!mqtt->IsReg()) {
-      mqtt->DoRegister();
+      if (!mqtt->DoRegister()) {
+        Error("OnConnect register failed, client id:{}", mqtt->GetOption()->sId);
+      }
+    } else {
+      mqtt->HandleRegisteredConnect();
     }
-    mqtt->LoadBreakCache();
-    // mqtt->SetConnect(true);
-    // if (!mqtt->IsReg()) {
-    //   mqtt->DoRegister();
-    // } else {
-    //   //加载断点续传缓存文件 连接断开就加载一次
-    //   mqtt->LoadBreakCache();
-    // }
-  } else if (reason_code == 4) {
-    //重连失败，可能KE重启，需要重新发起注册
-    Info("OnConnect KE restart, do connect, clientOption:{}", mqtt->GetOption()->ToString());
-    mqtt->SetReg(false, "");
+  } else {
+    mqtt->SetConnect(false);
     mqtt->SetNotifyWebDev(false);
-    mqtt->Connect();  //后续开启不断重连
+    mqtt->ResetRegisterAttempt();
+    mqtt->m_reconnectPending.store(true);
+
+    if (reason_code == 4 || reason_code == 5) {
+      Info("OnConnect authentication failed, switch to register credentials and wait reconnect, reason_code:{}, "
+           "client id:{}",
+           reason_code, mqtt->GetOption()->sId);
+      mqtt->SetReg(false, "");
+      if (!mqtt->PrepareRegisterCredentials(false)) {
+        Error("OnConnect prepare register credentials failed, client id:{}", mqtt->GetOption()->sId);
+      }
+    }
   }
+}
+
+void MqttClient::HandleRegisteredConnect() {
+  if (!IsPushedDev()) {
+    SetNotifyWebDev(true);
+    SetNeedPushDev(true);
+    MqttCenter::GetInstance().NotifyXwebPushResource(this);
+  }
+  DoSubscribe();
+  LoadBreakCache();
+}
+
+bool MqttClient::BeginRegisterAttempt() {
+  bool expected = false;
+  if (!m_registerPending.compare_exchange_strong(expected, true)) {
+    return false;
+  }
+  m_registerDeadlineMs.store(SteadyNowMs() + kRegisterResponseTimeoutMs);
+  return true;
+}
+
+bool MqttClient::FinishRegisterAttempt() {
+  bool expected = true;
+  if (!m_registerPending.compare_exchange_strong(expected, false)) {
+    return false;
+  }
+  m_registerDeadlineMs.store(0);
+  return true;
+}
+
+bool MqttClient::IsRegisterTimedOut() {
+  if (!m_registerPending.load()) {
+    return false;
+  }
+  int64_t deadline = m_registerDeadlineMs.load();
+  return deadline > 0 && SteadyNowMs() >= deadline;
+}
+
+void MqttClient::ResetRegisterAttempt() {
+  m_registerPending.store(false);
+  m_registerDeadlineMs.store(0);
 }
 
 void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code) {
@@ -336,9 +452,16 @@ void MqttClient::OnDisConnect(struct mosquitto* mosq, void* obj, int reason_code
         mosquitto_connack_string(reason_code));
   mqtt->SetConnect(false);
   mqtt->SetNotifyWebDev(false);
+  mqtt->ResetRegisterAttempt();
+  mqtt->m_reconnectPending.store(true);
+
   if (!mqtt->m_option->isStandard) {
     mqtt->SetReg(false, "");
     Info("Unstandard protocol do register when reconnecting");
+  } else if (!mqtt->IsReg()) {
+    if (!mqtt->PrepareRegisterCredentials(false)) {
+      Error("OnDisConnect prepare register credentials failed, client id:{}", mqtt->GetOption()->sId);
+    }
   }
 }
 
@@ -347,13 +470,17 @@ void MqttClient::Monitor() {
   while (m_run) {
     std::this_thread::sleep_for(500ms);
     count++;
-    // 1分钟检测一次，如果注册没响应则重新发起
+
+    if (IsConnect() && !IsReg() && IsRegisterTimedOut() && FinishRegisterAttempt()) {
+      Error("Register response timeout, reconnect instead of registering repeatedly, clientOption:{}",
+            m_option->ToString());
+      ReconnectForRegister("register response timeout");
+      continue;
+    }
+
+    //每5秒检测一次资源推送状态
     if (count % 10 == 0) {
-      if (IsConnect() && !IsReg()) {
-        Info("Monitor try DoRegister, clientOption:{}", m_option->ToString());
-        DoRegister();
-      }
-      if (IsConnect() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
+      if (IsConnect() && IsReg() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
         std::this_thread::sleep_for(std::chrono::milliseconds(60000));
         if (IsPushedDev()) {
           Info("devices have been pushed, device number is {}.",
@@ -362,7 +489,7 @@ void MqttClient::Monitor() {
           SetNeedPushDev(true);
           continue;
         }
-        if (IsConnect() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
+        if (IsConnect() && IsReg() && ((!IsNotifyWebDev()) || (GetAllResourceSize() == 0))) {
           Info("had not notified web dev, start clearing resource in local, all resource size {}", GetAllResourceSize());
           SetNotifyWebDev(true);
           SetNeedPushDev(false);
@@ -469,7 +596,12 @@ void MqttClient::RemoveBreakCacheDir() {
   Info("{} clientOption:{}, rtn:{}, cmd:{} ", __FUNCTION__, m_option->ToString(), rtn, sCmd);
 }
 
-void MqttClient::DoRegister() {
+bool MqttClient::DoRegister() {
+  if (!BeginRegisterAttempt()) {
+    Info("DoRegister skipped, registration already pending, client id:{}", m_option->sId);
+    return true;
+  }
+
   Info("{} client id:{}", __FUNCTION__, m_option->sId);
   //设置账号密码
   int rc = MOSQ_ERR_SUCCESS;
@@ -477,18 +609,28 @@ void MqttClient::DoRegister() {
   if (rc != MOSQ_ERR_SUCCESS) {
     Error("DoRegister mosquitto_username_pw_set error, info:{}, clientOption:{}", mosquitto_strerror(rc),
           m_option->ToString());
+    FinishRegisterAttempt();
+    ReconnectForRegister("set register credentials failed");
+    return false;
   }
   if (!m_option->isStandard) {
+    FinishRegisterAttempt();
     UnStandardStep();
+    return true;
   } else {
     rc = mosquitto_subscribe(m_mosq, NULL, m_topicPubReg.c_str(), 1);
     if (rc != MOSQ_ERR_SUCCESS) {
       Error("DoRegister mosquitto_subscribe error, info:{}, clientOption:{}", mosquitto_strerror(rc),
             m_option->ToString());
+      FinishRegisterAttempt();
+      ReconnectForRegister("subscribe register topic failed");
+      return false;
     }
   }
+  return true;
 }
 void MqttClient::UnStandardStep() {
+  ResetRegisterAttempt();
   SetReg(true, m_option->sGuid.c_str());
   SetNeedPushDev(true);
   MqttCenter::GetInstance().NotifyXwebPushResource(this);
@@ -517,31 +659,26 @@ void MqttClient::OnMessage(struct mosquitto* mosq, void* obj, const struct mosqu
   Info("==>OnMessage, topic:{}, qos:{}, clientOption:{}", msg->topic, msg->qos, mqtt->GetOption()->ToString());
   //注册回调
   if (strncmp(msg->topic, mqtt->m_topicPubReg.c_str(), mqtt->m_topicPubReg.size()) == 0) {
+    if (!mqtt->FinishRegisterAttempt()) {
+      Info("Ignore stale or duplicate register response, client id:{}", mqtt->GetOption()->sId);
+      return;
+    }
+
     RegisterResponse reg;
-    reg.ParseFromArray(msg->payload, msg->payloadlen);
+    if (!reg.ParseFromArray(msg->payload, msg->payloadlen) || reg.token().empty()) {
+      Error("Invalid register response, reconnect client id:{}", mqtt->GetOption()->sId);
+      mqtt->ReconnectForRegister("invalid register response");
+      return;
+    }
     std::string token = reg.token();
 
     mqtt->SetVersion(reg.version());
     Info("OnMessage client id:{}, token:{},version:{}", mqtt->GetOption()->sId, token, reg.version());
-    //设置token
     mqtt->SetReg(true, token);
-    //重设账号密码
-    mosquitto_username_pw_set(mqtt->GetMos(), token.c_str(), mqtt->m_option->sPassword.c_str());
-    //重新连接 到这里为止，认为注册成功，等待推送数据
-    int rc = mosquitto_reconnect_async(mqtt->GetMos());
-    if (rc != MOSQ_ERR_SUCCESS) {
-      Error("OnMessage mosquitto_reconnect_async error, info:{}", mosquitto_strerror(rc));
+    if (!mqtt->ReconnectWithToken(token)) {
+      mqtt->SetReg(false, "");
+      mqtt->ReconnectForRegister("token reconnect failed");
     }
-    //通知推送全量测点信息
-    if (!mqtt->IsPushedDev()) {
-      mqtt->SetNotifyWebDev(true);
-      mqtt->SetNeedPushDev(true);
-      MqttCenter::GetInstance().NotifyXwebPushResource(mqtt);
-    }
-    //订阅下行数据
-    mqtt->DoSubscribe();
-    //注册成功也加载一次缓存
-    mqtt->LoadBreakCache();
   }
   //下行设置测点值
   else if (strncmp(msg->topic, mqtt->m_topicSubSetSpotValue.c_str(), mqtt->m_topicSubSetSpotValue.size()) == 0) {
@@ -1310,7 +1447,17 @@ void MqttClient::ReadBreakCache() {
       continue;
     }
     int file_size = file.FileSize();
-    if (file_size <= sizeof(uint32_t)) {
+    const int recordHeaderSize = static_cast<int>(sizeof(uint32_t));
+    if (file_size <= recordHeaderSize) {
+      Error("ReadBreakCache discard invalid file, value_dir:{}, file_size:{}, client id:{}",
+            value_dir, file_size, m_option->sId);
+      file.Close();
+      if (!FileTool::RemoveFile(value_dir.c_str())) {
+        Error("ReadBreakCache remove invalid file failed, value_dir:{}, client id:{}",
+              value_dir, m_option->sId);
+      } else if (m_fileOffset.find(value_dir) != m_fileOffset.end()) {
+        m_fileOffset.erase(value_dir);
+      }
       Error("ReadBreakCache file file_size error, file_size:{}, client id:{}", file_size, m_option->sId);
       continue;
     }
@@ -1333,6 +1480,8 @@ void MqttClient::ReadBreakCache() {
     int succDelay = 1000;  // 1s
     int predataSize = -1;
     int ratio = 0;
+    bool discardedCorruptTail = false;
+    int corruptOffset = -1;
     while (true) {
       if (m_run == false || IsConnect() == false || IsReg() == false) {
         Error(
@@ -1346,24 +1495,52 @@ void MqttClient::ReadBreakCache() {
         Info("restore file_offset: {}", file_offset);
         return;
       }
-      if (file_offset >= file_size) {
+      
+      if (file_offset == file_size) {
         Info(
             "ReadBreakCache value_dir:{} read end, file_offset:{}, "
             "file_size:{}, client id:{}",
             value_dir, file_offset, file_size, m_option->sId);
         break;
       }
+      if (file_offset < 0 || file_offset > file_size ||
+            file_size - file_offset < recordHeaderSize) {
+          corruptOffset = file_offset;
+          discardedCorruptTail = true;
+          Error(
+              "ReadBreakCache truncated record header, value_dir:{}, "
+              "file_offset:{}, file_size:{}, remaining:{}, client id:{}",
+              value_dir, file_offset, file_size,
+              file_offset >= 0 && file_offset <= file_size ? file_size - file_offset : -1,
+              m_option->sId);
+          break;
+      }
       int dataSize;
+      int recordOffset = file_offset;
       // Info("{} size int：{} datesize: {}, file_offset: {}, client id:{}",
       // __FUNCTION__, sizeof(uint32_t), dataSize, file_offset, m_option->sId);
       memcpy((void*)&dataSize, pFileBase + file_offset, sizeof(uint32_t));
       Info(" {} file: {} datesize: {},offset: {}, client id:{}", __FUNCTION__, value_dir, dataSize, file_offset, m_option->sId);
-      file_offset += sizeof(uint32_t);
+      file_offset += recordHeaderSize;
       if (dataSize <= 0 || dataSize > 1048576) {
+        corruptOffset = recordOffset;
+        discardedCorruptTail = true;
         Error(
-            "ReadBreakCache value_dir:{} read error, dataSize:{},file_size:{}, "
+            "ReadBreakCache invalid record size, value_dir:{}, dataSize:{}, "
+            "record_offset:{}, file_size:{}, client id:{}",
+            value_dir, dataSize, recordOffset, file_size, m_option->sId);
+        break;
+      }
+      int remainingPayloadSize = file_size - file_offset;
+      if (dataSize > remainingPayloadSize) {
+        corruptOffset = recordOffset;
+        discardedCorruptTail = true;
+        Error(
+            "ReadBreakCache truncated record payload, value_dir:{}, dataSize:{}, "
+            "record_offset:{}, payload_offset:{}, file_size:{}, remaining:{}, "
             "client id:{}",
-            value_dir, dataSize, file_size, m_option->sId);
+            value_dir, dataSize, recordOffset, file_offset, file_size,
+            remainingPayloadSize, m_option->sId);
         break;
       }
       if (buffLen < dataSize) {
@@ -1410,10 +1587,27 @@ void MqttClient::ReadBreakCache() {
       }
     }
     file.Close();
-    FileTool::RemoveFile(value_dir.c_str());
-    //读完的文件从记录中删掉
-    if (m_fileOffset.find(value_dir) != m_fileOffset.end()) {
-      m_fileOffset.erase(value_dir);
+    bool removed = FileTool::RemoveFile(value_dir.c_str());
+    if (!removed) {
+      Error("ReadBreakCache remove file failed, value_dir:{}, client id:{}",
+            value_dir, m_option->sId);
+    }
+    //读完或发现损坏尾部的文件从记录中删掉；删除失败时避免重复发送完整前缀
+    if (removed) {
+      if (m_fileOffset.find(value_dir) != m_fileOffset.end()) {
+        m_fileOffset.erase(value_dir);
+      }
+    } else {
+      m_fileOffset[value_dir] = discardedCorruptTail ? corruptOffset : file_size;
+    }
+    if (discardedCorruptTail) {
+      Warn(
+          "ReadBreakCache valid prefix processed, corrupt tail discarded, "
+          "value_dir:{}, corrupt_offset:{}, removed:{}, client id:{}",
+          value_dir, corruptOffset, removed, m_option->sId);
+    } else {
+      Info("ReadBreakCache file completed and removed: {}, client id:{}",
+           value_dir, m_option->sId);
     }
   }
 

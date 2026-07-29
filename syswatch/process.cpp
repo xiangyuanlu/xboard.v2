@@ -34,6 +34,49 @@ std::mutex processes::confLock_;
 string processes::path_;
 map<std::string, int8_t> processes::stopProcess_;
 
+namespace {
+
+const char kXnorthVolcanicClound[] = "xnorth_volcanic_clound";
+const char kXnorthVolcanicCloundPath[] =
+    "/opt/data/xnorth_volcanic_clound/xnorth_volcanic_clound";
+
+bool checkRequiredPath(const configItem &item, string &reason) {
+  if (item.requiredPath_.empty()) {
+    return true;
+  }
+
+  auto separator = item.requiredPath_.find_last_of('/');
+  if (separator != string::npos && separator > 0) {
+    auto parentPath = item.requiredPath_.substr(0, separator);
+    struct stat parentStat;
+    if (stat(parentPath.c_str(), &parentStat) != 0) {
+      reason = "parent directory does not exist: " + parentPath;
+      return false;
+    }
+    if (!S_ISDIR(parentStat.st_mode)) {
+      reason = "parent path is not a directory: " + parentPath;
+      return false;
+    }
+  }
+
+  struct stat pathStat;
+  if (stat(item.requiredPath_.c_str(), &pathStat) != 0) {
+    reason = "required executable does not exist";
+    return false;
+  }
+  if (!S_ISREG(pathStat.st_mode)) {
+    reason = "required path is not a regular file";
+    return false;
+  }
+  if (access(item.requiredPath_.c_str(), X_OK) != 0) {
+    reason = "required executable is not executable";
+    return false;
+  }
+  return true;
+}
+
+}  // namespace
+
 bool processes::isCanStartProcess(const string &name) {
   lock_guard<recursive_mutex> lock(lock_);
   if (stopProcess_.find(name) == stopProcess_.end()) {
@@ -304,6 +347,16 @@ string processes::start(const std::string &param, bool isInit) {
     if (stopProcess_.find(cnf.second.programName_) != stopProcess_.end()) {
       stopProcess_.erase(cnf.second.programName_);
     }
+    string reason;
+    if (!checkRequiredPath(cnf.second, reason)) {
+      SPDLOG_WARN("skip process {0}, required path {1} is unavailable: {2}",
+                  cnf.second.programName_.c_str(),
+                  cnf.second.requiredPath_.c_str(), reason.c_str());
+      if (param != "all") {
+        break;
+      }
+      continue;
+    }
     auto pro = process::launch(cnf.second.programName_, cnf.second.commandLine_,
                                cnf.second.args_, cnf.second.env_);
     if (pro) {
@@ -490,6 +543,10 @@ void processes::parseConfig(string path) {
       item.keep_alive_url = keep_alive_line;
       SPDLOG_ERROR(" item.keep_alive_url:{0}", item.keep_alive_url);
     }
+    item.requiredPath_ = reader.Get(sec, "required_path", "");
+    if (item.requiredPath_.empty() && sec == kXnorthVolcanicClound) {
+      item.requiredPath_ = kXnorthVolcanicCloundPath;
+    }
 
     conf[item.programName_] = item;
   }
@@ -506,7 +563,7 @@ void processes::waitAll(std::vector<std::string> &processNames) {
                  pro.second->getProcessName().c_str(), rc, strerror(errno));
     if (rc > 0) {
       SPDLOG_DEBUG("wait sucess all rc processName:{0}",
-                   ro.second->sgetProcessName().c_str());
+                   pro.second->getProcessName().c_str());
       processNames.push_back(pro.second->getProcessName());
       SPDLOG_ERROR("wait all del prlcessName:{0}",
                    pro.second->getProcessName().c_str());

@@ -73,7 +73,10 @@ struct AgentMgrConf {
   CoroutineConf coroutine;        //协程配置（线程数）
   PriorityConf default_priority;  //命令优先级配置
   std::string repeat_push_interval;       //周期性测点推送时间间隔，单位：秒；如果不填或者填0则关闭周期推送
-  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, lua_extra_library, break_off_value, collect_rule, failQueue, coroutine, default_priority, repeat_push_interval));
+  std::string collect_thread_watchdog_check_interval_ms;     //采集线程狗检查间隔，单位：毫秒
+  std::string collect_thread_watchdog_stall_ms;              //采集线程心跳停滞阈值，单位：毫秒
+  std::string collect_thread_watchdog_restart_cooldown_ms;   //采集线程重启冷却时间，单位：毫秒
+  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, lua_extra_library, break_off_value, collect_rule, failQueue, coroutine, default_priority, repeat_push_interval, collect_thread_watchdog_check_interval_ms, collect_thread_watchdog_stall_ms, collect_thread_watchdog_restart_cooldown_ms));
 };
 
 //下游处理器topic配置

@@ -25,8 +25,28 @@ IedClientError ReportController::connect() {
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
     if (!defaultRCB) {
-      this->rcb = IedConnection_getRCBValues(temModel->conn->GetRunningConn(), &error, ref.c_str(),
-                                             this->rcb);
+      auto conn = temModel->conn->GetRunningConn();
+      this->rcb = IedConnection_getRCBValues(conn, &error, ref.c_str(), this->rcb);
+      // 首次探测：拼 instance 的路径若提示对象不存在/不可访问，则回退到不拼实例号的 inref 重试一次
+      if (!probed_ && error != IED_ERROR_OK &&
+          (error == IED_ERROR_OBJECT_DOES_NOT_EXIST ||
+           error == IED_ERROR_OBJECT_ACCESS_UNSUPPORTED) &&
+          ref != refwithoutinstance) {
+        Info("RCB {} not found, retry without instance suffix: {}", ref, refwithoutinstance);
+        IedClientError retryError;
+        auto retryRcb =
+            IedConnection_getRCBValues(conn, &retryError, refwithoutinstance.c_str(), this->rcb);
+        if (retryError == IED_ERROR_OK) {
+          this->rcb = retryRcb;
+          this->ref = refwithoutinstance;
+          this->noInstance_ = true;
+          this->probed_ = true;
+          error = IED_ERROR_OK;
+          Info("RCB fallback success, use ref without instance: {}", this->ref);
+        }
+      } else if (error == IED_ERROR_OK) {
+        this->probed_ = true;
+      }
     } else {
       if (rptID.empty()) {
         Info("create default RCB failed,rptID is null");

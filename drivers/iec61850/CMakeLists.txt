@@ -24,7 +24,10 @@ target_sources(${TARGET_NAME} PRIVATE
         "protocol/connection/iec61850singleconnection.cpp"
         "protocol/business/iec61850report.cpp"
         "protocol/business/iec61850reportpool.cpp"
+        "protocol/business/comtrade_blob_base.cpp"
         "protocol/business/iec61850filecontrollor.cpp"
+        "protocol/business/ftpfilecontrollor.cpp"
+        "protocol/business/modbus_tcp_client.cpp"
         "protocol/business/iec61850controllor.cpp"
         "protocol/business/settingGroupManager.cpp"
         "protocol/business/iec61850writecontrollor.cpp"
@@ -38,6 +41,7 @@ include(XLib)
 include(asio)
 include(cinatra)
 include(nlohmann_json)
+find_package(CURL REQUIRED)
 
 
 target_include_directories(${TARGET_NAME} PRIVATE
@@ -57,6 +61,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
        fmt::fmt
        hal
        iec61850
+       CURL::libcurl
        pthread
        platform_pkg
 )

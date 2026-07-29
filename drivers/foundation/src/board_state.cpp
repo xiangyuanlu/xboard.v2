@@ -70,9 +70,17 @@ void BoardState::StartCollect() {
     xSts_ = XbrotherStatus::UnKown;
   }
 }
-void BoardState::virDevInterrupt() { xSts_ = XbrotherStatus::CommunicationError; }
+void BoardState::virDevInterrupt() {
+  // 维护期内由用户主动操作引起的连接断开，不应改写 board 状态触发上报
+  if (inMaintenance_.load()) return;
+  xSts_ = XbrotherStatus::CommunicationError;
+}
 
 void BoardState::virDevNormal() { xSts_ = XbrotherStatus::UnKown; }
+
+void BoardState::SetMaintenance(bool flag) { inMaintenance_.store(flag); }
+
+bool BoardState::IsInMaintenance() const { return inMaintenance_.load(); }
 
 bool BoardState::IsEnableValueRule() { return enableValueRule_; }
 

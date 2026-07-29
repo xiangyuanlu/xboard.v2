@@ -1,14 +1,38 @@
 #include "iec61850_agent.h"
 
+#include <absl/strings/ascii.h>
 #include <absl/strings/numbers.h>
 #include <absl/strings/str_split.h>
 #include <absl/strings/strip.h>
 #include <stdio.h>
 
+#include <map>
 #include <mutex>
 #include <string_view>
 
 #include "internal/pkg/env/env.h"
+#include "protocol/business/ftpfilecontrollor.h"
+
+namespace {
+
+std::string FindParam(const std::map<std::string_view, std::string_view>& protocolParams,
+                      const std::map<std::string_view, std::string_view>& transferParams,
+                      const std::string& key) {
+  auto p = protocolParams.find(key);
+  if (p != protocolParams.end() && !p->second.empty()) return std::string(p->second);
+  auto t = transferParams.find(key);
+  if (t != transferParams.end() && !t->second.empty()) return std::string(t->second);
+  return "";
+}
+
+bool UseFtpBlob(const std::map<std::string_view, std::string_view>& protocolParams,
+                const std::map<std::string_view, std::string_view>& transferParams) {
+  std::string blobMode = absl::AsciiStrToLower(FindParam(protocolParams, transferParams, "blob_mode"));
+  absl::StripAsciiWhitespace(&blobMode);
+  return blobMode == "ftp";
+}
+
+}  // namespace
 
 IEC61850Agent::IEC61850Agent(const BoardInfo& info) : AbstractAgent(info) {
   iblobpusher = IEC61850BlobManager::Instance().iblobpusher;
@@ -26,6 +50,9 @@ int IEC61850Agent::Match(std::string params) { return 0; }
 int IEC61850Agent::DelBoard(std::string resource_id) {
   if (auto brd = boards_by_id_.find(resource_id); brd != boards_by_id_.end()) {
     auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(brd->second);
+
+    // 进入维护期：业务 collect/虚拟中断逻辑都跳过，避免删除窗口期推送"通信中断"
+    brd->second->status_.SetMaintenance(true);
 
     iec61850_board->model->exitModel();
     {
@@ -63,6 +90,8 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   if (savePath.empty()) savePath = std::string(transferParams["localpath"]);
   if (instance.empty()) instance = std::string(transferParams["instance"]);
   if (timezone.empty()) timezone = std::string(transferParams["timezone"]);
+  bool ftpBlobMode = UseFtpBlob(protocolParams, transferParams);
+  if (savePath.empty() && ftpBlobMode) savePath = "/opt/data";
   if ((a_ip.empty() && b_ip.empty()) || port.empty() || instance.empty()) {
     Error("invalid params,add board failed");
     return PARAMS_ERROR;
@@ -110,7 +139,13 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
   /* 3. 注册业务的builder */
   if (!iec61850_board->readSpotMap.empty())
     iec61850Model->withBusinesses(IEC61850reader::build);
-  if (blobOption) iec61850Model->withBusinesses(IEC61850FileControllor::build);
+  if (blobOption) {
+    if (ftpBlobMode) {
+      iec61850Model->withBusinesses(FTPFileControllor::build);
+    } else {
+      iec61850Model->withBusinesses(IEC61850FileControllor::build);
+    }
+  }
   if (!iec61850_board->reportMap.empty())
     iec61850Model->withBusinesses(IEC61850reportpool::build);
   iec61850Model->withBusinesses(IEC61850Controller::build);
@@ -124,6 +159,11 @@ int IEC61850Agent::AddBoard(std::shared_ptr<Board> board) {
     auto err = conn->Connect();
     if (err != IED_ERROR_OK) {
       Info("connect err :{}", err);
+      if (ftpBlobMode) {
+        for (auto& business : iec61850Model->businessPool) {
+          if (business.first == "filecontrollor") business.second->start();
+        }
+      }
     } else {
       for (auto& business : iec61850Model->businessPool) {
         business.second->start();
@@ -157,6 +197,8 @@ int IEC61850Agent::InitAddBoard(std::shared_ptr<Board> board) {
   if (savePath.empty()) savePath = std::string(transferParams["localpath"]);
   if (instance.empty()) instance = std::string(transferParams["instance"]);
   if (timezone.empty()) timezone = std::string(transferParams["timezone"]);
+  bool ftpBlobMode = UseFtpBlob(protocolParams, transferParams);
+  if (savePath.empty() && ftpBlobMode) savePath = "/opt/data";
   if ((a_ip.empty() && b_ip.empty()) || port.empty() || instance.empty()) {
     Error("invalid params,add board failed");
     return PARAMS_ERROR;
@@ -209,7 +251,13 @@ int IEC61850Agent::InitAddBoard(std::shared_ptr<Board> board) {
   /* 3. 注册业务的builder */
   if (!iec61850_board->readSpotMap.empty())
     iec61850Model->withBusinesses(IEC61850reader::build);
-  if (blobOption) iec61850Model->withBusinesses(IEC61850FileControllor::build);
+  if (blobOption) {
+    if (ftpBlobMode) {
+      iec61850Model->withBusinesses(FTPFileControllor::build);
+    } else {
+      iec61850Model->withBusinesses(IEC61850FileControllor::build);
+    }
+  }
   if (!iec61850_board->reportMap.empty())
     iec61850Model->withBusinesses(IEC61850reportpool::build);
   iec61850Model->withBusinesses(IEC61850Controller::build);
@@ -223,6 +271,11 @@ int IEC61850Agent::InitAddBoard(std::shared_ptr<Board> board) {
     auto err = conn->Connect();
     if (err != IED_ERROR_OK) {
       Info("connect err :{}", err);
+      if (ftpBlobMode) {
+        for (auto& business : iec61850Model->businessPool) {
+          if (business.first == "filecontrollor") business.second->start();
+        }
+      }
     } else {
       for (auto& business : iec61850Model->businessPool) {
         business.second->start();
@@ -247,6 +300,8 @@ int IEC61850Agent::UpdateBoard(std::shared_ptr<Board> board) {
     // delete board
     if (auto brd = boards_by_id_.find(board->board_info_->resource_id);
         brd != boards_by_id_.end()) {
+        // 旧 board 进入维护期：阻断业务线程在 exitModel/连接断开窗口期推送"通信中断"
+        brd->second->status_.SetMaintenance(true);
         auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(brd->second);
         if (iec61850_board && iec61850_board->model) {
           iec61850_board->model->exitModel();
@@ -259,8 +314,12 @@ int IEC61850Agent::UpdateBoard(std::shared_ptr<Board> board) {
     }
   }
 
-  // add board
+  // 新 board 在 AddBoard 期间也保持维护期：避免新连接尚未稳定时业务线程
+  // 抢先一轮采集失败而推送"通信中断"
+  board->status_.SetMaintenance(true);
   AddBoard(board);
+  // 维护结束，业务恢复正常推送
+  board->status_.SetMaintenance(false);
   return 0;
 }
 int IEC61850Agent ::ResetAgent() {

@@ -518,6 +518,19 @@
                             "value_type": "edit"
                         },
                         {
+                            "default": "mms",
+                            "encrypt": "false",
+                            "key": "blob_mode",
+                            "mandatory": "false",
+                            "public": "true",
+                            "tip": "MMS FILE: GetFile, FTP: anonymous FTP download",
+                            "title": "\u5f55\u6ce2\u6587\u4ef6\u8bfb\u53d6\u65b9\u5f0f",
+                            "validate": "",
+                            "validate_info": "",
+                            "value": "mms:MMS FILE,ftp:FTP",
+                            "value_type": "map"
+                        },
+                        {
                             "default": "/",
                             "encrypt": "false",
                             "key": "localpath",
@@ -531,7 +544,7 @@
                             "value_type": "edit"
                         },
                         {
-                            "default": "/COMTRADE/",
+                            "default": "/comtrade/",
                             "encrypt": "false",
                             "key": "remotepath",
                             "mandatory": "true",
@@ -540,6 +553,32 @@
                             "title": "\u8bbe\u5907\u5f55\u6ce2\u8def\u5f84",
                             "validate": "",
                             "validate_info": "",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "502",
+                            "encrypt": "false",
+                            "key": "modbus_port",
+                            "mandatory": "false",
+                            "public": "true",
+                            "tip": "Modbus TCP连接端口",
+                            "title": "Modbus连接端口",
+                            "validate": "^[1-9]\\d*$",
+                            "validate_info": "必须为正整数",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "1",
+                            "encrypt": "false",
+                            "key": "modbus_addr",
+                            "mandatory": "false",
+                            "public": "true",
+                            "tip": "Modbus从站地址",
+                            "title": "Modbus地址",
+                            "validate": "^[1-9]\\d*$",
+                            "validate_info": "必须为正整数",
                             "value": "",
                             "value_type": "edit"
                         },
