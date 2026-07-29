@@ -622,6 +622,58 @@
                             "value_type": "edit"
                         },
                         {
+                            "default": "0",
+                            "encrypt": "false",
+                            "key": "lockTimeoutMs",
+                            "mandatory": "false",
+                            "public": "true",
+                            "tip": "0\u8868\u793a\u81ea\u52a8\u8ba1\u7b97\uff1b\u9ed8\u8ba4\u53d63\u500d\u7684\u603b\u53ec\u5468\u671f\u4e0e60\u79d2\u4e2d\u7684\u8f83\u5927\u503c\uff0c\u4e14\u4e0d\u4f4e\u4e8e180\u79d2",
+                            "title": "\u62a5\u544a\u9501\u6b7b\u5224\u5b9a(ms)",
+                            "validate": "^\\d+$",
+                            "validate_info": "\u5fc5\u987b\u4e3a\u975e\u8d1f\u6574\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "0",
+                            "encrypt": "false",
+                            "key": "lockMinActivateMs",
+                            "mandatory": "false",
+                            "public": "true",
+                            "tip": "\u4e24\u6b21\u4e3b\u52a8\u6fc0\u6d3b\u7684\u6700\u5c0f\u95f4\u9694\uff0c0\u8868\u793a\u8ddf\u968f\u9501\u6b7b\u5224\u5b9a\u65f6\u957f",
+                            "title": "\u9501\u6b7b\u6fc0\u6d3b\u95f4\u9694(ms)",
+                            "validate": "^\\d+$",
+                            "validate_info": "\u5fc5\u987b\u4e3a\u975e\u8d1f\u6574\u6570",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "true",
+                            "encrypt": "false",
+                            "key": "lockActivate",
+                            "mandatory": "false",
+                            "public": "true",
+                            "tip": "\u9501\u6b7b\u540e\u6267\u884c\u77ed\u8d85\u65f6\u5bf9\u8c61\u8bfb\u53d6\u5e76\u91cd\u65b0\u8ba2\u9605\u62a5\u544a",
+                            "title": "\u9501\u6b7b\u4e3b\u52a8\u6fc0\u6d3b",
+                            "validate": "",
+                            "validate_info": "",
+                            "value": "true:\u5f00\u542f,false:\u5173\u95ed",
+                            "value_type": "map"
+                        },
+                        {
+                            "default": "false",
+                            "encrypt": "false",
+                            "key": "lockProbeReplace",
+                            "mandatory": "false",
+                            "public": "true",
+                            "tip": "\u6bcf50\u79d2\u5bf9\u5df2\u9a8c\u8bc1\u5bf9\u8c61\u6267\u884c\u4e00\u6b21\u8bfb\u53d6\u63a2\u6d3b\uff0c\u9ed8\u8ba4\u5173\u95ed",
+                            "title": "\u8fde\u63a5\u5468\u671f\u63a2\u6d3b",
+                            "validate": "",
+                            "validate_info": "",
+                            "value": "true:\u5f00\u542f,false:\u5173\u95ed",
+                            "value_type": "map"
+                        },
+                        {
                             "default": "false",
                             "encrypt": "false",
                             "key": "createDefaultRCB",

@@ -9,6 +9,11 @@
 #include <absl/strings/strip.h>
 #include <config/collect_config.h>
 
+#include <algorithm>
+#include <chrono>
+#include <limits>
+#include <set>
+
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
 #include "board.h"
@@ -16,6 +21,26 @@
 #include "iec61850model.h"
 #include "spot_value_manager.h"
 using defer = std::shared_ptr<void>;
+
+namespace {
+
+class ScopedRequestTimeout {
+ public:
+  ScopedRequestTimeout(IedConnection conn, uint32_t timeout)
+      : conn_(conn), original_(IedConnection_getRequestTimeout(conn)) {
+    IedConnection_setRequestTimeout(conn_, timeout);
+  }
+
+  ~ScopedRequestTimeout() {
+    IedConnection_setRequestTimeout(conn_, original_);
+  }
+
+ private:
+  IedConnection conn_;
+  uint32_t original_;
+};
+
+}  // namespace
 
 IEC61850reportpool::IEC61850reportpool(std::shared_ptr<IEC61850Model> model) {
   this->model = model;
@@ -57,6 +82,9 @@ bool IEC61850reportpool::exit() {
   }
   setEnableStatus(false);
   lastTime = 0;
+  baselineMs_ = 0;
+  lockAlarmed_ = false;
+  lockAlarmSinceMs_ = 0;
   return true;
 }
 
@@ -150,6 +178,11 @@ void reportCallbackFunction(void* parameter, ClientReport report) {
   auto reportcontroller = (ReportController*)parameter;
   auto temModel = reportcontroller->model.lock();
   if (temModel == nullptr) return;
+  reportcontroller->lastLocalRecvMs.store(
+      IEC61850reportpool::getMonotonicTimeNow());
+  if (temModel->conn != nullptr && !temModel->conn->probeReady_.load()) {
+    temModel->conn->needDiscover_.store(true);
+  }
   auto temBoard = temModel->board.lock();
   if (temBoard == nullptr) return;
   auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
@@ -449,6 +482,12 @@ int64_t IEC61850reportpool::getMillisecondTimeNow() {
   return tmp.count();
 }
 
+int64_t IEC61850reportpool::getMonotonicTimeNow() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+
 bool IEC61850reportpool::restart() {
   Info("restart report pool");
   return start();
@@ -468,15 +507,26 @@ bool IEC61850reportpool::collect() {
 
   // 维护期（UpdateBoard/DelBoard 进行中）跳过本轮采集与状态推送，
   // 避免连接重建窗口期向上层误报"通信中断"测点
-  if (this->IsBoardInMaintenance()) return false;
+  if (this->IsBoardInMaintenance()) {
+    baselineMs_ = getMonotonicTimeNow();
+    lockAlarmed_ = false;
+    lockAlarmSinceMs_ = 0;
+    return false;
+  }
 
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
+    baselineMs_ = getMonotonicTimeNow();
+    lockAlarmed_ = false;
+    lockAlarmSinceMs_ = 0;
     PushCommunicationError(XbrotherStatus::StopCollect);
     setEnableStatus(false);
     res = false;
     return false;
   }
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
+    baselineMs_ = getMonotonicTimeNow();
+    lockAlarmed_ = false;
+    lockAlarmSinceMs_ = 0;
     Error("IEC61850 status CommunicationError");
     PushCommunicationError(XbrotherStatus::CommunicationError);
     setEnableStatus(false);
@@ -499,6 +549,9 @@ bool IEC61850reportpool::collect() {
   }
 
   if (!temModel->conn->available()) {
+    baselineMs_ = getMonotonicTimeNow();
+    lockAlarmed_ = false;
+    lockAlarmSinceMs_ = 0;
     PushCommunicationError(XbrotherStatus::CommunicationError);
     Error("available failure abnormal");
     res = false;
@@ -507,8 +560,17 @@ bool IEC61850reportpool::collect() {
   }
   if (toBeRestore) {
     toBeRestore = false;
+    baselineMs_ = getMonotonicTimeNow();
     PushCommunicationNormal(XbrotherStatus::Normal);
   }
+
+  if (!temModel->conn->probeReady_.load() &&
+      temModel->conn->needDiscover_.exchange(false)) {
+    DiscoverProbeObject();
+  }
+
+  DetectAndHandleLock();
+
   //总召
   int64_t giTimeNow = IEC61850reportpool::getMillisecondTimeNow();
   if (giTimeNow - lastGiTime > gi_interval_ms) {
@@ -526,7 +588,7 @@ void IEC61850reportpool::setEnableStatus(bool status) {
   }
 }
 
-bool IEC61850reportpool::checkReport() {
+bool IEC61850reportpool::checkReport(bool resetWatchdog) {
   bool flag = false;
   {
     if (Pool.empty())
@@ -546,8 +608,202 @@ bool IEC61850reportpool::checkReport() {
       }
     }
     run = flag;
+    if (flag && resetWatchdog) {
+      baselineMs_ = getMonotonicTimeNow();
+    }
+    auto temModel = model.lock();
+    if (flag && temModel != nullptr && temModel->conn != nullptr &&
+        !temModel->conn->probeReady_.load()) {
+      temModel->conn->needDiscover_.store(true);
+    }
   }
   return flag;
+}
+
+int64_t IEC61850reportpool::MaxLocalRecvMs() {
+  int64_t maxMs = baselineMs_;
+  for (auto& item : Pool) {
+    maxMs = std::max(maxMs, item.second->lastLocalRecvMs.load());
+  }
+  return maxMs;
+}
+
+bool IEC61850reportpool::DetectAndHandleLock() {
+  auto temModel = model.lock();
+  if (temModel == nullptr || temModel->conn == nullptr ||
+      lockTimeoutMs == 0) {
+    return false;
+  }
+  auto temBoard = temModel->board.lock();
+  if (temBoard == nullptr) return false;
+
+  if (!temModel->conn->available() || !isRun()) {
+    baselineMs_ = getMonotonicTimeNow();
+    lockAlarmed_ = false;
+    lockAlarmSinceMs_ = 0;
+    return false;
+  }
+
+  const int64_t now = getMonotonicTimeNow();
+  int64_t latestReportMs = 0;
+  for (auto& item : Pool) {
+    latestReportMs =
+        std::max(latestReportMs, item.second->lastLocalRecvMs.load());
+  }
+
+  if (lockAlarmed_ && latestReportMs > lockAlarmSinceMs_) {
+    lockAlarmed_ = false;
+    lockAlarmSinceMs_ = 0;
+    baselineMs_ = latestReportMs;
+    Info("board {} IEC61850 report data resumed",
+         temBoard->board_info_->resource_id);
+    PushCommunicationNormal(XbrotherStatus::Normal);
+    return false;
+  }
+
+  const int64_t staleMs = std::max<int64_t>(0, now - MaxLocalRecvMs());
+  if (!lockAlarmed_ && staleMs <= static_cast<int64_t>(lockTimeoutMs)) {
+    return false;
+  }
+
+  if (!lockAlarmed_) {
+    lockAlarmed_ = true;
+    lockAlarmSinceMs_ = now;
+    Warn("board {} suspected IEC61850 server lock: no report for {} ms, "
+         "timeout {} ms",
+         temBoard->board_info_->resource_id, staleMs, lockTimeoutMs);
+    PushCommunicationError(XbrotherStatus::CommunicationError);
+  }
+
+  if (!lockActivate ||
+      (lastActivateMs_ != 0 &&
+       now - lastActivateMs_ <
+           static_cast<int64_t>(lockMinActivateMs))) {
+    return true;
+  }
+
+  lastActivateMs_ = now;
+  if (!temModel->conn->probeReady_.load() && !DiscoverProbeObject()) {
+    Warn("board {} IEC61850 activation skipped: no readable probe object",
+         temBoard->board_info_->resource_id);
+    return true;
+  }
+
+  const IedClientError error = temModel->conn->SafeProbeRead();
+  Info("board {} IEC61850 activation read result {}",
+       temBoard->board_info_->resource_id, static_cast<int>(error));
+  if (error != IED_ERROR_OK) return true;
+
+  setEnableStatus(false);
+  if (checkReport(false)) {
+    lastGiTime = getMillisecondTimeNow();
+    GIALL();
+  }
+  return true;
+}
+
+bool IEC61850reportpool::DiscoverProbeObject() {
+  auto temModel = model.lock();
+  if (temModel == nullptr || temModel->conn == nullptr) return false;
+  if (temModel->conn->probeReady_.load()) return true;
+
+  auto temBoard =
+      std::dynamic_pointer_cast<IEC61850Board>(temModel->board.lock());
+  if (temBoard == nullptr) return false;
+
+  std::lock_guard<std::recursive_mutex> guard(
+      temModel->conn->connCallMu_);
+  IedConnection conn = temModel->conn->GetRunningConn();
+  if (conn == nullptr ||
+      IedConnection_getState(conn) != IED_STATE_CONNECTED) {
+    return false;
+  }
+
+  ScopedRequestTimeout timeout(conn, 2000);
+  std::set<std::string> testedCandidates;
+  size_t attempts = 0;
+  constexpr size_t kMaxProbeAttempts = 32;
+  constexpr size_t kMaxDataSetProbeAttempts = 24;
+
+  auto tryCandidate = [&](const std::string& ref,
+                          eFunctionalConstraint fc) -> bool {
+    if (ref.empty() || fc == IEC61850_FC_NONE ||
+        attempts >= kMaxProbeAttempts) {
+      return false;
+    }
+    const char* fcText = FunctionalConstraint_toString(fc);
+    if (fcText == nullptr) return false;
+    const std::string candidateKey = ref + "[" + fcText + "]";
+    if (!testedCandidates.insert(candidateKey).second) return false;
+    attempts++;
+
+    IedClientError error = IED_ERROR_UNKNOWN;
+    MmsValue* value =
+        IedConnection_readObject(conn, &error, ref.c_str(), fc);
+    const bool readable = value != nullptr && error == IED_ERROR_OK;
+    if (value != nullptr) MmsValue_delete(value);
+    if (!readable) return false;
+
+    {
+      std::lock_guard<std::mutex> probeGuard(temModel->conn->probeMu_);
+      temModel->conn->probeRef_ = ref;
+      temModel->conn->probeFc_ = fc;
+      temModel->conn->probeReady_.store(true);
+    }
+    temModel->conn->needDiscover_.store(false);
+    Info("board {} IEC61850 probe object selected: {} [{}]",
+         temBoard->board_info_->resource_id, ref, fcText);
+    return true;
+  };
+
+  std::set<std::string> dataSetRefs;
+  for (auto& item : Pool) {
+    auto& report = item.second;
+    if (report->rcb == nullptr) continue;
+    const char* dataSetRef =
+        ClientReportControlBlock_getDataSetReference(report->rcb);
+    if (dataSetRef != nullptr && dataSetRef[0] != '\0') {
+      dataSetRefs.emplace(dataSetRef);
+    }
+  }
+
+  for (const auto& dataSetRef : dataSetRefs) {
+    IedClientError error = IED_ERROR_UNKNOWN;
+    LinkedList directory =
+        IedConnection_getDataSetDirectory(conn, &error, dataSetRef.c_str(),
+                                          nullptr);
+    if (error == IED_ERROR_OK && directory != nullptr) {
+      LinkedList entry = LinkedList_getNext(directory);
+      while (entry != nullptr && attempts < kMaxDataSetProbeAttempts) {
+        std::string memberRef = static_cast<const char*>(entry->data);
+        const size_t fcPos = memberRef.rfind('[');
+        if (fcPos != std::string::npos && fcPos + 4 == memberRef.size() &&
+            memberRef.back() == ']') {
+          const std::string fcText = memberRef.substr(fcPos + 1, 2);
+          const eFunctionalConstraint fc =
+              FunctionalConstraint_fromString(fcText.c_str());
+          memberRef.erase(fcPos);
+          if (tryCandidate(memberRef, fc)) {
+            LinkedList_destroy(directory);
+            return true;
+          }
+        }
+        entry = LinkedList_getNext(entry);
+      }
+    }
+    if (directory != nullptr) LinkedList_destroy(directory);
+    if (attempts >= kMaxDataSetProbeAttempts) break;
+  }
+
+  for (auto& item : temBoard->readSpotMap) {
+    const auto& spot = item.second;
+    if (spot != nullptr && tryCandidate(spot->ref, spot->fc)) {
+      return true;
+    }
+    if (attempts >= kMaxProbeAttempts) break;
+  }
+
+  return false;
 }
 
 std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool::build(
@@ -558,20 +814,65 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
       absl::StrSplit(iec61850Board->board_info_->transfer_param, absl::ByAnyChar(";="));
   std::map<std::string_view, std::string_view> protocolParams =
       absl::StrSplit(iec61850Board->board_info_->protocol_param, absl::ByAnyChar(";="));
+  auto getParam = [&](std::string_view key) {
+    std::string value = std::string(protocolParams[key]);
+    if (value.empty()) value = std::string(transferParams[key]);
+    return value;
+  };
+
   std::string defaultRCB;
-  defaultRCB = std::string(protocolParams["createDefaultRCB"]);
-  if (defaultRCB.empty())
-    defaultRCB = std::string(transferParams["createDefaultRCB"]);
+  defaultRCB = getParam("createDefaultRCB");
   if (defaultRCB == "true") {
     reportpool->createDefaultRCB = true;
   }
   std::string giInterval = std::string(protocolParams["giInterval"]);
   int intGiInterval = 0;
   //若有总召间隔参数则用总召间隔，否则使用采集间隔
-  if (absl::SimpleAtoi(giInterval, &intGiInterval))
+  if (absl::SimpleAtoi(giInterval, &intGiInterval) && intGiInterval > 0)
     reportpool->gi_interval_ms = intGiInterval;
 
   reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
+
+  const uint32_t lockFloor =
+      std::max<uint32_t>(reportpool->gi_interval_ms, RCB_INTERITY);
+  int64_t configuredLockTimeout = 0;
+  if (absl::SimpleAtoi(getParam("lockTimeoutMs"),
+                       &configuredLockTimeout) &&
+      configuredLockTimeout > 0) {
+    const uint64_t boundedTimeout =
+        std::min<uint64_t>(configuredLockTimeout,
+                           std::numeric_limits<uint32_t>::max());
+    reportpool->lockTimeoutMs =
+        std::max<uint32_t>(static_cast<uint32_t>(boundedTimeout), lockFloor);
+  } else {
+    const uint64_t defaultTimeout = std::max<uint64_t>(
+        static_cast<uint64_t>(lockFloor) * 3, 180000);
+    reportpool->lockTimeoutMs = static_cast<uint32_t>(
+        std::min<uint64_t>(defaultTimeout,
+                           std::numeric_limits<uint32_t>::max()));
+  }
+
+  int64_t configuredMinActivate = 0;
+  if (absl::SimpleAtoi(getParam("lockMinActivateMs"),
+                       &configuredMinActivate) &&
+      configuredMinActivate > 0) {
+    reportpool->lockMinActivateMs = static_cast<uint32_t>(
+        std::min<uint64_t>(configuredMinActivate,
+                           std::numeric_limits<uint32_t>::max()));
+  } else {
+    reportpool->lockMinActivateMs = reportpool->lockTimeoutMs;
+  }
+
+  const std::string lockActivate = getParam("lockActivate");
+  if (lockActivate == "false" || lockActivate == "0") {
+    reportpool->lockActivate = false;
+  }
+
+  const std::string lockProbeReplace = getParam("lockProbeReplace");
+  if (iec61850Board->model->conn != nullptr) {
+    iec61850Board->model->conn->probeReplace_.store(
+        lockProbeReplace == "true" || lockProbeReplace == "1");
+  }
 
   if (iec61850Board->model->conn->available() == false) {
     return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(

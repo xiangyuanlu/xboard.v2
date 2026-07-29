@@ -92,6 +92,7 @@ bool IEC61850connection::netOk() {
 void IEC61850connection::ConnectionListen() {
   bool flag;
   IedClientError err;
+  int64_t lastProbeTime = 0;
   while (1) {
     auto temModel = model_.lock();
     if (temModel == nullptr) {
@@ -161,6 +162,22 @@ void IEC61850connection::ConnectionListen() {
         }
         lastTime = timeNow;
       }
+
+      const int64_t probeTime =
+          std::chrono::duration_cast<std::chrono::milliseconds>(
+              std::chrono::steady_clock::now().time_since_epoch())
+              .count();
+      if (probeReplace_.load() && probeReady_.load() &&
+          probeTime - lastProbeTime > 50000) {
+        lastProbeTime = probeTime;
+        IedClientError probeError = SafeProbeRead();
+        if (probeError != IED_ERROR_OK) {
+          Warn("board {} IEC61850 periodic probe failed: {}",
+               temBoard->board_info_->resource_id,
+               static_cast<int>(probeError));
+        }
+      }
+
       // 这种做法是在退出时及时响应
       if (this->getTerminalFlag() == false) {
         Info("board connection exit");

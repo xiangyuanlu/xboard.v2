@@ -45,6 +45,7 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
   IedClientError err;
   int tryNum;
   bool reconnected;
+  int64_t lastProbeTime = 0;
   auto temModel = model_.lock();
   if (temModel == nullptr) return;
   auto temBoard = temModel->board.lock();
@@ -80,6 +81,23 @@ void IEC61850Singleconnection::ConnectionRecoverer() {
       Info("board {} connection is_close", temBoard->board_info_->resource_id);
       return;
     }
+
+    const int64_t probeTime =
+        std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch())
+            .count();
+    if (IedConnection_getState(this->ConnA) == IED_STATE_CONNECTED &&
+        probeReplace_.load() && probeReady_.load() &&
+        probeTime - lastProbeTime > 50000) {
+      lastProbeTime = probeTime;
+      IedClientError probeError = SafeProbeRead();
+      if (probeError != IED_ERROR_OK) {
+        Warn("board {} IEC61850 periodic probe failed: {}",
+             temBoard->board_info_->resource_id,
+             static_cast<int>(probeError));
+      }
+    }
+
     auto iec61850_board = std::dynamic_pointer_cast<IEC61850Board>(temBoard);
     bool isConnected = true;
     bool recoverFlag = false;

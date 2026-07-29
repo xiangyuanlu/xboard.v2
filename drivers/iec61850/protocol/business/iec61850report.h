@@ -3,6 +3,7 @@
 //
 #pragma once
 
+#include <atomic>
 #include <map>
 #include <memory>
 #include <string>
@@ -49,6 +50,7 @@ class ReportController {
   bool enableStatus = false;    //使能状态
   int64_t lastRecieve = 0;      //上一次收到报文的时间，通信中断推此时间
   bool defaultRCB = false;
+  std::atomic<int64_t> lastLocalRecvMs{0};
   // 运行时探测：首次 connect() 拼 instance 失败后回退到 inref，
   // 探测成功一次后即固化结果，避免周期性自检反复多打一次失败请求
   bool probed_ = false;

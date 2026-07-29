@@ -32,6 +32,13 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   uint32_t gi_interval_ms = 1000;
   int64_t lastGiTime = 0;  //上一次执行总召的时间；
 
+  uint32_t lockTimeoutMs = 0;
+  bool lockActivate = true;
+  bool lockAlarmed_ = false;
+  int64_t baselineMs_ = 0;
+  int64_t lockAlarmSinceMs_ = 0;
+  int64_t lastActivateMs_ = 0;
+  uint32_t lockMinActivateMs = 0;
 
   IEC61850reportpool(std::shared_ptr<IEC61850Model> model);
   ~IEC61850reportpool();
@@ -47,10 +54,14 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   void PushCommunicationError(const std::string& report, enum XbrotherStatus status);
   void PushCommunicationNormal(enum XbrotherStatus status);
   static int64_t getMillisecondTimeNow();
+  static int64_t getMonotonicTimeNow();
   //设置所有报告控制块的使能状态
   void setEnableStatus(bool status);
   //报告使能自检,拉起未使能报告，存在正常报告返回true
-  bool checkReport();
+  bool checkReport(bool resetWatchdog = true);
+  int64_t MaxLocalRecvMs();
+  bool DetectAndHandleLock();
+  bool DiscoverProbeObject();
 
   bool start() override;
   bool exit() override;

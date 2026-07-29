@@ -4,6 +4,8 @@
 
 #include "iec61850report.h"
 
+#include <mutex>
+
 #include "../iec61850model.h"
 
 ReportController::ReportController(std::string& inref, bool isDefaultRCB,
@@ -24,6 +26,8 @@ IedClientError ReportController::connect() {
   IedClientError error;
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
+    std::lock_guard<std::recursive_mutex> guard(
+        temModel->conn->connCallMu_);
     if (!defaultRCB) {
       auto conn = temModel->conn->GetRunningConn();
       this->rcb = IedConnection_getRCBValues(conn, &error, ref.c_str(), this->rcb);
@@ -99,6 +103,8 @@ IedClientError ReportController::Install(ReportCallbackFunction Func,
   if (rcb == nullptr) return IED_ERROR_OBJECT_DOES_NOT_EXIST;
   auto temModel = model.lock();
   if (temModel != nullptr && temModel->conn->available()) {
+    std::lock_guard<std::recursive_mutex> guard(
+        temModel->conn->connCallMu_);
     IedConnection_installReportHandler(temModel->conn->GetRunningConn(), ref.c_str(),
                                        ClientReportControlBlock_getRptId(rcb), Func, (void*)this);
     return IED_ERROR_OK;
@@ -109,8 +115,11 @@ IedClientError ReportController::Install(ReportCallbackFunction Func,
 IedClientError ReportController::Send(uint32_t mask) {
   IedClientError err;
   auto temModel = model.lock();
-  if (temModel != nullptr && temModel->GetConnection() != nullptr) {
+  if (temModel != nullptr && temModel->conn != nullptr) {
+    std::lock_guard<std::recursive_mutex> guard(
+        temModel->conn->connCallMu_);
     auto con = temModel->GetConnection();
+    if (con == nullptr) return IED_ERROR_NOT_CONNECTED;
     IedConnection_setRCBValues(con, &err, rcb, mask, true);
     return err;
   } else
@@ -162,7 +171,9 @@ IedClientError ReportController::SetDataset() {
   IedClientError error;
   bool isdeleteable;
   auto temModel = model.lock();
-  if (temModel != nullptr) {
+  if (temModel != nullptr && temModel->conn != nullptr) {
+    std::lock_guard<std::recursive_mutex> guard(
+        temModel->conn->connCallMu_);
     datasetDirectory = IedConnection_getDataSetDirectory(
         temModel->GetConnection(), &error, datasetRef.c_str(), &isdeleteable);
     return error;
@@ -177,7 +188,15 @@ IedClientError ReportController::SetCurrentEntryId() {
 }
 
 IedClientError ReportController::StartRCB() {
-  Info("board {} start rcb: {}", model.lock()->board.lock()->board_info_->resource_id, ref);
+  auto temModel = model.lock();
+  if (temModel == nullptr || temModel->conn == nullptr) {
+    return IED_ERROR_NOT_CONNECTED;
+  }
+  auto temBoard = temModel->board.lock();
+  if (temBoard == nullptr) return IED_ERROR_UNKNOWN;
+
+  Info("board {} start rcb: {}", temBoard->board_info_->resource_id, ref);
+  std::lock_guard<std::recursive_mutex> guard(temModel->conn->connCallMu_);
   IedClientError error;
   error = connect();
   if (error != IED_ERROR_OK) {

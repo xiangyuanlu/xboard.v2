@@ -41,6 +41,8 @@ bool IEC61850reader::readoperate() {
     if (par == iec61850_board->readSpotMap.end()) continue;
     val_str = "";
     if (par->second->fc != IEC61850_FC_NONE) {
+      std::lock_guard<std::recursive_mutex> guard(
+          temModel->conn->connCallMu_);
       read_result = IedConnection_readObject(temModel->conn->GetRunningConn(),
                                              &err, par->second->ref.c_str(), par->second->fc);
     } else {
