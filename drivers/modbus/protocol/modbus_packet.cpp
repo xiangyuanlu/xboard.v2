@@ -3,6 +3,7 @@
 namespace {
 constexpr std::size_t kMaxModbusFrameSize = 65535;
 constexpr int kFrameLengthError = -4;
+constexpr int kCrcError = -5;
 }  // namespace
 
 uint8_t ModbusRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
@@ -273,7 +274,8 @@ int ModbusResponsePacket::unpack() {
         if (size < headerSize_) {
           return 0;
         }
-        int expectByteNums = (regNum_ * GetRegisterBitNum() + 7) / 8;
+        std::size_t expectByteNums =
+            (static_cast<std::size_t>(regNum_) * GetRegisterBitNum() + 7) / 8;
         if (buf[2] != expectByteNums) {
           errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
           return -3;
@@ -294,6 +296,7 @@ int ModbusResponsePacket::unpack() {
 
       errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" +
                 std::to_string(buf[expectedSize - 2] << 8 | buf[expectedSize - 1]);
+      return kCrcError;
     } break;
     case ModbusType::kModbusRTU_PDU: {
       if (size < 2) {
@@ -314,7 +317,8 @@ int ModbusResponsePacket::unpack() {
           return 0;
         }
         uint16_t payloadLen = (static_cast<uint16_t>(buf[2]) << 8) | buf[3];
-        int expectByteNums = (regNum_ * GetRegisterBitNum() + 7) / 8;
+        std::size_t expectByteNums =
+            (static_cast<std::size_t>(regNum_) * GetRegisterBitNum() + 7) / 8;
         if (payloadLen != expectByteNums) {
           errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(payloadLen);
           return -3;
@@ -335,6 +339,7 @@ int ModbusResponsePacket::unpack() {
 
       errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" +
                 std::to_string(buf[expectedSize - 2] << 8 | buf[expectedSize - 1]);
+      return kCrcError;
     } break;
     case ModbusType::kModbusTCP: {
       if (size < mdbsHeaderSize_) {
@@ -364,7 +369,8 @@ int ModbusResponsePacket::unpack() {
           return kFrameLengthError;
         }
         if (size >= headerSize_) {
-          int expectByteNums = (regNum_ * GetRegisterBitNum() + 7) / 8;
+          std::size_t expectByteNums =
+              (static_cast<std::size_t>(regNum_) * GetRegisterBitNum() + 7) / 8;
           if (buf[8] != expectByteNums) {
             errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[8]);
             return -3;
