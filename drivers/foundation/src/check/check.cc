@@ -182,7 +182,7 @@ void CheckManager::Init() {
   checkFuncMap["crc"] = [](const uint8_t *src, int srclen, bool bigendian, std::vector<uint8_t> &buf) -> int
 
   {
-    uint16_t i = 0;
+    int i = 0;
     uint16_t j = 0;
     union {
       uint16_t ival;

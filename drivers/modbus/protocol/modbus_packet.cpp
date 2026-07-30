@@ -1,5 +1,10 @@
 #include "modbus_packet.h"
 
+namespace {
+constexpr std::size_t kMaxModbusFrameSize = 65535;
+constexpr int kFrameLengthError = -4;
+}  // namespace
+
 uint8_t ModbusRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 ModbusRequestPacket::ModbusRequestPacket(CommandType mode, const std::string& protocol, int addr, int code, int regBegin, int regNum)
     : mode_(mode), addr_(addr), code_(code), regBegin_(regBegin), regNum_(regNum), protocol_(protocol) {
@@ -226,84 +231,154 @@ ModbusResponsePacket::ModbusResponsePacket(CommandType mode, const std::string& 
 
 int ModbusResponsePacket::pack() { return 0; };
 int ModbusResponsePacket::unpack() {
+  const std::size_t size = buf.size();
+  if ((type_ == ModbusType::kModbusRTU || type_ == ModbusType::kModbusRTU_PDU ||
+       type_ == ModbusType::kModbusTCP) &&
+      size > kMaxModbusFrameSize) {
+    errMsg_ = "FRAME_TOO_LONG|" + std::to_string(kMaxModbusFrameSize) + "|" + std::to_string(size);
+    return kFrameLengthError;
+  }
+
+  auto checkFrameSize = [this, size](std::size_t expectedSize) {
+    if (expectedSize > kMaxModbusFrameSize) {
+      errMsg_ = "FRAME_TOO_LONG|" + std::to_string(kMaxModbusFrameSize) + "|" + std::to_string(expectedSize);
+      return kFrameLengthError;
+    }
+    if (size < expectedSize) {
+      return 0;
+    }
+    if (size > expectedSize) {
+      errMsg_ = "FRAME_LEN_ERR|" + std::to_string(expectedSize) + "|" + std::to_string(size);
+      return kFrameLengthError;
+    }
+    return 1;
+  };
+
   switch (type_) {
     case ModbusType::kModbusRTU: {
-      int size = buf.size();
-      if (size > headerSize_ + 2) {
-        //校验功能码
-        if (buf[0] != addr_ & 0xff) {
-          errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[0]);
-          return -1;
-        } else if (buf[1] != (code_ & 0xff)) {
-          errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[1]);
-          return -2;
-        }
-        //读指令校验字节数量
-        if (mode_ == CommandType::ReadCommand) {
-          int expectByteNums = (regNum_ * GetRegisterBitNum()) % 8 == 0 ? regNum_ * GetRegisterBitNum() / 8 : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
-          if (buf[2] != expectByteNums) {
-            errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
-            // 校验失败要返回错误，否则可能会一直重复读
-            return -3;
-          }
-        }
-        //计算CRC
-        // TODO::有的数据包可能尾部多些字节，现在的写法会导致计算CRC失败 ，接收超时
-        std::vector<uint8_t> crc;
-        check_(buf.data(), size - 2, false, crc);
-
-        if ((crc[0] == buf[size - 2]) && (crc[1] == buf[size - 1])) {
-          if (mode_ == CommandType::ReadCommand){
-          if (size < (3 + buf[2] + 2)) {
-            return 0;
-          }
-          // 加强一个长度校验
-          if (size > (3 + buf[2] + 2)) {
-            return -4;
-          }
-          }
-          return size;  // CRC OK,存在一个数据包
-        }
-
-        errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" +
-                  std::to_string(buf[size - 2] << 8 | buf[size - 1]);
+      if (size < 2) {
+        return 0;
+      }
+      if (buf[0] != (addr_ & 0xff)) {
+        errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[0]);
+        return -1;
+      }
+      if (buf[1] != (code_ & 0xff)) {
+        errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[1]);
+        return -2;
       }
 
+      std::size_t expectedSize = 8;
+      if (mode_ == CommandType::ReadCommand) {
+        if (size < headerSize_) {
+          return 0;
+        }
+        int expectByteNums = (regNum_ * GetRegisterBitNum() + 7) / 8;
+        if (buf[2] != expectByteNums) {
+          errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[2]);
+          return -3;
+        }
+        expectedSize = headerSize_ + static_cast<std::size_t>(buf[2]) + 2;
+      }
+
+      int frameSizeStatus = checkFrameSize(expectedSize);
+      if (frameSizeStatus <= 0) {
+        return frameSizeStatus;
+      }
+
+      std::vector<uint8_t> crc;
+      check_(buf.data(), static_cast<int>(expectedSize - 2), false, crc);
+      if ((crc[0] == buf[expectedSize - 2]) && (crc[1] == buf[expectedSize - 1])) {
+        return static_cast<int>(expectedSize);
+      }
+
+      errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" +
+                std::to_string(buf[expectedSize - 2] << 8 | buf[expectedSize - 1]);
+    } break;
+    case ModbusType::kModbusRTU_PDU: {
+      if (size < 2) {
+        return 0;
+      }
+      if (buf[0] != (addr_ & 0xff)) {
+        errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[0]);
+        return -1;
+      }
+      if (buf[1] != (code_ & 0xff)) {
+        errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[1]);
+        return -2;
+      }
+
+      std::size_t expectedSize = 8;
+      if (mode_ == CommandType::ReadCommand) {
+        if (size < headerSize_) {
+          return 0;
+        }
+        uint16_t payloadLen = (static_cast<uint16_t>(buf[2]) << 8) | buf[3];
+        int expectByteNums = (regNum_ * GetRegisterBitNum() + 7) / 8;
+        if (payloadLen != expectByteNums) {
+          errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(payloadLen);
+          return -3;
+        }
+        expectedSize = headerSize_ + static_cast<std::size_t>(payloadLen) + 2;
+      }
+
+      int frameSizeStatus = checkFrameSize(expectedSize);
+      if (frameSizeStatus <= 0) {
+        return frameSizeStatus;
+      }
+
+      std::vector<uint8_t> crc;
+      check_(buf.data(), static_cast<int>(expectedSize - 2), false, crc);
+      if ((crc[0] == buf[expectedSize - 2]) && (crc[1] == buf[expectedSize - 1])) {
+        return static_cast<int>(expectedSize);
+      }
+
+      errMsg_ = "CRC_ERR|" + std::to_string(crc[0] << 8 | crc[1]) + "|" +
+                std::to_string(buf[expectedSize - 2] << 8 | buf[expectedSize - 1]);
     } break;
     case ModbusType::kModbusTCP: {
-      std::size_t size = buf.size();
+      if (size < mdbsHeaderSize_) {
+        return 0;
+      }
 
-      if (size > headerSize_) {
-        uint16_t payloadLen = (buf[4] << 8) | buf[5];
-        //校验功能码
+      uint16_t payloadLen = (static_cast<uint16_t>(buf[4]) << 8) | buf[5];
+      std::size_t expectedSize = mdbsHeaderSize_ + static_cast<std::size_t>(payloadLen);
+      if (payloadLen < 2) {
+        errMsg_ = "FRAME_LEN_ERR|2|" + std::to_string(payloadLen);
+        return kFrameLengthError;
+      }
+
+      if (size >= 8) {
         if (buf[6] != addr_) {
           errMsg_ = "ADDR_ERR|" + std::to_string(addr_) + "|" + std::to_string(buf[6]);
           return -1;
-        } else if (buf[7] != (code_ & 0xff)) {
+        }
+        if (buf[7] != (code_ & 0xff)) {
           errMsg_ = "FUNCCODE_ERR|" + std::to_string(code_) + "|" + std::to_string(buf[7]);
           return -2;
         }
-        if (mode_ == CommandType::ReadCommand) {
-          //读指令校验len
-          uint8_t expectByteNums =
-              (regNum_ * GetRegisterBitNum()) % 8 == 0
-                  ? regNum_ * GetRegisterBitNum() / 8
-                  : ((regNum_ * GetRegisterBitNum()) / 8) + 1;
-          // 校验数据包的设置的长度是否符合协议规范
-          if ((buf[8] != expectByteNums)) {
+      }
+      if (mode_ == CommandType::ReadCommand) {
+        if (payloadLen < 3) {
+          errMsg_ = "FRAME_LEN_ERR|3|" + std::to_string(payloadLen);
+          return kFrameLengthError;
+        }
+        if (size >= headerSize_) {
+          int expectByteNums = (regNum_ * GetRegisterBitNum() + 7) / 8;
+          if (buf[8] != expectByteNums) {
             errMsg_ = "BYTELEN_ERR|" + std::to_string(expectByteNums) + "|" + std::to_string(buf[8]);
-            // 校验失败要返回错误，否则可能会一直重复读
             return -3;
           }
         }
-        if ((payloadLen + mdbsHeaderSize_) <= size) {
-          // 刚好一个完整包的数据
-          return size;
-        }
       }
+
+      int frameSizeStatus = checkFrameSize(expectedSize);
+      if (frameSizeStatus <= 0) {
+        return frameSizeStatus;
+      }
+      return static_cast<int>(expectedSize);
     } break;
     case ModbusType::kModbusASCII: {
-      int size = buf.size();
       if (size > 2) {
         //校验起始符
         if (buf[0] != 0x3A) {
