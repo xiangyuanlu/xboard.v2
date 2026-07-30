@@ -1818,6 +1818,8 @@ int CollectApp::GetCollectConfig(
                  cfg_->agent_manager.collect_thread_watchdog_stall_ms);
   config.emplace("collect_thread_watchdog_restart_cooldown_ms",
                  cfg_->agent_manager.collect_thread_watchdog_restart_cooldown_ms);
+  config.emplace("collect_thread_watchdog_max_interrupt_attempts",
+                 cfg_->agent_manager.collect_thread_watchdog_max_interrupt_attempts);
   return 0;
 }
 

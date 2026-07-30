@@ -1,8 +1,11 @@
 #include "scheduler_worker.h"
 
+#include <errno.h>
 #include <sched.h>
 #include <stdio.h>
+#include <sys/syscall.h>
 #include <time.h>
+#include <unistd.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -34,6 +37,10 @@ inline void monotonic_sleep_ms(int ms) {
   ts.tv_nsec = (ms % 1000) * 1000000L;
   while (clock_nanosleep(CLOCK_MONOTONIC, 0, &ts, &ts) == EINTR) {}
 }
+
+inline int current_native_tid() {
+  return static_cast<int>(syscall(SYS_gettid));
+}
 }  // namespace
 
 SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {
@@ -61,6 +68,8 @@ SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {
   watchdog_stall_ms_ = LoadConfigInt("collect_thread_watchdog_stall_ms", 30000);
   watchdog_restart_cooldown_ms_ = LoadConfigInt(
       "collect_thread_watchdog_restart_cooldown_ms", 60000);
+  watchdog_max_interrupt_attempts_ = LoadConfigInt(
+      "collect_thread_watchdog_max_interrupt_attempts", 3);
 }
 
 SchedulerWorker::~SchedulerWorker() {
@@ -81,6 +90,7 @@ SchedulerWorker::~SchedulerWorker() {
       if (threads_[i].joinable()) {
         threads_[i].join();
       }
+      worker_runtime_[i].native_tid.store(0);
       worker_runtime_[i].state.store(WorkerRunState::Idle);
     }
   }
@@ -147,6 +157,7 @@ int SchedulerWorker::Concurrency(int num) {
       if (threads_[id].joinable()) {
         threads_[id].join();
       }
+      worker_runtime_[id].native_tid.store(0);
       worker_runtime_[id].state.store(WorkerRunState::Idle);
       {
         std::lock_guard<std::mutex> runtime_lock(mtx_runtime_);
@@ -160,16 +171,6 @@ int SchedulerWorker::Concurrency(int num) {
 }
 
 int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, int cmdNum) {
-  struct ThreadExitGuard {
-    SchedulerWorker* worker;
-    int id;
-    ~ThreadExitGuard() { worker->MarkThreadExited(id); }
-  } exit_guard{this, id};
-
-  if (id >= 0 && id < static_cast<int>(worker_runtime_.size())) {
-    worker_runtime_[id].state.store(WorkerRunState::Running);
-  }
-
   if (cmdIdx < 0 || cmdNum < 1) {
     Error("order number is less than threads");
     return -1;
@@ -511,6 +512,20 @@ void SchedulerWorker::WatchdogScan() {
   for (int id = 0; id < active && id < static_cast<int>(worker_runtime_.size()); ++id) {
     auto& rt = worker_runtime_[id];
     WorkerRunState state = rt.state.load();
+
+    if (state == WorkerRunState::Running ||
+        state == WorkerRunState::Starting) {
+      int nativeTid = rt.native_tid.load();
+      if (nativeTid > 0 && !IsNativeThreadAlive(nativeTid)) {
+        if (MarkMissingThreadExited(id, nativeTid)) {
+          Error("collect thread watchdog detected missing native thread, "
+                "worker:{}, id:{}, tid:{}, mark exited for restart",
+                static_cast<void*>(this), id, nativeTid);
+        }
+        state = rt.state.load();
+      }
+    }
+
     if (state == WorkerRunState::Exited) {
       RestartThread(id, "worker exited");
       continue;
@@ -528,6 +543,9 @@ void SchedulerWorker::WatchdogScan() {
       rt.last_execnum.store(curExec);
       rt.last_active_ms.store(now);
       rt.interrupt_requested.store(false);
+      rt.last_interrupt_ms.store(0);
+      rt.interrupt_attempts.store(0);
+      rt.interrupt_failure_reported.store(false);
       continue;
     }
 
@@ -536,31 +554,51 @@ void SchedulerWorker::WatchdogScan() {
       continue;
     }
 
+    int attempts = rt.interrupt_attempts.load();
     std::string transferParam = CopyTransferParam(id);
-    Warn("collect thread watchdog detected stall, worker:{}, id:{}, "
-         "idle_ms:{}, cmd_idx:{}, cmd_num:{}, transfer:{}",
-         static_cast<void*>(this), id, idleMs,
-         collect_thread_parm_[id].cmdindex_.load(),
-         collect_thread_parm_[id].cmdnum_.load(), transferParam);
+    if (attempts >= watchdog_max_interrupt_attempts_) {
+      if (!rt.interrupt_failure_reported.exchange(true)) {
+        Error("collect thread watchdog failed to wake stalled thread after {} "
+              "interrupt attempts, worker:{}, id:{}, tid:{}, idle_ms:{}, "
+              "cmd_idx:{}, cmd_num:{}, transfer:{}",
+              attempts, static_cast<void*>(this), id, rt.native_tid.load(),
+              idleMs, collect_thread_parm_[id].cmdindex_.load(),
+              collect_thread_parm_[id].cmdnum_.load(), transferParam);
+      }
+      continue;
+    }
 
-    if (!rt.interrupt_requested.exchange(true)) {
-      // 首次检测到卡死：唤醒线程（eventfd 中断），给一个停滞周期观察是否恢复。
+    if (attempts == 0) {
+      Warn("collect thread watchdog detected stall, interrupt attempt:{}/{}, "
+           "worker:{}, id:{}, tid:{}, idle_ms:{}, cmd_idx:{}, cmd_num:{}, "
+           "transfer:{}",
+           attempts + 1, watchdog_max_interrupt_attempts_,
+           static_cast<void*>(this), id, rt.native_tid.load(), idleMs,
+           collect_thread_parm_[id].cmdindex_.load(),
+           collect_thread_parm_[id].cmdnum_.load(), transferParam);
       CloseStalledTransfer(id);
+      rt.interrupt_requested.store(true);
+      rt.interrupt_attempts.store(attempts + 1);
+      rt.last_interrupt_ms.store(now);
       rt.last_active_ms.store(now);
       continue;
     }
 
-    // 仍未恢复：interrupt 是安全且幂等的，按冷却周期持续重发唤醒，而不是放弃。
-    // （线程的串口 fd 为 O_NONBLOCK，唯一阻塞点是 poll，已可被 eventfd 唤醒。）
-    int64_t lastRestart = rt.last_restart_ms.load();
-    if (lastRestart == 0 || now - lastRestart >= watchdog_restart_cooldown_ms_) {
-      Error("collect thread id:{} still stalled after interrupt, re-issue "
-            "interrupt, worker:{}, idle_ms:{}",
-            id, static_cast<void*>(this), idleMs);
-      CloseStalledTransfer(id);
-      rt.last_restart_ms.store(now);
-      rt.last_active_ms.store(now);
+    int64_t lastInterrupt = rt.last_interrupt_ms.load();
+    if (lastInterrupt != 0 &&
+        now - lastInterrupt < watchdog_restart_cooldown_ms_) {
+      continue;
     }
+
+    Error("collect thread still stalled after interrupt, re-issue attempt:{}/{}, "
+          "worker:{}, id:{}, tid:{}, idle_ms:{}, transfer:{}",
+          attempts + 1, watchdog_max_interrupt_attempts_,
+          static_cast<void*>(this), id, rt.native_tid.load(), idleMs,
+          transferParam);
+    CloseStalledTransfer(id);
+    rt.interrupt_attempts.store(attempts + 1);
+    rt.last_interrupt_ms.store(now);
+    rt.last_active_ms.store(now);
   }
 }
 
@@ -578,7 +616,11 @@ void SchedulerWorker::StartWorkerThread(int id, const std::string& transferParam
   auto& rt = worker_runtime_[id];
   rt.last_execnum.store(0);
   rt.last_active_ms.store(NowMs());
+  rt.last_interrupt_ms.store(0);
+  rt.native_tid.store(0);
+  rt.interrupt_attempts.store(0);
   rt.interrupt_requested.store(false);
+  rt.interrupt_failure_reported.store(false);
   rt.normal_stop_requested.store(false);
   rt.state.store(WorkerRunState::Starting);
 
@@ -588,13 +630,20 @@ void SchedulerWorker::StartWorkerThread(int id, const std::string& transferParam
 
   std::thread trd = std::thread(
       [this, id, transferParam, cmdIdx, cmdNum, cpuId]() {
+        struct ThreadExitGuard {
+          SchedulerWorker* worker;
+          int id;
+          ~ThreadExitGuard() { worker->MarkThreadExited(id); }
+        } exit_guard{this, id};
+
+        MarkThreadStarted(id);
         try {
           bind_thread_to_cpu(pthread_self(), cpuId);
           this->Work(id, transferParam, cmdIdx, cmdNum);
         } catch (const std::exception& e) {
-          Error("fail to bind thread to cpu:{}", e.what());
+          Error("collect thread terminated by exception:{}", e.what());
         } catch (...) {
-          Error("fail to bind thread to cpu");
+          Error("collect thread terminated by unknown exception");
         }
       });
   threads_[id] = std::move(trd);
@@ -641,25 +690,85 @@ bool SchedulerWorker::RestartThread(int id, const std::string& reason) {
   return true;
 }
 
+void SchedulerWorker::MarkThreadStarted(int id) {
+  if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return;
+  auto& rt = worker_runtime_[id];
+  rt.native_tid.store(current_native_tid());
+  rt.state.store(WorkerRunState::Running);
+}
+
 void SchedulerWorker::MarkThreadHeartbeat(int id) {
   if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return;
-  worker_runtime_[id].last_active_ms.store(NowMs());
-  worker_runtime_[id].last_execnum.store(collect_thread_parm_[id].execnum_.load());
+  auto& rt = worker_runtime_[id];
+  rt.last_active_ms.store(NowMs());
+  rt.last_execnum.store(collect_thread_parm_[id].execnum_.load());
+
+  int attempts = rt.interrupt_attempts.exchange(0);
+  if (attempts > 0) {
+    Info("collect thread recovered after watchdog interrupt, worker:{}, id:{}, "
+         "tid:{}, attempts:{}",
+         static_cast<void*>(this), id, rt.native_tid.load(), attempts);
+  }
+  rt.last_interrupt_ms.store(0);
+  rt.interrupt_requested.store(false);
+  rt.interrupt_failure_reported.store(false);
 }
 
 void SchedulerWorker::MarkThreadExited(int id) {
   if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return;
 
+  auto& rt = worker_runtime_[id];
+  rt.native_tid.store(0);
+  rt.last_interrupt_ms.store(0);
+  rt.interrupt_attempts.store(0);
+  rt.interrupt_requested.store(false);
+  rt.interrupt_failure_reported.store(false);
+
   {
     std::lock_guard<std::mutex> lock(mtx_runtime_);
-    worker_runtime_[id].transfer.reset();
+    rt.transfer.reset();
   }
 
   bool shouldRestart = !disposed_.load() &&
-                       !worker_runtime_[id].normal_stop_requested.load() &&
+                       !rt.normal_stop_requested.load() &&
                        id < concurrency_.load();
-  worker_runtime_[id].state.store(shouldRestart ? WorkerRunState::Exited
-                                                : WorkerRunState::Idle);
+  rt.state.store(shouldRestart ? WorkerRunState::Exited
+                               : WorkerRunState::Idle);
+}
+
+bool SchedulerWorker::MarkMissingThreadExited(int id, int nativeTid) {
+  if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return false;
+
+  auto& rt = worker_runtime_[id];
+  if (nativeTid <= 0 || rt.native_tid.load() != nativeTid) return false;
+
+  WorkerRunState state = rt.state.load();
+  while (state == WorkerRunState::Running ||
+         state == WorkerRunState::Starting) {
+    if (rt.state.compare_exchange_weak(state, WorkerRunState::Exited)) {
+      int expectedTid = nativeTid;
+      rt.native_tid.compare_exchange_strong(expectedTid, 0);
+      rt.last_interrupt_ms.store(0);
+      rt.interrupt_attempts.store(0);
+      rt.interrupt_requested.store(false);
+      rt.interrupt_failure_reported.store(false);
+      {
+        std::lock_guard<std::mutex> lock(mtx_runtime_);
+        rt.transfer.reset();
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+bool SchedulerWorker::IsNativeThreadAlive(int nativeTid) const {
+  if (nativeTid <= 0) return false;
+
+  errno = 0;
+  long rc = syscall(SYS_tgkill, getpid(), nativeTid, 0);
+  if (rc == 0) return true;
+  return errno != ESRCH;
 }
 
 void SchedulerWorker::BindTransfer(
