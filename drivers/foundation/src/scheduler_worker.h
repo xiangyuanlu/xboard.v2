@@ -42,8 +42,11 @@ class SchedulerWorker {
   void StartWorkerThread(int id, const std::string& transferParam,
                          int cmdIdx, int cmdNum);
   bool RestartThread(int id, const std::string& reason);
+  void MarkThreadStarted(int id);
   void MarkThreadHeartbeat(int id);
   void MarkThreadExited(int id);
+  bool MarkMissingThreadExited(int id, int nativeTid);
+  bool IsNativeThreadAlive(int nativeTid) const;
   void BindTransfer(
       int id, const std::shared_ptr<xbrother::transfer::ITransfer>& transfer,
       const std::string& transferParam);
@@ -107,8 +110,12 @@ class SchedulerWorker {
     std::atomic<uint> last_execnum{0};
     std::atomic<int64_t> last_active_ms{0};
     std::atomic<int64_t> last_restart_ms{0};
+    std::atomic<int64_t> last_interrupt_ms{0};
     std::atomic<int> restart_count{0};
+    std::atomic<int> native_tid{0};
+    std::atomic<int> interrupt_attempts{0};
     std::atomic<bool> interrupt_requested{false};
+    std::atomic<bool> interrupt_failure_reported{false};
     std::atomic<bool> normal_stop_requested{false};
     std::string transfer_param;  // protected by mtx_runtime_
     std::weak_ptr<xbrother::transfer::ITransfer> transfer;  // protected by mtx_runtime_
@@ -120,5 +127,6 @@ class SchedulerWorker {
   std::atomic<bool> watchdog_paused_{false};
   int watchdog_stall_ms_{30000};
   int watchdog_restart_cooldown_ms_{60000};
+  int watchdog_max_interrupt_attempts_{3};
   std::atomic<bool> stopMonit_ = false;  //退出采集线程
 };

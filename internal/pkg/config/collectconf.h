@@ -79,7 +79,8 @@ struct AgentMgrConf {
   std::string collect_thread_watchdog_check_interval_ms;     //采集线程狗检查间隔，单位：毫秒
   std::string collect_thread_watchdog_stall_ms;              //采集线程心跳停滞阈值，单位：毫秒
   std::string collect_thread_watchdog_restart_cooldown_ms;   //采集线程重启冷却时间，单位：毫秒
-  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, lua_extra_library, break_off_value, collect_rule, failQueue, coroutine, default_priority, repeat_push_interval, collect_thread_watchdog_check_interval_ms, collect_thread_watchdog_stall_ms, collect_thread_watchdog_restart_cooldown_ms));
+  std::string collect_thread_watchdog_max_interrupt_attempts;  //采集线程唤醒最大尝试次数
+  XPACK(O(agents, template_path, protocol_path, alp_protocol_path, plugin_path, virtual_path, lua_extra_library, break_off_value, collect_rule, failQueue, coroutine, default_priority, repeat_push_interval, collect_thread_watchdog_check_interval_ms, collect_thread_watchdog_stall_ms, collect_thread_watchdog_restart_cooldown_ms, collect_thread_watchdog_max_interrupt_attempts));
 };
 
 //下游处理器topic配置
