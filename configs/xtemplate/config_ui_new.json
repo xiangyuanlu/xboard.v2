@@ -1766,6 +1766,64 @@
                         }
                     ],
                     "title": "UDP\u670d\u52a1\u7aef"
+                },
+                {
+                    "group": "source_ip,port",
+                    "id": "LuaUdpServerTransfer",
+                    "params": [{
+                            "default": "LuaUdpServerTransfer",
+                            "encrypt": "false",
+                            "key": "transfer",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "",
+                            "title": "\u901a\u4fe1\u5668",
+                            "validate": "",
+                            "validate_info": "",
+                            "value": "LuaUdpServerTransfer",
+                            "value_type": "const"
+                        },
+                        {
+                            "default": "",
+                            "encrypt": "false",
+                            "key": "source_ip",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "UDP\u62a5\u6587\u53d1\u9001\u7aef\u7684\u6e90IP\u5730\u5740\uff0c\u7528\u4e8e\u540c\u4e00\u76d1\u542c\u7aef\u53e3\u4e0b\u533a\u5206\u5e76\u8def\u7531\u4e0d\u540c\u8bbe\u5907",
+                            "title": "\u53d1\u9001\u7aef\u6e90IP\u5730\u5740",
+                            "validate": "^((2[0-4]\\d|25[0-5]|[01]?\\d\\d?)\\.){3}(2[0-4]\\d|25[0-5]|[01]?\\d\\d?)$",
+                            "validate_info": "\u975e\u6cd5\u7684IP\u5730\u5740",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "162",
+                            "encrypt": "false",
+                            "key": "port",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "\u8bbe\u5907\u7aef\u53e3",
+                            "title": "\u76d1\u542c\u7aef\u53e3",
+                            "validate": "^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$",
+                            "validate_info": "\u5fc5\u987b\u4e3a1\u523065535\u4e4b\u95f4\u7684\u6570\u5b57",
+                            "value": "",
+                            "value_type": "edit"
+                        },
+                        {
+                            "default": "5000",
+                            "encrypt": "false",
+                            "key": "timeout",
+                            "mandatory": "true",
+                            "public": "true",
+                            "tip": "",
+                            "title": "\u8d85\u65f6\u65f6\u95f4(ms)",
+                            "validate": "^[1-9][0-9]{3,}$",
+                            "validate_info": "\u8d85\u65f6\u65f6\u95f4\u6700\u5c0f\u4e3a1000",
+                            "value": "1000",
+                            "value_type": "edit"
+                        }
+                    ],
+                    "title": "UDP\u670d\u52a1\u7aef"
                 }
             ],
             "id": "transfer",

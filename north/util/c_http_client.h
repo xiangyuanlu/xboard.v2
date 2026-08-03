@@ -54,6 +54,7 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
       return false;
     }
 
+    cancelled_ = false;
     mpromise_ = std::make_shared<std::promise<boost::system::error_code>>();
     context ctx(u, http_method::POST, "");
     async_connect(ctx);
@@ -64,6 +65,7 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
 
     if (status == std::future_status::timeout) {
       mpromise_ = nullptr;
+      cancel_and_close();
       return false;
     }
     mpromise_ = nullptr;
@@ -101,6 +103,7 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
     mpromise_ = nullptr;
 
     if (status == std::future_status::timeout) {
+      cancel_and_close();
       return false;
     }
     auto result = future.get();
@@ -118,14 +121,7 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
   }
 
   void close(bool close_ssl = true) {
-    boost::system::error_code ec;
-
-    if (!has_connected_) return;
-
-    has_connected_ = false;
-    timer_.cancel(ec);
-    socket_.shutdown(boost::asio::ip::tcp::socket::shutdown_both, ec);
-    socket_.close(ec);
+    cancel_and_close();
   }
 
  private:
@@ -183,6 +179,18 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
     timer_.cancel();
   }
 
+  void cancel_and_close() {
+    boost::system::error_code ec;
+    cancelled_ = true;
+    resolver_.cancel();
+    timer_.cancel(ec);
+    if (socket_.is_open()) {
+      socket_.shutdown(boost::asio::ip::tcp::socket::shutdown_both, ec);
+      socket_.close(ec);
+    }
+    has_connected_ = false;
+  }
+
   void async_connect(context ctx) {
     reset_timer();
     boost::asio::ip::tcp::resolver::query query(ctx.host, ctx.port);
@@ -190,9 +198,9 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
         query, [this, self = this->shared_from_this(), ctx = std::move(ctx)](
                    boost::system::error_code ec,
                    const boost::asio::ip::tcp::resolver::iterator &it) {
-          if (ec) {
+          if (ec || cancelled_.load()) {
             if (mpromise_) {
-              mpromise_->set_value(ec);
+              mpromise_->set_value(ec ? ec : boost::asio::error::operation_aborted);
             }
             return;
           }
@@ -203,21 +211,20 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
                   boost::system::error_code ec,
                   const boost::asio::ip::tcp::resolver::iterator &) {
                 cancel_timer();
-                if (!ec) {
-                  has_connected_ = true;
-                  boost::system::error_code error_ignored;
-                  socket_.set_option(boost::asio::ip::tcp::no_delay(true),
-                                     error_ignored);
-                  do_read();
+                if (ec || cancelled_.load() || !socket_.is_open()) {
                   if (mpromise_) {
-                    mpromise_->set_value(ec);
-                  }
-                } else {
-                  if (mpromise_) {
-                    mpromise_->set_value(ec);
+                    mpromise_->set_value(ec ? ec : boost::asio::error::operation_aborted);
                   }
                   close();
                   return;
+                }
+                has_connected_ = true;
+                boost::system::error_code error_ignored;
+                socket_.set_option(boost::asio::ip::tcp::no_delay(true),
+                                   error_ignored);
+                do_read();
+                if (mpromise_) {
+                  mpromise_->set_value(ec);
                 }
               });
         });
@@ -231,6 +238,7 @@ class c_http_client : public std::enable_shared_from_this<c_http_client> {
 
  private:
   std::atomic_bool has_connected_ = false;
+  std::atomic_bool cancelled_ = false;
   cinatra::callback_t cb_;
   std::atomic_bool in_progress_ = false;
 

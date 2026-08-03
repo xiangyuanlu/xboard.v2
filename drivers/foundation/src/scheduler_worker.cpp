@@ -208,6 +208,14 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
   //   transfer->Connect();
   // }
   BindTransfer(id, transfer, tranferParam);
+  const bool is_lua_udp_server =
+    tranferParam.find("transfer=LuaUdpServerTransfer") !=
+    std::string::npos;
+  const bool is_tcp_client =
+    tranferParam.find("transfer=TcpTransfer") != std::string::npos;
+  const bool close_transfer_on_standby =
+    is_lua_udp_server || is_tcp_client;
+  bool standby_transfer_closed = false;
   pthread_setname_np(pthread_self(), "collect");
 
   std::vector<std::shared_ptr<ICommand>> commnds;
@@ -223,6 +231,13 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
     MarkThreadHeartbeat(id);
     // 备机空转：如果当前节点不是主机，则不执行采集命令，等待角色切换
     if (!xbrother::RoleManager::Instance().IsMaster()) {
+      if (!standby_transfer_closed) {
+        if (close_transfer_on_standby && transfer->IsConnected()) {
+          Info("standby closes transfer connection:{}", tranferParam);
+          transfer->Close();
+        }
+        standby_transfer_closed = true;
+      }
       std::this_thread::sleep_for(std::chrono::milliseconds(1000));
       // 仍需检查销毁和并发退出条件
       if (disposed_.load() || 0 == concurrency_.load() ||
@@ -230,6 +245,13 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
         return 0;
       }
       continue;
+    }
+    if (standby_transfer_closed) {
+      if (close_transfer_on_standby) {
+        transfer->Reset("active");
+        Info("active resumes transfer connection:{}", tranferParam);
+      }
+      standby_transfer_closed = false;
     }
 
     if(0 == concurrency_.load()){
@@ -254,6 +276,10 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
     int deletedNum = 0;
 
     for (int i = 0; i < commnds.size();) {
+      if (!xbrother::RoleManager::Instance().IsMaster()) {
+        break;
+      }
+
       if(0 == concurrency_.load()){
           Error("thread {} id:{} exit, because concurrency_ = zero", tranferParam, id);
           return 0;      
@@ -321,6 +347,10 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       }
     }
 
+    if (!xbrother::RoleManager::Instance().IsMaster()) {
+      continue;
+    }
+
     // 兼容只有控制测点没有读测点的场景
     if ((commnds.size() > 0) && (deletedNum == commnds.size())) {
       Error("thread {} exit, all board are deleted", tranferParam);
@@ -335,6 +365,10 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
     std::shared_ptr<ICommand> cmdWr = agent_.GetControlCommand();
     if (cmdWr != nullptr) {
       agent_.executor_->Exec(*cmdWr, *transfer);
+    }
+
+    if (!xbrother::RoleManager::Instance().IsMaster()) {
+      continue;
     }
 
     ++collect_index;
@@ -366,6 +400,9 @@ int SchedulerWorker::Work(int id, const std::string& tranferParam, int cmdIdx, i
       }
 
       for (auto& cmd : agent_.soe_commnds_) {
+        if (!xbrother::RoleManager::Instance().IsMaster()) {
+          break;
+        }
         // 用于标记程序还在运行
         ++collect_thread_parm_[id].execnum_;
         MarkThreadHeartbeat(id);

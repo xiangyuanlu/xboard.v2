@@ -28,6 +28,7 @@
 		"virtual_path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/limit",
 		"lua_extra_library": "",
 		"break_off_value": "-",
+		"collect_rule": "new",
 		"failQueue": {
 			"capacity": 1000,
 			"sleepInterval": 20
@@ -69,8 +70,16 @@
 		"path":"@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/substitute/substitute.json",
 		"persist":false
 	},
+	"capCmd": {
+		"path": "@RUNTIME_ROOTFS@/opt/data/glusterfsdata/mount/xtemplate.v2/capCmd/capCmd.json",
+		"persist": true
+    },
+	"ha": {
+		"ha_mode": "{{ getv "/deployment/haMode" "" }}",
+		"service_host": "{{ getv "/service/serviceHost" "" }}"
+    },
 	"north_nats":{
-		"target": "nats://
+		"target":"nats://
                 {{- $haMode := getv "/deployment/haMode" -}}
                 {{- if and $haMode (eq $haMode "disaster-recovery-hot-standby") -}}
                 127.0.0.1:{{ getv "/xanole/nats" "6882"}}
@@ -88,6 +97,7 @@
 		"guid":"127.0.0.1:{{getv "/xbroker.v2/envoyproxy1" "6950"}}",
 		"id":"12345",
 		"name":"nats-conf",
-		"protocol":"nats"
+		"protocol":"nats",
+		"format": " {{- if exists "/xanole/pb_input" }}pb{{- else }}json{{- end}}"
   }
 }

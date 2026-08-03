@@ -312,7 +312,7 @@ CommandStatus PingpongCommandExecutor::Do(ICommand& cmd, ITransfer& transfer) {
   //使用了RAII 特性，函数返回前统一作下延时
   // defer _{nullptr, [&](auto&&) { WaitThisCmd(*board, command); }};
 
-  if (command.retryNum_ >= board->status_.CfgNum_) {
+  if (command.retryNum_ >= board->retry_times_) {
     command.retryNum_ = 0;
   }
   if (command.retryNum_ < 0) {
@@ -560,7 +560,7 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
   auto brd = command.board_.lock();
   int cmdSts;
   int retry_times = (brd->retry_times_ <= 0) ? 1 : brd->retry_times_;
-  for (int i = 0; (i < retry_times) && (brd->write_commands_.size() == 0 || i == 0); ++i) {
+  for (int i = 0; i < retry_times; ++i) {
     auto timeStart1 = std::chrono::system_clock::now();
     try
     {
@@ -604,7 +604,6 @@ int PingpongCommandExecutor::Exec(ICommand& cmd, ITransfer& transfer) {
                 brd->board_info_->resource_id, command.id_,
                 retry_times, cmdSts, !isComTransfer);
           }
-          command.retryNum_ = 0;
         }
 
         if ((cmdSts & 0xff) == CommandStatus::kStatusResponseErr) {

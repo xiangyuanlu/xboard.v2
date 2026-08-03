@@ -23,6 +23,8 @@ PACKAGE_MODEL = $(PACKAGES_MODEL)
 PACKAGE_MODEL_LIST = release debug
 PACKAGE_BUILD = `date +%FT%T%z`
 PACKAGE_COMMIT_SHA1 = `git rev-parse HEAD`
+XPK_BIN ?=
+XPK_URL ?= http://pub.yanfa.xbrother.com:8000/Tools/xpk
 
 # 升级脚本列表
 UPGRADE_SCRIPT_LIST = $(wildcard ./etc/upgrade/*)
@@ -50,6 +52,9 @@ arm32_c_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-
 arm32_cxx_compiler_path="/opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/bin/arm-linux-g++"
 arm64_c_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-gcc"
 arm64_cxx_compiler_path="/opt/aarch64--glibc--stable-2020.08-1/bin/aarch64-linux-g++"
+arm32_sdk_root ?= /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot
+arm64_sdk_root ?= /opt/aarch64--glibc--stable-2020.08-1
+amd64_zlib_dir ?= /usr/lib/x86_64-linux-gnu
 #-----------------------------------------------------------------
 
 define env_exchange
@@ -86,6 +91,10 @@ define compile_by_platform
 	elif [ "$(1)" = "amd64" ]; then \
 		echo "amd64 call"; \
 		cp -rf libsystem_centos lib/linux_$(1); \
+		atomic_lib="$$($($(1)_cxx_compiler_path) -print-file-name=libatomic.so.1)"; \
+		test -f "$$atomic_lib"; \
+		cp -Lf "$$atomic_lib" lib/linux_$(1)/libs/libatomic.so.1; \
+		cp -Lf "$$atomic_lib" lib/linux_$(1)/libsystem_centos/libatomic.so.1; \
 	else \
 		echo "arm64 call"; \
 		cp -rf libsystem_arm64 lib/linux_$(1); \
@@ -111,7 +120,9 @@ define create_ect
 	cp -f ./xboard.toml etc/confd/conf.d
 	##旧的刷配置方式
 	mkdir -p etc/confd/templates/xboard
+	cp -f ./collect_ke.json.tmpl etc/confd/templates/collect_ke.json.tmpl
 	cp -f ./collect_ke.json.tmpl etc/confd/templates/xboard
+	cp -f ./collect_ke.json.tmpl etc/config/collect_ke.json.tmpl
 	##新的刷配置方式
 	cp -f ./collect_ke_new.json.tmpl etc/chart/templates/config
 	mv etc/chart/templates/config/collect_ke_new.json.tmpl etc/chart/templates/config/collect_ke.json
@@ -119,19 +130,24 @@ define create_ect
 	cp -f ./xboard.xbrother ./xboard.xbrother.arm64 ./xboard.xbrother.embedded ./etc/monitrc
 
 	##删除不需要的插件
-	rm -rf $(ROOT_PATH)/lib/linux_arm32/libmqtt_northor.so
-	rm -rf $(ROOT_PATH)/lib/linux_arm64/libmqtt_northor.so
-	rm -rf $(ROOT_PATH)/lib/linux_amd64/libmqtt_northor.so
+	rm -f $(ROOT_PATH)/lib/linux_arm32/libs/libmqtt_northor.so
+	rm -f $(ROOT_PATH)/lib/linux_arm64/libs/libmqtt_northor.so
+	rm -f $(ROOT_PATH)/lib/linux_amd64/libs/libmqtt_northor.so
 endef
 
 define pack_from_xpk
 	##删除旧的文件和打包工具，下载最新的工具
 	echo "version=$(1)"
 	rm -rf ./output
-	rm -f ./xpk
-	wget pub.yanfa.xbrother.com:8000/Tools/xpk
-	chmod +x ./xpk
-	./xpk pack -m manifest.yaml -t=$(1)
+	if [ -n "$(XPK_BIN)" ]; then \
+		test -x "$(XPK_BIN)"; \
+		"$(XPK_BIN)" pack -m manifest.yaml -t=$(1); \
+	else \
+		rm -f ./xpk; \
+		wget -O ./xpk "$(XPK_URL)"; \
+		chmod +x ./xpk; \
+		./xpk pack -m manifest.yaml -t=$(1); \
+	fi
 endef
 
 
@@ -156,7 +172,7 @@ build:
 	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
 		sudo rm -rf /usr/local/lib/libz.*; \
 	fi
-	sudo cp -P /opt/aarch64--glibc--stable-2020.08-1/aarch64-buildroot-linux-gnu/sysroot/usr/lib/libz.* /usr/local/lib
+	sudo cp -P $(arm64_sdk_root)/aarch64-buildroot-linux-gnu/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm64)
 	cd $(code_path)/build;make clean;
@@ -165,7 +181,7 @@ build:
 	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
 		sudo rm -rf /usr/local/lib/libz.*; \
 	fi
-	sudo cp -P /opt/arm-buildroot-linux-gnueabihf_sdk-buildroot/arm-buildroot-linux-gnueabihf/sysroot/usr/lib/libz.* /usr/local/lib
+	sudo cp -P $(arm32_sdk_root)/arm-buildroot-linux-gnueabihf/sysroot/usr/lib/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,arm32)
 	cd $(code_path)/build;make clean;
@@ -174,7 +190,7 @@ build:
 	if ls /usr/local/lib/libz.* 1> /dev/null 2>&1; then \
 		sudo rm -rf /usr/local/lib/libz.*; \
 	fi
-	sudo cp -P /usr/lib/x86_64-linux-gnu/libz.* /usr/local/lib
+	sudo cp -P $(amd64_zlib_dir)/libz.* /usr/local/lib
 	cd $(code_path)
 	$(call compile_by_platform,amd64)
 

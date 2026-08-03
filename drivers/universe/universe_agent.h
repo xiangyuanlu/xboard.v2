@@ -15,5 +15,8 @@ class UniverseAgent : public AbstractAgent {
    */
   int Match(std::string params) override;
 
-  private:
+ protected:
+  int AdjustThreadNum(const std::shared_ptr<Board>& board,
+                      int thread_num) const override;
+  void RemoveConcurrency(std::shared_ptr<Board> board) override;
 };

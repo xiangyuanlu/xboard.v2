@@ -10,6 +10,11 @@
 
 using namespace std;
 
+int AbstractAgent::AdjustThreadNum(const std::shared_ptr<Board>&,
+                                   int thread_num) const {
+  return thread_num;
+}
+
 AbstractAgent::AbstractAgent(const BoardInfo& info) {
   paramLine_ = info.transfer_param;
   params_ = absl::StrSplit(paramLine_, absl::ByAnyChar(";="));
@@ -40,6 +45,7 @@ int AbstractAgent::AddBoard(shared_ptr<Board> board) {
       threadNum = 1;
     }
   }
+  threadNum = AdjustThreadNum(board, threadNum);
   if (threadNum <= 1000) thread_num_.push_back(threadNum);
   auto max_it = std::max_element(thread_num_.begin(), thread_num_.end());
   if (max_it != thread_num_.end()) {
@@ -70,6 +76,7 @@ int AbstractAgent::InitAddBoard(std::shared_ptr<Board> board) {
       threadNum = 1;
     }
   }
+  threadNum = AdjustThreadNum(board, threadNum);
   if (threadNum <= 1000) thread_num_.push_back(threadNum);
   auto max_it = std::max_element(thread_num_.begin(), thread_num_.end());
   if (max_it != thread_num_.end()) {
@@ -188,6 +195,7 @@ int AbstractAgent::UpdateBoard(shared_ptr<Board> board) {
         threadNum = 1;
       }
     }
+    threadNum = AdjustThreadNum(board, threadNum);
     if (threadNum <= 1000) thread_num_.push_back(threadNum);
     auto max_it = std::max_element(thread_num_.begin(), thread_num_.end());
     if (max_it != thread_num_.end()) {

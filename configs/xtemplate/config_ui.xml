@@ -185,6 +185,12 @@
             <param key="port" value="" default="162" title="监听端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
             <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
         </dialog>
+        <dialog id="LuaUdpServerTransfer" title="UDP服务端" group="source_ip,port">
+            <param key="transfer" value="LuaUdpServerTransfer" default="LuaUdpServerTransfer" title="通信器" value_type="const" validate="" validate_info="" encrypt="false" mandatory="true" tip="" public="true"></param>
+            <param key="source_ip" value="" default="" title="发送端源IP地址" value_type="edit" validate="^((2[0-4]\d|25[0-5]|[01]?\d\d?)\.){3}(2[0-4]\d|25[0-5]|[01]?\d\d?)$" validate_info="非法的IP地址" encrypt="false" mandatory="true" tip="UDP报文发送端的源IP地址，用于同一监听端口下区分并路由不同设备" public="true"></param>
+            <param key="port" value="" default="162" title="监听端口" value_type="edit" validate="^([1-5]\d{0,4}|[7-9]\d{0,3}|[6][0-5]?[0-5]?[0-3]?[0-5]?)$" validate_info="必须为1到65535之间的数字" encrypt="false" mandatory="true" tip="设备端口" public="true"></param>
+            <param key="timeout" value="1000" default="5000" title="超时时间(ms)" value_type="edit" validate="^[1-9][0-9]{3,}$" validate_info="超时时间最小为1000" encrypt="false" mandatory="true" tip="超时时间，单位毫秒" public="true"></param>
+        </dialog>
     </group>
     <group id="filter" title="过滤设置">
         <dialog id="DefFilter" title="默认过滤方式" group="">

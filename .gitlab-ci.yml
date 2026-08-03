@@ -1,57 +1,53 @@
 variables:
-  GIT_STRATEGY: none
+  GIT_STRATEGY: fetch
+  GIT_DEPTH: "0"
+  GIT_SSL_NO_VERIFY: "true"
+  CI_TOOLCHAIN_CACHE_DIR: "/opt/xboard-ci-toolchains"
+  XBOARD_ARM32_SDK_URL: "http://pub.yanfa.xbrother.com/develop/compiler_tool/cpp/arm-buildroot-linux-gnueabihf_sdk-buildroot.tgz"
+  XBOARD_ARM32_SDK_SHA256: "2b91cbcf059a267a60a36b336f478121007e9a6b7b418a96a515eeb5cc02e315"
+  XBOARD_ARM64_SDK_URL: "http://pub.yanfa.xbrother.com/develop/compiler_tool/cpp/aarch64--glibc--stable-2020.08-1.tgz"
+  XBOARD_ARM64_SDK_SHA256: "8810fd3dc6270ee26f0514da6d6e4f32fdd217fa7e9dd358124ec20b10331109"
+  XBOARD_XPK_URL: "http://192.168.1.8:8000/Tools/xpk"
+  XBOARD_XPK_SHA256: "068bcb28cc340dab92520a488d351c511675574091c3ae808505a7755e08a667"
+  XBOARD_GOPUB_URL: "http://192.168.1.8:8000/Tools/gopub"
+  XBOARD_GOPUB_SHA256: "35e48df80a7a114554a7beb78d200165a73ddc8ae8459b2bc5cdb8dac3f3b6b9"
+  XBOARD_PACK_HOST: "root@192.168.33.235"
+  XBOARD_PACK_DIR: "/opt/KE_BUILD_XPK"
+  XBOARD_PACK_IDENTITY_FILE: "/etc/gitlab-runner/xboard_pack_key"
+  XBOARD_PUBLISH_DIR: "/publish_new/Modules/xboard/"
+  XBOARD_PUBLISH_URL: "http://192.168.1.8:8000/Modules/xboard"
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_TAG =~ /^([0-9]+\.[0-9]+\.[0-9]+([._+-][A-Za-z0-9]+)*|V[0-9A-Za-z._+-]+|xboard-v[0-9A-Za-z._+-]+)$/'
+    - when: never
 
 stages:
   - build
-  - analysis
-  
-build-job:
+
+cache:
+  key: "xboard-sdk-v1"
+  policy: pull-push
+  paths:
+    - .ci-cache/toolchains/
+
+xboard-xpk:
   stage: build
   tags:
     - build-check-runner
+  resource_group: xboard-xpk-build
+  timeout: 3 hours
+  before_script:
+    - bash ci/prepare_xboard_toolchains.sh
+    - bash ci/prepare_xboard_tools.sh
   script:
-    - echo "build code....."
-    - echo "current branch is ${CI_COMMIT_REF_NAME}"
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd /root/xboard.v2
-    - else
-    -    git clone --no-verify-ssl git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git
-    -    cd /root/xboard.v2
-    - fi
-    - git checkout .
-    - git checkout master
-    - git pull origin
-    - git checkout $CI_COMMIT_REF_NAME
-    - git pull origin $CI_COMMIT_REF_NAME
-    - cd KE_BUILD
-    - make clean && make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
-    
-analysis-job:
-  stage: analysis
-  tags:
-    - build-check-runner
-  script:
-    - echo "analysis code....."
-    - cd /root
-    - if [ -d "/root/xboard.v2" ];then
-    -    cd /root/xboard.v2
-    - else
-    -    git clone --no-verify-ssl git@gitlab.yanfa.xbrother.com:xboard/xboard.v2.git --quiet
-    -    cd /root/xboard.v2
-    - fi
-    - git checkout .
-    - git pull origin
-    - if [ $CI_COMMIT_REF_NAME == "master" ];then
-    -    echo "scan code on $CI_COMMIT_REF_NAME"
-    -    rm -f ./doc/doc/*.docx
-    -    rm -f ./syswatch/doc/*.docx
-    -    rm -f ./doc/doc/*md
-    -    rm -rf ./north/*.md
-    -    git checkout $CI_COMMIT_REF_NAME
-    -    git pull origin $CI_COMMIT_REF_NAME
-    -    cd KE_BUILD
-    -    make clean && build-wrapper-linux-x86-64 --out-dir bw-outputs make build -e PLATFORM=centos PACKAGES_MODEL=release TAG_VERSION=2.2.0
-    -    cd ..
-    -    sonar-scanner
-    - fi
+    - bash ci/run_xboard_ci.sh
+    - bash ci/publish_xboard.sh
+  after_script:
+    - rm -rf KE_BUILD_XPK/output
+  artifacts:
+    name: "xboard-ci-report-${CI_COMMIT_REF_SLUG}-${CI_COMMIT_SHORT_SHA}"
+    when: always
+    expire_in: 1 week
+    paths:
+      - ci-output/xboard/
