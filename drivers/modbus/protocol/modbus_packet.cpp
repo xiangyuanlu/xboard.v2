@@ -1,5 +1,9 @@
 #include "modbus_packet.h"
-
+namespace {
+  constexpr std::size_t kMaxModbusFrameSize = 65535;
+  constexpr int kFrameLengthError = -4;
+}  // namespace
+  
 uint8_t ModbusRequestPacket::HexMap[] = {'0', '1', '2', '3', '4', '5',
                                          '6', '7', '8', '9', 'A', 'B',
                                          'C', 'D', 'E', 'F'};
@@ -246,6 +250,14 @@ ModbusResponsePacket::ModbusResponsePacket(CommandType mode,
 
 int ModbusResponsePacket::pack() { return 0; };
 int ModbusResponsePacket::unpack() {
+  const std::size_t size = buf.size();
+  if ((type_ == ModbusType::kModbusRTU || type_ == ModbusType::kModbusRTU_PDU ||
+       type_ == ModbusType::kModbusTCP) &&
+      size > kMaxModbusFrameSize) {
+    errMsg_ = "FRAME_TOO_LONG|" + std::to_string(kMaxModbusFrameSize) + "|" + std::to_string(size);
+    return kFrameLengthError;
+  }
+
   switch (type_) {
     case ModbusType::kModbusRTU: {
       const std::size_t size = buf.size();
