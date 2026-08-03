@@ -11,6 +11,8 @@
 #include <cstdint>
 #include <iostream>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include <sched.h>
 #include <stdio.h>
@@ -74,6 +76,7 @@ SchedulerWorker::SchedulerWorker(AbstractAgent& agent) : agent_(agent) {
 
 SchedulerWorker::~SchedulerWorker() {
   disposed_ = true;
+  stopMonit_.store(true);
   watchdog_paused_ = true;
   CloseAllTransfers("worker destructor");
 
@@ -81,6 +84,13 @@ SchedulerWorker::~SchedulerWorker() {
     CollectThreadWatchdogCenter::Instance().Unregister(this);
   }
 
+  if (monit_thread_.joinable()) {
+    monit_thread_.join();
+  }
+
+  // 两阶段停止：锁内 move 待回收线程，锁外 join，避免永久不返回的
+  // 工作线程卡住 mtx_thread_ 导致其它 Concurrency/Reset 全部阻塞。
+  std::vector<std::pair<int, std::thread>> joining;
   {
     std::lock_guard<std::mutex> lock(mtx_thread_);
     concurrency_.store(0);
@@ -88,18 +98,23 @@ SchedulerWorker::~SchedulerWorker() {
       worker_runtime_[i].normal_stop_requested.store(true);
       worker_runtime_[i].state.store(WorkerRunState::Stopping);
       if (threads_[i].joinable()) {
-        threads_[i].join();
+        joining.emplace_back(static_cast<int>(i), std::move(threads_[i]));
+      } else {
+        CleanupJoinedWorker(static_cast<int>(i));
       }
-      worker_runtime_[i].native_tid.store(0);
-      worker_runtime_[i].state.store(WorkerRunState::Idle);
     }
+  }
+  for (auto& item : joining) {
+    const int id = item.first;
+    JoinWorkerThread(id, item.second, CopyTransferParam(id));
+    CleanupJoinedWorker(id);
   }
 }
 
 int SchedulerWorker::Concurrency(int num) {
   if (num < 0 || num > static_cast<int>(threads_.size())) return -1;
 
-  std::lock_guard<std::mutex> lock(mtx_thread_);
+  std::unique_lock<std::mutex> lock(mtx_thread_);
   if (num == concurrency_.load()) return 0;
 
   struct WatchdogPauseGuard {
@@ -135,7 +150,9 @@ int SchedulerWorker::Concurrency(int num) {
     int cmdTrdNum = static_cast<int>(agent_.commnds_.size()) / concurrency_.load();
     for (; index < processes; ++index) {
       if (threads_[index].joinable()) {
-        threads_[index].join();
+        // 扩容路径针对已退出线程回收槽位，仍持锁 join；先检查 done_ 异常告警
+        JoinWorkerThread(index, threads_[index], CopyTransferParam(index));
+        CleanupJoinedWorker(index);
       }
 
       int cmdIdx = index * cmdTrdNum;
@@ -146,24 +163,28 @@ int SchedulerWorker::Concurrency(int num) {
       StartWorkerThread(index, agent_.paramLine_, cmdIdx, cmdNum);
     }
     EnsureWatchdogRegistered();
+    EnsureHeartbeatMonitorStarted();
     Info("start {} threads", processes);
-  } else {  //缩小线程数量
+  } else {  //缩小线程数量：锁内标记并 move，锁外 join
     Info("start join collect thread....");
     concurrency_.store(num);
+    std::vector<std::pair<int, std::thread>> joining;
+    joining.reserve(static_cast<size_t>(index - num));
     for (int id = num; id < index; ++id) {
       worker_runtime_[id].normal_stop_requested.store(true);
       worker_runtime_[id].state.store(WorkerRunState::Stopping);
       CloseStalledTransfer(id);
       if (threads_[id].joinable()) {
-        threads_[id].join();
+        joining.emplace_back(id, std::move(threads_[id]));
+      } else {
+        CleanupJoinedWorker(id);
       }
-      worker_runtime_[id].native_tid.store(0);
-      worker_runtime_[id].state.store(WorkerRunState::Idle);
-      {
-        std::lock_guard<std::mutex> runtime_lock(mtx_runtime_);
-        worker_runtime_[id].transfer.reset();
-        worker_runtime_[id].transfer_param.clear();
-      }
+    }
+    lock.unlock();
+    for (auto& item : joining) {
+      const int id = item.first;
+      JoinWorkerThread(id, item.second, CopyTransferParam(id));
+      CleanupJoinedWorker(id);
     }
     Info("join collect thread success, index {}, num {}", index, num);
   }
@@ -607,6 +628,7 @@ void SchedulerWorker::StartWorkerThread(int id, const std::string& transferParam
   if (id < 0 || id >= static_cast<int>(threads_.size())) return;
 
   collect_thread_parm_[id] = CollectThreadParm(0, cmdIdx, cmdNum);
+  collect_thread_parm_[id].done_.store(false);
   {
     std::lock_guard<std::mutex> lock(mtx_runtime_);
     worker_runtime_[id].transfer_param = transferParam;
@@ -669,7 +691,7 @@ bool SchedulerWorker::RestartThread(int id, const std::string& reason) {
 
   rt.state.store(WorkerRunState::Restarting);
   if (threads_[id].joinable()) {
-    threads_[id].join();
+    JoinWorkerThread(id, threads_[id], CopyTransferParam(id));
   }
 
   int cmdIdx = collect_thread_parm_[id].cmdindex_.load();
@@ -716,6 +738,9 @@ void SchedulerWorker::MarkThreadHeartbeat(int id) {
 
 void SchedulerWorker::MarkThreadExited(int id) {
   if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return;
+
+  // Work/异常路径统一经 ThreadExitGuard 到达此处，在真正 thread 退出前先置 done_
+  collect_thread_parm_[id].done_.store(true);
 
   auto& rt = worker_runtime_[id];
   rt.native_tid.store(0);
@@ -865,4 +890,97 @@ int SchedulerWorker::LoadConfigInt(const std::string& key,
          value, defaultValue);
   }
   return defaultValue;
+}
+
+void SchedulerWorker::JoinWorkerThread(int id, std::thread& th,
+                                       const std::string& transferParam) {
+  if (!th.joinable()) return;
+
+  // 先轮询 done_ 最多 kJoinWarnTimeoutMs；超时仅告警，随后仍 join 等待
+  // （不做 detach / 强制取消，线程可能持有共享对象）。
+  const int64_t deadline = NowMs() + kJoinWarnTimeoutMs;
+  while (!collect_thread_parm_[id].done_.load()) {
+    if (NowMs() >= deadline) {
+      Error("collect thread join timeout {}ms, still waiting (no detach), "
+            "worker:{}, id:{}, cmd_idx:{}, cmd_num:{}, transfer:{}",
+            kJoinWarnTimeoutMs, static_cast<void*>(this), id,
+            collect_thread_parm_[id].cmdindex_.load(),
+            collect_thread_parm_[id].cmdnum_.load(), transferParam);
+      break;
+    }
+    monotonic_sleep_ms(kHeartbeatPollMs);
+  }
+
+  th.join();
+}
+
+void SchedulerWorker::CleanupJoinedWorker(int id) {
+  if (id < 0 || id >= static_cast<int>(worker_runtime_.size())) return;
+  worker_runtime_[id].native_tid.store(0);
+  worker_runtime_[id].state.store(WorkerRunState::Idle);
+  {
+    std::lock_guard<std::mutex> runtime_lock(mtx_runtime_);
+    worker_runtime_[id].transfer.reset();
+    worker_runtime_[id].transfer_param.clear();
+  }
+}
+
+void SchedulerWorker::EnsureHeartbeatMonitorStarted() {
+  bool expected = false;
+  if (!monit_started_.compare_exchange_strong(expected, true)) {
+    return;
+  }
+  stopMonit_.store(false);
+  monit_thread_ = std::thread([this]() { HeartbeatMonitorLoop(); });
+}
+
+void SchedulerWorker::HeartbeatMonitorLoop() {
+  // 每 60s 快照一次 execnum_；连续 5 个周期不变且未 done 则告警（约 5 分钟）
+  // 短周期 sleep 轮询 stopMonit_，避免析构阻塞一整段 60s。
+  std::array<uint, 1000> last_exec{};
+  std::array<int, 1000> stall_periods{};
+  last_exec.fill(0);
+  stall_periods.fill(0);
+
+  int elapsed_ms = 0;
+  while (!stopMonit_.load() && !disposed_.load()) {
+    monotonic_sleep_ms(kHeartbeatPollMs);
+    elapsed_ms += kHeartbeatPollMs;
+    if (elapsed_ms < kHeartbeatPeriodMs) {
+      continue;
+    }
+    elapsed_ms = 0;
+
+    const int active = concurrency_.load();
+    for (int id = 0; id < active && id < static_cast<int>(last_exec.size());
+         ++id) {
+      if (collect_thread_parm_[id].done_.load()) {
+        stall_periods[id] = 0;
+        last_exec[id] = collect_thread_parm_[id].execnum_.load();
+        continue;
+      }
+      const uint cur = collect_thread_parm_[id].execnum_.load();
+      if (cur != last_exec[id]) {
+        last_exec[id] = cur;
+        stall_periods[id] = 0;
+        continue;
+      }
+      ++stall_periods[id];
+      if (stall_periods[id] >= kHeartbeatStallPeriods) {
+        Error("collect thread heartbeat stalled for ~{} min, worker:{}, id:{}, "
+              "cmd_idx:{}, cmd_num:{}, execnum:{}, transfer:{}",
+              (kHeartbeatPeriodMs * kHeartbeatStallPeriods) / 60000,
+              static_cast<void*>(this), id,
+              collect_thread_parm_[id].cmdindex_.load(),
+              collect_thread_parm_[id].cmdnum_.load(), cur,
+              CopyTransferParam(id));
+        // 仅告警，重置计数避免每个周期刷屏；线程恢复后会因 execnum 变化清零
+        stall_periods[id] = 0;
+      }
+    }
+    // 超出 concurrency_ 的槽位清零，避免缩容后再扩容误报
+    for (int id = active; id < static_cast<int>(stall_periods.size()); ++id) {
+      stall_periods[id] = 0;
+    }
+  }
 }

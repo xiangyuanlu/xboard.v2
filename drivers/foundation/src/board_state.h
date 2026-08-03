@@ -1,5 +1,4 @@
 
-
 #pragma once
 
 #include <board_info.h>
@@ -7,7 +6,9 @@
 #include <spot_value.h>
 
 #include <atomic>
+#include <mutex>
 #include <set>
+#include <vector>
 
 class BoardState {
   public:
@@ -31,6 +32,9 @@ class BoardState {
   int CfgNum_{5};               //用户配置的连续出错次数
 
  private:
+  // 多个采集线程会并发进入 SetCommandState，errorcmd_ 等非原子成员必须由
+  // state_mutex_ 保护；临界区内只做状态计算，sleep/日志/SpotValueManager 均在锁外执行
+  mutable std::mutex state_mutex_;
   std::atomic<int> errNum_{0};  //连续错误次数
   // int CfgNum_{5};               //用户配置的连续出错次数
   bool enableValueRule_;        //是否开启异常值判断

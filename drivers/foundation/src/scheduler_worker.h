@@ -56,8 +56,18 @@ class SchedulerWorker {
   std::string CopyTransferParam(int id);
   int64_t NowMs() const;
   int LoadConfigInt(const std::string& key, int defaultValue) const;
+  // 锁外等待工作线程退出：轮询 done_，超时仅告警，仍继续 join（不 detach/强杀）
+  void JoinWorkerThread(int id, std::thread& th, const std::string& transferParam);
+  void CleanupJoinedWorker(int id);
+  void EnsureHeartbeatMonitorStarted();
+  void HeartbeatMonitorLoop();
 
  private:
+  static constexpr int kJoinWarnTimeoutMs = 60000;
+  static constexpr int kHeartbeatPeriodMs = 60000;
+  static constexpr int kHeartbeatPollMs = 1000;
+  static constexpr int kHeartbeatStallPeriods = 5;
+
   std::atomic<bool> disposed_ = false;  //本对象是否要销毁
   std::mutex mtx_thread_;
   std::atomic<int> concurrency_ = 0;       //并发数量
@@ -69,21 +79,25 @@ class SchedulerWorker {
     std::atomic<uint> execnum_;
     std::atomic<int> cmdindex_;
     std::atomic<int> cmdnum_;
+    std::atomic<bool> done_{false};  // Work 返回前（含异常路径）置位，供锁外 join 超时告警
     CollectThreadParm() {
       execnum_ = 0;
       cmdindex_ = 0;
       cmdnum_ = 0;
+      done_ = false;
     }
     CollectThreadParm(uint execnum, int cmdindex, int cmdnum) {
       execnum_ = execnum;
       cmdindex_ = cmdindex;
       cmdnum_ = cmdnum;
+      done_ = false;
     }
     CollectThreadParm& operator=(const CollectThreadParm& rhs) {
       if (this != &rhs) {
         this->cmdindex_.store(rhs.cmdindex_.load());
         this->cmdnum_.store(rhs.cmdnum_.load());
         this->execnum_.store(rhs.execnum_.load());
+        this->done_.store(rhs.done_.load());
       }
       return *this;
     }
@@ -92,6 +106,7 @@ class SchedulerWorker {
         this->cmdindex_.store(rhs.cmdindex_.load());
         this->cmdnum_.store(rhs.cmdnum_.load());
         this->execnum_.store(rhs.execnum_.load());
+        this->done_.store(rhs.done_.load());
       }
     }
   };
@@ -126,5 +141,7 @@ class SchedulerWorker {
   int watchdog_stall_ms_{30000};
   int watchdog_restart_cooldown_ms_{60000};
   int watchdog_max_interrupt_attempts_{3};
-  std::atomic<bool> stopMonit_ = false;  //退出采集线程
+  std::atomic<bool> stopMonit_{false};  // 退出心跳监控线程
+  std::atomic<bool> monit_started_{false};
+  std::thread monit_thread_;
 };
