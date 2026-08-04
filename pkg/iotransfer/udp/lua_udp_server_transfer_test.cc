@@ -4,6 +4,7 @@
 #include <arpa/inet.h>
 #include <dirent.h>
 #include <netinet/in.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -102,6 +103,23 @@ bool SendPayload(int fd, uint16_t destination_port,
       sendto(fd, payload.data(), payload.size(), 0,
              reinterpret_cast<sockaddr *>(&destination), sizeof(destination));
   return sent == static_cast<ssize_t>(payload.size());
+}
+
+bool ExpectSocketPayload(int fd, const std::string &expected) {
+  pollfd descriptor{};
+  descriptor.fd = fd;
+  descriptor.events = POLLIN;
+  if (!Check(poll(&descriptor, 1, 1000) == 1,
+             "timed out waiting for downlink datagram")) {
+    return false;
+  }
+
+  char buffer[128] = {0};
+  const int received = recv(fd, buffer, sizeof(buffer), 0);
+  return Check(received == static_cast<int>(expected.size()),
+               "unexpected downlink payload length") &&
+         Check(std::string(buffer, received) == expected,
+               "unexpected downlink payload");
 }
 
 bool ExpectPayload(LuaUdpServerTransfer *transfer,
@@ -227,6 +245,31 @@ int main() {
        ExpectPayload(&device_b, "device-b") &&
        ExpectPayload(&device_c1, "device-c1") &&
        ExpectPayload(&device_c2, "device-c2") && ok;
+
+  const std::string implicit_control = "control-a";
+  ok = Check(device_a.Send(implicit_control.data(), implicit_control.size()) ==
+                 static_cast<int>(implicit_control.size()),
+             "failed to send control to the last reported endpoint") &&
+       ExpectSocketPayload(sender_a, implicit_control) && ok;
+  ok = SendPayload(sender_a, listen_port, "control-ack") &&
+       ExpectPayload(&device_a, "control-ack") && ok;
+
+  const std::string prefixed_control = "control-b";
+  std::vector<uint8_t> legacy_packet{
+      127,
+      0,
+      0,
+      3,
+      static_cast<uint8_t>((sender_b_port >> 8) & 0xff),
+      static_cast<uint8_t>(sender_b_port & 0xff)};
+  legacy_packet.insert(legacy_packet.end(), prefixed_control.begin(),
+                       prefixed_control.end());
+  ok = Check(device_b.Send(
+                 reinterpret_cast<const char *>(legacy_packet.data()),
+                 legacy_packet.size()) ==
+                 static_cast<int>(prefixed_control.size()),
+             "legacy destination prefix is no longer supported") &&
+       ExpectSocketPayload(sender_b, prefixed_control) && ok;
 
   ok = SendPayload(sender_unknown, listen_port, "fallback") && ok;
   ok = ExpectPayload(&fallback, "fallback") && ok;

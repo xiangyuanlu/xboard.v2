@@ -111,6 +111,8 @@ class LuaUdpServerSubscription
       if (closed_) {
         return;
       }
+      last_source_ip_ = packet.source_ip;
+      last_source_port_ = packet.source_port;
       if (packets_.size() >= queue_depth_) {
         packets_.pop_front();
         ++dropped_packets_;
@@ -118,6 +120,23 @@ class LuaUdpServerSubscription
       packets_.push_back(std::move(packet));
     }
     condition_.notify_one();
+  }
+
+  bool LastRemoteAddress(struct sockaddr_in *remote_addr) const {
+    if (remote_addr == nullptr) {
+      return false;
+    }
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (last_source_ip_.empty() || last_source_port_ == 0) {
+      return false;
+    }
+
+    memset(remote_addr, 0, sizeof(*remote_addr));
+    remote_addr->sin_family = AF_INET;
+    remote_addr->sin_port = htons(last_source_port_);
+    return inet_pton(AF_INET, last_source_ip_.c_str(),
+                     &remote_addr->sin_addr) == 1;
   }
 
   int Pop(LuaUdpServerDatagram &packet,
@@ -210,6 +229,8 @@ class LuaUdpServerSubscription
   std::condition_variable condition_;
   std::deque<LuaUdpServerDatagram> packets_;
   uint64_t dropped_packets_{0};
+  std::string last_source_ip_;
+  uint16_t last_source_port_{0};
   bool closed_{false};
   uint64_t id_{0};
   std::shared_ptr<UdpSharedListener> listener_;
@@ -300,9 +321,19 @@ class UdpSharedListener {
     if (!started_ || server_fd_ == -1) {
       return -1;
     }
-    return sendto(server_fd_, buf, len, 0,
-                  reinterpret_cast<const struct sockaddr *>(&remote_addr),
-                  sizeof(remote_addr));
+    const int sent =
+        sendto(server_fd_, buf, len, 0,
+               reinterpret_cast<const struct sockaddr *>(&remote_addr),
+               sizeof(remote_addr));
+    if (sent < 0 || static_cast<size_t>(sent) != len) {
+      char ip_buffer[INET_ADDRSTRLEN] = {0};
+      inet_ntop(AF_INET, &remote_addr.sin_addr, ip_buffer,
+                sizeof(ip_buffer));
+      Error("UdpSharedListener send port:{} to {}:{} size:{} failed:{}",
+            port_, ip_buffer, ntohs(remote_addr.sin_port), len,
+            sent < 0 ? strerror(errno) : "partial datagram");
+    }
+    return sent;
   }
 
   bool IsStarted() const {
@@ -557,7 +588,14 @@ int LuaUdpServerTransfer::Send(const char *buf, size_t len) {
     Close();
     return 0;
   }
-  if (buf == nullptr || len <= kSourcePrefixSize) {
+  if (buf == nullptr) {
+    return -1;
+  }
+
+  auto subscription = EnsureSubscription();
+  auto listener =
+      subscription == nullptr ? nullptr : subscription->Listener();
+  if (subscription == nullptr || listener == nullptr) {
     return -1;
   }
 
@@ -565,8 +603,12 @@ int LuaUdpServerTransfer::Send(const char *buf, size_t len) {
   struct sockaddr_in remote_addr;
   memset(&remote_addr, 0, sizeof(remote_addr));
   remote_addr.sin_family = AF_INET;
+  struct sockaddr_in last_remote_addr;
+  const bool has_last_remote =
+      subscription->LastRemoteAddress(&last_remote_addr);
 
-  size_t payload_offset = kSourcePrefixSize;
+  size_t payload_offset = 0;
+  bool has_destination = false;
   if (len >= 12 && strncmp(buf, "server", 6) == 0) {
     payload_offset = 12;
     remote_addr.sin_addr.s_addr =
@@ -576,21 +618,52 @@ int LuaUdpServerTransfer::Send(const char *buf, size_t len) {
               static_cast<uint32_t>(raw[9]));
     remote_addr.sin_port =
         htons(static_cast<uint16_t>((raw[10] << 8) | raw[11]));
-  } else {
-    remote_addr.sin_addr.s_addr =
+    has_destination = ntohs(remote_addr.sin_port) != 0;
+  } else if (len > kSourcePrefixSize) {
+    struct sockaddr_in prefixed_addr;
+    memset(&prefixed_addr, 0, sizeof(prefixed_addr));
+    prefixed_addr.sin_family = AF_INET;
+    prefixed_addr.sin_addr.s_addr =
         htonl((static_cast<uint32_t>(raw[0]) << 24) |
               (static_cast<uint32_t>(raw[1]) << 16) |
               (static_cast<uint32_t>(raw[2]) << 8) |
               static_cast<uint32_t>(raw[3]));
-    remote_addr.sin_port =
+    prefixed_addr.sin_port =
         htons(static_cast<uint16_t>((raw[4] << 8) | raw[5]));
+
+    char prefixed_ip[INET_ADDRSTRLEN] = {0};
+    inet_ntop(AF_INET, &prefixed_addr.sin_addr, prefixed_ip,
+              sizeof(prefixed_ip));
+    const bool route_matches =
+        has_last_remote
+            ? prefixed_addr.sin_addr.s_addr ==
+                      last_remote_addr.sin_addr.s_addr &&
+                  prefixed_addr.sin_port == last_remote_addr.sin_port
+            : source_ip_.empty() || source_ip_ == prefixed_ip;
+    if (route_matches && ntohs(prefixed_addr.sin_port) != 0) {
+      remote_addr = prefixed_addr;
+      payload_offset = kSourcePrefixSize;
+      has_destination = true;
+    }
   }
 
-  auto subscription = EnsureSubscription();
-  auto listener = subscription == nullptr ? nullptr : subscription->Listener();
-  if (listener == nullptr) {
+  if (!has_destination) {
+    remote_addr = last_remote_addr;
+    has_destination = has_last_remote;
+  }
+  if (!has_destination && !source_ip_.empty() && source_port_ != 0) {
+    remote_addr.sin_family = AF_INET;
+    remote_addr.sin_port = htons(source_port_);
+    has_destination =
+        inet_pton(AF_INET, source_ip_.c_str(), &remote_addr.sin_addr) == 1;
+  }
+  if (!has_destination) {
+    Error("LuaUdpServerTransfer send has no remote endpoint, route:{}:{} "
+          "listen_port:{}",
+          source_ip_.empty() ? "*" : source_ip_, source_port_, port_);
     return -1;
   }
+
   return listener->SendTo(raw + payload_offset, len - payload_offset,
                           remote_addr);
 }
