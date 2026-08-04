@@ -32,6 +32,19 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   uint32_t gi_interval_ms = 1000;
   int64_t lastGiTime = 0;  //上一次执行总召的时间；
 
+  // ---- 无报告超时检测（报告锁死检测）----
+  // 仅告警与重订阅恢复，不调用 virDevInterrupt()、不修改 BoardState，
+  // 保证采集/总召/自恢复流程不被告警本身打断。
+  // 状态仅在 collect() 调度线程内读写，无需加锁。
+  enum class ReportWatchState { Watching, Alarmed, Recovering, Suspended };
+  ReportWatchState watchState_ = ReportWatchState::Suspended;
+  int64_t watchBaseSteadyMs = 0;       //计时起点：订阅成功/恢复采集时刻
+  int64_t lastRecoverTrySteadyMs = 0;  //上次重订阅（激活）尝试时刻
+  int64_t alarmAtSteadyMs = 0;         //进入锁死告警的时刻
+  bool lockDetectEnable_ = true;       //检测总开关 reportLockDetect
+  int64_t lockTimeoutMs_ = 300000;     //告警阈值 reportLockTimeoutMs，默认5分钟
+  int64_t recoverIntervalMs_ = 60000;  //激活间隔 reportRecoverIntervalMs，默认60s
+
 
   IEC61850reportpool(std::shared_ptr<IEC61850Model> model);
   ~IEC61850reportpool();
@@ -51,6 +64,10 @@ class IEC61850reportpool : public IEC61850baseBusiness {
   void setEnableStatus(bool status);
   //报告使能自检,拉起未使能报告，存在正常报告返回true
   bool checkReport();
+  //本地单调时钟毫秒数，不受人工校时/时区调整影响
+  static int64_t getSteadyMs();
+  //无报告超时检测状态机，在 collect() 各项 guard 通过后调用
+  void ReportLockWatch();
 
   bool start() override;
   bool exit() override;

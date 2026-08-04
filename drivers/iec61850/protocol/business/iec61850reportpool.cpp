@@ -9,6 +9,9 @@
 #include <absl/strings/strip.h>
 #include <config/collect_config.h>
 
+#include <algorithm>
+#include <chrono>
+
 #include "../iec61850_agent.h"
 #include "../iec61850_board.h"
 #include "board.h"
@@ -57,6 +60,7 @@ bool IEC61850reportpool::exit() {
   }
   setEnableStatus(false);
   lastTime = 0;
+  watchState_ = ReportWatchState::Suspended;  //业务退出，暂停锁死检测
   return true;
 }
 
@@ -148,6 +152,9 @@ bool IEC61850reportpool::isRun() {
 
 void reportCallbackFunction(void* parameter, ClientReport report) {
   auto reportcontroller = (ReportController*)parameter;
+  //报告一到即用本地单调时钟刷新收报时间（无报告超时检测依据），
+  //不依赖报告内时间戳，设备时钟错误不影响判断
+  reportcontroller->lastRecieveSteadyMs.store(IEC61850reportpool::getSteadyMs());
   auto temModel = reportcontroller->model.lock();
   if (temModel == nullptr) return;
   auto temBoard = temModel->board.lock();
@@ -449,6 +456,82 @@ int64_t IEC61850reportpool::getMillisecondTimeNow() {
   return tmp.count();
 }
 
+int64_t IEC61850reportpool::getSteadyMs() {
+  return std::chrono::duration_cast<std::chrono::milliseconds>(
+             std::chrono::steady_clock::now().time_since_epoch())
+      .count();
+}
+
+void IEC61850reportpool::ReportLockWatch() {
+  int64_t now = getSteadyMs();
+
+  //从维护期/停采/断链等挂起状态恢复：重新开始计时
+  if (watchState_ == ReportWatchState::Suspended) {
+    watchBaseSteadyMs = now;
+    lastRecoverTrySteadyMs = 0;
+    watchState_ = ReportWatchState::Watching;
+    return;
+  }
+
+  //多个 RCB 取最近收报时间的最大值：任意一组报告仍有数据即认为设备未整体停报
+  int64_t latest = 0;
+  for (auto& par : Pool) {
+    int64_t t = par.second->lastRecieveSteadyMs.load();
+    if (t > latest) latest = t;
+  }
+  //从未收到报告时以订阅/恢复时刻起算，避免设备本就无数据导致立即误报
+  int64_t base = std::max(latest, watchBaseSteadyMs);
+  int64_t idle = now - base;
+
+  std::string rid;
+  {
+    auto temModel = model.lock();
+    if (temModel != nullptr) {
+      auto temBoard = temModel->board.lock();
+      if (temBoard != nullptr) rid = temBoard->board_info_->resource_id;
+    }
+  }
+
+  switch (watchState_) {
+    case ReportWatchState::Watching:
+      if (idle > lockTimeoutMs_) {
+        //边沿触发，告警只在首次进入锁死状态时推送一次
+        alarmAtSteadyMs = now;
+        lastRecoverTrySteadyMs = now;
+        watchState_ = ReportWatchState::Alarmed;
+        Error(
+            "IEC61850 report lockup: board {} no report for {} ms (threshold "
+            "{} ms), rcb count {}",
+            rid, idle, lockTimeoutMs_, Pool.size());
+      }
+      break;
+    case ReportWatchState::Alarmed:
+    case ReportWatchState::Recovering:
+      //收到锁死之后的新报告即恢复正常
+      if (latest > alarmAtSteadyMs) {
+        watchState_ = ReportWatchState::Watching;
+        watchBaseSteadyMs = latest;
+        Info("IEC61850 report lockup recovered: board {} report resumed", rid);
+        break;
+      }
+      //按激活间隔重订阅报告（Disable/StartRCB/Install），并由周期 GI 激发数据；
+      //不调用 virDevInterrupt()，板卡状态保持不变，后续恢复流程可继续运行
+      if (now - lastRecoverTrySteadyMs > recoverIntervalMs_) {
+        lastRecoverTrySteadyMs = now;
+        Info("IEC61850 report lockup: board {} try re-enable report subscription", rid);
+        setEnableStatus(false);
+        if (checkReport()) {
+          watchState_ = ReportWatchState::Recovering;  //重订阅成功，等待新报告
+        } else {
+          watchState_ = ReportWatchState::Alarmed;  //重订阅失败，等待下个激活间隔
+        }
+      }
+      break;
+    default:
+      break;
+  }
+}
+
 bool IEC61850reportpool::restart() {
   Info("restart report pool");
   return start();
@@ -468,15 +551,20 @@ bool IEC61850reportpool::collect() {
 
   // 维护期（UpdateBoard/DelBoard 进行中）跳过本轮采集与状态推送，
   // 避免连接重建窗口期向上层误报"通信中断"测点
-  if (this->IsBoardInMaintenance()) return false;
+  if (this->IsBoardInMaintenance()) {
+    watchState_ = ReportWatchState::Suspended;  //暂停锁死检测，恢复后重新计时
+    return false;
+  }
 
   if (this->getBoardStatus() == XbrotherStatus::StopCollect) {
+    watchState_ = ReportWatchState::Suspended;
     PushCommunicationError(XbrotherStatus::StopCollect);
     setEnableStatus(false);
     res = false;
     return false;
   }
   if (this->getBoardStatus() == XbrotherStatus::CommunicationError) {
+    watchState_ = ReportWatchState::Suspended;
     Error("IEC61850 status CommunicationError");
     PushCommunicationError(XbrotherStatus::CommunicationError);
     setEnableStatus(false);
@@ -486,6 +574,7 @@ bool IEC61850reportpool::collect() {
 
   if (!isRun()) {
     //报告业务起不来可能连接未断读取所有rcb失败
+    watchState_ = ReportWatchState::Suspended;
     PushCommunicationError(XbrotherStatus::CommunicationError);
     Error("IEC61850 Run abnormal");
     return false;
@@ -499,6 +588,8 @@ bool IEC61850reportpool::collect() {
   }
 
   if (!temModel->conn->available()) {
+    //真实通信中断由既有链路处理，锁死检测挂起并重置计时起点
+    watchState_ = ReportWatchState::Suspended;
     PushCommunicationError(XbrotherStatus::CommunicationError);
     Error("available failure abnormal");
     res = false;
@@ -507,6 +598,8 @@ bool IEC61850reportpool::collect() {
   }
   if (toBeRestore) {
     toBeRestore = false;
+    //连接恢复：锁死检测重新开始计时
+    watchState_ = ReportWatchState::Suspended;
     PushCommunicationNormal(XbrotherStatus::Normal);
   }
   //总召
@@ -514,6 +607,10 @@ bool IEC61850reportpool::collect() {
   if (giTimeNow - lastGiTime > gi_interval_ms) {
     lastGiTime = giTimeNow;
    this->GIALL();
+  }
+  //无报告超时检测：连接正常、报告业务在跑时才监视
+  if (lockDetectEnable_) {
+    ReportLockWatch();
   }
   Debug("report end collect");
 
@@ -572,6 +669,33 @@ std::pair<std::string, std::shared_ptr<iec61850::IBusiness>> IEC61850reportpool:
     reportpool->gi_interval_ms = intGiInterval;
 
   reportpool->interval_ms = iec61850Board->board_info_->limit_interval;
+
+  //无报告超时检测（报告锁死检测）配置
+  std::string lockDetect = std::string(protocolParams["reportLockDetect"]);
+  if (lockDetect.empty())
+    lockDetect = std::string(transferParams["reportLockDetect"]);
+  if (lockDetect == "false") {
+    reportpool->lockDetectEnable_ = false;
+  }
+  std::string lockTimeout = std::string(protocolParams["reportLockTimeoutMs"]);
+  if (lockTimeout.empty())
+    lockTimeout = std::string(transferParams["reportLockTimeoutMs"]);
+  int64_t intLockTimeout = 0;
+  if (absl::SimpleAtoi(lockTimeout, &intLockTimeout) && intLockTimeout > 0) {
+    reportpool->lockTimeoutMs_ = intLockTimeout;
+  }
+  std::string recoverInterval =
+      std::string(protocolParams["reportRecoverIntervalMs"]);
+  if (recoverInterval.empty())
+    recoverInterval = std::string(transferParams["reportRecoverIntervalMs"]);
+  int64_t intRecoverInterval = 0;
+  if (absl::SimpleAtoi(recoverInterval, &intRecoverInterval) &&
+      intRecoverInterval > 0) {
+    reportpool->recoverIntervalMs_ = intRecoverInterval;
+  }
+  //阈值下限保护：不小于3个总召周期，避免总召周期大于阈值造成必然误报
+  reportpool->lockTimeoutMs_ = std::max<int64_t>(
+      reportpool->lockTimeoutMs_, 3 * (int64_t)reportpool->gi_interval_ms);
 
   if (iec61850Board->model->conn->available() == false) {
     return std::pair<std::string, std::shared_ptr<iec61850::IBusiness>>(
