@@ -47,3 +47,17 @@ target_link_libraries(lua_udp_server_transfer_test PRIVATE
   pthread
   atomic
 )
+
+add_executable(wz_serial_port_close_test EXCLUDE_FROM_ALL
+  "serial/wz_serial_port_close_test.cc"
+  "serial/WzSerialPort.cpp"
+)
+
+target_compile_definitions(wz_serial_port_close_test PRIVATE
+  "CAKE_INCLUDE_IOTRANSFER"
+)
+
+target_include_directories(wz_serial_port_close_test PRIVATE
+  "${CMAKE_CURRENT_LIST_DIR}/serial/test_stubs"
+  "${CMAKE_CURRENT_LIST_DIR}/serial"
+)

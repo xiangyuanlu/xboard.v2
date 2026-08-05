@@ -37,6 +37,7 @@ class WzSerialPort {
   int openOnly();
   //关闭串口，参数待定
   void close(const char *reason = "direct");
+  void detach(const char *reason);
 
   bool isConnected() { return pHandle != -1; }
 
@@ -110,7 +111,7 @@ class WzSerialPort {
   } flowcontrol_t;
   //重新连接
   bool reconnection();
-  void detachDeviceHandle();
+  void detachDeviceHandle(const char *reason);
   int pHandle;
   std::string commName_;  //串口名
   int baudrate_;          //波特率
