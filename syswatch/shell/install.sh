@@ -71,6 +71,12 @@ uninstallBackup(){
     fi
 }
 
+uninstallBreakCache(){
+	rm -rf /opt/data/breakCache
+	rm -rf /media/mmcblk0p1/breakCache
+	rm -rf /media/mmcblk1p1/breakCache
+}
+
 addEnv(){
 	if grep -q "LD_LIBRARY_PATH" ~/.bashrc;then
 		sed -i '/LD_LIBRARY_PATH/d' ~/.bashrc
@@ -276,6 +282,7 @@ uninstall(){
 	uninstallXweb
 	uninstallXtsdb
 	uninstallBackup
+	uninstallBreakCache
 	echo "卸载完成......."
 }
 
