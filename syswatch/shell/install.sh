@@ -65,6 +65,12 @@ uninstallXtsdb(){
     fi
 }
 
+uninstallBackup(){
+	if [ -d /opt/data/backup ]; then
+       rm -rf /opt/data/backup
+    fi
+}
+
 addEnv(){
 	if grep -q "LD_LIBRARY_PATH" ~/.bashrc;then
 		sed -i '/LD_LIBRARY_PATH/d' ~/.bashrc
@@ -269,6 +275,7 @@ uninstall(){
 	#调用其它的脚本
 	uninstallXweb
 	uninstallXtsdb
+	uninstallBackup
 	echo "卸载完成......."
 }
 
